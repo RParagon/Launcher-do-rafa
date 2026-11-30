@@ -11,9 +11,11 @@
  *      código dele: nessa hora o carregador chama victory_on_title_mapped do shvi\shvi_core.dll, o mesmo que a
  *      variável VICTORY_LOAD_DLLS do ScriptHook VI faria num port com o ajuste dele.
  *
- * Quando fica desligado (só repassa, não mexe em nada):
- *   - LAUNCHERDORAFA_MODS=0 (o launcher põe isso com o mod menu desligado);
- *   - não existe <pasta do jogo>\shvi\shvi_core.dll.
+ * Liga só quando:
+ *   - LAUNCHERDORAFA_MODS=1 (o JOGAR COM MOD MENU do launcher; o JOGAR normal põe 0), ou, sem a variável, existe
+ *     <pasta do jogo>\shvi\mods.on (para testar sem o launcher);
+ *   - e existe <pasta do jogo>\shvi\shvi_core.dll.
+ * Fora disso só repassa o d3dcompiler e não mexe em nada (o port aberto por fora, a pré-compilação de shaders...).
  *
  * O que acontece fica em <pasta do jogo>\shvi\rafa_loader.log.
  *
@@ -220,11 +222,17 @@ static int PatchImports(void) {
 static void Setup(HMODULE self) {
     wchar_t env[8];
     DWORD n = GetEnvironmentVariableW(L"LAUNCHERDORAFA_MODS", env, 8);
-    if (n > 0 && n < 8 && wcscmp(env, L"0") == 0) return;  // mod menu desligado no launcher
+    BOOL fromLauncher = n > 0 && n < 8;
+    if (fromLauncher && wcscmp(env, L"1") != 0) return;  // o launcher abriu sem o mod menu
 
     if (!FindGameExe(self, g_gameExe)) return;  // sem jogo achado: só repassa
     wcscpy(g_gameDir, g_gameExe);
     DirOf(g_gameDir);
+    if (!fromLauncher) {  // aberto sem o launcher: só com shvi\mods.on (teste manual)
+        wchar_t on[MAX_PATH];
+        _snwprintf(on, MAX_PATH, L"%ls\\shvi\\mods.on", g_gameDir);
+        if (!FileExists(on)) return;
+    }
     _snwprintf(g_corePath, MAX_PATH, L"%ls\\shvi\\shvi_core.dll", g_gameDir);
     if (!FileExists(g_corePath)) return;  // ScriptHook VI não instalado: só repassa
     _snwprintf(g_logPath, MAX_PATH, L"%ls\\shvi\\rafa_loader.log", g_gameDir);
