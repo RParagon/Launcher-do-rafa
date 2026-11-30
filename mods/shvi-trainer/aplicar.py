@@ -84,6 +84,8 @@ patch(tdir / "trainer_main.cpp", [
      "            backend.Draw(d);\n"
      "        }\n"
      "        ui::Submit(backend, menu->Layout(style));\n        wait(0);"),
+    # todas as teclas no log (eram só as 60 primeiras): o launcher usa para saber qual opção deu erro
+    ("            if (keyLog < 60) {", "            if (keyLog < 100000) {"),
     ('    auto menu = std::make_unique<ui::Menu>("VI TRAINER");', '    auto menu = std::make_unique<ui::Menu>("MENU DO RAFA");'),
     ('                menu = std::make_unique<ui::Menu>("VI TRAINER");', '                menu = std::make_unique<ui::Menu>("MENU DO RAFA");'),
 ])
