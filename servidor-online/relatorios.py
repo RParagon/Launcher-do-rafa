@@ -190,16 +190,22 @@ MAIN_SETTINGS = {
 }
 
 
+def main_settings(port, cfg):
+    """As opções principais da partida, na ordem de MAIN_SETTINGS. A resolução que vale é a do console escolhido
+    (o Series S tem a dele): a do outro fica de fora."""
+    console = cfg.get("VICTORY_MENU_CONSOLE") or cfg.get("SIXMOON_MENU_CONSOLE") or ""
+    skip = {"VICTORY_MENU_RES", "SIXMOON_MENU_RES"} if console == "series-s" else {"VICTORY_MENU_S_RES", "SIXMOON_MENU_S_RES"} if console else set()
+    return {k: cfg[k] for k, _ in MAIN_SETTINGS.get(port, []) if cfg.get(k) and k not in skip}
+
+
 def config_label(port, settings_json):
     """'console=series-s · DLSS=performance · FG=2' (só as opções principais; sem configurações: 'padrão')."""
     try:
         cfg = json.loads(settings_json) if settings_json else {}
     except ValueError:
         cfg = {}
-    # a resolução que vale é a do console escolhido (o Series S tem a dele): a do outro não aparece
-    console = cfg.get("VICTORY_MENU_CONSOLE") or cfg.get("SIXMOON_MENU_CONSOLE") or ""
-    skip = {"VICTORY_MENU_RES", "SIXMOON_MENU_RES"} if console == "series-s" else {"VICTORY_MENU_S_RES", "SIXMOON_MENU_S_RES"} if console else set()
-    parts = [f"{name}={cfg[k]}" for k, name in MAIN_SETTINGS.get(port, []) if cfg.get(k) and k not in skip]
+    names = dict(MAIN_SETTINGS.get(port, []))
+    parts = [f"{names[k]}={v}" for k, v in main_settings(port, cfg).items()]
     return " · ".join(parts) if parts else "padrão"
 
 
@@ -292,6 +298,46 @@ def compat(gpu, days=60):
         out[r["port"]] = {"pcs_ok": r["pcs_ok"], "pcs_fail": r["pcs_fail"], "sessions": r["sessions"], "crashes": r["crashes"],
                           "fps": fps, "fps_low": low}
     return {"gpu": gpu, "ports": out}
+
+
+def recommend(gpu, port, days=14):
+    """
+    Público (o launcher mostra e aplica): para um port, a saúde de cada versão (todas as placas: quedas e "não abriu"
+    por partida; fechar cedo sem erro não conta) e, para a placa, a configuração com mais FPS em jogo (de pelo menos
+    2 PCs). Só números juntos.
+    """
+    port = port_of(port)
+    since = time.time() - days * 86400
+    key = gpu_key(gpu)
+    with _db_lock:
+        c = db()
+        vers = [dict(r) for r in c.execute("""
+            SELECT version, COUNT(*) AS sessions, COUNT(DISTINCT pc) AS pcs,
+                   SUM(CASE WHEN result IN ('caiu','nao_abriu') THEN 1 ELSE 0 END) AS failed
+            FROM sessions WHERE port=? AND ts>=? AND version != '' GROUP BY version""", (port, since))]
+        played = c.execute("""SELECT pc, fps_avg, fps_low, minutes, samples, active_minutes, settings FROM sessions
+                              WHERE port=? AND gpu_key=? AND ts>=? AND result IN ('ok','caiu')""", (port, key, since)).fetchall() if key else []
+    for v in vers:
+        v["fail_rate"] = round(v["failed"] / v["sessions"], 3) if v["sessions"] else None
+    solid = [v for v in vers if v["sessions"] >= 10]
+    best = min(solid, key=lambda v: (v["fail_rate"], -v["sessions"]), default=None)
+    by_cfg = {}
+    for p in played:
+        by_cfg.setdefault(config_label(port, p["settings"]), []).append(p)
+    config = None
+    for label, rows in by_cfg.items():
+        fps, low, _, pcs = _per_pc(rows)
+        if label == "padrão" or pcs < 2 or fps is None:
+            continue
+        if config is None or fps > config["fps"]:
+            try:
+                cfg = json.loads(next(r["settings"] for r in rows if r["settings"]))
+            except (StopIteration, ValueError, TypeError):
+                continue
+            main = main_settings(port, cfg)
+            config = {"label": label, "fps": fps, "fps_low": low, "pcs": pcs, "settings": main}
+    return {"port": port, "gpu": gpu, "versions": sorted(vers, key=lambda v: -v["sessions"]),
+            "best_version": best["version"] if best else None, "config": config}
 
 
 def summary(days=30, limit=60):
