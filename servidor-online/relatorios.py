@@ -108,8 +108,19 @@ def port_of(v):
 
 # ------------------------------------------------------------------ gravar
 
+# Launchers antigos mandavam "fechou logo depois de abrir" (menos de 3 min, sem erro no log) como erro. Não é: a
+# pessoa fecha para abrir de novo. Fica marcado assim, fora da lista e do ranking de erros (e sem alerta).
+CLOSED_EARLY = "fechou_cedo"
+
+
+def _closed_early(kind):
+    return str(kind or "").startswith("O jogo fechou logo depois de abrir")
+
+
 def add_error(d):
     """Um erro: soma no tipo (sig) e guarda o detalhe. Devolve True se o tipo é novo (para avisar no Discord)."""
+    if _closed_early(d.get("kind")):
+        d = {**d, "known": CLOSED_EARLY}
     sig = re.sub(r"[^0-9a-f]", "", _s(d.get("sig"), 64).lower())[:64] or hashlib.sha256(
         (_s(d.get("kind")) + "|" + _s(d.get("message"), 400)).encode()).hexdigest()
     now = time.time()
@@ -316,6 +327,7 @@ def summary(days=30, limit=60):
                                 "pcs": pcs, "sessions": len(rows), "fps": fps, "fps_low": low, "minutes": minutes})
         configs.sort(key=lambda x: (x["gpu_key"], x["port"], -(x["fps"] or 0)))
         errs = []
+        closed_early = 0
         for r in c.execute("""
             SELECT e.sig, e.kind, e.known, e.message, e.first, e.last, e.count, COUNT(h.sig) AS recent, COUNT(DISTINCT h.pc) AS pcs
             FROM errors e LEFT JOIN error_hits h ON h.sig=e.sig AND h.ts>=?
@@ -328,6 +340,9 @@ def summary(days=30, limit=60):
             e["versions"] = {v: n for v, n in c.execute(
                 "SELECT version, COUNT(*) FROM error_hits WHERE sig=? AND ts>=? GROUP BY version ORDER BY 2 DESC LIMIT 5", (r["sig"], since))}
             e["logs"] = c.execute("SELECT COUNT(*) FROM error_logs WHERE sig=?", (r["sig"],)).fetchone()[0]
+            if _closed_early(e["kind"]):
+                closed_early += e["recent"]  # não é erro: só a conta, para o painel dizer quantos foram
+                continue
             errs.append(e)
         # saúde de cada versão de cada port: funcionou (3 min ou mais), fechou logo (menos de 3 min), caiu, não abriu
         versions = [dict(r) for r in c.execute("""
@@ -351,7 +366,7 @@ def summary(days=30, limit=60):
                    SUM(CASE WHEN result='nao_abriu' THEN 1 ELSE 0 END) AS failed
             FROM sessions WHERE ts>=?""", (since,)).fetchone())
     return {"days": days, "generated": time.time(), "totals": totals, "compat": comp, "configs": configs,
-            "versions": versions, "daily": daily, "errors": errs, "port_names": PORT_NAMES}
+            "versions": versions, "daily": daily, "errors": errs, "closed_early_reports": closed_early, "port_names": PORT_NAMES}
 
 
 def error_logs(sig):

@@ -1577,8 +1577,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// O jogo fechou (ou não abriu). Manda o log quando: não abriu; o log mostra uma queda (panic, falta de memória,
-    /// exceção do Windows); ou fechou nos primeiros 3 minutos (quem fecha de propósito costuma jogar mais que isso).
+    /// O jogo fechou (ou não abriu). Manda o log quando não abriu ou quando o log mostra uma queda (panic, falta de
+    /// memória, exceção do Windows). Fechar cedo sem erro não é erro: vai só como partida (curta).
     /// </summary>
     private void CheckGameEnded(bool seen, TimeSpan since)
     {
@@ -1611,10 +1611,7 @@ public partial class MainWindow : Window
                 !seen ? new ErrorReport("O jogo não abriu", crash ?? "O programa do jogo não apareceu em 60 segundos.", portName, fresh,
                                         Signature: $"naoabriu|{portName}|{crash}")
                 : crash is not null ? new ErrorReport("O jogo caiu", crash, portName, fresh, Signature: $"caiu|{portName}|{crash}")
-                : since < TimeSpan.FromMinutes(3) ? new ErrorReport("O jogo fechou logo depois de abrir",
-                                                     $"Fechou {since.TotalSeconds:0} s depois do JOGAR, sem erro no log.", portName, fresh,
-                                                     Signature: $"rapido|{portName}")
-                : null;
+                : null; // fechou cedo sem erro no log não é erro (fecham para abrir de novo): fica só na partida, curta
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 if (r is not null) Report(r with { PortKey = port, Version = version, Known = known?.Code });
