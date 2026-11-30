@@ -1368,6 +1368,11 @@ public partial class MainWindow : Window
         var scale = fit <= 1 ? fit : 1 + (fit - 1) * 0.4;
         DesignRoot.Width = Math.Max(DesignW, Math.Round(size.Width / scale));
         DesignRoot.Height = Math.Max(DesignH, Math.Round(size.Height / scale));
+        // o espaço a mais não fica todo no meio: um pouco vira margem, e o logo, o JOGAR e as novidades chegam mais
+        // para dentro, em vez de grudar nas bordas da tela
+        var extraW = DesignRoot.Width - DesignW; var extraH = DesignRoot.Height - DesignH;
+        var side = Math.Round(extraW * 0.1);
+        ContentGrid.Margin = new Thickness(48 + side, 4 + Math.Round(extraH * 0.16), 36 + side, 34 + Math.Round(extraH * 0.3));
     }
 
     private void ToggleMaximize() =>
