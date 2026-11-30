@@ -1,6 +1,7 @@
 """
 Transforma o trainer de exemplo do ScriptHook VI no Menu do Rafa:
-  - controle (rafa_pad.hpp): RB + seta esquerda abre, setas andam e mudam, A escolhe, B volta;
+  - controle (rafa_pad.hpp): RB + seta esquerda abre, setas andam e mudam, A escolhe, B volta, LB/RB pulam 8;
+  - atalhos (rafa_hotkeys.hpp): F5 criar veículo, F7 tirar procurado, F8 nunca procurado, F9 invencível, com aviso na tela;
   - português do Brasil (rafa_pt.hpp), compilado com /utf-8 para os acentos chegarem certos no menu;
   - só o que serve para quem joga: opções que não existem nesta versão do jogo, bloqueadas ou só de log não aparecem;
   - o que travou ou não funcionou em teste fica bloqueado ou "em teste" (rafa::Adjust).
@@ -15,7 +16,7 @@ import sys
 root = pathlib.Path(sys.argv[1])
 here = pathlib.Path(__file__).parent
 tdir = root / "samples" / "trainer"
-for name in ("rafa_pad.hpp", "rafa_pt.hpp"):
+for name in ("rafa_pad.hpp", "rafa_pt.hpp", "rafa_hotkeys.hpp"):
     shutil.copy(here / name, tdir / name)
 
 
@@ -30,11 +31,59 @@ def patch(path, edits):
 
 # ------------------------------------------------------------------ trainer_main.cpp: controle e título
 patch(tdir / "trainer_main.cpp", [
-    ('#include <shvi/vi_ui.hpp>\n', '#include <shvi/vi_ui.hpp>\n\n#include "rafa_pad.hpp"  // controle (Launcher do Rafa)\n'),
-    ("shvi::ui::InputQueue g_input;\n", "shvi::ui::InputQueue g_input;\n#ifdef _WIN32\nrafa::Pad g_pad;\n#endif\n"),
+    ('#include <shvi/vi_ui.hpp>\n', '#include <shvi/vi_ui.hpp>\n\n#include "rafa_pad.hpp"  // controle (Launcher do Rafa)\n'
+     '#include "rafa_hotkeys.hpp"  // atalhos F5 a F9\n'),
+    ("shvi::ui::InputQueue g_input;\n", "shvi::ui::InputQueue g_input;\n#ifdef _WIN32\nrafa::Pad g_pad;\n#endif\nrafa::Hotkeys g_hot;\n"),
+    ("void OnKey(std::uint32_t vk, int isDown, void* user) {\n", "void OnKey(std::uint32_t vk, int isDown, void* user) {\n    g_hot.OnKey(vk, isDown);  // Menu do Rafa: F5 a F9\n"),
     ("        for (ui::Action a; (a = g_input.Pop()) != ui::Action::None;) {\n",
      "#ifdef _WIN32\n        g_pad.Poll(g_input, menu->IsOpen(), NowMs());  // controle: RB + seta esquerda abre\n#endif\n"
+     "        for (unsigned m = g_hot.Take(), k = 0; m; m >>= 1, ++k)  // atalhos F5 a F9\n"
+     "            if (m & 1u) RunHotkey(t, static_cast<int>(k));\n"
      "        for (ui::Action a; (a = g_input.Pop()) != ui::Action::None;) {\n"),
+    # o atalho roda a opção e mostra um aviso por 2,5 s
+    ('// "call NAME arg..." in a command file:',
+     '// Menu do Rafa: atalhos F5 a F9. Roda a opção como o menu (só se ela estiver disponível) e mostra um aviso.\n'
+     'std::string g_toast;\n'
+     'std::uint32_t g_toastUntil = 0;\n'
+     'void Toast(std::string s) { g_toast = std::move(s); g_toastUntil = NowMs() + 2500; }\n'
+     'void RunHotkey(trainer::Trainer& t, int k) {\n'
+     '    struct Hot { const char* id; const char* name; };\n'
+     '    static const Hot kHot[] = {{"spawn.vehicle", "Criar veículo"}, {nullptr, nullptr}, {"player.clearwanted", "Procurado tirado"},\n'
+     '                               {"player.neverwanted", "Nunca procurado"}, {"player.god", "Invencível"}};\n'
+     '    if (k < 0 || k >= static_cast<int>(sizeof(kHot) / sizeof(kHot[0])) || !kHot[k].id) return;\n'
+     '    trainer::Feature* f = t.Find(kHot[k].id);\n'
+     '    if (!f || !t.Usable(*f)) { Toast(std::string(kHot[k].name) + ": não disponível"); return; }\n'
+     '    const bool toggle = f->kind == trainer::Kind::Toggle;\n'
+     '    RunStep(t, kHot[k].id, toggle ? (f->on ? "off" : "on") : "", "atalho");\n'
+     '    Toast(toggle ? std::string(kHot[k].name) + (f->on ? ": ligado" : ": desligado") : std::string(kHot[k].name));\n'
+     '}\n\n'
+     '// "call NAME arg..." in a command file:'),
+    ("        ui::Submit(backend, menu->Layout(style));\n        wait(0);",
+     "        if (!g_toast.empty() && NowMs() < g_toastUntil) {  // Menu do Rafa: aviso do atalho, no alto, no meio\n"
+     "            ui::DrawCmd bg, d;\n"
+     "            d.kind = ui::DrawCmd::Text;\n"
+     "            d.text = g_toast;\n"
+     "            d.scale = 0.32f;\n"
+     "            d.font = ui::font::Bold;\n"
+     "            d.color = {255, 255, 255, 255};\n"
+     "            const float padX = 0.012f, h = 0.036f;\n"
+     "            bg.kind = ui::DrawCmd::Rect;\n"
+     "            bg.w = ui::TextWidth(d.text, d.scale, d.font, style) + 2 * padX;\n"
+     "            bg.h = h;\n"
+     "            bg.x = 0.5f - bg.w * 0.5f;\n"
+     "            bg.y = 0.06f;\n"
+     "            bg.color = {12, 5, 23, 225};\n"
+     "            d.x = bg.x + padX;\n"
+     "            d.y = bg.y + (h - d.scale * style.textHeight) * 0.5f;\n"
+     "            ui::DrawCmd edge = bg;\n"
+     "            edge.h = 0.003f;\n"
+     "            edge.y = bg.y + h - edge.h;\n"
+     "            edge.color = style.accent;\n"
+     "            backend.Draw(bg);\n"
+     "            backend.Draw(edge);\n"
+     "            backend.Draw(d);\n"
+     "        }\n"
+     "        ui::Submit(backend, menu->Layout(style));\n        wait(0);"),
     ('    auto menu = std::make_unique<ui::Menu>("VI TRAINER");', '    auto menu = std::make_unique<ui::Menu>("MENU DO RAFA");'),
     ('                menu = std::make_unique<ui::Menu>("VI TRAINER");', '                menu = std::make_unique<ui::Menu>("MENU DO RAFA");'),
 ])
