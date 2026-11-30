@@ -162,6 +162,71 @@ patch(tdir / "trainer.hpp", [
      "    bool Usable(const Feature& f) const {"),
 ])
 
+# ------------------------------------------------------------------ trainer.hpp: categorias de veículo e criar veículo de novo
+patch(tdir / "trainer.hpp", [
+    # Categoria antes do Modelo, na seção Modelos
+    ('{C::Spawn, "Models", {"spawn.model",', '{C::Spawn, "Models", {"spawn.category", "spawn.model",'),
+    ('        Feature& model = ChoiceList(C::Spawn, "spawn.model",',
+     '        // Menu do Rafa: escolher a categoria pula o Modelo para o primeiro veículo dela (lista "Categoria · Nome  0xCHAVE")\n'
+     '        ChoiceList(C::Spawn, "spawn.category", "Category", {}, {"(list is empty)"}, [this](Ctx&, Feature& f) { JumpToCategory(f); });\n'
+     '        Feature& model = ChoiceList(C::Spawn, "spawn.model",'),
+    ('        if (m->options.empty()) m->options.emplace_back("(list is empty)");\n        m->i = 0;\n    }\n',
+     '        if (m->options.empty()) m->options.emplace_back("(list is empty)");\n        m->i = 0;\n'
+     '        // Menu do Rafa: as categorias, na ordem em que aparecem na lista\n'
+     '        if (Feature* c = Find("spawn.category")) {\n'
+     '            c->options.clear();\n'
+     '            for (const auto& e : m->options) {\n'
+     '                std::size_t at = e.find(" \u00b7 ");\n'
+     '                if (at == std::string::npos) continue;\n'
+     '                std::string cat = e.substr(0, at);\n'
+     '                if (std::find(c->options.begin(), c->options.end(), cat) == c->options.end()) c->options.push_back(cat);\n'
+     '            }\n'
+     '            if (c->options.empty()) c->options.emplace_back("(list is empty)");\n'
+     '            c->i = 0;\n'
+     '        }\n'
+     '    }\n'
+     '    void JumpToCategory(Feature& f) {\n'
+     '        Feature* m = Find("spawn.model");\n'
+     '        if (!m || f.i < 0 || f.i >= static_cast<int>(f.options.size())) return;\n'
+     '        const std::string prefix = f.options[static_cast<std::size_t>(f.i)] + " \u00b7 ";\n'
+     '        for (std::size_t k = 0; k < m->options.size(); ++k)\n'
+     '            if (m->options[k].rfind(prefix, 0) == 0) { m->i = static_cast<int>(k); return; }\n'
+     '    }\n'),
+    # criar veículo: sem script dono neste quadro, tenta de novo nos próximos (como pessoas e objetos já fazem)
+    ("    struct Retry {\n        bool active = false, ped = true;\n        ModelKey model = 0;\n        int attempts = 0;\n        std::uint32_t next = 0;\n    };",
+     "    struct Retry {\n        bool active = false, ped = true;\n        ModelKey model = 0;\n        int attempts = 0;\n        std::uint32_t next = 0;\n"
+     "        bool vehicle = false;  // Menu do Rafa\n    };"),
+    ("        if (retry_.ped) SpawnPed(ctx_, retry_.model);\n        else SpawnObject(ctx_, retry_.model);",
+     "        if (retry_.vehicle) SpawnVehicle(ctx_, retry_.model);  // Menu do Rafa\n"
+     "        else if (retry_.ped) SpawnPed(ctx_, retry_.model);\n        else SpawnObject(ctx_, retry_.model);"),
+    ("        retry_.active = false;\n        StartSpawnWatch(SHVI_ENTITY_VEHICLE, model, p);",
+     "        if (!retry_.vehicle || retry_.model != model) retry_.active = false;  // Menu do Rafa: mantém as tentativas\n"
+     "        StartSpawnWatch(SHVI_ENTITY_VEHICLE, model, p);"),
+    ('        if (!watch_.pin) {\n            Log("trainer: vehicle task could not be pinned; no further attempt will be made");\n            EndWatch();\n        }',
+     '        if (!watch_.pin) {  // Menu do Rafa: sem script dono neste quadro; tenta de novo nos próximos\n'
+     '            EndWatch();\n'
+     '            ScheduleVehicleRetry(model);\n'
+     '            return;\n'
+     '        }\n'
+     '        if (retry_.vehicle) retry_.active = false;'),
+    ("    void SpawnObject(const Ctx& c, ModelKey model) {",
+     "    void ScheduleVehicleRetry(ModelKey model) {  // Menu do Rafa\n"
+     "        if (!retry_.active || !retry_.vehicle || retry_.model != model) { retry_ = Retry{true, false, model, 0, 0}; retry_.vehicle = true; }\n"
+     "        if (++retry_.attempts > 30) {\n"
+     "            Log(\"trainer: vehicle creation still refused after 30 tries\");\n"
+     "            retry_.active = false;\n"
+     "            return;\n"
+     "        }\n"
+     "        retry_.next = ctx_.nowMs + 150;\n"
+     "        if (retry_.attempts == 1 || retry_.attempts % 10 == 0) {\n"
+     "            char m[96];\n"
+     "            std::snprintf(m, sizeof(m), \"trainer: vehicle task not pinned (try %d); trying again on a later tick\", retry_.attempts);\n"
+     "            Log(m);\n"
+     "        }\n"
+     "    }\n"
+     "    void SpawnObject(const Ctx& c, ModelKey model) {"),
+])
+
 # ------------------------------------------------------------------ ui.hpp: o rodapé do menu
 patch(root / "sdk" / "include" / "shvi" / "ui.hpp", [
     ('case Item::Toggle: hint = "Enter  switch on / off"; break;',
