@@ -506,8 +506,8 @@
         <Grid Grid.Row="1" Margin="48,4,36,34" ColumnDefinitions="380,*">
 
           <!-- coluna esquerda: um bloco só (logo, port, pastas, JOGAR). Em janela grande ele não estica até as pontas
-               (ficaria um buraco no meio): fica com a altura de desenho, no centro -->
-          <DockPanel MaxHeight="640" VerticalAlignment="Center">
+               (ficaria um buraco no meio): fica com a altura do que tem dentro, no centro -->
+          <DockPanel VerticalAlignment="Center">
             <!-- logo -->
             <StackPanel DockPanel.Dock="Top" Margin="0,18,0,0">
               <StackPanel Orientation="Horizontal" Spacing="10">
