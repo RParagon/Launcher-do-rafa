@@ -1355,14 +1355,19 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>O conteúdo com o formato da janela: 580 de altura (mais largo se a janela for mais larga) ou 980 de largura.</summary>
+    /// <summary>
+    /// O conteúdo com o formato da janela. Até o tamanho de desenho (980x580) ele só encolhe junto; acima disso cresce
+    /// bem menos que a janela (40% do que sobra): numa tela cheia de 1920x1080 a letra fica uns 35% maior, não o dobro,
+    /// e o resto vira espaço. Os textos ficam confortáveis de ler e a tela não parece um zoom.
+    /// </summary>
     private void FitDesign()
     {
         var size = RootFrame.Bounds.Size;
         if (size.Width < 50 || size.Height < 50) return;
-        var aspect = size.Width / size.Height;
-        if (aspect >= DesignW / DesignH) { DesignRoot.Height = DesignH; DesignRoot.Width = Math.Round(DesignH * aspect); }
-        else { DesignRoot.Width = DesignW; DesignRoot.Height = Math.Round(DesignW / aspect); }
+        var fit = Math.Min(size.Width / DesignW, size.Height / DesignH);
+        var scale = fit <= 1 ? fit : 1 + (fit - 1) * 0.4;
+        DesignRoot.Width = Math.Max(DesignW, Math.Round(size.Width / scale));
+        DesignRoot.Height = Math.Max(DesignH, Math.Round(size.Height / scale));
     }
 
     private void ToggleMaximize() =>
