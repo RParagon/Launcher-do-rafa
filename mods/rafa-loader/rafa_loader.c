@@ -12,8 +12,8 @@
  *      variável VICTORY_LOAD_DLLS do ScriptHook VI faria num port com o ajuste dele.
  *
  * Liga só quando:
- *   - LAUNCHERDORAFA_MODS=1 (o JOGAR COM MOD MENU do launcher; o JOGAR normal põe 0), ou, sem a variável, existe
- *     <pasta do jogo>\shvi\mods.on (para testar sem o launcher);
+ *   - LAUNCHERDORAFA_MODS=1 (o botão MOD MENU do launcher), ou, sem a variável, existe <pasta do jogo>\shvi\mods.on
+ *     (teste à mão; o launcher apaga ao instalar o mod menu). LAUNCHERDORAFA_MODS com outro valor: desligado;
  *   - e existe <pasta do jogo>\shvi\shvi_core.dll.
  * Fora disso só repassa o d3dcompiler e não mexe em nada (o port aberto por fora, a pré-compilação de shaders...).
  *

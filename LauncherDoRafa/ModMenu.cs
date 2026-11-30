@@ -10,8 +10,9 @@ namespace LauncherDoRafa;
 ///   &lt;jogo&gt;\shvi\                       o ScriptHook VI e o menu, um só para todos os ports
 ///   &lt;jogo&gt;\d3dcompiler_47.dll            o carregador do Victory NVIDIA (ao lado do victory.exe)
 ///   &lt;jogo&gt;\RAZDA4A-XEN\d3dcompiler_47.dll o carregador do RAZDA4A XEN (ao lado do RAZDA4A_XEN.exe)
-/// O carregador só age no port da pasta em que está, e só quando o launcher abre com LAUNCHERDORAFA_MODS=1: o JOGAR
-/// normal põe 0, e o port aberto por fora (sem a variável) também fica sem mods. O cool_fox e o sixmoon não mudam.
+/// O carregador só age no port da pasta em que está, e só quando o port abre com LAUNCHERDORAFA_MODS=1 (o botão MOD
+/// MENU) ou, sem a variável, com um shvi\mods.on (teste à mão; o launcher apaga ao instalar). O JOGAR normal abre sem
+/// a variável e sem o mods.on: sem mods. O cool_fox e o sixmoon não mudam.
 ///
 /// O pacote vem da release "modmenu-..." deste repositório (workflow "Mod menu"): LauncherDoRafa-ModMenu.zip.
 /// </summary>
@@ -122,6 +123,6 @@ public static class ModMenu
         if (File.Exists(backup) && !File.Exists(loader)) File.Move(backup, loader);
     }
 
-    /// <summary>Liga ou desliga o carregador para o próximo jogo aberto (o port herda as variáveis do launcher).</summary>
-    public static void SetForNextLaunch(bool on) => Environment.SetEnvironmentVariable(EnvVar, on ? "1" : "0");
+    /// <summary>Liga o carregador para o próximo jogo aberto (o port herda as variáveis do launcher), ou tira a variável.</summary>
+    public static void SetForNextLaunch(bool on) => Environment.SetEnvironmentVariable(EnvVar, on ? "1" : null);
 }

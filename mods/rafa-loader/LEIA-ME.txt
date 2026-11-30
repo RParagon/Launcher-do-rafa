@@ -12,9 +12,8 @@ Pelo launcher (o jeito fácil)
 Teste à mão (Victory NVIDIA)
   1. Copie a pasta "shvi" para a pasta do jogo (onde fica o game_scarlett_master.exe).
   2. Copie o "d3dcompiler_47.dll" para a pasta do jogo também (ao lado do victory.exe).
-  3. Abra o victory.exe como sempre (sem o launcher: o arquivo shvi\mods.on liga o menu). No modo história, aperte
+  3. Abra o jogo pelo JOGAR do launcher, como sempre (o arquivo shvi\mods.on liga o menu). No modo história, aperte
      F4 para abrir o menu. Setas movem, Enter escolhe, Backspace volta.
-     (Pelo JOGAR normal do launcher o menu fica desligado: use o botão MOD MENU, ou abra o victory.exe direto.)
 
 RAZDA4A XEN
   A pasta "shvi" fica na pasta do jogo (igual). O "d3dcompiler_47.dll" vai DENTRO da pasta RAZDA4A-XEN
