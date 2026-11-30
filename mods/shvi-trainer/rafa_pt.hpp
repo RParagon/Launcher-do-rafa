@@ -167,6 +167,16 @@ inline const char* Pt(const char* s) {
     return it == t.end() ? s : it->second.c_str();
 }
 
+// "Supercarros \u00b7 Emerus  0x9132..." -> "Emerus" (no menu aparece só o nome; a chave continua na lista)
+inline std::string ModelName(const std::string& e) {
+    std::string s = e;
+    std::size_t key = s.rfind("  0x");
+    if (key != std::string::npos && key > 0) s = s.substr(0, key);
+    std::size_t dot = s.find(" \u00b7 ");
+    if (dot != std::string::npos) s = s.substr(dot + std::strlen(" \u00b7 "));
+    return Pt(s);
+}
+
 // Opções que não aparecem: só escrevem no log (não servem para quem joga) ou dependem de algo que o jogo não tem.
 inline bool Hidden(const std::string& id) {
     static const std::unordered_set<std::string> h = {

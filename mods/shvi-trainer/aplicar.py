@@ -128,7 +128,7 @@ patch(tdir / "trainer.hpp", [
      "            if (entry.first) { pendingHead = entry.first; pendingPage = &p; }\n"
      "            if (pendingHead && pendingPage == &p) { p.Section(rafa::Pt(pendingHead)); pendingHead = nullptr; }\n"
      "            std::vector<std::string> ptOptions;\n"
-     "            for (const auto& o : f.options) ptOptions.push_back(rafa::Pt(o));\n"),
+     "            for (const auto& o : f.options) ptOptions.push_back(f.id == \"spawn.model\" ? rafa::ModelName(o) : rafa::Pt(o));\n"),
     ("                case Kind::Action: p.Button(f.label, [this, fp] { Activate(*fp); }); break;\n"
      "                case Kind::Toggle: p.Toggle(f.label, &f.on, [this, fp] { Activate(*fp); }); break;\n"
      "                case Kind::Int: p.Int(f.label, &f.i, f.imin, f.imax, f.istep, [this, fp] { Activate(*fp); }); break;\n"
@@ -138,7 +138,10 @@ patch(tdir / "trainer.hpp", [
      "                case Kind::Toggle: p.Toggle(rafa::Pt(f.label), &f.on, [this, fp] { Activate(*fp); }); break;\n"
      "                case Kind::Int: p.Int(rafa::Pt(f.label), &f.i, f.imin, f.imax, f.istep, [this, fp] { Activate(*fp); }); break;\n"
      "                case Kind::Float: p.Float(rafa::Pt(f.label), &f.f, f.fmin, f.fmax, f.fstep, 2, [this, fp] { Activate(*fp); }); break;\n"
-     "                case Kind::Choice: p.Choice(rafa::Pt(f.label), &f.i, ptOptions, [this, fp] { Activate(*fp); }); break;"),
+     "                case Kind::Choice: p.Choice(rafa::Pt(f.label), &f.i, ptOptions, [this, fp] {\n"
+     "                    if (fp->id == \"spawn.category\") JumpToCategory(*fp);  // mesmo sem personagem na tela\n"
+     "                    Activate(*fp);\n"
+     "                }); break;"),
     ('        set.Toggle("Allow experimental features", &settings.allowExperimental)\n'
      '            .Hint("Runs features whose natives or arguments are not confirmed yet")\n'
      '            .Int("Re-apply interval (ms)", &settings.reapplyMs, 100, 5000, 50)\n'
@@ -225,6 +228,79 @@ patch(tdir / "trainer.hpp", [
      "        }\n"
      "    }\n"
      "    void SpawnObject(const Ctx& c, ModelKey model) {"),
+])
+
+# ------------------------------------------------------------------ visual do launcher, avisos e Diagnóstico
+patch(tdir / "trainer.hpp", [
+    ("    Settings settings;\n",
+     "    Settings settings;\n"
+     "    std::function<void(const std::string&)> onNotify;  // Menu do Rafa: aviso na tela\n"
+     "    std::function<void()> onDiagnostic;                // Menu do Rafa: botão Diagnóstico\n"),
+    ("            if (f.kind == Kind::Toggle) f.on = false;\n            return false;\n        }\n"
+     "        if (!Valid(ctx_.ped)) return false;\n        f.lastApply = ctx_.nowMs;\n        if (f.run) f.run(ctx_, f);\n        return true;",
+     "            if (f.kind == Kind::Toggle) f.on = false;\n"
+     "            if (onNotify) onNotify(f.blocked ? \"Bloqueado: \" + std::string(f.blocked)\n"
+     "                                   : f.available ? std::string(\"Em teste: ligue em Configura\u00e7\u00f5es > Op\u00e7\u00f5es em teste\")\n"
+     "                                                 : std::string(\"N\u00e3o existe nesta vers\u00e3o do jogo\"));\n"
+     "            return false;\n        }\n"
+     "        if (!Valid(ctx_.ped)) return false;\n        f.lastApply = ctx_.nowMs;\n        if (f.run) f.run(ctx_, f);\n"
+     "        if (onNotify && f.kind == Kind::Action) onNotify(rafa::Pt(f.label));  // o que acabou de ser feito\n"
+     "        return true;"),
+    ("            .Button(rafa::Pt(\"Log feature availability\"), [this] { LogAvailability(); })\n",
+     "            .Button(\"Diagn\u00f3stico (testa as op\u00e7\u00f5es e anota no log)\", [this] { if (onDiagnostic) onDiagnostic(); })\n"
+     "            .Hint(\"Roda as op\u00e7\u00f5es seguras uma a uma, por uns 40 s. Depois mande o shvi\\\\shvi.log\")\n"
+     "            .Button(rafa::Pt(\"Log feature availability\"), [this] { LogAvailability(); })\n"),
+])
+patch(tdir / "trainer_main.cpp", [
+    # cores do Launcher do Rafa
+    ("    ui::Style style;\n",
+     "    ui::Style style;\n"
+     "    style.rootCaption = \"MENU PRINCIPAL\";\n"
+     "    style.accent = {255, 42, 109, 255};\n"
+     "    style.highlight = {255, 61, 139, 235};\n"
+     "    style.header = {12, 5, 23, 245};\n"
+     "    style.sub = {8, 3, 18, 235};\n"
+     "    style.background = {11, 5, 23, 215};\n"
+     "    style.section = {8, 3, 18, 225};\n"
+     "    style.footer = {8, 3, 18, 240};\n"
+     "    style.sectionText = {255, 122, 162, 255};\n"
+     "    style.switchOn = {61, 220, 151, 255};\n"
+     "    t.onNotify = [](const std::string& s) { Toast(s); };\n"
+     "    t.onDiagnostic = [] { g_diagStep = 0; g_diagNext = 0; };\n"),
+    ("std::string g_toast;\n",
+     "// Diagnóstico: as opções seguras, uma a cada 1,5 s; o shvi.log fica com \"diag\" antes de cada uma (uma falha do jogo\n"
+     "// aparece logo depois, como \"invoker: native ... faulted\").\n"
+     "struct DiagStep { const char* id; const char* arg; };\n"
+     "const DiagStep kDiag[] = {\n"
+     "    {\"player.heal\", \"\"}, {\"player.god\", \"on\"}, {\"player.god\", \"off\"}, {\"player.clearwanted\", \"\"},\n"
+     "    {\"player.neverwanted\", \"on\"}, {\"player.neverwanted\", \"off\"}, {\"player.noragdoll\", \"on\"}, {\"player.noragdoll\", \"off\"},\n"
+     "    {\"player.invisible\", \"on\"}, {\"player.invisible\", \"off\"}, {\"player.clean\", \"\"}, {\"weapon.infclip\", \"on\"},\n"
+     "    {\"weapon.infclip\", \"off\"}, {\"weapon.fillclip\", \"\"}, {\"veh.repair\", \"\"}, {\"veh.clean\", \"\"}, {\"veh.flip\", \"\"},\n"
+     "    {\"time.plus1\", \"\"}, {\"time.minus1\", \"\"}, {\"weather.random\", \"\"}, {\"weather.clear\", \"\"}, {\"world.nocops\", \"on\"},\n"
+     "    {\"world.nocops\", \"off\"}, {\"tp.up\", \"\"}, {\"tp.down\", \"\"}, {\"misc.clearfx\", \"\"}, {\"spawn.vehicle\", \"\"},\n"
+     "};\n"
+     "int g_diagStep = -1;\n"
+     "std::uint32_t g_diagNext = 0;\n"
+     "std::string g_toast;\n"),
+    ("        for (unsigned m = g_hot.Take(), k = 0; m; m >>= 1, ++k)  // atalhos F5 a F9\n",
+     "        if (g_diagStep >= 0 && now >= g_diagNext && trainer::Valid(t.Context().ped)) {  // Diagnóstico\n"
+     "            const int total = static_cast<int>(sizeof(kDiag) / sizeof(kDiag[0]));\n"
+     "            if (g_diagStep == 0) api()->log(\"diag: BEGIN\");\n"
+     "            if (g_diagStep >= total) {\n"
+     "                api()->log(\"diag: END\");\n"
+     "                g_diagStep = -1;\n"
+     "                Toast(\"Diagn\u00f3stico pronto: mande o shvi\\\\shvi.log\");\n"
+     "            } else {\n"
+     "                const DiagStep& st = kDiag[g_diagStep];\n"
+     "                char b[96];\n"
+     "                std::snprintf(b, sizeof(b), \"diag %d/%d\", g_diagStep + 1, total);\n"
+     "                RunStep(t, st.id, st.arg, b);\n"
+     "                Toast(std::string(\"Diagn\u00f3stico \") + std::to_string(g_diagStep + 1) + \"/\" + std::to_string(total));\n"
+     "                ++g_diagStep;\n"
+     "                g_diagNext = now + 1500;\n"
+     "            }\n"
+     "        }\n"
+     "        for (unsigned m = g_hot.Take(), k = 0; m; m >>= 1, ++k)  // atalhos F5 a F9\n"),
 ])
 
 # ------------------------------------------------------------------ ui.hpp: o rodapé do menu

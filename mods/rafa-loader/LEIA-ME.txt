@@ -40,6 +40,10 @@ Como tirar
   Apague o shvi\mods.on (desliga sem tirar nada) ou o d3dcompiler_47.dll que você copiou (o da pasta do jogo e/ou o
   da pasta RAZDA4A-XEN). A pasta shvi pode ficar: sem o carregador, nada dela é usado.
 
+Diagnóstico (ajuda a gente a consertar)
+  No menu: Configurações > Diagnóstico. Ele testa as opções seguras uma a uma (uns 40 s, de preferência dentro de
+  um veículo) e anota tudo no shvi\shvi.log. Depois mande esse arquivo.
+
 Se não abrir o menu, mande estes arquivos:
   shvi\rafa_loader.log   o que o carregador viu
   shvi\shvi.log          o que o ScriptHook VI fez
