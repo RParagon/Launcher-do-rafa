@@ -14,12 +14,13 @@ from ldr import net
 from ldr.util import cor, tabela, titulo
 
 WORKFLOW = ".github/workflows/backup-codigo.yml"
-ITEM = re.compile(r"-\s*\{\s*port:\s*([\w.-]+),\s*url:\s*'([^']+)'\s*\}")
+ITEM = re.compile(r"-\s*\{\s*port:\s*([\w.-]+),\s*url:\s*'([^']+)'(?:\s*,\s*alt:\s*'([^']+)')?\s*\}")
 ESSENCIAIS = {"https://github.com/RParagon/Donnie": "o próprio Donnie"}
 
 
 def lista(texto):
-    return [{"port": m[1], "url": m[2].rstrip("/")} for m in ITEM.finditer(texto)]
+    """Os ports do matrix; "alt" é a cópia (git.gtahub.st) que segue o backup quando a origem sai do GitHub."""
+    return [{"port": m[1], "url": m[2].rstrip("/"), "alt": m[3]} for m in ITEM.finditer(texto)]
 
 
 def verificar(cfg, repo_local=None, horas_max=30):
@@ -45,7 +46,7 @@ def verificar(cfg, repo_local=None, horas_max=30):
         quando = max((a.get("updated_at") or "" for a in (r or {}).get("assets", []) if a["name"].endswith(".bundle")), default="")
         horas = (agora - calendar.timegm(time.strptime(quando, "%Y-%m-%dT%H:%M:%SZ"))) / 3600 if quando else None
         estado = "sem backup" if not bundles else ("ok" if horas is not None and horas <= horas_max else "velho")
-        out.append({**it, "estado": estado, "bundles": len(bundles), "ultimo": quando[:16], "horas": None if horas is None else round(horas)})
+        out.append({**it, "reserva": "gtahub" if it.get("alt") and "gtahub" in it["alt"] else "", "estado": estado, "bundles": len(bundles), "ultimo": quando[:16], "horas": None if horas is None else round(horas)})
     urls = {i["url"].lower() for i in itens}
     faltando = [{"url": u, "o_que": o} for u, o in ESSENCIAIS.items() if u.lower() not in urls]
     problemas = [o for o in out if o["estado"] != "ok"] + faltando
@@ -54,8 +55,8 @@ def verificar(cfg, repo_local=None, horas_max=30):
 
 def texto(d):
     linhas = [{**p, "estado": cor(p["estado"], "verde" if p["estado"] == "ok" else "amarelo")} for p in d["ports"]]
-    t = titulo("backup completo do código dos ports") + "\n" + tabela(linhas, ["port", "estado", "bundles", "ultimo", "url"],
-                                                                     ["port", "estado", "bundles", "último", "origem"])
+    t = titulo("backup completo do código dos ports") + "\n" + tabela(linhas, ["port", "estado", "bundles", "ultimo", "url", "reserva"],
+                                                                     ["port", "estado", "bundles", "último", "origem", "reserva"])
     for f in d["fora_da_lista"]:
         t += "\n" + cor(f"! fora do backup: {f['url']} ({f['o_que']}): ponha no matrix do {WORKFLOW}", "amarelo")
     return t

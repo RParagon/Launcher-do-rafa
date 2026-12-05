@@ -46,6 +46,10 @@ o stderr e só aparecem num terminal, então o `--json` dos agentes fica limpo.
 | `ldr perfil set DONNIE_X=valor --motivo "..."` | o **perfil deste PC**: chaves que vão em toda partida do `ldr jogar` e que **nenhuma atualização apaga** (ficam na pasta do LDR, com histórico). `perfil opcoes` lista o F1, `perfil sugerir --aplicar` traz a do painel, `perfil exportar`/`importar` passa para quem tem PC parecido (avisa se a classe for outra) |
 | `ldr pastas` | todos os caminhos (o PASTAS do launcher, completo), cada um marcado: pode mexer, atualização sobrescreve, progresso, só ler. `--copiar` põe na área de transferência |
 
+`ldr pc` e `ldr doutor` também leem a **memória virtual** (o arquivo de paginação do Windows): os forks de pouca
+memória mediram que, com 16 GB de RAM, ela é o que mais evita o jogo fechar sozinho. Com 16 GB e paginação fixa abaixo
+de 32 GB, ou desligada, o LDR avisa.
+
 Ordem na partida: perfil, depois o experimento (o teste A/B precisa das chaves dele), depois o `--set`.
 `ldr experimento resultado` mostra o veredito **por família de placa** e quais famílias ainda não têm tester pareado:
 um resultado sem placas AMD não vale para placas AMD.
@@ -109,8 +113,13 @@ e, para ler o painel, a chave só de leitura em `LDR_PAINEL_CHAVE`:
 | `ldr release preparar --versao 0.2.2` | o comando do workflow para publicar a versão de teste; **não roda nada** |
 | `ldr experimento novo\|validar\|resultado` | os experimentos A/B |
 | `ldr forks status` / `novidades --desde 7d` | os forks do VIctory: quem está no ar, versões novas, commits de interesse primeiro |
-| `ldr forks portar dono/repo sha` | um commit de um fork pronto para trazer, com o crédito `(From dono/repo sha)` |
-| `ldr backup verificar` | o backup completo do código de cada port (`codigo-<port>`) |
+| `ldr forks portar dono/repo sha` | um commit de um fork pronto para trazer, com o crédito `(From dono/repo sha)`; fora do GitHub, `gtahub:dono/repo` |
+| `ldr forks gtahub [--tipo "saiu do GitHub"] [--filtro x]` | o [git.gtahub.st](https://git.gtahub.st): as cópias do que saiu do GitHub nas ondas de DMCA, forks e ports que só existem lá (marca os novos) |
+| `ldr backup verificar` | o backup completo do código de cada port (`codigo-<port>`); quem saiu do GitHub segue pela cópia do gtahub |
+
+Quando um fork some do GitHub, `ldr forks status` e `novidades` passam a ler a cópia dele no gtahub sozinhos (estado
+"no gtahub"). Só leitura: o LDR nunca baixa nada de lá. Os ports derivados do VIctory sofreram DMCA: traga **ideias**
+(com crédito) e escreva o código no Donnie; não copie arquivos inteiros de um port derrubado.
 | `ldr patch salvar\|checar\|aplicar\|listar` | guarda as suas mudanças no código e reaplica na versão nova (worktree novo, sem mexer no seu checkout) |
 | `ldr instalar --local <pasta>` | instala um Donnie que você compilou, lado a lado (`<versão>+local.<rótulo>`) |
 | `ldr log <arquivo>` | lê o log de uma partida: resultado, linha da queda, endereço conhecido (`docs/crash-addresses.md`), FPS |

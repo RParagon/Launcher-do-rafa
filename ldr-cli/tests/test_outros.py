@@ -35,16 +35,31 @@ class ForksStatus(ComPasta):
                 raise LdrErro("HTTP 403")
             return None if "sumiu" in caminho else {"archived": False, "pushed_at": "2026-12-05T00:00:00Z"}
 
-        lst = [{"nome": n, "repo": f"x/{n}", "host": "github.com"} for n in ("bom", "ruim", "sumiu")]
+        def achar(repo, host="github.com"):  # o gtahub: só o Darner e a cópia do "copiado"
+            if repo == "T/Darner":
+                return "T/Darner", {"updated_at": "2026-12-05T00:00:00Z", "description": "", "owner": {"login": "T"},
+                                    "html_url": "u", "name": "Darner"}
+            if repo == "x/copiado":
+                return "github/x--copiado", {"updated_at": "2026-12-04T00:00:00Z", "owner": {"login": "github"}, "name": "x",
+                                             "description": "frozen 2026-12-03, gone from GitHub · y", "html_url": "u"}
+            return None, None
+
+        lst = [{"nome": n, "repo": f"x/{n}", "host": "github.com"} for n in ("bom", "ruim", "sumiu", "copiado")]
         lst.append({"nome": "darner", "repo": "T/Darner", "host": "git.gtahub.st"})
-        with mock.patch("ldr.net.gh_existe", side_effect=gh_existe), mock.patch("ldr.net.gh", return_value=[]):
+        with mock.patch("ldr.net.gh_existe", side_effect=lambda c: None if "copiado" in c else gh_existe(c)), \
+                mock.patch("ldr.net.gh", return_value=[]), mock.patch("ldr.gtahub.achar", side_effect=achar), \
+                mock.patch("ldr.gtahub.ultima_release", return_value=None):
             d = forks.status(lst)
         estados = {f["nome"]: f["estado"] for f in d["forks"]}
-        self.assertEqual(estados, {"bom": "no ar", "ruim": "sem resposta", "sumiu": "fora do ar", "darner": "fora do GitHub"})
-        # a segunda vez nota quem saiu do ar
-        with mock.patch("ldr.net.gh_existe", return_value=None), mock.patch("ldr.net.gh", return_value=[]):
+        self.assertEqual(estados, {"bom": "no ar", "ruim": "sem resposta", "sumiu": "fora do ar", "copiado": "no gtahub",
+                                   "darner": "no gtahub"})
+        cop = next(f for f in d["forks"] if f["nome"] == "copiado")
+        self.assertEqual((cop["gtahub"], cop["saiu_em"]), ("github/x--copiado", "2026-12-03"))
+        # a segunda vez nota quem saiu do GitHub
+        with mock.patch("ldr.net.gh_existe", return_value=None), mock.patch("ldr.net.gh", return_value=[]), \
+                mock.patch("ldr.gtahub.achar", return_value=(None, None)):
             d = forks.status(lst[:1])
-        self.assertEqual(d["forks"][0]["mudou"], "saiu do ar")
+        self.assertEqual(d["forks"][0]["mudou"], "saiu do GitHub")
 
 
 class Jogar(ComPasta):

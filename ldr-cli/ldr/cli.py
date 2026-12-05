@@ -32,6 +32,10 @@ def a_doutor(cfg, a):
     item("jogo", exe is not None, str(exe) if exe else "não achado", "ldr config jogo \"<pasta do jogo>\"")
     item("placa", bool(pl["nome"]) or not sistema.WINDOWS, f"{pl['nome'] or '-'} ({fmt(pl['vram_gb'])} GB)", None)
     item("memória", (sistema.ram_gb() or 0) >= 16 or not sistema.WINDOWS, f"{fmt(sistema.ram_gb())} GB de RAM", "o jogo pede 16 GB ou mais (32 recomendados)")
+    if sistema.WINDOWS:
+        ok_pf, txt_pf, dica_pf = pc.avaliar_pagefile(sistema.pagefile(), sistema.ram_gb())
+        if ok_pf is not None:
+            item("memória virtual", ok_pf, txt_pf, dica_pf)
     for placa in ("nvidia", "amd"):
         v, p = instalar.atual(placa)
         if v:
@@ -179,8 +183,10 @@ def a_jogar(cfg, a):
     if a.auto and not exp:
         placa = _placa(cfg, a)
         versao, _ = instalar.atual(placa)
+        pl = sistema.placa_principal()
+        maquina = {"familia": pc.entender_placa(pl["nome"])["familia"], "vram_gb": pl.get("vram_gb")}
         lista = experimentos.ativos(experimentos.carregar(cfg, _repo_opcional(cfg, a) if a.repo else None), versao,
-                                    "donnie" if placa == "nvidia" else "donnieamd")
+                                    "donnie" if placa == "nvidia" else "donnieamd", maquina)
         if lista:
             hist = jogar.historico()
             exp = min(lista, key=lambda e: sum(1 for h in hist if h.get("exp") == e["id"]))["id"]
@@ -431,6 +437,10 @@ def a_forks_novidades(cfg, a):
     if a.tema:
         d["commits"] = [c for c in d["commits"] if a.tema in c["temas"]]
     return d
+
+
+def a_forks_gtahub(cfg, a):
+    return forks.gtahub_lista(a.filtro, a.tipo)
 
 
 def a_forks_portar(cfg, a):
@@ -779,9 +789,14 @@ def construir():
     s.add_argument("--desde", default="7d")
     s.add_argument("--filtro")
     s.add_argument("--tema", choices=list(forks.INTERESSE))
-    s = cmd("portar", "um commit de um fork, pronto para trazer (com crédito)", a_forks_portar, t_forks_portar, fk)
-    s.add_argument("repo_fork", metavar="dono/repo")
+    s = cmd("portar", "um commit de um fork, pronto para trazer (com crédito; sem o GitHub, pela cópia do gtahub)",
+            a_forks_portar, t_forks_portar, fk)
+    s.add_argument("repo_fork", metavar="dono/repo", help="do GitHub, ou gtahub:<dono>/<repo>")
     s.add_argument("sha")
+    s = cmd("gtahub", "os repositórios do git.gtahub.st (onde está o que saiu do GitHub), com os novos", a_forks_gtahub,
+            forks.texto_gtahub, fk, girar="lendo o gtahub")
+    s.add_argument("--filtro")
+    s.add_argument("--tipo", choices=["saiu do GitHub", "cópia", "fork do Darner", "fork", "próprio"])
     bk = sub.add_parser("backup", help="backup completo do código dos ports").add_subparsers(dest="sub", metavar="ação")
     cmd("verificar", "confere a release codigo-<port> de cada port", a_backup, backup.texto, bk)
     s = cmd("contexto", "a página que um agente lê antes de mexer no Donnie", a_contexto, _t_simples("markdown"))

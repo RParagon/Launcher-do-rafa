@@ -95,6 +95,32 @@ def familia_de(gpu):
     return entender_placa(gpu)["familia"] or "outra"
 
 
+PAGEFILE_MIN_GB = 32  # o que os forks de pouca memória pedem para 16 GB de RAM (victory-lowmem, VIctory-LITE)
+
+
+def avaliar_pagefile(pf, ram):
+    """(ok, texto, dica) do arquivo de paginação; ok None quando não deu para ler (fora do Windows)."""
+    if not pf:
+        return None, "não deu para ler (só no Windows)", None
+    onde = ", ".join(u for u in pf["unidades"] if u) or "-"
+    if not pf["unidades"] and not pf["gerenciado"]:
+        return False, "desligado", ("sem arquivo de paginação o jogo fecha sozinho quando a RAM enche: Configurações > "
+                                    "Sistema > Sobre > Configurações avançadas > Desempenho > Memória virtual")
+    if pf["gerenciado"]:
+        txt = f"o Windows decide (agora {pf['atual_gb']:g} GB em {onde})"
+        if ram and ram < 24:
+            return True, txt, ("com 16 GB de RAM ele precisa crescer: deixe uns 40 GB livres nesse disco, ou fixe "
+                               f"{PAGEFILE_MIN_GB} GB (inicial = máximo)")
+        return True, txt, None
+    txt = f"fixo, até {pf['maximo_gb']:g} GB em {onde}"
+    if ram and ram < 24 and pf["maximo_gb"] < PAGEFILE_MIN_GB:
+        return False, txt, (f"com {ram:g} GB de RAM, os forks de pouca memória mediram que {PAGEFILE_MIN_GB} GB de "
+                            "paginação é o que mais evita o jogo fechar sozinho (inicial = máximo, num SSD)")
+    if pf["maximo_gb"] < 16:
+        return False, txt, "menos de 16 GB de paginação: o cache de shaders e o jogo enchem a memória; suba para 16 GB ou mais"
+    return True, txt, None
+
+
 def conselhos(p):
     """O que já se sabe para essa máquina (curto, para gente e para a IA)."""
     c = []
@@ -115,6 +141,10 @@ def conselhos(p):
         c.append(f"{ram:g} GB de RAM: o jogo pede 16 GB (32 recomendados); feche o navegador antes de jogar")
     elif ram and ram < 24:
         c.append("16 GB de RAM: dá, mas o Old Wolf e o cache de shaders pedem 32 GB")
+    if "pagefile" in p:
+        ok, _, dica = avaliar_pagefile(p["pagefile"], ram)
+        if ok is False or (dica and ram and ram < 24):
+            c.append("memória virtual: " + dica)
     return c
 
 
@@ -127,7 +157,7 @@ def perfil():
     d = {"placa": placa, "gpu": pl["nome"], "vram_gb": pl.get("vram_gb"), "driver": pl.get("driver"),
          "tela": pl.get("tela"), "hz": pl.get("hz"), "outras_placas": [x["nome"] for x in todas if x["nome"] != pl["nome"]],
          "ram_gb": ram, "cpu": sistema.cpu(), "so": sistema.so(), "pacote": sistema.tipo_placa(pl["nome"]),
-         "classe": classe(pl["nome"], pl.get("vram_gb"), ram)}
+         "classe": classe(pl["nome"], pl.get("vram_gb"), ram), "pagefile": sistema.pagefile()}
     d["conselhos"] = conselhos(d)
     return d
 
@@ -141,7 +171,9 @@ def texto(d):
     esq = ui.kv([("placa", ui.negrito(d["gpu"] or "não detectada")), ("família", pl["rotulo"]),
                  ("memória da placa", f"{d['vram_gb']:g} GB" if d.get("vram_gb") else None),
                  ("driver", d.get("driver")), ("tela", f"{d['tela']} {d['hz']} Hz" if d.get("tela") else None),
-                 ("RAM", f"{d['ram_gb']:g} GB" if d.get("ram_gb") else None), ("processador", d.get("cpu")),
+                 ("RAM", f"{d['ram_gb']:g} GB" if d.get("ram_gb") else None),
+                 ("memória virtual", avaliar_pagefile(d["pagefile"], d.get("ram_gb"))[1] if d.get("pagefile") else None),
+                 ("processador", d.get("cpu")),
                  ("sistema", (d.get("so") or "")[:48])], recuo=0)
     dir_ = ui.kv([("mesh shaders", sim_nao(pl["mesh"])), ("DLSS", sim_nao(pl["dlss"])),
                   ("geração DLSS", sim_nao(pl["fg"])), ("ray tracing", sim_nao(pl["rt"]))], recuo=0)

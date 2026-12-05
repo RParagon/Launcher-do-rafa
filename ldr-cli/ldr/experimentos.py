@@ -56,6 +56,12 @@ def validar(e, nome="?", chaves_codigo=None):
                 p.append(f"{nome}: [{lado}] {k} não existe no código")
     if a and b and all(a.get(k) == b.get(k) for k in set(a) | set(b)):
         p.append(f"{nome}: os lados a e b são iguais")
+    para = e.get("para") or {}
+    for f in para.get("familias") or []:
+        if f not in pc.FAMILIAS:
+            p.append(f"{nome}: [para] família desconhecida: {f} (as de ldr pc: {', '.join(pc.FAMILIAS)})")
+    if "vram_max_gb" in para and not isinstance(para["vram_max_gb"], (int, float)):
+        p.append(f"{nome}: [para] vram_max_gb é um número (ex.: 6)")
     if len(set(a) | set(b)) > 3:
         p.append(f"{nome}: mais de 3 chaves: um experimento testa uma ideia só")
     return p
@@ -104,11 +110,27 @@ def achar(lista, id_):
     raise LdrErro(f"experimento não encontrado: {id_}", dica="ldr experimento listar")
 
 
-def ativos(lista, versao=None, port="donnie"):
+def serve(e, maquina):
+    """Se o experimento vale para esta máquina. [para] é opcional: familias = [...] (as de ldr pc) e vram_max_gb
+    (ideias de placa pouca memória não rodam numa de 12 GB: lá só fariam ruído e tirariam nitidez). Máquina
+    desconhecida (sem placa detectada) não entra num experimento com alvo."""
+    para = e.get("para") or {}
+    if not para:
+        return True
+    if not maquina or not maquina.get("familia"):
+        return False
+    if para.get("familias") and maquina["familia"] not in para["familias"]:
+        return False
+    if para.get("vram_max_gb") is not None and not (maquina.get("vram_gb") and maquina["vram_gb"] <= para["vram_max_gb"] + 0.5):
+        return False
+    return True
+
+
+def ativos(lista, versao=None, port="donnie", maquina=None):
     out = [e for e in lista if e.get("estado") == "teste" and e.get("port", "donnie") == port]
     if versao:
         out = [e for e in out if versao_tupla(versao) >= versao_tupla(e.get("versao_minima", "0"))]
-    return out
+    return [e for e in out if serve(e, maquina)]
 
 
 def escolher_lado(historico, id_, sorteio=None):

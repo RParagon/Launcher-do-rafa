@@ -10,7 +10,7 @@ import json
 import re
 import time
 
-from ldr import net
+from ldr import gtahub, net
 from ldr.instalar import dados
 from ldr.util import LdrErro, cor, iso, tabela, titulo
 
@@ -58,15 +58,27 @@ def listar(fonte_md=None):
     return da_lista(md)
 
 
+def _no_gtahub(f, estado_sem):
+    """O fork fora do GitHub: procura a cópia (ou o original) no git.gtahub.st."""
+    try:
+        nome, info = gtahub.achar(f["repo"], f["host"])
+    except LdrErro as e:
+        return {**f, "estado": estado_sem, "push": None, "release": None, "erro": str(e)[:160]}
+    if not nome:
+        return {**f, "estado": estado_sem, "push": None, "release": None}
+    return {**f, "estado": "no gtahub", "gtahub": nome, "push": info.get("updated_at"), "release": gtahub.ultima_release(nome),
+            "saiu_em": gtahub.saiu_em(info), "url_gtahub": info.get("html_url")}
+
+
 def _status_um(f):
     if f["host"] != "github.com":
-        return {**f, "estado": "fora do GitHub", "push": None, "release": None}
+        return _no_gtahub(f, "fora do GitHub")
     try:
         info = net.gh_existe(f"repos/{f['repo']}")
     except LdrErro as e:  # um recusado (limite, acesso) não derruba a lista
         return {**f, "estado": "sem resposta", "push": None, "release": None, "erro": str(e)[:160]}
     if info is None:
-        return {**f, "estado": "fora do ar", "push": None, "release": None}
+        return _no_gtahub(f, "fora do ar")
     rel = None
     try:
         rels = net.gh(f"repos/{f['repo']}/releases", per_page=1)
@@ -85,8 +97,8 @@ def status(lista, paralelo=6):
     for r in res:
         a = anterior.get(r["repo"])
         if a:
-            if a.get("estado") == "no ar" and r["estado"] == "fora do ar":
-                r["mudou"] = "saiu do ar"
+            if a.get("estado") == "no ar" and r["estado"] in ("fora do ar", "no gtahub"):
+                r["mudou"] = "saiu do GitHub" + (" (cópia no gtahub)" if r["estado"] == "no gtahub" else "")
             elif (a.get("release") or {}).get("tag") != (r.get("release") or {}).get("tag") and r.get("release"):
                 r["mudou"] = f"versão nova {r['release']['tag']}"
     _snapshot({r["repo"]: r for r in res})
@@ -116,17 +128,24 @@ def novidades(lista, desde_s, paralelo=6):
     desde = iso(time.time() - desde_s)
 
     def um(f):
-        if f["host"] != "github.com":
-            return []
-        try:
-            cs = net.gh(f"repos/{f['repo']}/commits", since=desde, per_page=50)
-        except LdrErro:
-            return []
+        onde, cs = f["repo"], None
+        if f["host"] == "github.com":
+            try:
+                cs = net.gh(f"repos/{f['repo']}/commits", since=desde, per_page=50)
+            except LdrErro:
+                cs = None
+        if cs is None:  # saiu do GitHub (ou nunca esteve): a cópia do gtahub
+            try:
+                nome, _ = gtahub.achar(f["repo"], f["host"])
+                cs = gtahub.commits(nome, desde) if nome else []
+                onde = f"gtahub:{nome}" if nome else onde
+            except LdrErro:
+                return []
         out = []
         for c in cs or []:
             msg = c["commit"]["message"]
             temas, chaves, nota = classificar(msg)
-            out.append({"repo": f["repo"], "nome": f["nome"], "sha": c["sha"][:12], "data": c["commit"]["author"]["date"],
+            out.append({"repo": onde, "nome": f["nome"], "sha": c["sha"][:12], "data": c["commit"]["author"]["date"],
                         "titulo": msg.splitlines()[0][:140], "temas": temas, "chaves": chaves, "interesse": nota,
                         "url": c.get("html_url")})
         return out
@@ -138,10 +157,23 @@ def novidades(lista, desde_s, paralelo=6):
 
 
 def portar(repo, sha):
-    c = net.gh(f"repos/{repo}/commits/{sha}")
+    """repo: dono/repo do GitHub, ou gtahub:<dono>/<repo> (também quando o GitHub não tem mais o repositório)."""
+    c = None
+    if not repo.startswith("gtahub:"):
+        try:
+            c = net.gh(f"repos/{repo}/commits/{sha}")
+        except LdrErro as e:
+            if "HTTP 404" not in str(e) and "HTTP 451" not in str(e) and "HTTP 422" not in str(e):
+                raise
+    if c is None:
+        nome = repo.removeprefix("gtahub:") if repo.startswith("gtahub:") else gtahub.achar(repo)[0]
+        if not nome:
+            raise LdrErro(f"não achei {repo} nem no GitHub nem no gtahub")
+        c = gtahub.commit(nome, sha)
+        repo = repo.removeprefix("gtahub:")
     msg = c["commit"]["message"]
     temas, chaves, _ = classificar(msg)
-    arqs = [{"arquivo": f["filename"], "mais": f.get("additions"), "menos": f.get("deletions")} for f in c.get("files", [])]
+    arqs = [{"arquivo": f["filename"], "mais": f.get("additions"), "menos": f.get("deletions")} for f in c.get("files") or []]
     curto = c["sha"][:8]
     titulo_ = msg.splitlines()[0][:72]
     modelo = (f"<o que muda, em português, para quem joga>\n\n<por quê, com o número medido>\n"
@@ -156,8 +188,56 @@ def portar(repo, sha):
                        "ldr release checar antes de pedir a versão de teste"]}
 
 
+def gtahub_lista(filtro=None, tipo=None):
+    """Todos os repositórios do gtahub, com os novos desde a última vez (snapshot em <dados>/gtahub.json)."""
+    rs = gtahub.todos()
+    if filtro:
+        rs = [r for r in rs if filtro.lower() in (r["nome"] + r["descricao"]).lower()]
+    if tipo:
+        rs = [r for r in rs if r["tipo"] == tipo]
+    f = dados() / "gtahub.json"
+    try:
+        antes = set(json.loads(f.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        antes = None
+    if not filtro and not tipo:
+        f.write_text(json.dumps(sorted(r["nome"] for r in rs)), encoding="utf-8")
+    for r in rs:
+        r["novo"] = antes is not None and r["nome"] not in antes
+    rs.sort(key=lambda r: (not r["novo"], r["atualizado"] or ""), reverse=False)
+    rs.sort(key=lambda r: r["novo"], reverse=True)
+    contagem = {}
+    for r in rs:
+        contagem[r["tipo"]] = contagem.get(r["tipo"], 0) + 1
+    return {"quando": iso(), "total": len(rs), "tipos": contagem, "primeira_vez": antes is None, "repos": rs}
+
+
+def texto_gtahub(d):
+    from ldr import ui
+
+    cores = {"saiu do GitHub": "vermelho", "cópia": "azul", "fork do Darner": "cinza", "fork": "roxo", "próprio": "laranja"}
+    out = [ui.secao(f"git.gtahub.st: {d['total']} repositórios"),
+           "  " + "  ".join(ui.pinta(f"{t} {n}", cores.get(t, "branco")) for t, n in sorted(d["tipos"].items(), key=lambda x: -x[1]))]
+    novos = [r for r in d["repos"] if r["novo"]]
+    if novos:
+        out.append("  " + ui.ok(f"{len(novos)} novos desde a última vez"))
+    lista = [r for r in d["repos"] if r["tipo"] != "fork do Darner"] if len(d["repos"]) > 80 else d["repos"]
+    linhas = [{"nome": (ui.pinta("● ", "verde") if r["novo"] else "") + r["nome"],
+               "tipo": ui.pinta(r["tipo"], cores.get(r["tipo"], "branco")),
+               "quando": (r["saiu_em"] and f"saiu {r['saiu_em']}") or (r["atualizado"] or "")[:10],
+               "mb": r["mb"], "descricao": r["descricao"] + (ui.pinta("  (grande)", "amarelo") if r["grande"] else "")}
+              for r in lista[:150]]
+    out.append(ui.tabela(linhas, ["nome", "tipo", "quando", "mb", "descricao"], ["repositório", "tipo", "quando", "MB", "o que é"]))
+    if len(lista) < len(d["repos"]):
+        out.append(ui.fraco(f"  {len(d['repos']) - len(lista)} forks do Darner escondidos (--tipo \"fork do Darner\")"))
+    out.append(ui.fraco("  cuidado: código de repositório derrubado por DMCA, trazido para o Donnie (no GitHub), pode atrair a mesma "
+                        "derrubada; traga a ideia, como experimento, com crédito"))
+    return "\n".join(out)
+
+
 def texto_status(d):
-    linhas = [{"nome": f["nome"][:28], "repo": f["repo"][:38], "estado": cor(f["estado"], "verde" if f["estado"] == "no ar" else "vermelho"),
+    linhas = [{"nome": f["nome"][:28], "repo": (f.get("gtahub") or f["repo"])[:44],
+               "estado": cor(f["estado"], "verde" if f["estado"] == "no ar" else "amarelo" if f["estado"] == "no gtahub" else "vermelho"),
                "push": (f.get("push") or "")[:10], "release": (f.get("release") or {}).get("tag", ""), "mudou": f.get("mudou", "")}
               for f in d["forks"]]
     return titulo(f"forks do VIctory ({len(linhas)})") + "\n" + tabela(linhas, ["nome", "repo", "estado", "push", "release", "mudou"],

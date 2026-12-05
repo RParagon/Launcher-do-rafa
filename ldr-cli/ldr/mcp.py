@@ -74,6 +74,11 @@ FERRAMENTAS = {
                      cli.a_forks_status, {"filtro": None}),
     "forks_portar": ("Um commit de um fork pronto para trazer ao Donnie: arquivos, mensagem com crédito e passos.",
                      _s(repo_fork=_str("dono/repo", True), sha=_str("commit", True)), cli.a_forks_portar, {}),
+    "forks_gtahub": ("Os repositórios do git.gtahub.st, o Gitea da comunidade onde ficam as cópias do que saiu do GitHub "
+                     "(DMCA): tipo (saiu do GitHub, cópia, fork do Darner, próprio), quando saiu, tamanho e os novos.",
+                     _s(filtro=_str("parte do nome ou da descrição"),
+                        tipo=_str("tipo", enum=["saiu do GitHub", "cópia", "fork do Darner", "fork", "próprio"])),
+                     cli.a_forks_gtahub, {"filtro": None, "tipo": None}),
     "backup_verificar": ("Confere o backup completo do código de cada port do launcher.", _s(), cli.a_backup, {}),
     "pc_perfil": ("O hardware deste PC: placa, família, memória, driver, RAM, CPU, a classe do PC e o que a placa tem "
                   "(mesh shaders, DLSS, geração de quadros), com conselhos para essa máquina.", _s(), cli.a_pc, {}),

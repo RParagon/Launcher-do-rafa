@@ -131,6 +131,58 @@ def ram_gb():
         return None
 
 
+def _commit_gb():
+    """O limite de memória do Windows (RAM + arquivo de paginação de agora), em GB."""
+    try:
+        import ctypes
+
+        class M(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                        ("avail", ctypes.c_ulonglong), ("pt", ctypes.c_ulonglong), ("pa", ctypes.c_ulonglong),
+                        ("vt", ctypes.c_ulonglong), ("va", ctypes.c_ulonglong), ("ve", ctypes.c_ulonglong)]
+
+        m = M()
+        m.l = ctypes.sizeof(M)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        return round(m.pt / 2 ** 30, 1)
+    except Exception:
+        return None
+
+
+def pagefile():
+    """O arquivo de paginação do Windows (memória virtual). Os forks de pouca memória mediram: em PC de 16 GB de RAM
+    é o que mais evita o jogo fechar sozinho. None fora do Windows ou se o PowerShell não respondeu.
+
+    {automatico, atual_gb, maximo_gb (None = o Windows decide), pico_gb, unidades, limite_gb (RAM + paginação)}
+    """
+    if not WINDOWS:
+        return None
+    out = _ps("$c = Get-CimInstance Win32_ComputerSystem; "
+              "$u = @(Get-CimInstance Win32_PageFileUsage | Select-Object Name,AllocatedBaseSize,PeakUsage); "
+              "$s = @(Get-CimInstance Win32_PageFileSetting | Select-Object Name,InitialSize,MaximumSize); "
+              "@{auto=$c.AutomaticManagedPagefile; uso=$u; conf=$s} | ConvertTo-Json -Compress -Depth 4")
+    if not out:
+        return None
+    try:
+        return ler_pagefile(json.loads(out), _commit_gb())
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def ler_pagefile(d, limite_gb=None):
+    """A resposta do PowerShell (tamanhos em MB) → GB. Separado para testar fora do Windows."""
+    lista = lambda v: v if isinstance(v, list) else ([v] if v else [])
+    uso, conf = lista(d.get("uso")), lista(d.get("conf"))
+    auto = bool(d.get("auto"))
+    atual = sum(int(u.get("AllocatedBaseSize") or 0) for u in uso) / 1024
+    pico = sum(int(u.get("PeakUsage") or 0) for u in uso) / 1024
+    # MaximumSize 0 numa configuração = "tamanho gerenciado pelo sistema" naquela unidade
+    gerenciado = auto or any(int(c.get("MaximumSize") or 0) == 0 for c in conf)
+    maximo = None if gerenciado else sum(int(c.get("MaximumSize") or 0) for c in conf) / 1024
+    return {"automatico": auto, "gerenciado": gerenciado, "atual_gb": round(atual, 1), "maximo_gb": None if maximo is None else round(maximo, 1),
+            "pico_gb": round(pico, 1), "unidades": [str(u.get("Name") or "")[:3] for u in uso], "limite_gb": limite_gb}
+
+
 def cpu():
     if WINDOWS:
         return _ps("(Get-CimInstance Win32_Processor | Select-Object -First 1).Name") or platform.processor()

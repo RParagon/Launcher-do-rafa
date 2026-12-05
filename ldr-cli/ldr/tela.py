@@ -38,6 +38,7 @@ GRUPOS = [
         ("chaves", "as chaves DONNIE_* e o padrão de cada uma"),
         ("painel", "versões, erros, placas e testes do painel"),
         ("forks", "o que a comunidade do VIctory anda fazendo"),
+        ("forks gtahub", "o git.gtahub.st: o que saiu do GitHub (DMCA) continua lá"),
         ("contexto", "a página que um agente lê antes de mexer"),
         ("mcp", "servidor MCP com as ferramentas do LDR"),
     ]),
