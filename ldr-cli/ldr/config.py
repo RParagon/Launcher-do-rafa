@@ -24,6 +24,7 @@ PADRAO = {
     "backup_saves": True,       # copia os saves antes de cada partida
     "repo_donnie": "",          # dev: o checkout do RParagon/Donnie
     "repo_launcher": "",        # dev: o checkout do RParagon/Launcher-do-rafa
+    "perfil": "meu-pc",         # o perfil deste PC (ldr perfil): chaves DONNIE_* que vão em toda partida
     "donnie_repo": "RParagon/Donnie",
     "launcher_repo": "RParagon/Launcher-do-rafa",
 }

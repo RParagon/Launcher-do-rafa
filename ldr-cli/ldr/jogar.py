@@ -18,7 +18,7 @@ import time
 import uuid
 from pathlib import Path
 
-from ldr import VERSION, config, experimentos, instalar, logs, painel, sistema
+from ldr import VERSION, config, experimentos, instalar, logs, painel, pc, perfil, sistema
 from ldr.util import LdrErro, cor, iso, pct, titulo
 
 PREFIXOS_PORTS = ["VICTORY_", "JAXE_", "SIXMOON_", "DONNIE_", "DARNER_", "XEN_", "COOLFOX_", "LEONIDA_", "SCARLETT_",
@@ -124,7 +124,7 @@ def reenviar(cfg):
     return {"enviadas": enviadas, "falhas": falhas}
 
 
-def preparar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, repo_local=None):
+def preparar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, repo_local=None, sem_perfil=False):
     """Tudo o que a partida precisa, sem abrir nada (usado por --simular e pelos testes)."""
     placa = placa or cfg.get("placa")
     if placa in (None, "", "auto"):
@@ -140,7 +140,7 @@ def preparar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, 
     exe = sistema.achar_jogo(cfg)
     if not exe:
         raise LdrErro("não achei o jogo", dica="ldr config jogo \"C:\\caminho\\da\\pasta do jogo\"")
-    chaves, exp = {}, None
+    exp_ch, exp = {}, None
     if exp_id:
         lista = experimentos.carregar(cfg, repo_local)
         exp = experimentos.achar(lista, exp_id)
@@ -149,33 +149,42 @@ def preparar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, 
         if exp.get("port", "donnie") != ("donnie" if placa == "nvidia" else "donnieamd"):
             raise LdrErro(f"o experimento {exp_id} é do {exp.get('port')}")
         lado = lado or experimentos.escolher_lado(historico(), exp_id)
-        chaves.update(exp.get(lado) or {})
+        exp_ch = dict(exp.get(lado) or {})
+    extra_ch = {}
     for item in extras or []:
         if "=" not in item:
             raise LdrErro(f"--set espera CHAVE=VALOR, veio {item}")
         k, v = item.split("=", 1)
-        chaves[k.strip()] = v.strip()
+        extra_ch[k.strip()] = v.strip()
+    # o perfil do PC (ldr perfil) vai primeiro; o experimento e o --set mandam por cima dele
+    perfil_ch = {} if sem_perfil else perfil.chaves_ativas(cfg)
+    chaves, sobrepostas = perfil.mesclar(perfil_ch, exp_ch, extra_ch)
     info = instalar.info_versao(placa, versao) or {}
     return {"placa": placa, "versao": versao, "pasta": pasta, "canal": info.get("canal"), "tag": info.get("tag"),
-            "exe": exe, "exp": exp, "lado": lado, "chaves": chaves}
+            "exe": exe, "exp": exp, "lado": lado, "chaves": chaves, "perfil": None if sem_perfil else cfg.get("perfil"),
+            "perfil_chaves": perfil_ch, "sobrepostas": sobrepostas}
 
 
 def jogar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, nota=None, simular=False,
-          mostrar_lado=False, repo_local=None):
-    p = preparar(cfg, placa, versao, exp_id, lado, extras, repo_local)
+          mostrar_lado=False, repo_local=None, sem_perfil=False):
+    p = preparar(cfg, placa, versao, exp_id, lado, extras, repo_local, sem_perfil)
     argv, env, cwd, pasta_logs = montar(p["placa"], p["pasta"], p["exe"], p["chaves"])
     if simular:
         return {"simulado": True, "comando": argv, "pasta": cwd, "logs": str(pasta_logs), "versao": p["versao"],
                 "exp": p["exp"]["id"] if p["exp"] else None, "lado": p["lado"] if mostrar_lado else "(às cegas)",
-                "chaves": p["chaves"] if mostrar_lado or not p["exp"] else "(às cegas)"}
+                "chaves": p["chaves"] if mostrar_lado or not p["exp"] else "(às cegas)",
+                "perfil": p["perfil"], "perfil_chaves": p["perfil_chaves"], "canal": p["canal"]}
     if not sistema.WINDOWS:
         raise LdrErro("abrir o jogo só no Windows (aqui dá para simular: --simular)")
     if sistema.jogo_aberto():
         raise LdrErro("o jogo já está aberto: feche antes")
-    enviar = perguntar_envio(cfg) if p["exp"] else False
+    # um build local (ldr instalar --local) não vai para o painel: ninguém mais tem aquele exe
+    enviar = perguntar_envio(cfg) if p["exp"] and p.get("canal") != "local" else False
     backup = backup_saves(p["placa"], p["pasta"]) if cfg.get("backup_saves", True) else None
     nome_exp = f", experimento {p['exp']['id']}" + (f" lado {p['lado'].upper()}" if mostrar_lado else " (às cegas)") if p["exp"] else ""
     print(titulo(f"Donnie {p['versao']} ({p['placa'].upper()}{nome_exp})"))
+    if p["perfil_chaves"]:
+        print(cor(f"perfil {p['perfil']}: {len(p['perfil_chaves'])} ajustes deste PC", "cinza"))
     if backup:
         print(cor(f"saves copiados para {backup}", "cinza"))
     inicio = time.time()
@@ -198,6 +207,7 @@ def jogar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, not
     pl = sistema.placa_principal()
     s = {"id": uuid.uuid4().hex, "quando": iso(inicio), "placa": p["placa"], "versao": p["versao"], "tag": p["tag"],
          "canal": p["canal"], "exp": p["exp"]["id"] if p["exp"] else None, "lado": p["lado"], "chaves": p["chaves"],
+         "perfil": p["perfil"], "perfil_chaves": len(p["perfil_chaves"]), "classe": pc.classe(pl["nome"], pl["vram_gb"], sistema.ram_gb()),
          "codigo_saida": codigo, "log": str(log) if log else None, "nota": nota, "gpu": pl["nome"], "vram": pl["vram_gb"],
          "ram": sistema.ram_gb(), "cpu": sistema.cpu(), "os": sistema.so(), "backup_saves": backup, **a, "enviado": False}
     if enviar:
@@ -212,8 +222,14 @@ def jogar(cfg, placa=None, versao=None, exp_id=None, lado=None, extras=None, not
 
 def texto(s):
     if s.get("simulado"):
-        return "comando: " + " ".join(f'"{x}"' if " " in x else x for x in s["comando"]) + f"\nlogs em: {s['logs']}" + \
-               (f"\nexperimento {s['exp']}, lado {s['lado']}, chaves {s['chaves']}" if s.get("exp") else "")
+        from ldr import ui
+
+        cmd = " ".join(f'"{x}"' if " " in x else x for x in s["comando"])
+        linhas = [ui.kv([("versão", f"{s['versao']} " + ui.selo(s.get("canal") or "-")), ("logs", s["logs"]),
+                         ("perfil", f"{s.get('perfil')} ({len(s.get('perfil_chaves') or {})} ajustes)" if s.get("perfil") else "desligado"),
+                         ("experimento", f"{s['exp']}, lado {s['lado']}" if s.get("exp") else None)], recuo=0),
+                  "", ui.pinta(cmd, "branco")]
+        return ui.caixa(linhas, titulo="simulado: o jogo não abriu", cor="azul")
     r = {"ok": cor("funcionou", "verde"), "caiu": cor("caiu", "vermelho"), "nao_abriu": cor("não abriu", "vermelho")}[s["resultado"]]
     out = [f"partida: {r}, {s.get('minutos') or 0:.0f} min" + (f", FPS {s['fps_avg']} (mínimo {s['fps_low']})" if s.get("fps_avg") else "")]
     if s.get("queda"):

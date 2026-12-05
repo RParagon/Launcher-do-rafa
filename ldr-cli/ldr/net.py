@@ -11,6 +11,7 @@ import urllib.request
 
 from ldr import VERSION
 from ldr.config import token_github
+from ldr import ui
 from ldr.util import LdrErro
 
 UA = f"ldr-cli/{VERSION}"
@@ -64,18 +65,17 @@ def baixar(url, destino, sha256=None, mostrar=True):
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r, \
                 open(parcial, "wb") as f:
             total = int(r.headers.get("Content-Length") or 0)
-            feito = 0
+            barra = ui.Progresso(os.path.basename(str(destino))[:40], total) if mostrar else None
             while True:
                 bloco = r.read(1 << 20)
                 if not bloco:
                     break
                 f.write(bloco)
                 h.update(bloco)
-                feito += len(bloco)
-                if mostrar and total and sys.stderr.isatty():
-                    sys.stderr.write(f"\r  baixando {feito >> 20}/{total >> 20} MB")
-        if mostrar and sys.stderr.isatty():
-            sys.stderr.write("\n")
+                if barra:
+                    barra.avancar(len(bloco))
+        if barra:
+            barra.fim()
     except (urllib.error.URLError, TimeoutError) as e:
         try:
             os.remove(parcial)

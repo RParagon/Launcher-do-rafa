@@ -25,6 +25,9 @@ REGRAS = """\
 6. **Diga quando algo foi só compilado**: correção de tela ou nativa pede um teste no Windows.
 7. **Nunca publique release nem faça merge sem o Rafa pedir na hora.**
 8. Crédito de quem fez: `(From dono/repo sha)` no commit e no comentário.
+9. **Cada PC é um PC**: um resultado só vale para as famílias de placa que testaram (`ldr experimento resultado`
+   mostra por família e quem falta). Ajuste de uma máquina vai no perfil dela (`ldr perfil`), não no padrão.
+10. **Mudança local não se perde**: `ldr patch salvar` antes de atualizar; `ldr patch aplicar` reaplica na versão nova.
 """
 
 

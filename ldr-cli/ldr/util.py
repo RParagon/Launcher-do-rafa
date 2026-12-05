@@ -16,50 +16,38 @@ class LdrErro(Exception):
         self.dica = dica
 
 
-def _cores():
-    if os.environ.get("NO_COLOR") or not sys.stdout.isatty():
-        return False
-    if os.name == "nt":  # liga as cores ANSI no terminal do Windows 10+
-        try:
-            import ctypes
-
-            k = ctypes.windll.kernel32
-            h = k.GetStdHandle(-11)
-            modo = ctypes.c_uint32()
-            if k.GetConsoleMode(h, ctypes.byref(modo)):
-                k.SetConsoleMode(h, modo.value | 0x0004)
-        except Exception:
-            return False
-    return True
+from ldr import ui
 
 
-COR = _cores()
-# a paleta do Donnie no launcher: rosa #FF2F93, laranja do Donnie AMD #FF8A2A
-_COD = {"rosa": "38;2;255;47;147", "laranja": "38;2;255;138;42", "verde": "32", "amarelo": "33", "vermelho": "31",
-        "cinza": "90", "negrito": "1"}
+class _Cor:
+    """util.COR: se a saída tem cor agora (o ui decide, e muda se o ambiente mudar)."""
+
+    def __bool__(self):
+        return bool(ui.E.cor)
+
+
+COR = _Cor()
+_NOMES = {"rosa", "laranja", "verde", "amarelo", "vermelho", "cinza", "azul", "roxo", "ciano", "branco"}
 
 
 def cor(texto, nome):
-    return f"\x1b[{_COD[nome]}m{texto}\x1b[0m" if COR and nome in _COD else str(texto)
+    if nome == "negrito":
+        return ui.negrito(texto)
+    return ui.pinta(texto, nome) if nome in _NOMES else str(texto)
 
 
 def titulo(texto):
-    return cor(texto, "rosa") if COR else texto
+    """O título de uma tela (a seção com o traço até o fim)."""
+    return ui.secao(texto)
 
 
 def veredito_cor(v):
-    return {"aprovar": "verde", "ok": "verde", "passou": "verde", "reprovar": "vermelho", "falhou": "vermelho",
-            "atencao": "amarelo", "aviso": "amarelo", "faltam_dados": "cinza"}.get(v, "negrito")
+    return ui.NIVEL_COR.get(v, "branco")
 
 
-def tabela(linhas, colunas, titulos=None):
-    """Tabela de texto simples: linhas = lista de dicts; colunas = chaves."""
-    titulos = titulos or colunas
-    txt = [[fmt(r.get(c)) for c in colunas] for r in linhas]
-    larg = [max([len(t)] + [len(x[i]) for x in txt]) for i, t in enumerate(titulos)]
-    out = ["  ".join(t.ljust(larg[i]) for i, t in enumerate(titulos)), "  ".join("-" * w for w in larg)]
-    out += ["  ".join(x[i].ljust(larg[i]) for i in range(len(colunas))) for x in txt]
-    return "\n".join(out)
+def tabela(linhas, colunas, titulos=None, **kw):
+    """Tabela: linhas = lista de dicts; colunas = chaves (mede com as cores; ui.tabela)."""
+    return ui.tabela(linhas, colunas, titulos, **kw)
 
 
 def fmt(v):

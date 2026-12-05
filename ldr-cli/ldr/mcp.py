@@ -1,8 +1,9 @@
 """ldr mcp: servidor MCP (stdio, JSON-RPC 2.0, uma mensagem por linha) com os comandos de leitura e de checagem do LDR
-como ferramentas. Para um agente (Claude Code: `claude mcp add ldr -- ldr mcp`) ler o painel, conferir uma release ou
-um experimento sem montar comandos de terminal.
+como ferramentas. Para um agente (opencode, Claude Code: `claude mcp add ldr -- ldr mcp`; o `ldr ia preparar` já
+configura os dois) ler a máquina, o painel, conferir uma release ou um experimento sem montar comandos de terminal.
 
-Só ferramentas que não mudam nada fora da máquina: nada de publicar, instalar ou jogar.
+Nada que mude algo fora da máquina: nada de publicar, instalar, jogar ou mandar dados. As únicas que escrevem são
+perfil_definir e perfil_tirar, e só no perfil deste PC (um JSON do LDR, com histórico, que se desfaz com um comando).
 """
 
 import argparse
@@ -74,6 +75,37 @@ FERRAMENTAS = {
     "forks_portar": ("Um commit de um fork pronto para trazer ao Donnie: arquivos, mensagem com crédito e passos.",
                      _s(repo_fork=_str("dono/repo", True), sha=_str("commit", True)), cli.a_forks_portar, {}),
     "backup_verificar": ("Confere o backup completo do código de cada port do launcher.", _s(), cli.a_backup, {}),
+    "pc_perfil": ("O hardware deste PC: placa, família, memória, driver, RAM, CPU, a classe do PC e o que a placa tem "
+                  "(mesh shaders, DLSS, geração de quadros), com conselhos para essa máquina.", _s(), cli.a_pc, {}),
+    "pastas": ("Todos os caminhos do Donnie neste PC (jogo, versões, saves, logs, cache, F1, perfis, patches), cada um "
+               "marcado: pode mexer, atualização sobrescreve, progresso, só ler.", _s(repo=REPO), cli.a_pastas,
+               {"copiar": False, "so_bloco": False}),
+    "compat": ("Como cada port e cada versão do Donnie rodam em PCs com esta placa (ou outra): PCs, abre, quedas, FPS, "
+               "a versão que menos falhou e a configuração que mais rendeu.",
+               _s(gpu=_str("o nome da placa (padrão: a deste PC)"), port=_str("port", enum=["donnie", "donnieamd"], padrao="donnie")),
+               cli.a_compat, {"gpu": None, "port": "donnie"}),
+    "perfil_mostrar": ("O perfil deste PC: as chaves DONNIE_* que vão em toda partida do ldr jogar (atualização não apaga), "
+                       "com o motivo de cada uma e conflitos com as escolhas do F1.", _s(), cli.a_perfil_mostrar, {"nome": None}),
+    "perfil_opcoes": ("As opções do menu F1 do Donnie com os valores aceitos (lidas do código).",
+                      _s(filtro=_str("parte do nome ou da aba"), repo=REPO), cli.a_perfil_opcoes, {"filtro": None}),
+    "perfil_definir": ("Põe chaves no perfil deste PC (o jeito de ajustar o Donnie sem a atualização apagar). Uma mudança "
+                       "por vez, sempre com motivo; desfaz com perfil_tirar.",
+                       {"type": "object", "properties": {
+                           "pares": {"type": "array", "items": {"type": "string"}, "description": "CHAVE=VALOR, ex. DONNIE_MENU_DLSS=performance"},
+                           "motivo": {"type": "string", "description": "por quê (fica guardado)"}}, "required": ["pares", "motivo"]},
+                       cli.a_perfil_set, {"perfil": None}),
+    "perfil_tirar": ("Tira chaves do perfil deste PC (voltam ao padrão do Donnie).",
+                     {"type": "object", "properties": {"chaves": {"type": "array", "items": {"type": "string"}}},
+                      "required": ["chaves"]}, cli.a_perfil_tirar, {"perfil": None}),
+    "sessoes": ("As partidas medidas neste PC pelo ldr jogar: resultado, minutos, FPS, queda, versão, perfil.",
+                _s(exp=_str("só de um experimento")), cli.a_sessoes, {"exp": None}),
+    "patch_listar": ("Os patches guardados (mudanças no código protegidas da atualização) e os que já têm versão nova.",
+                     _s(repo=REPO), cli.a_patch_listar, {}),
+    "patch_checar": ("Testa numa cópia temporária se um patch guardado entra numa versão (padrão: a mais nova).",
+                     _s(nome=_str("o patch", True), alvo=_str("a tag alvo"), repo=REPO), cli.a_patch_checar, {"alvo": None}),
+    "ia_briefing": ("O briefing desta máquina para a IA (o AGENTS.md): máquina, instalado, perfil, última partida, painel, "
+                    "pastas e as regras para mexer sem perder nada.", _s(repo=REPO), cli.a_ia_contexto,
+                    {"copiar": False, "offline": False}),
     "log_analisar": ("Lê o log de uma partida do Donnie: resultado, linha da queda, endereço conhecido, FPS.",
                      _s(arquivo=_str("caminho do log", True), repo=REPO), cli.a_log, {"enderecos": False}),
 }

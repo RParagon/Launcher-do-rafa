@@ -6,6 +6,7 @@ teste (POST /teste) é público, como o /session do launcher.
 
 import urllib.parse
 
+from ldr import ui
 from ldr import net, regras, stats
 from ldr.config import chave_painel
 from ldr.util import LdrErro, cor, pct, tabela, titulo, veredito_cor, versao_tupla
@@ -63,10 +64,15 @@ def versoes(cfg, port="donnie", dias=14):
 
 def texto_versoes(d):
     t = titulo(f"{d['port']}: versões nos últimos {d['dias']} dias") + "\n"
-    linhas = [{**v, "caiu": pct(v["caiu"]), "long10": pct(v["long10"]), "nao_abriu": pct(v["nao_abriu"])} for v in d["versoes"]]
+    fps_max = max([v.get("fps") or 0 for v in d["versoes"]] + [1])
+    linhas = [{**v, "caiu": ui.barra(v["caiu"], 8, "verde" if (v["caiu"] or 0) < 0.15 else "amarelo" if (v["caiu"] or 0) < 0.25 else "vermelho")
+               + " " + ui.pct_cor(v["caiu"], bom_alto=False, limites=(0.15, 0.25)),
+               "long10": ui.pct_cor(v["long10"], bom_alto=True, limites=(0.5, 0.7)), "nao_abriu": pct(v["nao_abriu"]),
+               "fps": ui.medidor(v.get("fps"), fps_max, 8, rotulo=f"{v['fps']:.1f}" if v.get("fps") else "-")} for v in d["versoes"]]
     t += tabela(linhas, ["versao", "pcs", "partidas", "caiu", "nao_abriu", "long10", "fps", "fps_fg", "ram_jogo", "vram_jogo"],
-                ["versão", "PCs", "partidas", "caiu", "não abriu", "10 min+", "FPS", "FPS c/ FG", "RAM", "VRAM"])
-    return t + "\n" + cor("\"caiu\" depende de como cada versão registra a queda; compare por \"10 min+\" e FPS (ldr avaliar)", "cinza")
+                ["versão", "PCs", "partidas", "caiu", "não abriu", "10 min+", "FPS", "FPS c/ FG", "RAM", "VRAM"],
+                alinhar={"caiu": "<", "fps": "<"})
+    return t + "\n" + ui.fraco("  \"caiu\" depende de como cada versão registra a queda; compare por \"10 min+\" e FPS (ldr avaliar)")
 
 
 def comparar(cfg, port, a, b, dias=30):
@@ -109,8 +115,7 @@ def texto_avaliar(d):
     if q["diff"] is not None:
         out.append(f"caiu: {q['diff'] * 100:+.1f} pontos (95%: {q['lo'] * 100:+.1f} a {q['hi'] * 100:+.1f})")
         out.append(f"10 min+: {l['diff'] * 100:+.1f} pontos (95%: {l['lo'] * 100:+.1f} a {l['hi'] * 100:+.1f})")
-    out.append(cor(f"veredito: {d['veredito'].upper()}", veredito_cor(d["veredito"])))
-    out += [f"  - {x}" for x in d["motivos"]] + [cor(f"  ! {x}", "amarelo") for x in d["alertas"]]
+    out.append(ui.veredito(d["veredito"], d["motivos"], d["alertas"]))
     return "\n".join(out)
 
 

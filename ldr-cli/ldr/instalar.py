@@ -155,6 +155,47 @@ def instalar(cfg, placa, canal="estavel", versao=None, forcar=False, mostrar=Tru
             "removidas": removidas, "ja_tinha": False}
 
 
+def instalar_local(cfg, placa, origem, rotulo=None):
+    """
+    Um Donnie que você (ou a IA) compilou: vira uma versão a mais, lado a lado, com o canal "local" (as partidas dele
+    ficam marcadas e não vão para o painel). origem: a pasta do build (com o donnie.exe ou o donnie.ps1) ou só o
+    donnie.exe, que entra por cima de uma cópia da versão em uso.
+    """
+    origem = Path(origem)
+    if not origem.exists():
+        raise LdrErro(f"não existe: {origem}")
+    exe_nome = "donnie.exe" if placa == "nvidia" else "donnie.ps1"
+    base_v, base_p = atual(placa)
+    rotulo = re.sub(r"[^0-9A-Za-z.-]", "-", rotulo or time.strftime("%Y%m%d%H%M"))[:30]
+    versao = f"{(base_v or '0').split('+')[0]}+local.{rotulo}"
+    destino = dados() / "versoes" / f"{PACOTE[placa]}-{versao}"
+    novo = destino.with_name(destino.name + ".novo")
+    shutil.rmtree(novo, ignore_errors=True)
+    if origem.is_dir():
+        if not (origem / exe_nome).is_file():
+            raise LdrErro(f"a pasta {origem} não tem o {exe_nome}")
+        shutil.copytree(origem, novo)
+    else:
+        if origem.name.lower() != exe_nome:
+            raise LdrErro(f"espere a pasta do build ou o {exe_nome}, veio {origem.name}")
+        if not base_p:
+            raise LdrErro("só o exe precisa de uma versão em uso para servir de base", dica="ldr instalar  (ou passe a pasta inteira)")
+        shutil.copytree(base_p, novo)
+        shutil.copy2(origem, novo / exe_nome)
+    import hashlib
+
+    sha = hashlib.sha256((novo / exe_nome).read_bytes()).hexdigest()
+    shutil.rmtree(destino, ignore_errors=True)
+    os.replace(novo, destino)
+    e = estado()
+    e["versoes"][f"{placa}/{versao}"] = {"tag": None, "canal": "local", "placa": placa, "pasta": str(destino), "sha256": sha,
+                                         "instalada": iso(), "ts": time.time(), "origem": str(origem), "base": base_v}
+    e["atual"][placa] = versao
+    _salvar(e)
+    return {"versao": versao, "canal": "local", "pasta": str(destino), "sha256": sha, "base": base_v, "ja_tinha": False,
+            "removidas": limpar(cfg, placa)}
+
+
 def limpar(cfg, placa):
     """Guarda as manter_versoes mais novas (a em uso nunca sai)."""
     e = estado()

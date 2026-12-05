@@ -66,7 +66,7 @@ def placas():
     """[{"nome", "vram_gb"}]: no Windows pelo registro da placa (o AdapterRAM do WMI para em 4 GB)."""
     if not WINDOWS:
         return []
-    out = _ps("Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM,PNPDeviceID | ConvertTo-Json -Compress")
+    out = _ps("Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM,PNPDeviceID,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate | ConvertTo-Json -Compress")
     try:
         lst = json.loads(out) if out else []
     except ValueError:
@@ -86,7 +86,11 @@ def placas():
     for p in lst:
         nome = (p.get("Name") or "").strip()
         b = mem.get(nome) or p.get("AdapterRAM") or 0
-        res.append({"nome": nome, "vram_gb": round(int(b) / 2 ** 30, 1) if b else None})
+        res.append({"nome": nome, "vram_gb": round(int(b) / 2 ** 30, 1) if b else None,
+                    "driver": p.get("DriverVersion"),
+                    "tela": f"{p['CurrentHorizontalResolution']}x{p['CurrentVerticalResolution']}"
+                    if p.get("CurrentHorizontalResolution") else None,
+                    "hz": p.get("CurrentRefreshRate")})
     return res
 
 

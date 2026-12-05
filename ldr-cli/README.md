@@ -26,6 +26,53 @@ asked_for!   ──►  .ldr/experimentos ──► donnieteste-v0.2.2  ──�
 6. Aprovada, a chave vira padrão numa versão estável que muda **só isso**; um dia depois, `ldr avaliar` confere nos
    mesmos PCs do painel.
 
+## A tela
+
+`ldr` sozinho abre a tela inicial: o logo, o estado deste PC e do Donnie (versão em uso, canal, perfil, patches,
+partidas e um gráfico do FPS delas) e um menu (setas ou número, Enter escolhe, Esc sai; o menu de dev tem mais itens).
+Num pipe ou num agente, a mesma tela sai como texto, sem esperar tecla. `ldr ajuda` lista os comandos por grupo.
+
+O visual se ajusta ao terminal: cores de 24 bits no Windows Terminal e no VS Code, 256 ou 16 nos outros, sem cor em
+arquivo e pipe (`NO_COLOR` ou `LDR_COR=0` desligam, `LDR_COR=1` força) e só ASCII com `LDR_ASCII=1` ou num console que
+não escreve UTF-8. As tabelas medem sem contar as cores e encolhem para caber; spinners e barras de download vão para
+o stderr e só aparecem num terminal, então o `--json` dos agentes fica limpo.
+
+## Cada PC é um PC
+
+| Comando | O que faz |
+|---|---|
+| `ldr pc` | a placa, a família (o que ela tem: mesh shaders, DLSS, geração de quadros, ray tracing), memória, driver, tela, RAM, CPU e a **classe do PC** (ex.: `nvidia-rtx30-12g-32r`, `amd-polaris-8g-16r`), com o que já se sabe para essa máquina |
+| `ldr compat` | como cada port e cada versão do Donnie rodam em PCs com a sua placa (abre, caiu, FPS, horas), a versão que menos falhou e a configuração que mais rendeu (painel público) |
+| `ldr perfil set DONNIE_X=valor --motivo "..."` | o **perfil deste PC**: chaves que vão em toda partida do `ldr jogar` e que **nenhuma atualização apaga** (ficam na pasta do LDR, com histórico). `perfil opcoes` lista o F1, `perfil sugerir --aplicar` traz a do painel, `perfil exportar`/`importar` passa para quem tem PC parecido (avisa se a classe for outra) |
+| `ldr pastas` | todos os caminhos (o PASTAS do launcher, completo), cada um marcado: pode mexer, atualização sobrescreve, progresso, só ler. `--copiar` põe na área de transferência |
+
+Ordem na partida: perfil, depois o experimento (o teste A/B precisa das chaves dele), depois o `--set`.
+`ldr experimento resultado` mostra o veredito **por família de placa** e quais famílias ainda não têm tester pareado:
+um resultado sem placas AMD não vale para placas AMD.
+
+## A IA adaptando o Donnie à sua máquina (sem perder nada)
+
+A comunidade já faz: abre o PASTAS do launcher, copia os caminhos, manda para um agente (opencode, Claude Code...) e
+pede para ele adaptar o port ao PC. Dá certo (tem gente em RX 580 e GTX 1660), mas a próxima atualização sobrescreve o
+que a IA mudou. O LDR faz o mesmo caminho com segurança:
+
+```bat
+ldr ia preparar        :: AGENTS.md (máquina, classe, pastas, versões, perfil, última partida, o que o painel sabe da
+                       :: sua placa e as regras) + opencode.json e .mcp.json com o MCP do ldr + CLAUDE.md
+cd %APPDATA%\ldr\ia && opencode     :: ou claude, ou o agente que você usa
+```
+
+- **Configuração** → `ldr perfil` (o agente usa a ferramenta `perfil_definir`): fora da pasta do Donnie.
+- **Código** → num checkout, num ramo; `ldr instalar --local <pasta do build>` instala lado a lado (canal `local`, as
+  partidas não vão para o painel); `ldr patch salvar meu-ajuste` guarda a mudança fora do checkout; quando sai versão
+  nova, `ldr patch checar meu-ajuste` testa numa cópia temporária e `ldr patch aplicar meu-ajuste` cria um worktree
+  novo com a versão nova + o patch (os conflitos ficam marcados). Nada de reset, stash ou checkout por cima.
+- `ldr ia contexto --copiar` dá o mesmo briefing para colar num chat; `ldr ia guia` mostra o passo a passo e os cuidados.
+
+Cuidados: extensões de "tokens de graça" mandam o seu código e o que a IA lê no PC para servidores de terceiros; pacotes
+de skills são instruções de fluxo, não dão privilégio; não rode o agente como administrador nem aprovando comandos
+sozinho.
+
 ## Para testers
 
 Baixe o `ldr.exe` da release `ldr-v*` (ou rode pelo código: `ldr.cmd`, com Python 3.11+) e:
@@ -64,13 +111,17 @@ e, para ler o painel, a chave só de leitura em `LDR_PAINEL_CHAVE`:
 | `ldr forks status` / `novidades --desde 7d` | os forks do VIctory: quem está no ar, versões novas, commits de interesse primeiro |
 | `ldr forks portar dono/repo sha` | um commit de um fork pronto para trazer, com o crédito `(From dono/repo sha)` |
 | `ldr backup verificar` | o backup completo do código de cada port (`codigo-<port>`) |
+| `ldr patch salvar\|checar\|aplicar\|listar` | guarda as suas mudanças no código e reaplica na versão nova (worktree novo, sem mexer no seu checkout) |
+| `ldr instalar --local <pasta>` | instala um Donnie que você compilou, lado a lado (`<versão>+local.<rótulo>`) |
 | `ldr log <arquivo>` | lê o log de uma partida: resultado, linha da queda, endereço conhecido (`docs/crash-addresses.md`), FPS |
 
 Todo comando aceita `--json`. Código de saída: 0 ok, 1 `falhou`/`reprovar`, 2 erro de uso, 3 rede, 4 arquivo que não confere.
 
 ### MCP
 
-`ldr mcp` é um servidor MCP (stdio) com as ferramentas de leitura e de checagem (nada que publique, instale ou jogue):
+`ldr mcp` é um servidor MCP (stdio) com as ferramentas de leitura e de checagem (nada que publique, instale, jogue ou
+mande dados; as únicas que escrevem são `perfil_definir` e `perfil_tirar`, no perfil deste PC). O `ldr ia preparar` já
+configura o opencode e o Claude Code; à mão:
 
 ```sh
 claude mcp add ldr -- python -m ldr mcp          # pelo código, dentro de ldr-cli/

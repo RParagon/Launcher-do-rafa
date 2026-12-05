@@ -26,6 +26,7 @@ import statistics
 import tomllib
 from pathlib import Path
 
+from ldr import pc, ui
 from ldr import net, stats
 from ldr.util import LdrErro, cor, pct, tabela, titulo, veredito_cor, versao_tupla
 
@@ -181,7 +182,37 @@ def resultado(e, linhas):
         v["metricas"]["nota"] = {"a": a["nota"], "b": b["nota"], "diff": round(b["nota"] - a["nota"], 2)}
     b.pop("fps_rel")
     return {"id": e.get("id"), "titulo": e.get("titulo"), "objetivo": e.get("objetivo"), "pcs_total": len(por_pc),
-            "pcs_pareados": len(pares), "partidas": len(linhas), "a": a, "b": b, **v}
+            "pcs_pareados": len(pares), "partidas": len(linhas), "a": a, "b": b, **v,
+            **por_familia(por_pc, pares)}
+
+
+def por_familia(por_pc, pares):
+    """Cada PC é um PC: o resultado por família de placa (ldr pc) e as famílias que ainda não têm tester."""
+    grupos = {}
+    for t, d in pares.items():
+        rs = d["a"] + d["b"]
+        gpu = next((r.get("gpu") for r in rs if r.get("gpu")), "")
+        g = grupos.setdefault(pc.familia_de(gpu), {"pcs": 0, "a": [0, 0], "b": [0, 0], "fps_rel": []})
+        g["pcs"] += 1
+        for lado in "ab":
+            g[lado][0] += sum(1 for r in d[lado] if r.get("resultado") == "caiu")
+            g[lado][1] += len(d[lado])
+        fa = [r["fps_avg"] for r in d["a"] if r.get("fps_avg")]
+        fb = [r["fps_avg"] for r in d["b"] if r.get("fps_avg")]
+        if fa and fb:
+            g["fps_rel"].append(statistics.median(fb) / statistics.median(fa) - 1)
+    out = []
+    for fam, g in sorted(grupos.items(), key=lambda kv: -kv[1]["pcs"]):
+        out.append({"familia": fam, "rotulo": pc.FAMILIAS.get(fam, (fam,))[0], "pcs": g["pcs"],
+                    "quedas_a": g["a"][0] / g["a"][1] if g["a"][1] else None,
+                    "quedas_b": g["b"][0] / g["b"][1] if g["b"][1] else None,
+                    "fps_rel": statistics.median(g["fps_rel"]) if g["fps_rel"] else None,
+                    "pouco": g["pcs"] < 3})
+    so_um_lado = {pc.familia_de(next((r.get("gpu") for r in d["a"] + d["b"] if r.get("gpu")), ""))
+                  for t, d in por_pc.items() if t not in pares}
+    faltam = [f for f in pc.FAMILIAS_CHAVE if f not in grupos]
+    return {"familias": out, "faltam_familias": [{"familia": f, "rotulo": pc.FAMILIAS[f][0],
+                                                   "so_um_lado": f in so_um_lado} for f in faltam]}
 
 
 def texto_resultado(d):
@@ -201,8 +232,21 @@ def texto_resultado(d):
     if f:
         faixa = f" (95%: {f['lo'] * 100:+.1f}% a {f['hi'] * 100:+.1f}%)" if f.get("lo") is not None else ""
         out.append(f"FPS no mesmo PC: {f['diff_rel'] * 100:+.1f}%{faixa}, {f['pcs']} PCs")
-    out.append(cor(f"veredito: {d['veredito'].upper()}", veredito_cor(d["veredito"])))
-    out += [f"  - {x}" for x in d["motivos"]] + [cor(f"  ! {x}", "amarelo") for x in d["alertas"]]
+    if d.get("familias"):
+        out.append("")
+        out.append(ui.secao("por família de placa", "laranja", sub="(cada PC é um PC)"))
+        linhas = []
+        for g in d["familias"]:
+            fr = g["fps_rel"]
+            linhas.append({"fam": g["rotulo"] + (ui.fraco(" (poucos)") if g["pouco"] else ""), "pcs": g["pcs"],
+                           "qa": pct(g["quedas_a"]), "qb": pct(g["quedas_b"]),
+                           "fps": "-" if fr is None else ui.pinta(f"{fr * 100:+.1f}%", "verde" if fr > 0.01 else "vermelho" if fr < -0.01 else "cinza")})
+        out.append(ui.tabela(linhas, ["fam", "pcs", "qa", "qb", "fps"], ["família", "PCs", "caiu a", "caiu b", "FPS b vs a"]))
+    if d.get("faltam_familias"):
+        nomes = ", ".join(f["rotulo"] + (" (só um lado)" if f["so_um_lado"] else "") for f in d["faltam_familias"])
+        out.append("  " + ui.aviso(f"sem tester pareado: {nomes}"))
+        out.append(ui.fraco("      um resultado sem essas placas não vale para elas: chame testers com elas (ldr jogar --auto)"))
+    out.append(ui.veredito(d["veredito"], d["motivos"], d["alertas"]))
     return "\n".join(out)
 
 

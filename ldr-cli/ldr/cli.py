@@ -5,8 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from ldr import (VERSION, backup, config, contexto, donnie_src, experimentos, forks, instalar, jogar, logs, net,
-                 painel, release, sistema)
+from ldr import (VERSION, backup, compat, config, contexto, donnie_src, experimentos, forks, ia, instalar, jogar, logs,
+                 net, painel, pastas, patch, pc, perfil, release, sistema, tela, ui)
 from ldr.util import LdrErro, cor, duracao, emitir, fmt, tabela, titulo
 
 
@@ -59,11 +59,17 @@ def a_doutor(cfg, a):
 
 
 def t_doutor(d):
-    out = [titulo(f"ldr {VERSION}: doutor")]
+    out = [ui.logo(VERSION, compacto=True), "", titulo("doutor")]
+    w = max(ui.largura(i["item"]) for i in d["itens"])
     for i in d["itens"]:
-        out.append(f"  {cor('✔', 'verde') if i['ok'] else cor('!', 'amarelo')} {i['item']}: {i['texto']}")
+        marca = ui.pinta(ui.sim("ok"), "verde", negrito=True) if i["ok"] else ui.pinta(ui.sim("aviso"), "amarelo", negrito=True)
+        out.append(f"  {marca} {ui.pinta(ui.ajustar(i['item'], w), 'cinza')}  {i['texto']}")
         if not i["ok"] and i.get("dica"):
-            out.append(cor(f"      → {i['dica']}", "cinza"))
+            out.append(" " * (w + 6) + ui.dica(i["dica"]))
+    bons = sum(1 for i in d["itens"] if i["ok"])
+    out.append("")
+    out.append(f"  {ui.barra(bons / len(d['itens']), 24, 'verde' if d['ok'] else 'amarelo')}  {bons}/{len(d['itens'])} em ordem  "
+               + ui.selo("ok" if d["ok"] else "atencao"))
     return "\n".join(out)
 
 
@@ -118,16 +124,24 @@ def a_versoes(cfg, a):
 
 
 def a_instalar(cfg, a):
+    if a.local:
+        return instalar.instalar_local(cfg, _placa(cfg, a), a.local, a.rotulo)
     return instalar.instalar(cfg, _placa(cfg, a), a.canal or cfg["canal"], a.versao, a.forcar, mostrar=not a.json)
 
 
 def t_instalar(d):
     if d["ja_tinha"]:
-        return f"a {d['versao']} já estava instalada; agora é a versão em uso"
-    t = f"{cor('✔', 'verde')} Donnie {d['versao']} ({d.get('canal')}) instalado em {d['pasta']} (SHA-256 conferido)"
+        return ui.info(f"a {d['versao']} já estava instalada; agora é a versão em uso")
+    if d.get("canal") == "local":
+        t = ui.ok(f"Donnie {ui.negrito(d['versao'])} {ui.selo('local')} instalado (sobre a {d.get('base') or '-'})")
+        t += "\n" + ui.kv([("pasta", d["pasta"]), ("sha256", d["sha256"][:16] + "…")])
+        t += "\n" + ui.fraco("  as partidas dele ficam marcadas como local e não vão para o painel")
+    else:
+        t = ui.ok(f"Donnie {ui.negrito(d['versao'])} {ui.selo(d.get('canal') or '-')} instalado") + ui.fraco("  SHA-256 conferido")
+        t += "\n" + ui.kv([("pasta", d["pasta"])])
     if d.get("removidas"):
-        t += f"\nremovidas as velhas: {', '.join(d['removidas'])}"
-    return t + "\njogue com: ldr jogar"
+        t += "\n" + ui.fraco(f"  removidas as velhas: {', '.join(d['removidas'])}")
+    return t + "\n\n" + ui.rodape("ldr jogar", "ldr usar <versão> (voltar)")
 
 
 def a_atualizar(cfg, a):
@@ -137,8 +151,18 @@ def a_atualizar(cfg, a):
     antes, _ = instalar.atual(placa)
     r = instalar.instalar(cfg, placa, cfg["canal"], mostrar=not a.json)
     r["antes"] = antes
-    r["texto"] = (f"já na mais nova ({r['versao']})" if r["versao"] == antes else f"{antes or 'nada'} → {r['versao']}") + \
-                 (" · voltar: ldr usar " + antes if antes and antes != r["versao"] else "")
+    r["texto"] = (ui.info(f"já na mais nova ({r['versao']})") if r["versao"] == antes else
+                  ui.ok(f"{antes or 'nada'} {ui.sim('flecha')} {ui.negrito(r['versao'])}")) + \
+                 (ui.fraco(f"   voltar: ldr usar {antes}") if antes and antes != r["versao"] else "")
+    ch = perfil.chaves_ativas(cfg)
+    if ch:
+        r["texto"] += "\n" + ui.ok(f"o perfil {cfg.get('perfil')} ({len(ch)} ajustes) continua valendo")
+    repo = _repo_opcional(cfg, a)
+    pend = patch.pendentes(repo) if repo else [dict(p, alvo=None) for p in patch.listar()]
+    r["patches"] = pend
+    for p in pend:
+        r["texto"] += "\n" + ui.aviso(f"patch {p['nome']} é da {p['base']}: ldr patch checar {p['nome']}"
+                                      + (f" --alvo {p['alvo']}" if p.get("alvo") else ""))
     return r
 
 
@@ -162,7 +186,7 @@ def a_jogar(cfg, a):
             exp = min(lista, key=lambda e: sum(1 for h in hist if h.get("exp") == e["id"]))["id"]
     mostrar = a.mostrar_lado or cfg.get("papel") == "dev" and a.lado is not None
     return jogar.jogar(cfg, getattr(a, "placa", None), a.versao, exp, a.lado, a.set, a.nota, a.simular, mostrar,
-                       _repo_opcional(cfg, a) if a.repo else None)
+                       _repo_opcional(cfg, a) if a.repo else None, a.sem_perfil)
 
 
 def a_enviar(cfg, a):
@@ -174,11 +198,22 @@ def a_sessoes(cfg, a):
 
 
 def t_sessoes(d):
-    t = f"{d['partidas']} partidas guardadas (caiu {d['caiu'] or '-'}), {d['nao_enviadas']} de teste ainda não mandadas"
+    t = titulo("partidas medidas neste PC") + "\n" + ui.kv([("partidas", d["partidas"]), ("caiu", d["caiu"]),
+                                                            ("por mandar", d["nao_enviadas"] or None)])
     if d["ultimas"]:
-        t += "\n" + tabela([{**s, "quando": s["quando"][:16], "exp": s.get("exp") or ""} for s in d["ultimas"]],
-                           ["quando", "versao", "exp", "resultado", "minutos", "fps_avg", "nota", "enviado"],
-                           ["quando", "versão", "experimento", "resultado", "min", "FPS", "nota", "mandada"])
+        fps = [s.get("fps_avg") for s in d["ultimas"]]
+        if any(fps):
+            t += "\n" + ui.kv([("FPS", ui.sparkline(fps) + ui.fraco(f"  {min(f for f in fps if f):g} a {max(f for f in fps if f):g}"))])
+        res = lambda r: ui.pinta({"ok": "funcionou", "caiu": "caiu", "nao_abriu": "não abriu"}.get(r, r), ui.NIVEL_COR.get(r, "branco"))
+        t += "\n\n" + tabela([{**s, "quando": s["quando"][:16].replace("T", " "), "exp": s.get("exp") or "",
+                                "resultado": res(s.get("resultado")), "minutos": round(s.get("minutos") or 0),
+                                "enviado": s.get("enviado") if s.get("exp") else None,
+                                "versao": s.get("versao", "") + (" " + ui.selo("local") if s.get("canal") == "local" else "")}
+                               for s in d["ultimas"]],
+                              ["quando", "versao", "exp", "resultado", "minutos", "fps_avg", "nota", "enviado"],
+                              ["quando", "versão", "experimento", "resultado", "min", "FPS", "nota", "mandada"])
+    else:
+        t += "\n  " + ui.info("nenhuma ainda: ldr jogar")
     return t
 
 
@@ -201,9 +236,11 @@ def a_log(cfg, a):
 
 
 def t_log(d):
-    out = [titulo(d["arquivo"]), f"resultado: {d['resultado']}, {fmt(d['minutos'])} min, FPS {fmt(d['fps_avg'])} (mínimo {fmt(d['fps_low'])}, {d['amostras']} leituras jogando)"]
+    out = [titulo("log da partida", ), ui.fraco(f"  {d['arquivo']}"), "",
+           f"  {ui.selo({'ok': 'funcionou', 'caiu': 'caiu', 'nao_abriu': 'nao_abriu'}.get(d['resultado'], d['resultado']))}  "
+           f"{fmt(d['minutos'])} min · FPS {ui.negrito(fmt(d['fps_avg']))} (mínimo {fmt(d['fps_low'])}, {d['amostras']} leituras jogando)"]
     if d.get("queda"):
-        out.append(cor(f"erro: {d['queda'][:300]}", "vermelho"))
+        out.append("\n" + ui.caixa(d["queda"][:600], titulo="a queda", cor="vermelho"))
     if d.get("endereco"):
         out.append(f"endereço no jogo: {d['endereco']}")
     if d.get("conhecido"):
@@ -420,6 +457,164 @@ def a_contexto(cfg, a):
     return contexto.montar(cfg, _repo_opcional(cfg, a), a.dias)
 
 
+# cada PC é um PC
+
+def a_pc(cfg, a):
+    return pc.perfil()
+
+
+def a_pastas(cfg, a):
+    d = pastas.listar(cfg, _repo_opcional(cfg, a))
+    d["bloco"] = pastas.bloco(d)
+    if a.copiar:
+        d["copiado"] = pastas.copiar(d["bloco"])
+    if getattr(a, "so_bloco", False):
+        d["_texto"] = True
+    return d
+
+
+def t_pastas(d):
+    return d["bloco"] if d.get("_texto") else pastas.texto(d)
+
+
+def a_compat(cfg, a):
+    return compat.consultar(cfg, a.gpu, a.port)
+
+
+def _perfil_d(cfg, nome=None):
+    p = perfil.carregar(nome) if nome else perfil.ativo(cfg)
+    return {**p, "conflitos": perfil.conflitos_f1(p["chaves"]),
+            "outros": [x for x in perfil.lista() if x["nome"] != p["nome"]]}
+
+
+def a_perfil_mostrar(cfg, a):
+    return _perfil_d(cfg, getattr(a, "nome", None))
+
+
+def a_perfil_set(cfg, a):
+    perfil.definir(cfg, a.pares, a.motivo, a.perfil)
+    return _perfil_d(cfg, a.perfil)
+
+
+def a_perfil_tirar(cfg, a):
+    perfil.tirar(cfg, a.chaves, a.perfil)
+    return _perfil_d(cfg, a.perfil)
+
+
+def a_perfil_opcoes(cfg, a):
+    d = perfil.opcoes(cfg, _repo_opcional(cfg, a))
+    if a.filtro:
+        f = a.filtro.lower()
+        d["opcoes"] = [o for o in d["opcoes"] if f in (o["var"] + o["rotulo"] + o["aba_nome"]).lower()]
+    return d
+
+
+def a_perfil_sugerir(cfg, a):
+    gpu = a.gpu or sistema.placa_principal()["nome"]
+    if not gpu:
+        raise LdrErro("não sei a sua placa", dica="ldr perfil sugerir --gpu \"NVIDIA GeForce RTX 3060\"")
+    d = perfil.sugerir(cfg, gpu, a.port)
+    if a.aplicar and d["chaves"]:
+        motivo = f"painel: {d['config'].get('label')} rendeu {d['config'].get('fps')} FPS em {d['config'].get('pcs')} PCs com {gpu}"
+        perfil.definir(cfg, [f"{k}={v}" for k, v in d["chaves"].items()], motivo)
+        d["aplicado"] = True
+    return d
+
+
+def t_perfil_sugerir(d):
+    if not d["chaves"]:
+        return ui.info(f"o painel ainda não tem uma configuração que se destaque para {d['gpu']}")
+    c = d["config"]
+    out = [ui.secao(f"sugestão para {d['gpu']}", sub=f"{d['pcs'] or 0} PCs no painel"),
+           ui.kv([("config", ui.negrito(c.get("label"))), ("FPS", c.get("fps")), ("FPS 1%", c.get("fps_low")),
+                  ("PCs", c.get("pcs")), ("versão que menos falhou", d.get("melhor_versao"))]),
+           "", *[f"    {ui.pinta(k, 'rosa')}={ui.negrito(v)}" for k, v in d["chaves"].items()], ""]
+    out.append(ui.ok("posto no perfil deste PC") if d.get("aplicado") else ui.dica("ldr perfil sugerir --aplicar  (põe no perfil)"))
+    if (c.get("pcs") or 0) < 5:
+        out.append(ui.aviso("poucos PCs: trate como palpite e meça com ldr jogar"))
+    return "\n".join(out)
+
+
+def a_perfil_listar(cfg, a):
+    return {"perfis": perfil.lista(), "ativo": cfg.get("perfil")}
+
+
+def t_perfil_listar(d):
+    if not d["perfis"]:
+        return ui.info("nenhum perfil ainda (ldr perfil set DONNIE_X=valor)")
+    linhas = [{**p, "nome": (ui.pinta(p["nome"] + " ●", "verde") if p["nome"] == d["ativo"] else p["nome"])} for p in d["perfis"]]
+    return ui.secao("perfis") + "\n" + ui.tabela(linhas, ["nome", "chaves", "classe", "atualizado"])
+
+
+def a_perfil_usar(cfg, a):
+    return perfil.usar(cfg, a.nome)
+
+
+def a_perfil_exportar(cfg, a):
+    return perfil.exportar(cfg, a.nome)
+
+
+def a_perfil_importar(cfg, a):
+    return perfil.importar(cfg, a.arquivo, a.nome, a.forcar)
+
+
+# IA
+
+def a_ia_preparar(cfg, a):
+    with ui.girando("montando o briefing da máquina", "briefing pronto", silencioso=a.json):
+        return ia.preparar(cfg, a.pasta, a.agente, _repo_opcional(cfg, a), not a.offline)
+
+
+def a_ia_contexto(cfg, a):
+    with ui.girando("montando o briefing da máquina", "briefing pronto", silencioso=a.json):
+        md = ia.briefing(cfg, _repo_opcional(cfg, a), not a.offline)
+    d = {"markdown": md}
+    if a.copiar:
+        d["copiado"] = pastas.copiar(md)
+    return d
+
+
+def t_ia_contexto(d):
+    if d.get("copiado") is not None:
+        return ui.ok("briefing copiado: cole no chat da sua IA") if d["copiado"] else d["markdown"]
+    return d["markdown"]
+
+
+def a_ia_guia(cfg, a):
+    return {"passos": [{"titulo": t, "texto": x} for t, x in ia.GUIA], "cuidados": ia.CUIDADOS}
+
+
+# patches
+
+def _repo(cfg, a):
+    return donnie_src.achar_repo(cfg, getattr(a, "repo", None))
+
+
+def a_patch_salvar(cfg, a):
+    return patch.salvar(_repo(cfg, a), a.nome, a.base, a.descricao)
+
+
+def a_patch_checar(cfg, a):
+    return patch.checar(_repo(cfg, a), a.nome, a.alvo)
+
+
+def a_patch_aplicar(cfg, a):
+    return patch.aplicar(_repo(cfg, a), a.nome, a.alvo, a.destino)
+
+
+def a_patch_listar(cfg, a):
+    repo = _repo_opcional(cfg, a)
+    return {"patches": patch.listar(), "pendentes": patch.pendentes(repo) if repo else []}
+
+
+def a_patch_mostrar(cfg, a):
+    return patch.mostrar(a.nome)
+
+
+def a_ajuda(cfg, a):
+    return {"grupos": [{"grupo": g, "comandos": [{"comando": c, "o_que": d} for c, d in cmds]} for g, _, cmds in tela.GRUPOS]}
+
+
 # ------------------------------------------------------------------ argparse
 
 def _t_simples(chave):
@@ -438,10 +633,15 @@ def construir():
     comum.add_argument("--repo", help="checkout do RParagon/Donnie (dev)")
     sub = p.add_subparsers(dest="cmd", metavar="comando")
 
-    def cmd(nome, ajuda, acao, texto=None, pai=sub):
+    def cmd(nome, ajuda, acao, texto=None, pai=sub, girar=None):
         s = pai.add_parser(nome, help=ajuda, description=ajuda, parents=[comum])
-        s.set_defaults(acao=acao, texto=texto)
+        s.set_defaults(acao=acao, texto=texto, girar=girar)
         return s
+
+    def grupo(nome, ajuda, padrao=None, texto=None):
+        g = sub.add_parser(nome, help=ajuda, description=ajuda, parents=[comum])
+        g.set_defaults(acao=padrao, texto=texto, girar=None)
+        return g.add_subparsers(dest="sub", metavar="ação")
 
     def placa(s):
         s.add_argument("--placa", choices=["nvidia", "amd"], help="o pacote (padrão: pela placa do PC)")
@@ -464,6 +664,8 @@ def construir():
     s.add_argument("--canal", choices=["estavel", "teste"])
     s.add_argument("--versao")
     s.add_argument("--forcar", action="store_true", help="baixa de novo mesmo se já tiver")
+    s.add_argument("--local", metavar="PASTA_OU_EXE", help="dev: instala um Donnie que você compilou (canal local)")
+    s.add_argument("--rotulo", help="o nome do build local (ex.: meu-fix); vira <versão>+local.<rotulo>")
     s = cmd("atualizar", "instala a mais nova do seu canal (com --ldr: atualiza o próprio LDR)", a_atualizar, _t_simples("texto"))
     placa(s)
     s.add_argument("--ldr", action="store_true")
@@ -484,6 +686,7 @@ def construir():
     s.add_argument("--set", action="append", default=[], metavar="CHAVE=VALOR", help="chave extra (dev)")
     s.add_argument("--nota", type=int, choices=range(1, 6), help="a nota da partida, sem perguntar")
     s.add_argument("--simular", action="store_true", help="mostra o comando sem abrir o jogo")
+    s.add_argument("--sem-perfil", action="store_true", help="joga sem o perfil deste PC (o Donnie como vem)")
     cmd("enviar", "manda as partidas de teste guardadas que ainda não foram", a_enviar, _t_kv)
     s = cmd("sessoes", "as partidas guardadas neste PC", a_sessoes, t_sessoes)
     s.add_argument("--exp")
@@ -583,6 +786,77 @@ def construir():
     cmd("verificar", "confere a release codigo-<port> de cada port", a_backup, backup.texto, bk)
     s = cmd("contexto", "a página que um agente lê antes de mexer no Donnie", a_contexto, _t_simples("markdown"))
     s.add_argument("--dias", type=int, default=14)
+    # cada PC é um PC
+    cmd("pc", "o hardware e a classe deste PC: o que a placa tem e o que já se sabe dela", a_pc, pc.texto)
+    s = cmd("pastas", "todos os caminhos do Donnie neste PC, para colar na IA (o PASTAS do launcher, completo)", a_pastas, t_pastas)
+    s.add_argument("--copiar", action="store_true", help="põe o bloco na área de transferência")
+    s.add_argument("--texto", dest="so_bloco", action="store_true", help="só o bloco simples (para colar)")
+    s = cmd("compat", "como cada port e cada versão do Donnie rodam em PCs com a sua placa", a_compat, compat.texto,
+            girar="lendo o painel")
+    s.add_argument("--gpu", help="outra placa (padrão: a deste PC)")
+    s.add_argument("--port", default="donnie", choices=["donnie", "donnieamd"])
+    pf = grupo("perfil", "os ajustes DONNIE_* deste PC: vão em toda partida e nenhuma atualização apaga",
+               a_perfil_mostrar, perfil.texto)
+    s = cmd("mostrar", "o perfil em uso (ou outro)", a_perfil_mostrar, perfil.texto, pf)
+    s.add_argument("nome", nargs="?")
+    s = cmd("set", "põe chaves no perfil: ldr perfil set DONNIE_MENU_DLSS=performance --motivo \"...\"", a_perfil_set, perfil.texto, pf)
+    s.add_argument("pares", nargs="+", metavar="CHAVE=VALOR")
+    s.add_argument("--motivo", help="por quê (fica guardado; a IA e você lembram depois)")
+    s.add_argument("--perfil", help="outro perfil que não o em uso")
+    s = cmd("tirar", "tira chaves do perfil (volta ao padrão do Donnie)", a_perfil_tirar, perfil.texto, pf)
+    s.add_argument("chaves", nargs="+")
+    s.add_argument("--perfil")
+    s = cmd("opcoes", "as opções do menu F1 com os valores (lidas do código)", a_perfil_opcoes, perfil.texto_opcoes, pf,
+            girar="lendo o menu do Donnie")
+    s.add_argument("--filtro")
+    s = cmd("sugerir", "a configuração que mais rendeu em PCs com a sua placa (painel)", a_perfil_sugerir, t_perfil_sugerir, pf,
+            girar="perguntando ao painel")
+    s.add_argument("--gpu")
+    s.add_argument("--port", default="donnie", choices=["donnie", "donnieamd"])
+    s.add_argument("--aplicar", action="store_true", help="põe no perfil deste PC")
+    cmd("listar", "os perfis guardados", a_perfil_listar, t_perfil_listar, pf)
+    s = cmd("usar", "troca o perfil em uso", a_perfil_usar, lambda d: ui.ok(f"perfil em uso: {d['perfil']}"), pf)
+    s.add_argument("nome")
+    s = cmd("exportar", "o perfil em JSON, para outro tester com PC parecido", a_perfil_exportar,
+            lambda d: json.dumps(d, ensure_ascii=False, indent=2), pf)
+    s.add_argument("nome", nargs="?")
+    s = cmd("importar", "traz um perfil exportado (avisa se a classe do PC for outra)", a_perfil_importar,
+            lambda d: ui.ok(f"perfil {d['perfil']} importado ({len(d['chaves'])} chaves)") + (("\n" + ui.aviso(d["aviso"])) if d.get("aviso") else "")
+            + "\n" + ui.dica(d["usar"]), pf)
+    s.add_argument("arquivo")
+    s.add_argument("--nome")
+    s.add_argument("--forcar", action="store_true")
+
+    # IA
+    ig = grupo("ia", "a IA adaptando o Donnie à sua máquina, sem perder nada (preparar, contexto, guia)", a_ia_guia, ia.texto_guia)
+    s = cmd("preparar", "escreve AGENTS.md, CLAUDE.md, opencode.json e .mcp.json numa pasta de trabalho", a_ia_preparar, ia.texto_preparar, ig)
+    s.add_argument("--pasta", help="padrão: o checkout do Donnie (dev) ou <pasta do LDR>/ia")
+    s.add_argument("--agente", choices=["todos", "opencode", "claude"], default="todos")
+    s.add_argument("--offline", action="store_true", help="sem consultar o painel")
+    s = cmd("contexto", "o briefing da máquina em markdown (para colar num chat)", a_ia_contexto, t_ia_contexto, ig)
+    s.add_argument("--copiar", action="store_true")
+    s.add_argument("--offline", action="store_true")
+    cmd("guia", "o passo a passo (e os cuidados)", a_ia_guia, ia.texto_guia, ig)
+
+    # patches
+    pt = grupo("patch", "dev: guarda as suas mudanças no código e reaplica na versão nova", a_patch_listar, patch.texto_listar)
+    s = cmd("salvar", "guarda o que mudou no checkout desde a tag base (inclui arquivos novos)", a_patch_salvar, patch.texto_salvar, pt)
+    s.add_argument("nome")
+    s.add_argument("--base", help="padrão: a tag donnie* mais perto do HEAD")
+    s.add_argument("--descricao", default="")
+    s = cmd("checar", "testa numa cópia temporária se o patch entra na versão nova", a_patch_checar, patch.texto_checar, pt)
+    s.add_argument("nome")
+    s.add_argument("--alvo", help="padrão: a tag mais nova do mesmo canal")
+    s = cmd("aplicar", "cria um worktree novo (ramo ldr/<nome>-<versão>) com a versão nova + o patch", a_patch_aplicar,
+            patch.texto_aplicar, pt)
+    s.add_argument("nome")
+    s.add_argument("--alvo")
+    s.add_argument("--destino", help="a pasta do worktree (padrão: ao lado do checkout)")
+    cmd("listar", "os patches guardados (e os que já têm versão nova)", a_patch_listar, patch.texto_listar, pt)
+    s = cmd("mostrar", "o diff guardado", a_patch_mostrar, lambda d: d["diff"], pt)
+    s.add_argument("nome")
+    cmd("ajuda", "os comandos por grupo", a_ajuda, lambda d: tela.ajuda_texto())
+
     s = sub.add_parser("mcp", help="servidor MCP (stdio): os comandos como ferramentas para agentes")
     s.set_defaults(acao=None)
     return p
@@ -595,7 +869,15 @@ def main(argv=None):
                 f.reconfigure(encoding="utf-8", errors="replace")
             except (AttributeError, ValueError):
                 pass
+        ui.configurar()
     p = construir()
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv:  # ldr sozinho: a tela inicial (menu num terminal; estado e comandos num pipe)
+        try:
+            return tela.mostrar(config.carregar(), lambda av: main(av))
+        except LdrErro as e:
+            print(ui.erro(str(e)), file=sys.stderr)
+            return e.codigo
     a = p.parse_args(argv)
     if a.cmd == "mcp":
         from ldr import mcp
@@ -606,7 +888,11 @@ def main(argv=None):
         return 0
     try:
         cfg = config.carregar()
-        dados = a.acao(cfg, a)
+        if getattr(a, "girar", None) and not a.json:
+            with ui.girando(a.girar):
+                dados = a.acao(cfg, a)
+        else:
+            dados = a.acao(cfg, a)
         emitir(dados, a.texto, a.json)
         r = dados.get("resultado") if isinstance(dados, dict) else None
         v = dados.get("veredito") if isinstance(dados, dict) else None
@@ -615,9 +901,9 @@ def main(argv=None):
         if getattr(a, "json", False):
             print(json.dumps({"erro": str(e), "dica": e.dica}, ensure_ascii=False))
         else:
-            print(cor(f"erro: {e}", "vermelho"), file=sys.stderr)
+            print(ui.erro(ui.pinta(str(e), "vermelho", err=True)), file=sys.stderr)
             if e.dica:
-                print(cor(f"  → {e.dica}", "cinza"), file=sys.stderr)
+                print("  " + ui.dica(e.dica), file=sys.stderr)
         return e.codigo
     except KeyboardInterrupt:
         return 130

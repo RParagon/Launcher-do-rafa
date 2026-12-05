@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import time
 
+from ldr import ui
 from ldr import donnie_src, net, regras
 from ldr.util import LdrErro, cor, titulo, veredito_cor
 
@@ -181,10 +182,10 @@ SIMBOLO = {"ok": ("✔", "verde"), "aviso": ("!", "amarelo"), "erro": ("✘", "v
 
 def texto(d):
     out = [titulo(f"release checar: {d['base']} → {d['topo']}" + (f" (versão {d['versao']})" if d["versao"] else "")),
-           f"{d['arquivos']} arquivos mudaram"]
+           ui.fraco(f"  {d['arquivos']} arquivos mudaram")]
     for i in d["itens"]:
         s, c = SIMBOLO[i["nivel"]]
-        out.append(f"  {cor(s, c)} {i['texto']}")
+        out.append(f"  {ui.pinta(s, c, negrito=True)} {i['texto']}")
         for m in i.get("mudancas", []):
             alvo = m.get("chave") or ", ".join(m.get("chaves", []))
             extra = f" = {m['valor']}" if "valor" in m else (f": {m['de']} → {m['para']}" if "de" in m else "")
@@ -192,5 +193,5 @@ def texto(d):
         for k in ("chaves", "arquivos", "trechos"):
             if i.get(k) and i["id"] != "comportamento":
                 out.append("      " + ", ".join(i[k][:12]) + (" …" if len(i[k]) > 12 else ""))
-    out.append(cor(f"resultado: {d['resultado'].upper()}", veredito_cor(d["resultado"])))
+    out.append(ui.veredito(d["resultado"], rotulo="resultado"))
     return "\n".join(out)
