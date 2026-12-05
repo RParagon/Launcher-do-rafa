@@ -382,6 +382,18 @@ public static class ErrorReports
             || t.Contains("win32exception (225)") || t.Contains("(225):"))
             return new KnownProblem("antivirus", Tr.T("O antivírus (Windows Defender) bloqueou um arquivo do port: é um falso positivo comum em programas novos. Adicione a pasta do jogo e a pasta Temp\\LauncherDoRafa nas exclusões do antivírus e clique em TENTAR NOVAMENTE."),
                 FixAction.Antivirus, Tr.T("ABRIR O ANTIVÍRUS"));
+        // o Donnie, o sixmoon e os da mesma base conferem os .rpf antes de abrir: "22 of the game's archives do not start as
+        // RPF9 archives, so they are damaged ... anim.rpf, appdata0.rpf, ..." e fecham em segundos. O launcher contava a
+        // partida como "ok" de 6 s e perguntava o que houve; a pessoa respondia "tela preta" (report #42, 04/12).
+        if (t.Contains("do not start as rpf9"))
+        {
+            var files = Regex.Match(text, @"damaged[^:]*:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.Multiline) is { Success: true } fm
+                ? fm.Groups[1].Value.Trim() : "";
+            if (files.Length > 160) files = files[..160].TrimEnd(',', ' ') + "…";
+            return new KnownProblem("arquivos_jogo", files.Length > 0
+                ? Tr.F("Arquivos do jogo danificados: {0}. Eles não começam como deveriam (blocos zerados, geralmente por um download interrompido ou retomado), e o port fecha antes de abrir o jogo. Copie esses arquivos de novo de uma cópia boa e completa, ou baixe a pasta do jogo outra vez.", files)
+                : Tr.T("Arquivos .rpf do jogo danificados: eles não começam como deveriam (blocos zerados, geralmente por um download interrompido ou retomado), e o port fecha antes de abrir o jogo. Copie a pasta do jogo de novo, de uma cópia boa e completa."));
+        }
         // o port gravou um comando que a placa recusou e para o jogo ("a host command list did not close ... 0x80070057",
         // depois "host GPU failure"): visto no Donnie 0.1.9 e no sixmoon 1.2.5 (reports #33 a #37, 04/12). Sai sem código
         // de queda, e a partida entrava como "ok".
@@ -485,7 +497,7 @@ public static class ErrorReports
         if (tail.Length == 0) return null;
         string[] marks = ["panicked at", "memory allocation of", "stack overflow", "exception_access_violation", "0xc0000005",
                           "0x80000003", "0xc0000409", "fatal error", "unhandled exception", "device removed", "dxgi_error_device",
-                          "host gpu failure", "command list did not close"];
+                          "host gpu failure", "command list did not close", "do not start as rpf9"];
         var lines = tail.Replace("\r", "").Split('\n');
         for (var i = lines.Length - 1; i >= 0 && i >= lines.Length - 400; i--)
         {
@@ -532,7 +544,8 @@ public static class ErrorReports
     {
         var low = line.ToLowerInvariant();
         return low.Contains("device removed") || low.Contains("dxgi_error_device") || low.Contains("memory allocation of")
-            || low.Contains("host gpu failure") || low.Contains("command list did not close"); // o port para ali (0x80070057)
+            || low.Contains("host gpu failure") || low.Contains("command list did not close") // o port para ali (0x80070057)
+            || low.Contains("do not start as rpf9"); // arquivos do jogo danificados: o port nem abre o jogo
     }
 
     private static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
