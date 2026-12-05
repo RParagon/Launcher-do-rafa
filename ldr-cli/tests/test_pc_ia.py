@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from base import ComPasta, git, repo_donnie
+from tests.base import ComPasta, git, repo_donnie
 from ldr import cli, config, experimentos, ia, instalar, jogar, mcp, patch, pc, perfil, ui
 
 
