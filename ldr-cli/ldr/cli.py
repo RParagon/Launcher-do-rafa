@@ -192,7 +192,17 @@ def a_jogar(cfg, a):
             exp = min(lista, key=lambda e: sum(1 for h in hist if h.get("exp") == e["id"]))["id"]
     mostrar = a.mostrar_lado or cfg.get("papel") == "dev" and a.lado is not None
     return jogar.jogar(cfg, getattr(a, "placa", None), a.versao, exp, a.lado, a.set, a.nota, a.simular, mostrar,
-                       _repo_opcional(cfg, a) if a.repo else None, a.sem_perfil)
+                       _repo_opcional(cfg, a) if a.repo else None, a.sem_perfil, a.uma)
+
+
+def a_repetir(cfg, a):
+    """A última partida de novo: a mesma versão, o mesmo experimento e lado, as mesmas chaves do --set."""
+    hs = [h for h in jogar.historico() if h.get("pedido")]
+    if not hs:
+        raise LdrErro("nenhuma partida para repetir ainda", dica="ldr jogar")
+    q = hs[-1]["pedido"]
+    return jogar.jogar(cfg, q["placa"], q["versao"], q["exp"], q["lado"], q["extras"], None, a.simular, False,
+                       None, False, a.uma)
 
 
 def a_enviar(cfg, a):
@@ -701,6 +711,10 @@ def construir():
     s.add_argument("--nota", type=int, choices=range(1, 6), help="a nota da partida, sem perguntar")
     s.add_argument("--simular", action="store_true", help="mostra o comando sem abrir o jogo")
     s.add_argument("--sem-perfil", action="store_true", help="joga sem o perfil deste PC (o Donnie como vem)")
+    s.add_argument("--uma", action="store_true", help="uma partida só (sem a rodada: não pergunta se reabre)")
+    s = cmd("repetir", "a última partida de novo: mesma versão, experimento, lado e chaves", a_repetir, jogar.texto)
+    s.add_argument("--simular", action="store_true", help="mostra o comando sem abrir o jogo")
+    s.add_argument("--uma", action="store_true", help="uma partida só")
     cmd("enviar", "manda as partidas de teste guardadas que ainda não foram", a_enviar, _t_kv)
     s = cmd("sessoes", "as partidas guardadas neste PC", a_sessoes, t_sessoes)
     s.add_argument("--exp")

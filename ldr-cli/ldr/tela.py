@@ -16,7 +16,8 @@ GRUPOS = [
     ("jogar e testar", "laranja", [
         ("instalar", "uma versão do Donnie lado a lado (não mexe na do launcher)"),
         ("atualizar", "a mais nova do seu canal (estável ou teste)"),
-        ("jogar", "abre o jogo, mede FPS e quedas, guarda a partida"),
+        ("jogar", "abre o jogo e mede; fechou para configurar? Enter reabre igual"),
+        ("repetir", "a última partida de novo (mesma versão, lado e chaves)"),
         ("sessoes", "as partidas medidas neste PC"),
         ("log", "lê o log de uma partida: queda, endereço, FPS"),
     ]),
@@ -100,14 +101,23 @@ def painel_estado(e):
                       ("patches", e["patches"] or None),
                       ("partidas", f"{e['partidas']}" + (f"  {ui.sparkline(e['fps'])}" if any(e["fps"]) else "")
                        + (ui.pinta(f"  {e['nao_enviadas']} por enviar", "amarelo") if e["nao_enviadas"] else ""))], recuo=2))
-    a = ui.caixa(pc_l, titulo="este PC", cor="roxo", largura_=38)
-    b = ui.caixa(don, titulo=f"Donnie · {e['papel']}", cor="rosa", largura_=44)
-    return ui.colunas([a, b], 2)
+    W = ui.largura_terminal()
+    if W >= 84:  # lado a lado, crescendo com a janela até 120 colunas
+        total = min(W, 120) - 2 - 8  # o espaço entre as duas e as bordas
+        la = max(34, total * 46 // 100)
+        a = ui.caixa(pc_l, titulo="este PC", cor="roxo", largura_=la)
+        b = ui.caixa(don, titulo=f"Donnie · {e['papel']}", cor="rosa", largura_=total - la)
+        return ui.colunas([a, b], 2)
+    # estreito: uma embaixo da outra, as duas da mesma largura
+    lw = min(W - 6, 64)
+    return ui.caixa(pc_l, titulo="este PC", cor="roxo", largura_=lw) + "\n" + \
+        ui.caixa(don, titulo=f"Donnie · {e['papel']}", cor="rosa", largura_=lw)
 
 
 def opcoes_menu(papel, integrado=True):
     base = ([] if integrado else [("Colocar o LDR no Windows", "ldr em qualquer terminal + botão direito na pasta do jogo",
-                                   ["windows"])]) + [("Jogar", "abre o Donnie, mede e guarda a partida", ["jogar"]),
+                                   ["windows"])]) + [("Jogar", "abre o Donnie e mede; Enter reabre depois de configurar", ["jogar"]),
+            ("Testar às cegas", "um experimento A/B (o LDR sorteia o lado)", ["jogar", "--auto"]),
             ("Atualizar o Donnie", "a mais nova do seu canal", ["atualizar"]),
             ("Meu PC", "hardware, classe e o que a placa tem", ["pc"]),
             ("Compatibilidade", "como cada port roda na sua placa", ["compat"]),
@@ -149,13 +159,16 @@ def mostrar(cfg, executar):
         return 0
     inicial = 0
     while True:
+        def cabecalho():
+            print(ui.logo(VERSION))
+            print()
+            print(painel_estado(e))
+            print()
+
         ui.limpar_tela()
-        print(ui.logo(VERSION))
-        print()
-        print(painel_estado(e))
-        print()
+        cabecalho()
         ops = opcoes_menu(cfg.get("papel"), e.get("integrado", True))
-        i = ui.menu([(o[0], o[1]) if o else None for o in ops], inicial=inicial)
+        i = ui.menu([(o[0], o[1]) if o else None for o in ops], inicial=inicial, cabecalho=cabecalho)
         if i is None or ops[i][2] is None:
             print(ui.fraco("  até mais!"))
             return 0

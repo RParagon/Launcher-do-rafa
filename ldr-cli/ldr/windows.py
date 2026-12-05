@@ -193,10 +193,10 @@ def texto(d):
     out = [ui.caixa(linhas, titulo="LDR no Windows" + ("" if feito else " (simulado)"), cor="rosa")]
     if feito:
         out += ["", ui.passos([
-            "feche este terminal (os abertos antes não veem o PATH novo)",
-            "na pasta do jogo: botão direito > " + ROTULO + " (no Windows 11: Mostrar mais opções), ou "
-            "botão direito > Abrir no Terminal e digite ldr",
-            "o ldr acha o jogo pela pasta; ldr doutor confere tudo",
+            ("feche este terminal", "os terminais abertos antes não veem o PATH novo"),
+            ("na pasta do jogo: botão direito > " + ROTULO, "no Windows 11 fica em \"Mostrar mais opções\"; ou botão "
+             "direito > Abrir no Terminal e digite ldr"),
+            ("o ldr acha o jogo pela pasta", "ldr doutor confere tudo"),
         ])]
     out.append(ui.rodape("ldr windows --desfazer (tira tudo)", "ldr windows --sem-menu (só o PATH)"))
     return "\n".join(out)

@@ -38,6 +38,8 @@ class Windows(unittest.TestCase):
             self.assertEqual(p["acoes"][0][0], "escrever")
             self.assertIn("ldr_exe.py", p["acoes"][0][2])
         self.assertIn("simulado", windows.texto({**p, "feito": False}))
+        self.assertIn(windows.ROTULO, windows.texto({**p, "feito": True}))
+        self.assertIn("saiu do PATH", windows.texto({"desfeito": True, "arquivos": []}))
 
 
 class JogoAqui(unittest.TestCase):
