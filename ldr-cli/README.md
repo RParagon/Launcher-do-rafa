@@ -6,6 +6,17 @@ e agentes leem o painel, conferem uma versão antes de publicar e acompanham o q
 
 Só a biblioteca padrão do Python 3.11+: roda no Windows dos testers (`ldr.exe`, um arquivo só) e no Linux dos agentes.
 
+## Começar em 1 minuto (Windows)
+
+1. Baixe o `ldr.exe` da release [`ldr-v*`](https://github.com/RParagon/Launcher-do-rafa/releases) e abra.
+2. No menu, escolha **Colocar o LDR no Windows** (ou rode `ldr windows`). Ele copia o `ldr.exe` para
+   `%LOCALAPPDATA%\Programs\LDR`, põe essa pasta no PATH e cria **Abrir o LDR aqui** no botão direito das pastas.
+   Só no seu usuário, sem administrador; `ldr windows --desfazer` tira tudo.
+3. Na pasta do jogo: botão direito > **Abrir o LDR aqui** (no Windows 11, em "Mostrar mais opções"), ou botão
+   direito > **Abrir no Terminal** e digite `ldr`. O LDR acha o jogo pela pasta em que foi aberto.
+
+O manual de uso, com tudo isso passo a passo: [docs/manual-ldr.pdf](docs/manual-ldr.pdf).
+
 ## O caminho de uma mudança
 
 ```
@@ -79,7 +90,8 @@ sozinho.
 
 ## Para testers
 
-Baixe o `ldr.exe` da release `ldr-v*` (ou rode pelo código: `ldr.cmd`, com Python 3.11+) e:
+Baixe o `ldr.exe` da release `ldr-v*` (ou rode pelo código: `ldr.cmd`, com Python 3.11+), rode `ldr windows` uma vez
+e, na pasta do jogo (botão direito > Abrir o LDR aqui):
 
 ```bat
 ldr inicio --papel tester --instalar   :: acha o jogo (o mesmo do launcher) e a placa, instala a versão de teste

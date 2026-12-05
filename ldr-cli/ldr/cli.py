@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from ldr import (VERSION, backup, compat, config, contexto, donnie_src, experimentos, forks, ia, instalar, jogar, logs,
+from ldr import (VERSION, backup, windows, compat, config, contexto, donnie_src, experimentos, forks, ia, instalar, jogar, logs,
                  net, painel, pastas, patch, pc, perfil, release, sistema, tela, ui)
 from ldr.util import LdrErro, cor, duracao, emitir, fmt, tabela, titulo
 
@@ -439,6 +439,10 @@ def a_forks_novidades(cfg, a):
     return d
 
 
+def a_windows(cfg, a):
+    return windows.desfazer() if a.desfazer else windows.integrar(menu=not a.sem_menu, simular=a.simular)
+
+
 def a_forks_gtahub(cfg, a):
     return forks.gtahub_lista(a.filtro, a.tipo)
 
@@ -801,6 +805,11 @@ def construir():
     cmd("verificar", "confere a release codigo-<port> de cada port", a_backup, backup.texto, bk)
     s = cmd("contexto", "a página que um agente lê antes de mexer no Donnie", a_contexto, _t_simples("markdown"))
     s.add_argument("--dias", type=int, default=14)
+    s = cmd("windows", "põe o ldr no PATH e o \"Abrir o LDR aqui\" no botão direito das pastas (só este usuário)",
+            a_windows, windows.texto)
+    s.add_argument("--desfazer", action="store_true", help="tira do PATH e do botão direito")
+    s.add_argument("--sem-menu", action="store_true", help="só o PATH, sem o botão direito")
+    s.add_argument("--simular", action="store_true", help="mostra o que faria, sem mexer")
     # cada PC é um PC
     cmd("pc", "o hardware e a classe deste PC: o que a placa tem e o que já se sabe dela", a_pc, pc.texto)
     s = cmd("pastas", "todos os caminhos do Donnie neste PC, para colar na IA (o PASTAS do launcher, completo)", a_pastas, t_pastas)

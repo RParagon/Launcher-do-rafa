@@ -4,10 +4,11 @@ Num terminal de verdade abre o menu; num pipe ou num agente mostra o estado e os
 tecla nenhuma). Tudo aqui é local e rápido: nada de rede antes do menu aparecer.
 """
 
-from ldr import VERSION, instalar, patch, pc, perfil, sistema, ui
+from ldr import VERSION, instalar, patch, pc, perfil, sistema, ui, windows
 
 GRUPOS = [
     ("começar", "rosa", [
+        ("windows", "ldr em qualquer terminal e \"Abrir o LDR aqui\" no botão direito"),
         ("inicio", "primeira vez: acha o jogo e a placa, escolhe tester ou dev"),
         ("doutor", "confere PC, jogo, instalação e conexão"),
         ("pc", "o hardware e a classe deste PC (o que a placa tem)"),
@@ -71,7 +72,8 @@ def estado(cfg):
     return {"gpu": pl["nome"], "familia": placa["rotulo"] if pl["nome"] else None, "vram": pl.get("vram_gb"), "ram": ram,
             "classe": pc.classe(pl["nome"], pl.get("vram_gb"), ram) if pl["nome"] else None, "versoes": versoes,
             "perfil": cfg.get("perfil"), "perfil_chaves": len(ch), "patches": len(pts), "papel": cfg.get("papel"),
-            "canal": cfg.get("canal"), "jogo": bool(sistema.achar_jogo(cfg)), "partidas": len(hs),
+            "canal": cfg.get("canal"), "jogo": bool(sistema.achar_jogo(cfg)), "jogo_aqui": bool(sistema.jogo_aqui()),
+            "integrado": windows.integrado(), "partidas": len(hs),
             "nao_enviadas": sum(1 for h in hs if h.get("exp") and not h.get("enviado")),
             "ultima": {k: ult.get(k) for k in ("quando", "versao", "resultado", "minutos", "fps_avg")} if ult else None,
             "fps": [h.get("fps_avg") for h in hs[-20:]]}
@@ -92,7 +94,8 @@ def painel_estado(e):
             don.append(f"{marca(True)} Donnie {p.upper()} {ui.negrito(v['versao'])} {ui.selo(v['canal'] or '-')}")
     else:
         don.append(f"{marca(False)} nenhum Donnie pelo LDR " + ui.fraco("(ldr instalar)"))
-    don.append(f"{marca(e['jogo'])} jogo " + ("achado" if e["jogo"] else ui.pinta("não achado: ldr inicio", "amarelo")))
+    don.append(f"{marca(e['jogo'])} jogo " + ("nesta pasta" if e.get("jogo_aqui") else "achado" if e["jogo"]
+                                             else ui.pinta("não achado: abra o ldr na pasta do jogo", "amarelo")))
     don.append(ui.kv([("perfil", f"{e['perfil']} ({e['perfil_chaves']} ajustes)"),
                       ("patches", e["patches"] or None),
                       ("partidas", f"{e['partidas']}" + (f"  {ui.sparkline(e['fps'])}" if any(e["fps"]) else "")
@@ -102,8 +105,9 @@ def painel_estado(e):
     return ui.colunas([a, b], 2)
 
 
-def opcoes_menu(papel):
-    base = [("Jogar", "abre o Donnie, mede e guarda a partida", ["jogar"]),
+def opcoes_menu(papel, integrado=True):
+    base = ([] if integrado else [("Colocar o LDR no Windows", "ldr em qualquer terminal + botão direito na pasta do jogo",
+                                   ["windows"])]) + [("Jogar", "abre o Donnie, mede e guarda a partida", ["jogar"]),
             ("Atualizar o Donnie", "a mais nova do seu canal", ["atualizar"]),
             ("Meu PC", "hardware, classe e o que a placa tem", ["pc"]),
             ("Compatibilidade", "como cada port roda na sua placa", ["compat"]),
@@ -150,7 +154,7 @@ def mostrar(cfg, executar):
         print()
         print(painel_estado(e))
         print()
-        ops = opcoes_menu(cfg.get("papel"))
+        ops = opcoes_menu(cfg.get("papel"), e.get("integrado", True))
         i = ui.menu([(o[0], o[1]) if o else None for o in ops], inicial=inicial)
         if i is None or ops[i][2] is None:
             print(ui.fraco("  até mais!"))
