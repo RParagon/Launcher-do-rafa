@@ -14,11 +14,18 @@
 //! * **Nível de procurado** (0 a 6 estrelas) e nunca procurado no menu do jogador.
 //! * **Roupas salvas** (Jogador > Personagem > Roupas salvas): guarda o visual inteiro de agora com nome (no
 //!   store.txt do mod) para vestir de novo quando quiser; "Vestir de novo" desfaz.
+//! * **Jogador**: dinheiro, coletes, polícia que ignora os crimes e até 4 guarda-costas armados que seguem, andam
+//!   de carro junto e lutam (extras.rs).
+//! * **Veículo**: Minha garagem (salva modelo, pintura e peças e cria de novo com o mesmo visual), pneus à prova de
+//!   bala, visual aleatório e entrar no veículo mais perto.
+//! * **Mundo**: velocidade do jogo e do relógio, chuva, neve, trânsito, apagar incêndios e câmera livre (Shift+F5).
+//! * **Teleporte**: marcar no mapa um lugar pronto ou salvo, e Shift+F4 vai para o waypoint com o menu fechado.
 //! * Um erro numa opção aparece na tela, traduzido (o Z-ROX só escreveria no zrox.log).
 //!
 //! F4 abre o menu; as setas (ou o teclado numérico) andam, Enter escolhe, Backspace ou Esc volta. Os atalhos
 //! do trainer continuam (F5 veículo, F6 armas, F7 limpa procurado, F8 nunca procurado, F9 invencível, F10
-//! companheiro, F11 objeto, F12 inspecionar, Shift+F12 o que está à frente).
+//! companheiro, F11 objeto, F12 inspecionar, Shift+F12 o que está à frente), mais Shift+F4 (waypoint) e Shift+F5
+//! (câmera livre).
 //!
 //! Para o relatório do launcher, o zrox.log ganha linhas `lrafa: ...` (o menu rodando e cada opção usada).
 
@@ -26,6 +33,7 @@
 
 extern crate alloc;
 
+mod extras;
 mod i18n;
 mod util;
 
@@ -33,6 +41,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 pub(crate) use i18n::{t, tf};
+use extras::*;
 use util::*;
 use zrox::menu::{Event, Menu, MenuHandler, Page, Row};
 use zrox::Vec3;
@@ -100,12 +109,28 @@ fn register(m: &mut Mod) {
             },
             None => nearest_vehicle_model(g)?,
         };
-        spawn(g, model)
+        spawn(g, model).map(|_| ())
     });
 
-    m.menu(Key::F4, LRafaMenu::default());
+    // O que o menu, os atalhos e o Desligar dividem: a câmera livre, os guarda-costas, o "Voltar" do teleporte.
+    let shared: SharedRef = SharedRef::default();
+    let sh = shared.clone();
+    m.action("teleport_waypoint", zrox::Chord::new(Key::F4).shift(), move |g| teleport_waypoint(g, &sh));
+    let sh = shared.clone();
+    m.action("free_camera", zrox::Chord::new(Key::F5).shift(), move |g| {
+        let on = toggle_freecam(g, &sh)?;
+        say(g, &if on {
+            String::from(t("Free camera on: sticks or mouse and WASD move it; Shift+F5 or F4 > World turns it off"))
+        } else {
+            alloc::format!("{}: {}", t("Free camera"), on_off(false))
+        });
+        Ok(())
+    });
+    let sh = shared.clone();
+    m.menu(Key::F4, LRafaMenu { shared, ..LRafaMenu::default() });
     // Desligar (a opção do menu): desfaz o que o menu mudou; o Z-ROX para os timers e fecha o menu.
-    m.on_unload(|g| {
+    m.on_unload(move |g| {
+        extras::unload(g, &sh);
         let _ = g.set_traffic_density(None);
         let _ = g.set_parked_vehicle_density(None);
         if g.player_model_changed() {
@@ -383,7 +408,8 @@ const TP_KNOWN: usize = 2;
 const TP_UP: usize = 3;
 const TP_SAVE: usize = 4;
 const TP_DELETE: usize = 5;
-const TP_FIRST_SAVED: usize = 6;
+const TP_MARK: usize = 6;
+const TP_FIRST_SAVED: usize = 7;
 
 /// Os lugares prontos de Teleporte > Lugares prontos: (nome, grupo, posição onde se fica em pé). Do menu de
 /// teleporte do WelcomeToVice (github.com/oliedevofc/WelcomeToVice, crates/victory-gpu/src/host/travel.rs,
@@ -520,8 +546,10 @@ struct LRafaMenu {
     god: bool,
     /// Reaplica o Modo Deus de tempos em tempos (uma missão ou o jogo pode desfazer partes dele).
     god_task: Option<TaskId>,
-    /// Onde a pessoa estava antes do último teleporte do menu (posição e direção).
-    back: Option<(Vec3, f32)>,
+    /// O que o menu divide com os atalhos e o Desligar (o "Voltar" do teleporte, a câmera livre, os guarda-costas).
+    shared: SharedRef,
+    /// As escolhas do Mundo (velocidade do relógio, chuva, neve, trânsito).
+    world: WorldChoices,
 }
 
 /// Liga ou desliga tudo do Modo Deus no jogador.
@@ -761,7 +789,10 @@ impl LRafaMenu {
                 Row::submenu(t("Wanted level")).detail(stars(wanted)).description(t("Set the stars from 0 to 6.")),
                 Row::toggle(t("Never wanted"), g.max_wanted_level() == 0)
                     .description(t("No wanted level: the police ignore your crimes.")),
-            ],
+            ]
+            .into_iter()
+            .chain(player_rows(g, &self.shared))
+            .collect(),
         ))
     }
 
@@ -800,7 +831,10 @@ impl LRafaMenu {
                 Row::toggle(t("Invincible vehicle"), invincible).description(t("The vehicle you're in (or the one next to you) takes no damage.")),
                 Row::toggle(t("Engine"), engine).description(t("Starts or stops the engine; a stopped engine stays off.")),
                 Row::toggle(t("More power"), power).description(t("Half again the top speed and pull.")),
-            ],
+            ]
+            .into_iter()
+            .chain(vehicle_rows(g))
+            .collect(),
         )
     }
 
@@ -862,6 +896,7 @@ impl LRafaMenu {
                 .description(t("No traffic, no parked cars, and the people around you keep being removed.")),
         );
         rows.push(Row::action(t("Lightning")).description(t("A lightning flash in the sky.")));
+        rows.extend(world_rows(g, &self.world, &self.shared));
         page(WORLD, "World", rows)
     }
 
@@ -870,12 +905,13 @@ impl LRafaMenu {
         let mut rows = alloc::vec![
             Row::action(t("To the waypoint")).description(t("Takes you (and your vehicle) to the waypoint on your map.")),
             Row::action(t("Back to where I was"))
-                .detail(if self.back.is_some() { "" } else { "—" })
+                .detail(if self.shared.borrow().back.is_some() { "" } else { "—" })
                 .description(t("Goes back to where you were before the last teleport.")),
             Row::submenu(t("Ready-made places")).description(t("Houses, shops and clothing stores of Key Lento, one click away.")),
             Row::action(t("Up 3 m")).description(t("To get out of a hole or from inside something.")),
             Row::action(t("Save this place")).description(t("Saves where you are now, with a name, to come back any time.")),
             Row::submenu(t("Delete a saved place")).description(t("Pick one of the saved places to delete it.")),
+            Row::submenu(t("Mark on the map")).description(t("Marks a ready-made or saved place on your map, with the route, to go there on your own.")),
         ];
         let places = saved_places(g);
         if places.is_empty() {
@@ -1054,6 +1090,10 @@ impl MenuHandler for LRafaMenu {
 
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
+        // as linhas e páginas do LDR Menu 1.1 (extras.rs)
+        if self.extra(g, menu, &event)? {
+            return Ok(());
+        }
         match event {
             // ---- página principal
             Event::Toggled { page: MAIN, row: MAIN_GOD, on } => {
@@ -1126,36 +1166,15 @@ impl LRafaMenu {
 
             // ---- teleporte
             Event::Selected { page: TELEPORT, row: TP_WAYPOINT } | Event::Selected { page: WORLD, row: WORLD_TELEPORT } => {
-                if g.waypoint().is_none() {
-                    say(g, t("Mark a waypoint on the map first"));
-                    return Ok(());
-                }
-                let me = g.player()?;
-                let from = (me.position()?, me.heading()?);
-                // Dentro de um veículo o jogo recusava ("get out of the vehicle first": o segundo erro mais comum
-                // do menu no painel): o veículo vai junto, pousado no chão do marcador pela altura do terreno.
-                if let Some(v) = me.vehicle()? {
-                    let Some((x, y)) = g.waypoint() else { return Ok(()) };
-                    let Some(h) = g.terrain_height(x, y) else {
-                        say(g, t("The ground at the waypoint hasn't loaded yet: get out of the vehicle to go there"));
-                        return Ok(());
-                    };
-                    v.set_position(Vec3::new(x, y, h + 2.0))?;
-                    let _ = v.set_velocity(Vec3::new(0.0, 0.0, 0.0));
-                    self.back = Some(from);
-                    say(g, t("Teleporting to the waypoint"));
-                    return Ok(());
-                }
-                me.teleport_to_waypoint()?;
-                self.back = Some(from);
-                say(g, t("Teleporting to the waypoint"));
+                teleport_waypoint(g, &self.shared)?;
             }
             Event::Selected { page: TELEPORT, row: TP_BACK } => {
-                let Some((pos, h)) = self.back else {
+                let back = self.shared.borrow().back;
+                let Some((pos, h)) = back else {
                     say(g, t("No teleport to undo yet"));
                     return Ok(());
                 };
-                teleport_to(g, &mut self.back, pos, Some(h))?;
+                teleport_to(g, &mut self.shared.borrow_mut().back, pos, Some(h))?;
                 say(g, t("Back to where you were"));
                 let p = self.teleport_page(g);
                 if let Some(cur) = menu.page_mut() {
@@ -1193,13 +1212,13 @@ impl LRafaMenu {
             Event::Selected { page: TELEPORT, row: TP_UP } => {
                 let me = g.player()?;
                 let (pos, h) = (me.position()?, me.heading()?);
-                teleport_to(g, &mut self.back, Vec3::new(pos.x, pos.y, pos.z + 3.0), Some(h))?;
+                teleport_to(g, &mut self.shared.borrow_mut().back, Vec3::new(pos.x, pos.y, pos.z + 3.0), Some(h))?;
                 say(g, t("Up 3 m"));
             }
             Event::Selected { page: TELEPORT_KNOWN, row } => {
                 if let Some(&(name, _, [x, y, z])) = KNOWN_PLACES.get(row) {
                     let to = Vec3::new(x, y, z + KNOWN_LIFT);
-                    teleport_to(g, &mut self.back, to, None)?;
+                    teleport_to(g, &mut self.shared.borrow_mut().back, to, None)?;
                     check_landed(g, to, 0);
                     say(g, &tf("Teleported to {}", &[&t(name)]));
                 }
@@ -1207,7 +1226,7 @@ impl LRafaMenu {
             Event::Selected { page: TELEPORT, row } if row >= TP_FIRST_SAVED => {
                 let places = saved_places(g);
                 if let Some((name, pos, h)) = places.get(row - TP_FIRST_SAVED).cloned() {
-                    teleport_to(g, &mut self.back, pos, Some(h))?;
+                    teleport_to(g, &mut self.shared.borrow_mut().back, pos, Some(h))?;
                     say(g, &tf("Teleported to {}", &[&name]));
                 }
             }
@@ -1409,8 +1428,9 @@ impl LRafaMenu {
                     zrox::log!("lrafa: veiculo {:016x}", model.hash());
                     // A timer step: if the model has to stream in first, it runs again until it is.
                     g.after(0, move |g| {
-                        spawn(g, model)?;
-                        say(g, &tf("{} spawned", &[&name]));
+                        if spawn(g, model)?.is_some() {
+                            say(g, &tf("{} spawned", &[&name]));
+                        }
                         Ok(())
                     });
                 }
