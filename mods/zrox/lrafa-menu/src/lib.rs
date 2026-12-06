@@ -12,6 +12,8 @@
 //! * **Criar veículo** com os últimos criados no topo, e **Armas** com busca, "todas as armas", munição
 //!   cheia e "tirar todas".
 //! * **Nível de procurado** (0 a 6 estrelas) e nunca procurado no menu do jogador.
+//! * **Roupas salvas** (Jogador > Personagem > Roupas salvas): guarda o visual inteiro de agora com nome (no
+//!   store.txt do mod) para vestir de novo quando quiser; "Vestir de novo" desfaz.
 //! * Um erro numa opção aparece na tela, traduzido (o Z-ROX só escreveria no zrox.log).
 //!
 //! F4 abre o menu; as setas (ou o teclado numérico) andam, Enter escolhe, Backspace ou Esc volta. Os atalhos
@@ -301,6 +303,8 @@ const WANTED: u32 = 14;
 const SETTINGS: u32 = 15;
 const LANGUAGE: u32 = 16;
 const TELEPORT_KNOWN: u32 = 17;
+const OUTFITS: u32 = 18;
+const OUTFITS_DELETE: u32 = 19;
 
 // Linhas da página principal.
 const MAIN_GOD: usize = 0;
@@ -450,6 +454,13 @@ const SETTINGS_LANGUAGE: usize = 0;
 /// As linhas da página de idioma: Automático e os quatro idiomas.
 const LANGUAGES: [(&str, &str); 4] = [("pt", "Português"), ("en", "English"), ("es", "Español"), ("ru", "Русский")];
 
+// Linhas fixas de Roupas salvas (as roupas vêm depois).
+const OUT_SAVE: usize = 0;
+const OUT_DELETE: usize = 1;
+const OUT_FIRST: usize = 2;
+/// Quantas roupas dá para salvar.
+const MAX_OUTFITS: usize = 30;
+
 /// Quantos veículos recentes aparecem no topo de Criar veículo.
 const RECENT_VEHICLES: usize = 5;
 
@@ -567,6 +578,45 @@ fn store_places(g: &Game<'_>, list: &[(String, Vec3, f32)]) -> Result<()> {
         let _ = g.store().remove(&alloc::format!("lugar.{n}"));
     }
     g.store().set("lugares", list.len())
+}
+
+/// Uma roupa salva: o nome, o modelo de quem a vestia e as peças (`hash:variante,...`, como em `item_list`).
+type SavedOutfit = (String, Model, String);
+
+/// As roupas salvas, na ordem em que foram salvas.
+fn saved_outfits(g: &Game<'_>) -> Vec<SavedOutfit> {
+    let count = g.store().get_i64("roupas").unwrap_or(0).max(0) as usize;
+    let mut list = Vec::new();
+    for n in 1..=count.min(MAX_OUTFITS) {
+        let Some(v) = g.store().get(&alloc::format!("roupa.{n}")) else { continue };
+        // nome|modelo|peças
+        let mut it = v.rsplitn(3, '|');
+        let (Some(items), Some(m), Some(name)) = (it.next(), it.next(), it.next()) else { continue };
+        let Ok(m) = u64::from_str_radix(m, 16) else { continue };
+        if items.is_empty() {
+            continue;
+        }
+        list.push((name.to_string(), Model::from_hash(m), items.to_string()));
+    }
+    list
+}
+
+/// Grava a lista de roupas salvas (por cima da que havia).
+fn store_outfits(g: &Game<'_>, list: &[SavedOutfit]) -> Result<()> {
+    let old = g.store().get_i64("roupas").unwrap_or(0).max(0) as usize;
+    for (i, (name, model, items)) in list.iter().enumerate() {
+        let clean: String = name.chars().filter(|c| *c != '|' && *c != '\n' && *c != '\r').take(40).collect();
+        g.store().set(&alloc::format!("roupa.{}", i + 1), alloc::format!("{clean}|{:016x}|{items}", model.hash()))?;
+    }
+    for n in list.len() + 1..=old {
+        let _ = g.store().remove(&alloc::format!("roupa.{n}"));
+    }
+    g.store().set("roupas", list.len())
+}
+
+/// O nome do personagem da história com este modelo, se for um deles.
+fn character_name(model: Model) -> Option<&'static str> {
+    CHARACTERS.iter().find(|(_, m)| *m == model).map(|(name, _)| *name)
 }
 
 /// Os últimos veículos criados pelo menu (hash do modelo), o mais novo primeiro.
@@ -856,6 +906,34 @@ impl LRafaMenu {
             rows.push(Row::action(t("(no saved places)")));
         }
         page(TELEPORT_DELETE, "Delete a saved place", rows)
+    }
+
+    /// A página de Roupas salvas.
+    fn outfits_page(g: &Game<'_>) -> Page {
+        let mut rows = alloc::vec![
+            Row::action(t("Save what I'm wearing")).description(t("Saves your whole look now (clothes, hair and all), with a name, to wear again any time.")),
+            Row::submenu(t("Delete a saved outfit")).description(t("Pick one of the saved outfits to delete it.")),
+        ];
+        let list = saved_outfits(g);
+        if list.is_empty() {
+            rows.push(Row::action(t("(no saved outfits)")).description(t("Use Save what I'm wearing to add one.")));
+        }
+        for (name, model, _) in list {
+            rows.push(Row::action(name).detail(character_name(model).unwrap_or("")).description(t("Wear this outfit. Put clothes back undoes it.")));
+        }
+        page(OUTFITS, "Saved outfits", rows)
+    }
+
+    /// A página de apagar roupas salvas.
+    fn outfits_delete_page(g: &Game<'_>) -> Page {
+        let mut rows: Vec<Row> = saved_outfits(g)
+            .into_iter()
+            .map(|(name, _, _)| Row::action(name).detail(t("delete")).description(t("Select to delete this saved outfit.")))
+            .collect();
+        if rows.is_empty() {
+            rows.push(Row::action(t("(no saved outfits)")));
+        }
+        page(OUTFITS_DELETE, "Delete a saved outfit", rows)
     }
 
     /// A página de nível de procurado.
@@ -1428,15 +1506,97 @@ impl LRafaMenu {
                     say(g, &tf("Criminal status: {} (fixed)", &[&status.label()]));
                 }
             }
-            Event::Selected { page: CHARACTER, row } if row == CHARACTERS.len() + 4 => {
+            Event::Selected { page: CHARACTER, row } if row == CHARACTERS.len() + 4 => menu.push(Self::outfits_page(g)),
+            Event::Selected { page: OUTFITS, row: OUT_SAVE } => {
+                let list = saved_outfits(g);
+                if list.len() >= MAX_OUTFITS {
+                    say(g, &tf("You already have {} saved outfits: delete one first", &[&MAX_OUTFITS]));
+                    return Ok(());
+                }
+                let me = g.player()?;
+                let model = me.model()?;
+                let o = zrox::appearance::Outfit::of(g, &me)?;
+                let items = o.items(g);
+                o.release(g);
+                if items.is_empty() {
+                    say(g, t("Nothing worn."));
+                    return Ok(());
+                }
+                let pieces = item_list(&items);
+                let suggestion = match character_name(model) {
+                    Some(who) => tf("{}'s outfit {}", &[&who, &(list.len() + 1)]),
+                    None => tf("Outfit {}", &[&(list.len() + 1)]),
+                };
+                let initial = suggestion.clone();
+                // a caixa de texto só aparece com o menu fechado
+                menu.close();
+                g.ask_text(&i18n::title("Name of the outfit"), &initial, move |g, name| {
+                    let Some(name) = name else {
+                        say(g, t("Outfit not saved"));
+                        return Ok(());
+                    };
+                    let name = if name.trim().is_empty() { suggestion } else { String::from(name.trim()) };
+                    let mut list = saved_outfits(g);
+                    list.push((name.clone(), model, pieces));
+                    store_outfits(g, &list)?;
+                    zrox::log!("lrafa: roupa salva ({} peças, {} no total)", items.len(), list.len());
+                    say(g, &tf("Saved: {} (F4 > Player > Character > Saved outfits)", &[&name]));
+                    Ok(())
+                })?;
+            }
+            Event::Selected { page: OUTFITS, row: OUT_DELETE } => menu.push(Self::outfits_delete_page(g)),
+            Event::Selected { page: OUTFITS, row } if row >= OUT_FIRST => {
+                let Some((name, model, pieces)) = saved_outfits(g).get(row - OUT_FIRST).cloned() else { return Ok(()) };
+                let me = g.player()?;
+                let now = me.model()?;
+                let Some(outfit) = outfit_from_list(g, &pieces) else {
+                    // as peças são do corpo de outro personagem: o jogo não as aceita neste
+                    let msg = match character_name(model) {
+                        Some(who) if now != model => tf("This outfit is {}'s: it doesn't fit this character", &[&who]),
+                        _ => String::from(t("This outfit doesn't fit this character")),
+                    };
+                    say(g, &msg);
+                    return Ok(());
+                };
+                // o Vestir de novo desfaz (volta ao que estava antes da primeira troca)
+                if self.clothes_before.is_none() {
+                    self.clothes_before = zrox::appearance::Outfit::of(g, &me).ok();
+                }
+                zrox::log!("lrafa: vestindo roupa salva {} (modelo {:016x}, agora {:016x})", row - OUT_FIRST + 1, model.hash(), now.hash());
+                let r = outfit.apply(g, &me, move |g, r| {
+                    match &r {
+                        Ok(()) => say(g, &tf("Wearing: {}", &[&name])),
+                        Err(e) => say(g, &tf("Couldn't wear the outfit: {}", &[&error_text(e)])),
+                    }
+                    outfit.release(g);
+                    Ok(())
+                });
+                if let Err(e) = r {
+                    outfit.release(g);
+                    return Err(e);
+                }
+            }
+            Event::Selected { page: OUTFITS_DELETE, row } => {
+                let mut list = saved_outfits(g);
+                if row < list.len() {
+                    let (name, _, _) = list.remove(row);
+                    store_outfits(g, &list)?;
+                    say(g, &tf("Deleted: {}", &[&name]));
+                    let p = Self::outfits_delete_page(g);
+                    if let Some(cur) = menu.page_mut() {
+                        *cur = p;
+                    }
+                }
+            }
+            Event::Selected { page: CHARACTER, row } if row == CHARACTERS.len() + 5 => {
                 let (name, items) = save_nearest_person(g)?;
                 say(g, &tf("Saved as {} ({} items)", &[&name, &items]));
                 if let Some(p) = menu.page_mut() {
                     *p = character_page(g);
                 }
             }
-            Event::Selected { page: CHARACTER, row } if row >= CHARACTERS.len() + 5 => {
-                let n = row - (CHARACTERS.len() + 5) + 1;
+            Event::Selected { page: CHARACTER, row } if row >= CHARACTERS.len() + 6 => {
+                let n = row - (CHARACTERS.len() + 6) + 1;
                 let Some((model, list)) = saved_person(g, n) else { return Ok(()) };
                 g.after(0, move |g| {
                     g.set_player_model(model)?;
@@ -1640,6 +1800,7 @@ fn character_page(g: &Game<'_>) -> Page {
     rows.push(Row::action(t("Take off all clothes")).description(t("Takes off every piece of clothing; head, hair and body stay.")));
     rows.push(Row::action(t("Put clothes back")).description(t("Wear again what you had on before taking clothes off.")));
     rows.push(Row::submenu(t("Clothes")).description(t("Every piece you wear, by name: select one to take it off.")));
+    rows.push(Row::submenu(t("Saved outfits")).description(t("Save what you're wearing with a name and wear it again later.")));
     rows.push(Row::action(t("Save the person nearest me")).description(t("Copies the closest person (within 15 m): model and full look.")));
     let count = g.store().get("people").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
     for n in 1..=count {
