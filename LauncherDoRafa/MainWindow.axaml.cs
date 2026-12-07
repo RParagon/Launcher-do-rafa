@@ -65,6 +65,7 @@ public partial class MainWindow : Window
     public MainWindow(bool autoStart)
     {
         Tr.Init(_settings.Language);
+        GitHub.MirrorBase = _cfg.OnlineUrl; // a API do GitHub no limite por hora: pergunta ao espelho do servidor do launcher
         PortData.Apply(_settings); // pasta de dados do Victory/sixmoon escolhida em PASTAS (VICTORY_HOME / SIXMOON_HOME)
         if (!PreviewMode) _ = FixBadSaveDirsAsync(); // pasta do jogo escolhida como a dos saves: volta à automática
         _settings.MigrateSaveSourceDir(Sixmoon.Home); // pasta dos saves escolhida à mão: agora uma por port

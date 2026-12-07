@@ -49,26 +49,109 @@ public static class GitHub
             if (current) return doc;
             doc.Dispose();
         }
+        // Daqui em diante, a ordem (Discord, 07/12: versão fixada dava "Sem conexão com o GitHub" com a API no limite):
+        // 1) a API; 2) o espelho do servidor do launcher (a mesma API, com cache e o token dele: 5000 por hora para
+        // todos); 3) a resposta guardada; 4) só release: montada pela página do github.com (sem cota).
+        Exception? apiError = null;
+        if (DateTime.UtcNow >= _apiBlockedUntil)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                if (cached?.ETag is { Length: > 0 } etag && EntityTagHeaderValue.TryParse(etag, out var tag))
+                    req.Headers.IfNoneMatch.Add(tag);
+                using var resp = await Http.SendAsync(req, ct);
+                if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && cached is not null)
+                    return JsonDocument.Parse(cached.Body);
+                if (IsGoneStatus(resp.StatusCode))
+                    throw new GoneException(resp.StatusCode); // o repositório saiu do ar: a resposta guardada não vale mais
+                NoteRateLimit(resp);
+                resp.EnsureSuccessStatusCode();
+                var body = await resp.Content.ReadAsStringAsync(ct);
+                var doc = JsonDocument.Parse(body);
+                WriteCache(url, resp.Headers.ETag?.ToString(), body);
+                return doc;
+            }
+            catch (GoneException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { apiError = ex; }
+        }
+        else apiError = new HttpRequestException("GitHub: limite de consultas por hora", null, System.Net.HttpStatusCode.Forbidden);
+
+        if (await FromLauncherMirrorAsync(url, ct) is { } viaMirror)
+        {
+            WriteCache(url, null, viaMirror); // sem ETag: a próxima ida à API baixa inteira, mas não fica sem nada
+            return JsonDocument.Parse(viaMirror);
+        }
+        if (cached is not null) return JsonDocument.Parse(cached.Body); // GitHub fora do ar / limite por hora / sem internet
+        if (await FromReleasePageAsync(url, ct) is { } viaPage) return viaPage;
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(apiError);
+        throw apiError; // não chega aqui
+    }
+
+    /// <summary>
+    /// O servidor do launcher (Config.OnlineUrl). Vazio = sem espelho. Definido ao abrir o launcher (MainWindow).
+    /// </summary>
+    public static string MirrorBase { get; set; } = "";
+
+    /// <summary>A API disse que a cota da hora acabou: até quando nem perguntar a ela (vai direto ao espelho).</summary>
+    private static DateTime _apiBlockedUntil = DateTime.MinValue;
+
+    private static void NoteRateLimit(HttpResponseMessage resp)
+    {
+        if (resp.StatusCode is not (System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)) return;
+        static string? H(HttpResponseMessage r, string n) => r.Headers.TryGetValues(n, out var v) ? v.FirstOrDefault() : null;
+        if (H(resp, "x-ratelimit-remaining") != "0" && resp.StatusCode != System.Net.HttpStatusCode.TooManyRequests) return;
+        var until = long.TryParse(H(resp, "x-ratelimit-reset"), out var reset)
+            ? DateTimeOffset.FromUnixTimeSeconds(reset).UtcDateTime : DateTime.UtcNow.AddMinutes(10);
+        _apiBlockedUntil = until > DateTime.UtcNow.AddHours(1) ? DateTime.UtcNow.AddHours(1) : until;
+    }
+
+    /// <summary>A mesma consulta pelo espelho do servidor do launcher (GET /github/...). null = não deu.</summary>
+    private static async Task<string?> FromLauncherMirrorAsync(string url, CancellationToken ct)
+    {
+        const string api = "https://api.github.com/";
+        if (MirrorBase.Length == 0 || !url.StartsWith(api, StringComparison.OrdinalIgnoreCase)) return null;
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            if (cached?.ETag is { Length: > 0 } etag && EntityTagHeaderValue.TryParse(etag, out var tag))
-                req.Headers.IfNoneMatch.Add(tag);
-            using var resp = await Http.SendAsync(req, ct);
-            if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && cached is not null)
-                return JsonDocument.Parse(cached.Body);
-            if (IsGoneStatus(resp.StatusCode))
-                throw new GoneException(resp.StatusCode); // o repositório saiu do ar: a resposta guardada não vale mais
-            resp.EnsureSuccessStatusCode();
-            var body = await resp.Content.ReadAsStringAsync(ct);
-            var doc = JsonDocument.Parse(body);
-            WriteCache(url, resp.Headers.ETag?.ToString(), body);
-            return doc;
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(25));
+            using var resp = await Http.GetAsync(MirrorBase.TrimEnd('/') + "/github/" + url[api.Length..], cts.Token);
+            // um 404 só vale se veio do espelho (um servidor sem ele também responde 404)
+            var fromMirror = resp.Headers.Contains("X-Espelho");
+            if (fromMirror && IsGoneStatus(resp.StatusCode)) throw new GoneException(resp.StatusCode);
+            if (!fromMirror || !resp.IsSuccessStatusCode) return null;
+            var body = await resp.Content.ReadAsStringAsync(cts.Token);
+            using (JsonDocument.Parse(body)) { } // confere que é JSON
+            return body;
         }
-        catch (Exception ex) when (cached is not null && ex is not GoneException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
+        catch (GoneException) { throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ReleaseApiUrl = new(
+        @"^https://api\.github\.com/repos/(?<o>[^/]+)/(?<r>[^/?]+)/releases/(?:tags/(?<t>[^/?]+)|(?<latest>latest))$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// releases/tags/&lt;tag&gt; ou releases/latest sem a API: a tag pelo redirecionamento do github.com e os arquivos pela
+    /// página da release. Sem notas, tamanho nem SHA-256. Não vai para o cache (a resposta da API, quando vier, é melhor).
+    /// </summary>
+    private static async Task<JsonDocument?> FromReleasePageAsync(string url, CancellationToken ct)
+    {
+        var m = ReleaseApiUrl.Match(url);
+        if (!m.Success) return null;
+        string owner = m.Groups["o"].Value, repo = m.Groups["r"].Value;
+        var tag = m.Groups["latest"].Success ? await LatestReleaseTagAsync(owner, repo, ct) : Uri.UnescapeDataString(m.Groups["t"].Value);
+        if (string.IsNullOrEmpty(tag)) return null;
+        if (await ReleasePageAssetsAsync(owner, repo, tag, ct) is not { Count: > 0 } assets) return null;
+        var json = JsonSerializer.Serialize(new
         {
-            return JsonDocument.Parse(cached.Body); // GitHub fora do ar / limite por hora / sem internet
-        }
+            tag_name = tag, name = tag, body = "", draft = false, prerelease = false, published_at = (string?)null,
+            assets = assets.Select(a => new { name = a.Name, browser_download_url = a.Url, size = 0L }),
+        });
+        return JsonDocument.Parse(json);
     }
 
     /// <summary>404, 410 ou 451 (bloqueado por motivo legal): o endereço não existe mais, não é falha passageira.</summary>

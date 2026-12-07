@@ -197,3 +197,16 @@ E um proxy com HTTPS na frente (Caddy: `online.seudominio.com { reverse_proxy 12
 
 Proteções: cada IP conta no máximo 8 códigos (uma casa com vários PCs passa; inventar códigos para inflar a conta,
 não), pedidos com mais de 1 KB são recusados, conexão parada cai em 20 s, no máximo 5000 conexões abertas, e nenhum IP vai para o disco ou para log.
+
+## Espelho da API do GitHub (`GET /github/...`)
+
+A API do GitHub deixa só 60 consultas por hora por IP sem login, e a operadora pode pôr várias casas no mesmo IP.
+Quando estoura, o launcher não acha a versão do port ("Sem conexão com o GitHub"). Agora, se a API falhar, o launcher
+pergunta aqui: `GET /github/repos/<dono>/<repo>/releases[?per_page=&page=]`, `.../releases/latest`,
+`.../releases/tags/<tag>`, `.../commits/<branch>` e `/github/repos/<dono>/<repo>`. A resposta é a mesma da API.
+
+- Uma consulta para todo mundo: guarda a lista de releases por 2 minutos e cada release pela tag por 1 hora, e usa
+  ETag (o 304 não gasta a cota). GitHub fora ou no limite: devolve a última guardada.
+- Com o `GITHUB_TOKEN` (o mesmo de sempre), 5000 consultas por hora. Sem ele funciona, mas com as 60 do servidor.
+- Só leitura e só os repositórios dos ports (lista em `espelho.py`); qualquer outro caminho dá 400. Port novo de
+  outro repositório: acrescente em `REPOS` ou na variável `GITHUB_ESPELHO_EXTRA` ("dono/repo,dono/repo").
