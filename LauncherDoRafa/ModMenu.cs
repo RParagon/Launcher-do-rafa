@@ -141,6 +141,23 @@ public static class ModMenu
         catch { return false; }
     }
 
+    /// <summary>Carry only our recognized loader into a clean package, retaining a safe uninstall target.</summary>
+    internal static void PreserveLoaderForUpdate(string installedDir, string stagedDir)
+    {
+        var installed = Path.Combine(installedDir, LoaderFile);
+        if (!IsLoader(installed)) return;
+        var staged = Path.Combine(stagedDir, LoaderFile);
+        var backup = Path.Combine(stagedDir, OriginalBackup);
+        // Prefer the new package's stock compiler when removing the loader later.
+        if (File.Exists(staged) && !IsLoader(staged)) File.Copy(staged, backup, overwrite: true);
+        else
+        {
+            var previous = Path.Combine(installedDir, OriginalBackup);
+            if (File.Exists(previous) && !IsLoader(previous)) File.Copy(previous, backup, overwrite: true);
+        }
+        File.Copy(installed, staged, overwrite: true);
+    }
+
     /// <summary>Tudo no lugar para esse port?</summary>
     public static bool Installed(string port, string game, string engine = EngineShvi)
     {

@@ -25,13 +25,14 @@ static class DonnieLarpInstallTests
         Check(task.IsCompleted, "Installation did not finish in fixture timeout");
         task.GetAwaiter().GetResult(); Dispatcher.UIThread.RunJobs();
     }
-    public static byte[] Package(string gpu, string version, string content, bool valid = true)
+    public static byte[] Package(string gpu, string version, string content, bool valid = true, string? compiler = null)
     {
         using var memory = new MemoryStream();
         using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, true))
         {
             void Add(string name, string text) { using var writer = new StreamWriter(zip.CreateEntry(name).Open()); writer.Write(text); }
             Add("bin/larp.exe", content);
+            if (compiler is not null) Add("bin/d3dcompiler_47.dll", compiler);
             if (valid)
             {
                 Add("bin/shader-replace/fixture.cso", "shader"); Add("bin/D3D12/D3D12Core.dll", "fixture");
@@ -56,26 +57,47 @@ static class DonnieLarpInstallTests
             try
             {
                 w.DemoState(state); var settings = Field<Settings>(w, "_settings"); settings.GamePath = game;
-                void Install(string version, string content, bool valid = true, bool mirror = false)
+                void Install(string version, string content, bool valid = true, bool mirror = false, string? compiler = null)
                 {
-                    var bytes = Package(gpu, version, content, valid); server.Body = bytes;
+                    var bytes = Package(gpu, version, content, valid, compiler); server.Body = bytes;
                     Set(w, "_latest", new ReleaseInfo(version, "Donnie", "", DateTimeOffset.Now,
                         new ReleaseAsset($"donnie-larp-{version}-windows-{gpu}.zip", server.Url, bytes.Length), FromMirror: mirror));
                     Finish((Task)Call(w, "InstallAsync")!);
                 }
-                Install("v1.2.0", "first");
+                Install("v1.2.0", "first", compiler: "first-stock");
                 var installedExe = Path.Combine(game, key, "bin", "larp.exe");
                 Check(File.Exists(installedExe), "Normal install dispatch must write selected Donnie base: " + key);
                 Check(File.ReadAllText(Path.Combine(independent, "larp.exe")) == "standalone", "Normal install must never touch standalone larp");
                 Check(settings.InstalledFor(game, key)?.Exe.Replace('\\','/') == key + "/bin/larp.exe", "Install record points to selected root");
                 File.WriteAllText(Path.Combine(game, key, "controls.ini"), "my keys");
                 File.WriteAllText(Path.Combine(game, key, "obsolete.dll"), "old dependency");
-                Install("v1.2.1", "second", mirror: true);
+                var loader = Path.Combine(game, key, "bin", ModMenu.LoaderFile);
+                var loaderBackup = loader + ".antes-do-mod-menu";
+                File.Move(loader, loaderBackup);
+                File.WriteAllText(loader, "Carregador do Rafa fixture");
+                Install("v1.2.1", "second", mirror: true, compiler: "second-stock");
+                Check(ModMenu.IsLoader(loader), "Update must preserve the recognized installed mod loader");
+                Check(File.ReadAllText(loaderBackup) == "second-stock", "Update must retain the new package stock DLL for uninstall");
                 Check(settings.InstalledFor(game, key)?.Previous == "v1.2.0", "Update remembers selected base rollback tag");
                 Check(File.ReadAllText(Path.Combine(game, key, "controls.ini")) == "my keys", "Update preserves user controls");
                 Check(!File.Exists(Path.Combine(game, key, "obsolete.dll")), "Update replaces package without stale dependencies");
-                Install("v1.2.0", "first");
+                Install("v1.2.0", "first", compiler: "first-stock");
                 Check(File.ReadAllText(installedExe) == "first", "Rollback uses same selected base");
+                Check(ModMenu.IsLoader(loader) && File.ReadAllText(loaderBackup) == "first-stock", "Rollback must preserve loader with rollback package stock DLL");
+                ModMenu.Uninstall(key, game);
+                Check(File.ReadAllText(loader) == "first-stock" && !File.Exists(loaderBackup), "Uninstall restores selected package stock DLL");
+                File.WriteAllText(loader, "unrecognized DLL"); File.WriteAllText(loaderBackup, "stale backup");
+                Install("v1.2.0", "first", compiler: "first-stock");
+                Check(File.ReadAllText(loader) == "first-stock" && !File.Exists(loaderBackup), "Unrecognized old DLLs and stale backups must not survive a package swap");
+                File.Move(loader, loaderBackup); File.WriteAllText(loader, "Carregador do Rafa fixture");
+                Install("v1.2.0", "first");
+                Check(ModMenu.IsLoader(loader) && File.ReadAllText(loaderBackup) == "first-stock", "Package without stock DLL retains recognized loader and its original uninstall backup");
+                ModMenu.Uninstall(key, game);
+                File.Delete(loader); File.WriteAllText(loader, "Carregador do Rafa fixture");
+                Install("v1.2.0", "first");
+                Check(ModMenu.IsLoader(loader) && !File.Exists(loaderBackup), "Loader without a stock DLL or prior backup remains removable");
+                ModMenu.Uninstall(key, game);
+                Check(!File.Exists(loader), "Uninstall removes loader safely when no stock DLL exists");
                 Install("v1.2.2", "invalid", valid: false);
                 Check(File.ReadAllText(installedExe) == "first" && settings.InstalledFor(game,key)?.Tag == "v1.2.0", "Invalid package leaves previous install and record intact");
                 var applied = typeof(MainWindow).GetProperty("LarpHeapApplied", Flags)!;

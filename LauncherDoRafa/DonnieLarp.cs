@@ -73,6 +73,7 @@ public static class DonnieLarp
                 var from = Path.Combine(into, controls);
                 if (File.Exists(from)) File.Copy(from, Path.Combine(stage, controls), overwrite: true);
             }
+            ModMenu.PreserveLoaderForUpdate(Path.Combine(into, "bin"), Path.Combine(stage, "bin"));
             ct.ThrowIfCancellationRequested();
             if (SaveBackups.GameRunning()) throw new InvalidOperationException("Close the game before installing Donnie");
             if (Directory.Exists(into)) Directory.Move(into, previous);
