@@ -3,7 +3,7 @@ using Avalonia.Media;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// O Donnie é um port só para quem joga, com dois pacotes: o de sempre, para placas NVIDIA (Donnie.Key), e o Donnie AMD
+/// O Donnie tem duas bases (Atual e larp), com pacotes separados por placa: o de sempre, para placas NVIDIA (Donnie.Key), e o Donnie AMD
 /// (Donnie.AmdKey), para placas AMD. O botão do Donnie na lista abre o escolhido (DonnieFlavor), ou, sem escolha, o da
 /// placa do PC; na página dele, a caixa PLACA DE VÍDEO ao lado do MOD MENU tem a troca NVIDIA / AMD.
 /// </summary>
@@ -13,15 +13,42 @@ public partial class MainWindow
     private static readonly IBrush FlavorOff = new SolidColorBrush(Color.Parse("#26FFFFFF"));
 
     /// <summary>O pacote do Donnie que o botão dele abre: o escolhido na troca, ou o da placa do PC (NVIDIA sem saber).</summary>
-    private string DonnieTarget() => _settings.DonnieFlavor switch
+    private string DonnieTarget() => DonnieLarp.Target(_settings.DonnieFlavor, _settings.DonnieBase, SuggestedGpu());
+
+    // nv-profile targets one shared Windows driver profile, regardless of selected base.
+    private int LarpHeapApplied
     {
-        "amd" => Donnie.AmdKey,
-        "nvidia" => Donnie.Key,
-        _ => SuggestedGpu() == "amd" ? Donnie.AmdKey : Donnie.Key,
-    };
+        get => _settings.LarpHeapApplied;
+        set => _settings.LarpHeapApplied = value;
+    }
+    private int LarpHeapDeclined
+    {
+        get => DonnieLarp.Is(PortKey) ? _settings.DonnieLarpHeapDeclined.GetValueOrDefault(PortKey) : _settings.LarpHeapDeclined;
+        set { if (DonnieLarp.Is(PortKey)) _settings.DonnieLarpHeapDeclined[PortKey] = value; else _settings.LarpHeapDeclined = value; }
+    }
+    private bool LarpShadowOom
+    {
+        get => DonnieLarp.Is(PortKey) ? _settings.DonnieLarpShadowOom.GetValueOrDefault(PortKey) : _settings.LarpShadowOom;
+        set { if (DonnieLarp.Is(PortKey)) _settings.DonnieLarpShadowOom[PortKey] = value; else _settings.LarpShadowOom = value; }
+    }
+
+    private bool DonnieChoiceBlocked => UpdateBusy || _launching || _gameWatch is not null || SaveBackups.GameRunning();
+
+    private async Task ChooseDonnieBaseAsync(string basis)
+    {
+        if (basis is not ("current" or "larp")) return;
+        if (DonnieChoiceBlocked) { WarnWhileBusy(T("Espere terminar o que está rodando para trocar.")); return; }
+        _settings.DonnieFlavor = IsDonnieAmd || IsLarpAmd ? "amd" : "nvidia";
+        _settings.DonnieBase = basis;
+        _settings.Save();
+        await SwitchVendorAsync(DonnieTarget());
+        ShowDonnieFlavor();
+    }
 
     private void WireDonnieFlavor()
     {
+        DonnieCurrentBaseBtn.Click += async (_, _) => await ChooseDonnieBaseAsync("current");
+        DonnieLarpBaseBtn.Click += async (_, _) => await ChooseDonnieBaseAsync("larp");
         DonnieNvidiaBtn.Click += async (_, _) => await ChooseDonnieFlavorAsync("nvidia");
         DonnieAmdBtn.Click += async (_, _) => await ChooseDonnieFlavorAsync("amd");
     }
@@ -29,10 +56,11 @@ public partial class MainWindow
     /// <summary>A troca da página do Donnie: guarda a escolha e abre aquele pacote.</summary>
     private async Task ChooseDonnieFlavorAsync(string flavor)
     {
-        if (Progress.IsVisible || _preloadRunning) { WarnWhileBusy(T("Espere terminar o que está rodando para trocar.")); return; }
+        if (flavor is not ("amd" or "nvidia")) return;
+        if (DonnieChoiceBlocked) { WarnWhileBusy(T("Espere terminar o que está rodando para trocar.")); return; }
         _settings.DonnieFlavor = flavor;
         _settings.Save();
-        await SwitchVendorAsync(flavor == "amd" ? Donnie.AmdKey : Donnie.Key);
+        await SwitchVendorAsync(DonnieTarget());
         ShowDonnieFlavor();
     }
 
@@ -61,16 +89,23 @@ public partial class MainWindow
     {
         if (IsDonnie) _ = RefreshDonnieMenuAsync();
         DonnieFlavorBar.IsVisible = IsDonnieAny;
+        DonnieBaseBar.IsVisible = IsDonnieAny;
         if (!IsDonnieAny) return;
+        var larp = DonnieLarp.Is(PortKey);
+        DonnieBaseLabel.Text = T("BASE");
+        DonnieCurrentBaseBtn.Content = T("Atual");
+        DonnieCurrentBaseBtn.Background = larp ? FlavorOff : FlavorOn;
+        DonnieLarpBaseBtn.Background = larp ? FlavorOn : FlavorOff;
         DonnieFlavorLabel.Text = T("PLACA DE VÍDEO");
         // o que o launcher sabe da placa: a sugestão embaixo, e um aviso se a escolha não bate com ela
         var suggested = SuggestedGpu();
-        var mine = IsDonnieAmd ? "amd" : "nvidia";
+        var mine = IsDonnieAmd || IsLarpAmd ? "amd" : "nvidia";
         DonnieFlavorHint.Text = suggested is null ? T("a do seu PC") : suggested == mine ? T("✓ a do seu PC") : T("⚠ o seu PC é de outra marca");
         DonnieFlavorHint.Foreground = suggested is not null && suggested != mine ? Yellow : new SolidColorBrush(Color.Parse("#99FFFFFF"));
-        DonnieNvidiaBtn.Background = IsDonnie ? FlavorOn : FlavorOff;
-        DonnieAmdBtn.Background = IsDonnieAmd ? FlavorOn : FlavorOff;
-        Avalonia.Controls.ToolTip.SetTip(DonnieNvidiaBtn, T("O Donnie para placas NVIDIA RTX (DLSS, geração de quadros, menu F1)"));
-        Avalonia.Controls.ToolTip.SetTip(DonnieAmdBtn, T("O Donnie para placas AMD Radeon RX 6000 ou mais nova (FSR 4, ajuste pela placa)"));
+        DonnieNvidiaBtn.Background = mine == "nvidia" ? FlavorOn : FlavorOff;
+        DonnieAmdBtn.Background = mine == "amd" ? FlavorOn : FlavorOff;
+        Avalonia.Controls.ToolTip.SetTip(DonnieBaseBar, T("Escolha a base do Donnie. Cada base guarda instalação, configurações e progresso separadamente."));
+        Avalonia.Controls.ToolTip.SetTip(DonnieNvidiaBtn, larp ? T("Opções de abertura; gráficos no menu F10 do jogo") : T("O Donnie para placas NVIDIA RTX (DLSS, geração de quadros, menu F1)"));
+        Avalonia.Controls.ToolTip.SetTip(DonnieAmdBtn, larp ? T("Opções de abertura; gráficos no menu F10 do jogo") : T("O Donnie para placas AMD Radeon RX 6000 ou mais nova (FSR 4, ajuste pela placa)"));
     }
 }

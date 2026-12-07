@@ -1,0 +1,40 @@
+name: Testar integração Donnie larp
+on:
+  pull_request:
+    paths:
+      - 'LauncherDoRafa/**'
+      - 'Preview/**'
+      - 'Tests/**'
+      - 'servidor-online/**'
+      - '.github/scripts/test_donnie_larp_server.py'
+      - '.github/workflows/test-donnie-larp.yml'
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Chaves distintas no servidor
+        run: python .github/scripts/test_donnie_larp_server.py
+      - name: CLI, configurações, seleção e proteção dos saves
+        run: dotnet run --project Tests/WhiplashV2.Tests.csproj
+      - name: Troca de base e placa na mesma janela
+        run: dotnet run --project Preview/Preview.csproj -- --check-donnie-larp
+      - name: Layout em português e inglês
+        env:
+          LAUNCHERDORAFA_STATES: donnielarp,donnielarpsettings,donnielarpamd,donnielarpamdsettings
+        shell: pwsh
+        run: |
+          foreach ($language in @('pt', 'en')) {
+            $env:LAUNCHERDORAFA_LANG = $language
+            $log = dotnet run --project Preview/Preview.csproj --no-build -- --check
+            $log
+            if ($LASTEXITCODE -ne 0 -or ($log -join "`n") -notmatch 'layout ok') { throw "layout inválido: $language" }
+          }

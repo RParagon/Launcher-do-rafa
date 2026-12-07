@@ -8,6 +8,8 @@ int passed = 0;
 void Check(bool condition, string message) { if (!condition) throw new Exception(message); passed++; }
 try
 {
+    DonnieLarpInstallTests.Run(root);
+    DonnieLarpTests.Run(root);
     var package = Path.Combine(root, "package");
     Directory.CreateDirectory(package);
     var exe = Path.Combine(package, "whiplash-nvidia.exe");

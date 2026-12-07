@@ -24,6 +24,7 @@ public partial class MainWindow
     private string[]? EnvPrefixes(string port) => IsWhiplashV2For(port) ? ["WHIPLASH_", "MIMALLOC_"] : port switch
     {
         "sixmoon" => ["SIXMOON_", "MIMALLOC_"],
+        Larp.Key or Larp.AmdKey or DonnieLarp.Key or DonnieLarp.AmdKey => ["LARP_", "MIMALLOC_"],
         Donnie.Key => ["DONNIE_", "MIMALLOC_"],
         Darner.Key => ["DARNER_", "MIMALLOC_"],
         "mandy" => ["LEONIDA_", "MIMALLOC_"],

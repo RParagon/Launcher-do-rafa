@@ -1089,6 +1089,14 @@
                       </StackPanel>
                     </Border>
                     <!-- o Donnie: a placa de vídeo, NVIDIA ou AMD (o pacote que o JOGAR usa), ao lado do MOD MENU (MainWindow.DonnieFlavor) -->
+                    <Border x:Name="DonnieBaseBar" IsVisible="False" Margin="0,0,10,6" Height="50" Padding="12,0,8,0" CornerRadius="12"
+                            Background="#A316111F" BorderBrush="#4DFF2F93" BorderThickness="1">
+                      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock x:Name="DonnieBaseLabel" Text="BASE" FontSize="11" FontWeight="Black" Foreground="White" VerticalAlignment="Center"/>
+                        <Button x:Name="DonnieCurrentBaseBtn" Content="Atual" FontSize="11" FontWeight="Black" Padding="11,6" CornerRadius="7" Foreground="White"/>
+                        <Button x:Name="DonnieLarpBaseBtn" Content="larp" FontSize="11" FontWeight="Black" Padding="11,6" CornerRadius="7" Foreground="White"/>
+                      </StackPanel>
+                    </Border>
                     <Border x:Name="DonnieFlavorBar" IsVisible="False" Margin="0,0,10,6" Height="50" Padding="12,0,8,0" CornerRadius="12"
                             Background="#1FFFFFFF" BorderBrush="#38FFFFFF" BorderThickness="1"
                             ToolTip.Tip="O Donnie tem um pacote para cada marca de placa de vídeo: escolha a do seu PC">

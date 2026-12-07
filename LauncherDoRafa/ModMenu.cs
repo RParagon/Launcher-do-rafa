@@ -85,7 +85,7 @@ public static class ModMenu
     /// LoadLibraryExW do kernel32 (tabela de importação dos .exe publicados), e o larp-loader carrega o jogo preparado como
     /// "larp-image-&lt;hash&gt;.dll" pelo LoadLibraryExW. O carregador fica ao lado do larp.exe, em Larp\bin; o launcher só
     /// apaga as LARP_* do ambiente, então a LAUNCHERDORAFA_MODS chega.
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey];
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, DonnieLarp.Key, DonnieLarp.AmdKey];
 
     public static bool Supported(string port) => Ports.Contains(port);
 
@@ -111,7 +111,7 @@ public static class ModMenu
         "revictory" => ExeDir(Path.Combine(game, ReVictory.Folder), ReVictory.ExeName),                  // o victory.exe compilado pelo launcher
         OldWolf.Key => ExeDir(Path.Combine(game, OldWolf.Folder), OldWolf.ExeName),                      // o victory.exe compilado pelo launcher
         Belobug.Key => ExeDir(Path.Combine(game, Belobug.Folder), Belobug.ExeName),                      // o victory.exe compilado pelo launcher
-        Larp.Key or Larp.AmdKey => ExeDir(Path.Combine(game, Larp.Of(port).Folder), Larp.ExeName),       // Larp\bin\larp.exe do pacote
+        Larp.Key or Larp.AmdKey or DonnieLarp.Key or DonnieLarp.AmdKey => ExeDir(Path.Combine(game, Larp.Of(port).Folder), Larp.ExeName),       // Larp\bin\larp.exe do pacote
         SandBar.Key => ExeDir(Path.Combine(game, SandBar.Folder), SandBar.ExeName),                      // o victory.exe compilado pelo launcher
         MiniVi.Key => ExeDir(Path.Combine(game, MiniVi.Folder), MiniVi.ExeName),                         // o MiniVI.exe compilado pelo launcher
         Turing.Key => ExeDir(Path.Combine(game, Turing.Folder), Turing.ExeName),                         // o victory.exe compilado pelo launcher
@@ -139,6 +139,23 @@ public static class ModMenu
             return File.ReadAllBytes(path).AsSpan().IndexOf(LoaderMarker) >= 0;
         }
         catch { return false; }
+    }
+
+    /// <summary>Carry only our recognized loader into a clean package, retaining a safe uninstall target.</summary>
+    internal static void PreserveLoaderForUpdate(string installedDir, string stagedDir)
+    {
+        var installed = Path.Combine(installedDir, LoaderFile);
+        if (!IsLoader(installed)) return;
+        var staged = Path.Combine(stagedDir, LoaderFile);
+        var backup = Path.Combine(stagedDir, OriginalBackup);
+        // Prefer the new package's stock compiler when removing the loader later.
+        if (File.Exists(staged) && !IsLoader(staged)) File.Copy(staged, backup, overwrite: true);
+        else
+        {
+            var previous = Path.Combine(installedDir, OriginalBackup);
+            if (File.Exists(previous) && !IsLoader(previous)) File.Copy(previous, backup, overwrite: true);
+        }
+        File.Copy(installed, staged, overwrite: true);
     }
 
     /// <summary>Tudo no lugar para esse port?</summary>

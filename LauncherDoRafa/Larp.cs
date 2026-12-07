@@ -52,9 +52,9 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => DonnieLarp.Is(Key) ? DonnieLarp.Options(Nvidia) : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
-    public Dictionary<string, string> Store(Settings s) => Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+    public Dictionary<string, string> Store(Settings s) => Key switch { DonnieLarp.Key => s.DonnieLarpOptions, DonnieLarp.AmdKey => s.DonnieLarpAmdOptions, _ => Nvidia ? s.LarpOptions : s.LarpAmdOptions };
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -139,6 +139,17 @@ public sealed class LarpPort
         try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o larp diz por quê */ }
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
+        if (DonnieLarp.Is(Key))
+        {
+            var local = Path.Combine(Home, "localappdata");
+            var temp = Path.Combine(Home, "temp");
+            Directory.CreateDirectory(local);
+            Directory.CreateDirectory(temp);
+            psi.Environment["LOCALAPPDATA"] = local;
+            psi.Environment["TEMP"] = temp;
+            psi.Environment["TMP"] = temp;
+            psi.Environment["LARP_PIPELINE_CACHE_DIR"] = Path.Combine(CacheDir, "pipelines");
+        }
         psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
         psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr");
@@ -302,8 +313,8 @@ public static class Larp
     public static bool Rdna2(string gpu) =>
         System.Text.RegularExpressions.Regex.IsMatch(gpu, @"\bRX\s*6[3-9]\d0\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    public static bool Is(string? key) => key is Key or AmdKey;
-    public static LarpPort Of(string key) => key == AmdKey ? AmdPort : NvidiaPort;
+    public static bool Is(string? key) => key is Key or AmdKey or DonnieLarp.Key or DonnieLarp.AmdKey;
+    public static LarpPort Of(string key) => DonnieLarp.Is(key) ? DonnieLarp.Of(key) : key == AmdKey ? AmdPort : NvidiaPort;
 
     private static readonly (string, string)[] OffDefault = [("", "Desligado (padrão)"), ("1", "Ligado")];
 

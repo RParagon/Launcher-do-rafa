@@ -24,6 +24,10 @@ public partial class MainWindow
             T("Para placas AMD Radeon RX 6000, 7000 e 9000 (RDNA2 ou mais nova), com FSR, geração de quadros e as opções do launcher do XEN."), "#E76624"),
         "sixmoon" => new("sixmoon", "sixmoon", _cfg.SixmoonOwner, _cfg.SixmoonRepo, "GPL-3.0-or-later", ["NVIDIA RTX", T("Menu F1")],
             T("Outro port para placas NVIDIA RTX, com menu F1 próprio e a pré-tradução dos shaders no launcher."), "#00A888"),
+        DonnieLarp.Key => new(DonnieLarp.Key, "Donnie", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["NVIDIA", T("Menu F10"), "BETA"],
+            T("Opções de abertura no launcher e gráficos no menu F10 do jogo. Esta base tem instalação, configurações e progresso próprios."), "#FF2F93"),
+        DonnieLarp.AmdKey => new(DonnieLarp.AmdKey, "Donnie AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["AMD", T("Menu F10"), "BETA"],
+            T("Opções de abertura no launcher e gráficos no menu F10 do jogo. Esta base tem instalação, configurações e progresso próprios."), "#FF2F93"),
         Donnie.Key => new(Donnie.Key, "Donnie", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0", ["NVIDIA RTX", T("Menu F1"), "BETA"],
             T("O port do próprio Launcher do Rafa (em beta): nasceu do sixmoon 1.1.7, para placas NVIDIA RTX, com menu F1 próprio e a pré-tradução dos shaders no launcher."), "#FF2F93"), // o rosa da marca do Donnie
         Donnie.AmdKey => new(Donnie.AmdKey, "Donnie AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0", ["AMD RX 6000+", "FSR 4", "BETA"],
@@ -72,7 +76,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, DonnieLarp.Key, DonnieLarp.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>Os ports deste sistema: no Linux, só o VIctory xmem; no Windows, todos os outros.</summary>
     internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem"] : WindowsPorts;
@@ -184,7 +188,7 @@ public partial class MainWindow
             b.ContextRequested += (_, e) =>
             {
                 e.Handled = true;
-                var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort; // o Donnie AMD divide o botão
+                var target = menuPort == Donnie.Key ? DonnieTarget() : menuPort; // o Donnie AMD divide o botão
                 var fly = new Avalonia.Controls.Flyout { Placement = Avalonia.Controls.PlacementMode.RightEdgeAlignedTop };
                 fly.Content = CardMenu(target, fly);
                 fly.ShowAt(b);
@@ -213,11 +217,17 @@ public partial class MainWindow
         ApplySidebarVendor(); // o port aberto agora fica sempre à vista
         foreach (var (port, card) in _cards)
         {
-            card.Cover.Opacity = port == PortKey ? 1 : 0.6;
-            if (_portHealth.TryGetValue(port, out var h) && h.Sessions >= 20)
+            card.Cover.Opacity = port == PortKey || port == Donnie.Key && IsDonnieAny ? 1 : 0.6;
+            var represented = port == Donnie.Key ? DonnieTarget() : port;
+            if (_portHealth.TryGetValue(represented, out var h) && h.Sessions >= 20)
             {
                 card.Dot.Fill = new SolidColorBrush(Color.Parse(HealthLook(h.Rate, h.Sessions).Color));
-                ToolTip.SetTip(card.Button, InfoOf(port).Name + " · " + HealthLook(h.Rate, h.Sessions).Label);
+                ToolTip.SetTip(card.Button, InfoOf(represented).Name + " · " + HealthLook(h.Rate, h.Sessions).Label);
+            }
+            else
+            {
+                card.Dot.Fill = new SolidColorBrush(Color.Parse("#40FFFFFF"));
+                ToolTip.SetTip(card.Button, InfoOf(represented).Name);
             }
         }
         var info = InfoOf(PortKey);
@@ -298,7 +308,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, DonnieLarp.Key, DonnieLarp.AmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo
@@ -315,7 +325,7 @@ public partial class MainWindow
     /// <summary>O launcher conferiu que a placa principal não tem mesh shaders (RX 580, GTX 10...).</summary>
     private bool NoMeshShaders => !PreviewMode && _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) && !hasMesh;
 
-    private static bool IsDonnieKey(string p) => p is Donnie.Key or Donnie.AmdKey;
+    private static bool IsDonnieKey(string p) => p is Donnie.Key or Donnie.AmdKey or DonnieLarp.Key or DonnieLarp.AmdKey;
 
     private int PlayersOf(string p) => _portPlayers.TryGetValue(p, out var n) ? n : 0;
     private int SessionsOf(string p) => _portHealth.TryGetValue(p, out var h) ? h.Sessions : 0;

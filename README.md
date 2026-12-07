@@ -62,6 +62,8 @@ Você abre, ele confere o GitHub, baixa a versão nova se tiver e é só clicar 
 1. Clique em **Baixar** lá em cima (ou pegue o `LauncherDoRafa.exe` na [última release](https://github.com/RParagon/Launcher-do-rafa/releases/latest)).
 2. Abra. O Windows pode avisar que o editor é desconhecido: clique em "Mais informações" e depois em "Executar assim mesmo".
 3. Escolha **NVIDIA** ou **AMD** na tela principal (ou **SIXMOON**, outro port para placas NVIDIA RTX). O launcher já sugere pela placa do seu PC e avisa se a escolha não bater com ela.
+
+No **Donnie**, a escolha **BASE → Atual / larp** é independente de **PLACA DE VÍDEO → NVIDIA / AMD**. Atual mantém as bases existentes (sixmoon no NVIDIA, jaxe no AMD); larp usa uma derivação do larp com a identidade visual do Donnie, preservando o renderizador da revisão de origem. Cada combinação tem instalação, configurações, cache e histórico próprios. A opção padrão continua sendo Atual e o larp independente permanece disponível. Na base larp, as opções do jogo ficam no F10 e o painel de desempenho no F9; os shaders são preparados ao jogar. O desempenho precisa ser comparado no mesmo PC, save, trajeto e configurações, sem garantia de ganho apenas pela troca do nome.
 4. Em **PASTA DO JOGO**, escolha a pasta do seu build, a que tem o `game_scarlett_master.exe`.
    Se você escolher a pasta de cima (ex.: `F:\`), o launcher procura o build até dois níveis abaixo.
 5. Ele instala o port nessa pasta e é só clicar em **JOGAR**:

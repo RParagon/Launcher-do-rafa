@@ -189,11 +189,16 @@ public static class GitHub
             })
             .ToList();
 
+    /// <summary>The original Donnie stream must not select the separately packaged larp bases.</summary>
+    public static bool MatchesReleasePrefix(string tag, string prefix) =>
+        tag.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && !(prefix.Equals("donnie-", StringComparison.OrdinalIgnoreCase) && tag.StartsWith("donnie-larp-", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A release mais nova (não rascunho) cuja tag começa com o prefixo.</summary>
     public static async Task<JsonElement?> LatestWithPrefixAsync(string owner, string repo, string prefix, CancellationToken ct)
     {
         // A lista de releases da página (sem cota) diz qual é a mais nova; se a guardada já tem ela, nem pergunta à API.
-        var newest = (await ReleaseTagsAsync(owner, repo, ct)).FirstOrDefault(t => t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        var newest = (await ReleaseTagsAsync(owner, repo, ct)).FirstOrDefault(t => MatchesReleasePrefix(t, prefix));
         using (var doc = await GetJsonAsync(ReleasesUrl(owner, repo), ct,
                    newest is null ? null : list => BestWithPrefix(list.EnumerateArray(), prefix) is { } b && Str(b, "tag_name") == newest))
             if (BestWithPrefix(doc.RootElement.EnumerateArray(), prefix, stableOnly: true) is { } best) return best;
@@ -212,7 +217,7 @@ public static class GitHub
         foreach (var r in list)
         {
             if (r.TryGetProperty("draft", out var d) && d.GetBoolean()) continue;
-            if (!Str(r, "tag_name").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!MatchesReleasePrefix(Str(r, "tag_name"), prefix)) continue;
             if (stableOnly && IsPreview(r)) continue;
             // só as estáveis (o Darner): uma release sem arquivo nenhum ainda não é instalável (publicada antes do upload)
             if (stableOnly && r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array && assets.GetArrayLength() == 0) continue;
@@ -471,7 +476,7 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     /// <summary>A versão que o launcher mostra para uma tag da origem; null = a tag não é deste port (outro prefixo).</summary>
     public string? FromUpstreamTag(string tag) =>
         UpstreamTagPrefix.Length == 0 ? tag
-        : tag.StartsWith(UpstreamTagPrefix, StringComparison.OrdinalIgnoreCase) ? tag[UpstreamTagPrefix.Length..] : null;
+        : GitHub.MatchesReleasePrefix(tag, UpstreamTagPrefix) ? tag[UpstreamTagPrefix.Length..] : null;
 
     public string AssetFileFor(string tag) =>
         AssetFile.Length > 0 ? AssetFile.Replace("{version}", tag.TrimStart('v', 'V')) : AssetName;
@@ -564,6 +569,15 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
         new(c.SixmoonOwner, c.SixmoonRepo, c.SixmoonAssetName, "sixmoon.exe", c.SixmoonMirrorTagPrefix, "sixmoon")
         { AssetFile = "sixmoon-{version}-windows.zip" };
 
+    /// <summary>Donnie with the larp engine: distinct GPU release streams and installation folders.</summary>
+    public static PortSource DonnieLarp(Config c, bool amd) =>
+        new(c.DonnieOwner, c.DonnieRepo, amd ? "windows-amd.zip" : "windows-nvidia.zip", LauncherDoRafa.Larp.ExeName,
+            amd ? "donnielarp-amd-" : "donnielarp-nvidia-", amd ? LauncherDoRafa.DonnieLarp.AmdKey : LauncherDoRafa.DonnieLarp.Key)
+        {
+            AssetFile = amd ? "donnie-larp-v{version}-windows-amd.zip" : "donnie-larp-v{version}-windows-nvidia.zip",
+            UpstreamTagPrefix = amd ? "donnielarp-amd-" : "donnielarp-nvidia-"
+        };
+
     /// <summary>
     /// O Donnie (o sixmoon com outro nome) fica em &lt;pasta do jogo&gt;\donnie. As releases ficam no repositório dele, com
     /// tags "donnie-v&lt;versão&gt;" e o zip donnie-&lt;versão&gt;-windows.zip.
@@ -592,6 +606,8 @@ public sealed class NoReleaseYetException(string message) : HttpRequestException
 /// <summary>Busca a última versão de um port (Victory NVIDIA ou sixmoon) e instala na pasta do build.</summary>
 public sealed class Updater(Config cfg, PortSource src)
 {
+    private bool DonniePackage => LauncherDoRafa.DonnieLarp.Is(src.SubDir);
+
     public static bool IsLegacyWhiplashVersion(string tag) =>
         System.Text.RegularExpressions.Regex.IsMatch(tag, @"^v?20\d{2}[.]", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     internal static string SafeName(string s) => string.Concat(s.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == ' ' ? '_' : c));
@@ -741,7 +757,7 @@ public sealed class Updater(Config cfg, PortSource src)
             // todas as páginas: os backups mais antigos passam das 100 releases mais novas do repositório do launcher
             var list = await GitHub.ReleasePagesAsync(cfg.LauncherOwner, cfg.LauncherRepo, ct, maxAge: TimeSpan.FromMinutes(10));
             foreach (var (tag, date) in Releases(list.Where(HasRequiredAsset)))
-                if (tag.StartsWith(src.MirrorPrefix, StringComparison.OrdinalIgnoreCase))
+                if (GitHub.MatchesReleasePrefix(tag, src.MirrorPrefix))
                     Add(tag[src.MirrorPrefix.Length..], date, false, true); // a data da origem, se já veio, fica
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -772,7 +788,10 @@ public sealed class Updater(Config cfg, PortSource src)
 
     /// <summary>A release tem o arquivo do port (RequireAsset: o jaxe NVIDIA só nas releases com o zip dele).</summary>
     private bool HasRequiredAsset(JsonElement release) =>
-        !src.RequireAsset || GitHub.Assets(release).Any(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase));
+        DonniePackage
+            ? src.FromUpstreamTag(GitHub.Str(release, "tag_name")) is { } version
+                && GitHub.Assets(release).Any(a => a.Name.Equals(src.AssetFileFor(version), StringComparison.OrdinalIgnoreCase))
+            : !src.RequireAsset || GitHub.Assets(release).Any(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Uma versão escolhida na tela VERSÕES: da origem; se ela não tiver mais (ou não responder), do backup.</summary>
     public async Task<ReleaseInfo> GetVersionAsync(string tag, CancellationToken ct)
@@ -822,6 +841,8 @@ public sealed class Updater(Config cfg, PortSource src)
     private ReleaseInfo FromRelease(JsonElement root, string tagPrefix, bool fromMirror)
     {
         var all = GitHub.Assets(root);
+        var rawTag = GitHub.Str(root, "tag_name");
+        var version = tagPrefix.Length > 0 && rawTag.StartsWith(tagPrefix, StringComparison.OrdinalIgnoreCase) ? rawTag[tagPrefix.Length..] : rawTag;
         // o zip do código-fonte nunca é o port: a release do VIctory AMD traz os dois ("VIctory-AMD-....zip" e
         // "victory-amd-...-source.zip"), e com o ".zip" o launcher pegava o primeiro da lista. Quando o GitHub listava
         // o código-fonte antes, instalava ele (sem o victory.exe) e o port ficava "não instalado".
@@ -832,7 +853,10 @@ public sealed class Updater(Config cfg, PortSource src)
         if (src.RequireAsset && !assets.Any(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException(Tr.F("A versão {0} não tem o arquivo {1}. Escolha uma mais nova em VERSÕES.",
                 GitHub.Str(root, "tag_name"), src.AssetName));
-        var chosen = (!string.IsNullOrWhiteSpace(src.AssetName)
+        var chosen = DonniePackage
+            ? assets.SingleOrDefault(a => a.Name.Equals(src.AssetFileFor(version), StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidDataException("Release does not contain the exact Donnie GPU/version asset")
+            : (!string.IsNullOrWhiteSpace(src.AssetName)
                          ? assets.FirstOrDefault(a => a.Name.Equals(src.AssetName, StringComparison.OrdinalIgnoreCase))
                            ?? assets.FirstOrDefault(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase))
                          : null)
@@ -855,6 +879,8 @@ public sealed class Updater(Config cfg, PortSource src)
     {
         if (src.LegacySource is { } legacy && IsLegacyWhiplashVersion(rel.Tag))
             return await new Updater(cfg, legacy).InstallAsync(rel, gameDir, progress, ct);
+        if (DonniePackage && !rel.Asset.Name.Equals(src.AssetFileFor(rel.Tag), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The selected asset does not match the Donnie GPU/version");
         // Testa permissão de escrita ANTES de baixar (evita baixar 2x se precisar de admin)
         var probe = Path.Combine(gameDir, $".victory_write_test_{Guid.NewGuid():N}");
         File.WriteAllText(probe, "");
@@ -865,6 +891,9 @@ public sealed class Updater(Config cfg, PortSource src)
         try
         {
             await GitHub.DownloadAsync(rel.Asset, tmp, progress, ct);
+
+            if (DonniePackage)
+                return LauncherDoRafa.DonnieLarp.InstallPackage(tmp, gameDir, src.SubDir, rel.Tag, ct);
 
             if (rel.Asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {

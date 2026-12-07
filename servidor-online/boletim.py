@@ -22,7 +22,7 @@ try:
 except ValueError:
     HOUR = 21
 BRT = timezone(timedelta(hours=-3))          # Brasília (sem horário de verão)
-PORT_ORDER = ["nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"]
+PORT_ORDER = ["nvidia", "amd", "sixmoon", "donnie", "donnieamd", "donnie-larp", "donnie-larp-amd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"]
 MIN_SESSIONS = 5                             # port com menos partidas que isso no dia não entra (número sem sentido)
 
 _peak = {"day": None, "online": 0, "playing": 0}
@@ -134,11 +134,16 @@ def message(s, day=None):
         "title": f"📊 Boletim do dia · {day:%d/%m}",
         "description": "\n".join(lines),
         "color": 0xFF2A6D,
-        "fields": fields,
+        "fields": fields[:25],
         "footer": {"text": "Últimas 24 horas · números juntos e anônimos de quem joga pelo Launcher do Rafa. "
                            "\"Sem cair\" não conta quem fechou o jogo de propósito."},
     }
-    return {"username": "Launcher do Rafa", "embeds": [embed], "allowed_mentions": {"parse": []}}
+    # Mais de 24 ports ativos + placas já ultrapassam os 25 campos por embed.
+    embeds = [embed]
+    for start in range(25, len(fields), 25):
+        embeds.append({"title": "Boletim do dia · continuação", "color": 0xFF2A6D,
+                       "fields": fields[start:start + 25]})
+    return {"username": "Launcher do Rafa", "embeds": embeds, "allowed_mentions": {"parse": []}}
 
 
 def post(payload):
