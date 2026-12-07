@@ -9,6 +9,8 @@ const PORTS = [
   { key: "sixmoon", name: "sixmoon", color: "var(--p-sixmoon)" },
   { key: "donnie", name: "Donnie", color: "var(--p-donnie)" },
   { key: "donnieamd", name: "Donnie AMD", color: "var(--p-donnieamd)" },
+  { key: "donnie-larp", name: "Donnie · larp", color: "var(--p-donnie)" },
+  { key: "donnie-larp-amd", name: "Donnie AMD · larp", color: "var(--p-donnieamd)" },
   { key: "darner", name: "Darner", color: "var(--p-darner)" },
   { key: "coolfox", name: "cool_fox", color: "var(--p-coolfox)" },
   { key: "foxhound", name: "foxhound", color: "var(--p-foxhound)" },

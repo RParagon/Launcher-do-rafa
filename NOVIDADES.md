@@ -9,6 +9,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🆕 Donnie: escolha a BASE Atual ou larp, tanto em NVIDIA quanto em AMD. A base atual continua disponível e o visual do Donnie é mantido.
+- 🛡️ A base larp do Donnie usa instalação, configurações e cache próprios. Trocar de base não substitui a instalação anterior nem sobrescreve seus saves; o larp independente continua separado.
+- 🎮 No Donnie com base larp, F10 abre as opções do jogo e F9 mostra o desempenho. Os shaders são preparados ao jogar, como no larp.
+
 ## v3.1.20 · 06/12/2026
 
 - 💜 PayPal is now available for international donations in USD! Click the heart to support the project through PayPal in your browser. The launcher stays free for everyone.
