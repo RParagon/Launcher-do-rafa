@@ -52,7 +52,7 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => DonnieLarp.Is(Key) ? DonnieLarp.Options(Nvidia) : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) => Key switch { DonnieLarp.Key => s.DonnieLarpOptions, DonnieLarp.AmdKey => s.DonnieLarpAmdOptions, _ => Nvidia ? s.LarpOptions : s.LarpAmdOptions };
 

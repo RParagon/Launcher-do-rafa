@@ -35,13 +35,26 @@ static class DonnieLarpTests
         {
             var source = PortSource.DonnieLarp(new Config(), amd);
             Check(source.Owner == "RParagon" && source.Repo == "Donnie", "Packages come from Donnie");
-            Check(source.UpstreamTagPrefix == (amd ? "donnie-larp-amd-" : "donnie-larp-nvidia-"), "Release streams isolated");
+            Check(source.UpstreamTagPrefix == (amd ? "donnielarp-amd-" : "donnielarp-nvidia-"), "Release streams isolated");
             Check(source.AssetFileFor("v1.2.0") == (amd ? "donnie-larp-v1.2.0-windows-amd.zip" : "donnie-larp-v1.2.0-windows-nvidia.zip"), "Release asset version must retain v prefix");
             Check(source.AssetFile == (amd ? "donnie-larp-v{version}-windows-amd.zip" : "donnie-larp-v{version}-windows-nvidia.zip"), "Correct package flavor");
         }
         Check(PortSource.Donnie(new Config()).FromUpstreamTag("donnie-larp-nvidia-v1.2.0") is null, "Current Donnie must reject larp releases");
         Check(!GitHub.MatchesReleasePrefix("donnie-larp-amd-v1.2.0", "donnie-"), "Current latest must exclude larp releases");
         Check(GitHub.MatchesReleasePrefix("donnie-v0.1.0", "donnie-"), "Current releases remain selectable");
+        foreach (var amd in new[] { false, true })
+        {
+            var source = PortSource.DonnieLarp(new Config(), amd);
+            Check(!source.UpstreamTagPrefix.StartsWith("donnie-", StringComparison.OrdinalIgnoreCase), "Already installed legacy clients must never see new streams");
+            var updater = new Updater(new Config(), source);
+            using var release = JsonDocument.Parse(JsonSerializer.Serialize(new { tag_name = source.UpstreamTag("v1.2.0"), assets = new[] {
+                new { name = amd ? "donnie-larp-v1.2.1-windows-amd.zip" : "donnie-larp-v1.2.1-windows-nvidia.zip", browser_download_url = "http://127.0.0.1/fixture", size = 1 } } }));
+            Check(!(bool)typeof(Updater).GetMethod("HasRequiredAsset", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(updater, [release.RootElement])!, "Version list must omit releases with wrong GPU/version assets");
+            bool rejected = false;
+            try { typeof(Updater).GetMethod("FromRelease", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(updater, [release.RootElement, source.UpstreamTagPrefix, false]); }
+            catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is InvalidDataException) { rejected = true; }
+            Check(rejected, "Release discovery must reject wrong version asset for each GPU");
+        }
         var binaryDir = Path.Combine(root, "donnie-larp", "bin");
         Directory.CreateDirectory(binaryDir); File.WriteAllText(Path.Combine(binaryDir, "larp.exe"), "fixture");
         Check(SaveBackups.NotASaveFolder(binaryDir), "Donnie larp binaries must never be accepted as saves");

@@ -15,10 +15,11 @@ public partial class MainWindow
     /// <summary>O pacote do Donnie que o botão dele abre: o escolhido na troca, ou o da placa do PC (NVIDIA sem saber).</summary>
     private string DonnieTarget() => DonnieLarp.Target(_settings.DonnieFlavor, _settings.DonnieBase, SuggestedGpu());
 
+    // nv-profile targets one shared Windows driver profile, regardless of selected base.
     private int LarpHeapApplied
     {
-        get => DonnieLarp.Is(PortKey) ? _settings.DonnieLarpHeapApplied.GetValueOrDefault(PortKey) : _settings.LarpHeapApplied;
-        set { if (DonnieLarp.Is(PortKey)) _settings.DonnieLarpHeapApplied[PortKey] = value; else _settings.LarpHeapApplied = value; }
+        get => _settings.LarpHeapApplied;
+        set => _settings.LarpHeapApplied = value;
     }
     private int LarpHeapDeclined
     {

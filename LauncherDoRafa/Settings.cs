@@ -216,7 +216,6 @@ public sealed class Settings
     public Dictionary<string, InstallRecord> InstalledDonnieLarpAmd { get; set; } = new();
     public Dictionary<string, string> DonnieLarpOptions { get; set; } = new();
     public Dictionary<string, string> DonnieLarpAmdOptions { get; set; } = new();
-    public Dictionary<string, int> DonnieLarpHeapApplied { get; set; } = new();
     public Dictionary<string, int> DonnieLarpHeapDeclined { get; set; } = new();
     public Dictionary<string, bool> DonnieLarpShadowOom { get; set; } = new();
     /// <summary>Pacote escolhido: nvidia, amd, ou vazio (pela placa do PC).</summary>

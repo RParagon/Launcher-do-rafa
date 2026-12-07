@@ -675,8 +675,15 @@ public partial class MainWindow : Window
     {
         if (_latest is null) { await CheckAndUpdateAsync(installNew: true); return; }
         var rel = _latest;
-        var before = Installed;
-        if (!await GuardSaveBeforeInstallAsync(before, rel)) return;
+        var port = PortKey;
+        var game = _settings.GamePath;
+        var updater = PortUpdater;
+        var amd = IsAmd;
+        var xmem = IsXmem;
+        bool SameInstall() => PortKey == port && string.Equals(_settings.GamePath, game, StringComparison.OrdinalIgnoreCase) && ReferenceEquals(_latest, rel);
+        var before = _settings.InstalledFor(game, port);
+        if (!await GuardSaveBeforeInstallAsync(before, rel) || !SameInstall()) return;
+        if (_launching || _gameWatch is not null || SaveBackups.GameRunning()) { SetGameRunning(); return; }
         SetBusy(F("Preparando {0}...", rel.Tag), indeterminate: true);
 
         var sw = Stopwatch.StartNew();
@@ -707,38 +714,16 @@ public partial class MainWindow : Window
 
         try
         {
-            var port = _settings.Gpu;
-            var amd = IsAmd;
             var wasWhiplashV2 = IsWhiplashV2;
-            var exe = IsXmem ? await _xmem.InstallAsync(rel, progress, _cts.Token)
-                : amd ? await _xen.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsSixmoon ? await _sixmoon.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsDonnie ? await _donnie.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsDarner ? await _darner.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsCoolFox ? await _coolfox.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsFoxhound ? await _foxhound.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsVamd ? await _vamd.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsDonnieAmd ? await _donnieAmd.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsMandy ? await _mandy.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsJaxeNv ? await _jaxeNv.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsScarlett ? await _scarlett.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsReVictory ? await _revictory.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsOldWolf ? await _oldwolf.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsBelobug ? await _belobug.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsLarp ? await _larp.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsLarpAmd ? await _larpAmd.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsSandBar ? await _sandbar.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsMiniVi ? await _minivi.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsTuring ? await _turing.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsLeila ? await _leila.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsWhiplash ? await PortUpdater!.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : await _updater.InstallAsync(rel, _settings.GamePath, progress, _cts.Token);
-            if (amd) Xen.WriteOptionFiles(Xen.Dir(_settings.GamePath), Xen.Current(_settings)); // as escolhas do CONFIGURAR
+            var exe = xmem ? await _xmem.InstallAsync(rel, progress, _cts.Token)
+                : amd ? await _xen.InstallAsync(rel, game, progress, _cts.Token)
+                : await updater!.InstallAsync(rel, game, progress, _cts.Token);
+            if (amd) Xen.WriteOptionFiles(Xen.Dir(game), Xen.Current(_settings)); // as escolhas do CONFIGURAR
             if (IsVamd && exe.Length > 0) // jaxe e VIctory na mesma pasta: fica só o programa da versão instalada
                 VictoryAmd.RemoveOtherGeneration(System.IO.Path.GetDirectoryName(System.IO.Path.Combine(_settings.GamePath, exe))!, exe);
             // a anterior fica guardada (VOLTAR PARA A ANTERIOR); reinstalar a mesma versão não apaga a de antes
             var previous = before is null ? "" : before.Tag == rel.Tag ? before.Previous : before.Tag;
-            _settings.SetInstalled(_settings.GamePath, new InstallRecord
+            _settings.SetInstalled(game, new InstallRecord
             {
                 Tag = rel.Tag, Exe = exe, Size = rel.Asset.Size, Previous = previous,
                 When = before?.Tag == rel.Tag ? before.When : DateTime.Now,
@@ -750,35 +735,17 @@ public partial class MainWindow : Window
             SetReady(F("Atualizado para {0}! Pronto para jogar.", rel.Tag));
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (!rel.FromMirror && !IsXmem && IsDownloadFailure(ex))
+        catch (Exception ex) when (!rel.FromMirror && !xmem && IsDownloadFailure(ex))
         {
             // Download da origem falhou: tenta o backup da mesma versão no repositório do launcher.
-            var mirror = IsAmd ? await _xen.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsSixmoon ? await _sixmoon.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsDonnie ? await _donnie.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsDarner ? await _darner.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsCoolFox ? await _coolfox.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsFoxhound ? await _foxhound.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsVamd ? await _vamd.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsDonnieAmd ? await _donnieAmd.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsMandy ? await _mandy.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsJaxeNv ? await _jaxeNv.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsScarlett ? await _scarlett.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsReVictory ? await _revictory.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsOldWolf ? await _oldwolf.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsBelobug ? await _belobug.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsLarp ? await _larp.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsLarpAmd ? await _larpAmd.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsSandBar ? await _sandbar.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsMiniVi ? await _minivi.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsTuring ? await _turing.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsLeila ? await _leila.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : IsWhiplash ? await PortUpdater!.GetMirrorOfAsync(rel.Tag, _cts.Token)
-                : await _updater.GetMirrorOfAsync(rel.Tag, _cts.Token);
+            var mirror = amd ? await _xen.GetMirrorOfAsync(rel.Tag, _cts.Token)
+                : await updater!.GetMirrorOfAsync(rel.Tag, _cts.Token);
+            if (!SameInstall()) return;
+            if (_launching || _gameWatch is not null || SaveBackups.GameRunning()) { SetGameRunning(); return; }
             if (mirror is null) { SetError(F("Erro ao baixar: {0}", ex.Message), InstallAsync); return; }
             _latest = mirror;
             ShowRelease(mirror);
-            await InstallAsync();
+            await InstallCoreAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -864,7 +831,7 @@ public partial class MainWindow : Window
         ShowPortView(); // escolher um port abre a tela dele
         ClosePages();
         if (_settings.Gpu == gpu) return;
-        if (Progress.IsVisible || _preloadRunning || _launching || _gameWatch is not null || SaveBackups.GameRunning())
+        if (UpdateBusy || _launching || _gameWatch is not null || SaveBackups.GameRunning())
         {
             WarnWhileBusy(T("Espere terminar o que está rodando para trocar."));
             return;
@@ -956,15 +923,15 @@ public partial class MainWindow : Window
         SceneArt.Source = don && DonnieBanner() is { } donnieArt ? donnieArt : _sceneDefault;
         HeroTitle.IsVisible = !(don && DonnieBanner() is not null);
         HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || sand || whip ? 52 : amd || fox ? 56 : 64;
-        HeroSub.Text = don ? (IsLarpAny ? "larp · F10" : "BETA") : amd ? "XEN" : vamd || belo || IsLarpAmd ? "AMD" : jnv || IsLarp ? "NVIDIA" : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
-        HeroSub.IsVisible = amd || vamd || belo || larp || jnv || (don && DonnieBanner() is null) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
+        HeroSub.Text = don ? "BETA" : amd ? "XEN" : vamd || belo || IsLarpAmd ? "AMD" : jnv || IsLarp ? "NVIDIA" : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
+        HeroSub.IsVisible = amd || vamd || belo || (larp && !don) || jnv || (don && DonnieBanner() is null) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
         VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : larp ? (IsLarpAmd ? "LARP AMD" : "LARP") : sand ? "SANDBAR" : mini ? "MINIVI" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : "VICTORY";
         SettingsHintText.Text = IsLarpAny || IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, larp ? T("Opções de abertura; gráficos no menu F10 do jogo") : amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
         ToolTip.SetTip(SettingsBtn, larp ? T("Opções de abertura; gráficos no menu F10 do jogo") : amd ? T("Configurações do RAZDA4A XEN") : six ? T("Configurações do sixmoon (as mesmas do F1)") : donAmd ? T("Configurações do Donnie AMD") : don ? T("Configurações do Donnie (as mesmas do F1)") : dar ? T("Configurações do Darner (as mesmas do F1)") : fox ? T("Perfil do cool_fox") : mandy ? T("Configurações do mandy") : jnv ? T("Configurações do jaxe NVIDIA") : sand ? T("Configurações do SandBar (as mesmas do F1)") : mini ? T("Configurações do MiniVI (as mesmas do F1)") : turing ? T("Configurações do Turing (as mesmas do F1)") : T("Configurações do Victory (as mesmas do F1)"));
         SettingsTitle.Text = amd ? T("CONFIGURAÇÕES DO RAZDA4A XEN") : six ? T("CONFIGURAÇÕES DO SIXMOON") : donAmd ? T("CONFIGURAÇÕES DO DONNIE AMD") : don ? T("CONFIGURAÇÕES DO DONNIE") : dar ? T("CONFIGURAÇÕES DO DARNER") : fox ? T("CONFIGURAÇÕES DO COOL FOX") : mandy ? T("CONFIGURAÇÕES DO MANDY") : jnv ? T("CONFIGURAÇÕES DO JAXE NVIDIA")
             : hound ? T("CONFIGURAÇÕES DO FOXHOUND") : vamd ? T("CONFIGURAÇÕES DO VICTORY AMD") : scarlett ? T("CONFIGURAÇÕES DO SCARLETTPORT") : rev ? T("CONFIGURAÇÕES DO REVICTORY") : wolf ? T("CONFIGURAÇÕES DO OLD WOLF") : belo ? T("CONFIGURAÇÕES DO BELOBUG") : larp ? T("CONFIGURAÇÕES DO LARP") : sand ? T("CONFIGURAÇÕES DO SANDBAR") : mini ? T("CONFIGURAÇÕES DO MINIVI") : turing ? T("CONFIGURAÇÕES DO TURING") : leila ? T("CONFIGURAÇÕES DO LEILA") : whip ? (whipNv ? T("CONFIGURAÇÕES DO WHIPLASH NVIDIA") : T("CONFIGURAÇÕES DO WHIPLASH AMD")) : xmem ? T("CONFIGURAÇÕES DO VICTORY XMEM") : T("CONFIGURAÇÕES DO VICTORY");
-        SettingsSub.Text = IsWhiplashV2
+        SettingsSub.Text = DonnieLarp.Is(PortKey) ? T("As opções de abertura ficam aqui. No jogo, F10 abre os gráficos e F9 mostra o desempenho. Esta base guarda suas configurações e progresso separadamente.") : IsWhiplashV2
             ? IsWhipNv ? T("Whiplash NVIDIA v2: opções de abertura. No jogo, F10 abre as opções gráficas e F9 mostra o desempenho.") : T("Whiplash AMD v2: opções de abertura com os padrões da equipe. O cache e as configurações ficam separados da versão anterior.")
             : scarlett
             ? T("As opções de imagem do ScarlettPort (as mesmas do launcher dele). Cada mudança já fica salva e vale quando você clicar em JOGAR.")
@@ -1038,7 +1005,6 @@ public partial class MainWindow : Window
         ToolTip.SetTip(VendorAmdBtn, T("RAZDA4A XEN: para placas Radeon RX 6000, 7000 e 9000 (RDNA2 ou mais nova)"));
         ToolTip.SetTip(VendorSixmoonBtn, T("sixmoon: outro port para placas NVIDIA RTX, com menu F1 próprio"));
         ShowDonnieFlavor();
-        ToolTip.SetTip(VendorDonnieBtn, T("Donnie (beta): o port do próprio Launcher do Rafa, nascido do sixmoon, para placas NVIDIA RTX, com menu F1 próprio"));
         ToolTip.SetTip(VendorDarnerBtn, T("Darner (novo): o VIctory NVIDIA com o nome novo e o trabalho mais recente, para placas NVIDIA RTX, numa pasta só dele"));
         ToolTip.SetTip(VendorCoolFoxBtn, T("cool_fox: outro port da família do Victory, para NVIDIA e AMD, com perfis para placas de 4 GB, 8 GB e AMD"));
         ToolTip.SetTip(VendorVamdBtn, T("VIctory AMD: fork do RAZDA4A XEN para placas AMD RX 6000 ou mais novas, com FSR 4 também nas RX 6000/7000, ajuste automático e mouse e teclado no carro."));
@@ -1832,8 +1798,8 @@ public partial class MainWindow : Window
             new("ReVIctory", ReVictory.Home, new SolidColorBrush(Color.Parse("#9B5CFF")), ReVictory.CacheDir, "revictory"),
             new("Old Wolf", OldWolf.Home, new SolidColorBrush(Color.Parse("#C0C8D8")), OldWolf.CacheDir, OldWolf.Key),
             new("Belobug", Belobug.Home, new SolidColorBrush(Color.Parse("#E5484D")), Belobug.CacheDir, Belobug.Key),
-            new("Donnie · larp", DonnieLarp.NvidiaPort.Home, new SolidColorBrush(Color.Parse("#FF2F93")), DonnieLarp.NvidiaPort.CacheDir, DonnieLarp.Key),
-            new("Donnie AMD · larp", DonnieLarp.AmdPort.Home, new SolidColorBrush(Color.Parse("#FF2F93")), DonnieLarp.AmdPort.CacheDir, DonnieLarp.AmdKey),
+            new("Donnie", DonnieLarp.NvidiaPort.Home, new SolidColorBrush(Color.Parse("#FF2F93")), DonnieLarp.NvidiaPort.CacheDir, DonnieLarp.Key),
+            new("Donnie AMD", DonnieLarp.AmdPort.Home, new SolidColorBrush(Color.Parse("#FF2F93")), DonnieLarp.AmdPort.CacheDir, DonnieLarp.AmdKey),
             new("larp", Larp.NvidiaPort.Home, new SolidColorBrush(Color.Parse("#4FB0FF")), Larp.NvidiaPort.CacheDir, Larp.Key),
             new("larp AMD", Larp.AmdPort.Home, new SolidColorBrush(Color.Parse("#FF8A3D")), Larp.AmdPort.CacheDir, Larp.AmdKey),
             new("SandBar", SandBar.Home, new SolidColorBrush(Color.Parse("#E2B866")), SandBar.CacheDir, SandBar.Key),
@@ -2137,7 +2103,7 @@ public partial class MainWindow : Window
     {
         var loading = _gameWatch is not null && !_gameSeen;
         SetStatus(text ?? (loading ? T("Abrindo o jogo...")
-            : IsLarpAny ? T("O jogo está aberto. As configurações do larp ficam no jogo: aperte F10. Para abrir de novo, feche o jogo primeiro.")
+            : IsLarpAny ? T("O jogo está aberto. Aperte F10 para configurar os gráficos. Feche o jogo antes de abrir de novo.")
             : T("O jogo está aberto. Para abrir de novo, feche o jogo primeiro.")), Green);
         Progress.IsVisible = loading;
         Progress.IsIndeterminate = true;
@@ -2507,7 +2473,7 @@ public partial class MainWindow : Window
         if (StarsNagOverlay.IsVisible) UpdateStarsNag(); // os números chegaram com a tela aberta
         OnlineText.Text = c.Playing > 0 ? F("{0} online · {1} jogando", c.Online.ToString("N0", Tr.Culture), c.Playing.ToString("N0", Tr.Culture))
                                         : F("{0} online", c.Online.ToString("N0", Tr.Culture));
-        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie · larp", DonnieLarp.AmdKey => "Donnie AMD · larp", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
+        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie", DonnieLarp.AmdKey => "Donnie AMD", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
                      .Select(p => F("{0}: {1} online, {2} jogando", Name(p.Key), p.Value.Online, p.Value.Playing));
         ToolTip.SetTip(OnlineBox, string.Join("\n", new[] { T("Com o Launcher do Rafa aberto agora") }.Concat(lines)));
@@ -2886,7 +2852,7 @@ public partial class MainWindow : Window
                 if (log is null || !had || File.GetLastWriteTime(log) <= until) continue; // primeira vez: só marca, não manda o passado
                 if (ErrorReports.CrashLine(log) is not { } crash) continue;
                 var rec = _settings.InstalledFor(_settings.GamePath, port);
-                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie · larp", DonnieLarp.AmdKey => "Donnie AMD · larp", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
+                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie", DonnieLarp.AmdKey => "Donnie AMD", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
                 var portName = rec?.Tag is { Length: > 0 } t ? $"{name} {t}" : name;
                 var known = LarpAdvice(port, ErrorReports.Classify(crash, log));
                 var session = new SessionReport("caiu", port, rec?.Tag ?? "", 0, null, null, known?.Code);
@@ -3894,6 +3860,7 @@ public partial class MainWindow : Window
             : IsReVictory ? T("Mínimo: 32 GB de RAM e processador com AVX2 (64 GB recomendados). Feito na RX 9070 XT: 25 a 30 fps.")
             : IsOldWolf ? T("Feito para placas sem mesh shaders (RX 580 8 GB): 10 a 18 fps. Pede 32 GB de RAM e a memória virtual ligada num SSD. Os primeiros 10 a 20 minutos são lentos (ele monta os gráficos).")
             : IsBelobug ? T("Feito numa RX 7900 XTX: uns 22 fps na rua no Series S. Pede placa com mesh shaders, processador com AVX2 e 64 GB de RAM por enquanto (usa uns 30 GB).")
+            : DonnieLarp.Is(PortKey) ? T("No jogo, F10 abre os gráficos e F9 mostra o desempenho. Os shaders são preparados durante a primeira partida.")
             : IsLarpAmd ? T("Configurações dentro do jogo: aperte F10 (FSR e geração de quadros). O larp compilado para Radeon, ainda em teste por eles. A primeira partida demora: ele monta os shaders.")
             : IsLarp ? T("Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros e Reflex). Placas de 6 a 12 GB vão melhor no Series S. A primeira partida demora: ele monta os shaders.")
             : IsSandBar ? T("RTX 30 ou mais nova, Resizable BAR e Windows 11 24H2: a memória do jogo fica na placa. Sem isso roda igual, um pouco mais lento.")
@@ -4280,7 +4247,7 @@ public partial class MainWindow : Window
 
     private static bool IsDownloadFailure(Exception ex) =>
         ex is HttpRequestException
-        || ex is IOException io && (io.HResult & 0xFFFF) is not (32 or 33) && ex is not UnauthorizedAccessException;
+        || ex is IOException io && ex is not InvalidDataException && (io.HResult & 0xFFFF) is not (32 or 33) && ex is not UnauthorizedAccessException;
 
     /// <summary>O Victory está na pasta, mas falta o jogo (o dump de cada um, que o launcher não fornece).</summary>
     private void SetNeedGame()
@@ -5052,21 +5019,37 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Algo rodando (baixando, instalando, pré-compilando): não é hora de conferir nem de trocar.</summary>
-    private bool UpdateBusy => Progress.IsVisible || _preloadRunning || ModsRunning;
+    private bool UpdateBusy => _installs > 0 || Progress.IsVisible || _preloadRunning || ModsRunning;
+
+    private bool QuietPortSelectionCurrent(string port, string game, string? pinned) =>
+        PortKey == port && string.Equals(_settings.GamePath, game, StringComparison.OrdinalIgnoreCase) && PinnedTag == pinned;
+
+    private bool TryApplyQuietPortUpdate(string port, string game, string? pinned, ReleaseInfo latest)
+    {
+        if (!QuietPortSelectionCurrent(port, game, pinned) || UpdateBusy || _launching || _gameWatch is not null || SaveBackups.GameRunning()) return false;
+        _victoryNew = HasFolder && Installed?.Tag is { Length: > 0 } tag && tag != latest.Tag ? latest : null;
+        if (_victoryNew is not null) { _latest = latest; ShowRelease(latest); }
+        return true;
+    }
 
     private async Task CheckUpdatesQuietAsync()
     {
         if (_updChecking || UpdateBusy) return;
         _updChecking = true;
         _lastUpdCheck = DateTime.Now;
+        var requestedPort = PortKey;
+        var requestedGame = _settings.GamePath;
+        var requestedPinned = PinnedTag;
         try
         {
             try { _launcherNew = await _selfUpdater.CheckAsync(_settings.LauncherChannel == "beta", _cts.Token); } catch { /* sem internet: tenta depois */ }
             try
             {
-                var latest = await LatestAsync(_cts.Token);
-                _victoryNew = HasFolder && Installed?.Tag is { Length: > 0 } tag && tag != latest.Tag ? latest : null;
-                if (_victoryNew is not null) { _latest = latest; ShowRelease(latest); }
+                if (QuietPortSelectionCurrent(requestedPort, requestedGame, requestedPinned))
+                {
+                    var latest = await LatestAsync(_cts.Token);
+                    TryApplyQuietPortUpdate(requestedPort, requestedGame, requestedPinned, latest);
+                }
             }
             catch { /* idem */ }
         }
@@ -6039,7 +6022,7 @@ public partial class MainWindow : Window
 
     private string PortName(string port) => port switch
     {
-        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie · larp", DonnieLarp.AmdKey => "Donnie AMD · larp", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA",
+        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", DonnieLarp.Key => "Donnie", DonnieLarp.AmdKey => "Donnie AMD", Larp.Key => "larp", Larp.AmdKey => "larp AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniVI", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA",
     };
 
     /// <summary>
@@ -7097,6 +7080,7 @@ public partial class MainWindow : Window
 
     private async Task InstallAsync()
     {
+        if (_launching || _gameWatch is not null || SaveBackups.GameRunning()) { SetGameRunning(); return; }
         _installs++;
         try { await InstallCoreAsync(); }
         finally
@@ -7245,6 +7229,7 @@ public partial class MainWindow : Window
             : IsWhipNv ? T("No Whiplash NVIDIA as teclas seguem o GTA V de PC com o \"Mouse e teclado\" ligado em CONFIGURAR (F2 ou ~ liga o mouse na câmera). Desligado, o teclado faz o papel de um controle.")
             : IsWhiplash ? T("No Whiplash AMD o teclado faz o papel de um controle; com \"Mouse e teclado\" ligado em CONFIGURAR, o mouse vira a câmera. As teclas mudam no input.ini, ao lado dos saves.")
             : IsOldWolf ? T("No Old Wolf, teclado, mouse e controle funcionam juntos: WASD anda, o botão esquerdo atira e o direito mira, Shift ou Enter é o A, Espaço o X, F o Y, Esc o menu. As teclas ficam no bindings.ini dele, em %LOCALAPPDATA%\\victory-rx580\\data (troque com o jogo fechado).")
+            : DonnieLarp.Is(PortKey) ? T("Teclado, mouse e controle funcionam juntos. F10 abre os gráficos, F9 mostra o desempenho e F7 liga a primeira pessoa. Edite controls.ini na pasta do port para trocar as teclas.")
             : IsLarpAny ? T("No larp, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros, idioma), F9 o painel de desempenho e F7 a primeira pessoa. Para trocar teclas, copie o controls.example.ini para controls.ini, na pasta Larp do port, e edite.")
             : IsBelobug ? T("No Belobug o teclado faz o papel de um controle. Com \"Teclado e mouse estilo GTA V\" ligado em CONFIGURAR, F2 ou ' prende o mouse na câmera, os botões do mouse são os gatilhos, Shift é o A e Espaço o X; Esc ou P solta o mouse.")
             : IsTuring ? T("No Turing o mouse e teclado liga em CONFIGURAR (ou no F1 > MOUSE AND KEYBOARD) e as teclas se trocam no F1, dentro do jogo (ficam no bindings.ini da pasta dele). Ligado, o controle não é lido; desligado, o controle funciona normal.")
@@ -7715,7 +7700,7 @@ public partial class MainWindow : Window
         GpuHint.IsVisible = true;
         GpuHint.Text = amd ? F("Sua placa: {0}", "AMD Radeon RX 7600") : F("Sua placa: {0}", "NVIDIA GeForce RTX 4070");
         var rel = DonnieLarp.Is(PortKey)
-            ? new ReleaseInfo("v1.2.0", CurLarp.Name + " v1.2.0", "Donnie · larp v1.2.0", DateTimeOffset.Now,
+            ? new ReleaseInfo("v1.2.0", CurLarp.Name + " v1.2.0", "Donnie v1.2.0", DateTimeOffset.Now,
                 new ReleaseAsset(IsLarpAmd ? "donnie-larp-v1.2.0-windows-amd.zip" : "donnie-larp-v1.2.0-windows-nvidia.zip", "", 0))
             : IsWhiplash
             ? new ReleaseInfo(IsWhiplashV2 ? "v2.0.0" : "v2026.11.29-b1", (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") + (IsWhiplashV2 ? " v2.0.0" : " 2026.11.29-b1"),

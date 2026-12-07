@@ -24,10 +24,10 @@ public partial class MainWindow
             T("Para placas AMD Radeon RX 6000, 7000 e 9000 (RDNA2 ou mais nova), com FSR, geração de quadros e as opções do launcher do XEN."), "#E76624"),
         "sixmoon" => new("sixmoon", "sixmoon", _cfg.SixmoonOwner, _cfg.SixmoonRepo, "GPL-3.0-or-later", ["NVIDIA RTX", T("Menu F1")],
             T("Outro port para placas NVIDIA RTX, com menu F1 próprio e a pré-tradução dos shaders no launcher."), "#00A888"),
-        DonnieLarp.Key => new(DonnieLarp.Key, "Donnie · larp", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["NVIDIA", T("Menu F10"), "BETA"],
-            T("Donnie com base larp: opções de abertura no launcher e gráficos no menu F10 do jogo. Instalação, configurações e progresso separados da base Atual."), "#FF2F93"),
-        DonnieLarp.AmdKey => new(DonnieLarp.AmdKey, "Donnie AMD · larp", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["AMD", T("Menu F10"), "BETA"],
-            T("Donnie com base larp: opções de abertura no launcher e gráficos no menu F10 do jogo. Instalação, configurações e progresso separados da base Atual."), "#FF2F93"),
+        DonnieLarp.Key => new(DonnieLarp.Key, "Donnie", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["NVIDIA", T("Menu F10"), "BETA"],
+            T("Opções de abertura no launcher e gráficos no menu F10 do jogo. Esta base tem instalação, configurações e progresso próprios."), "#FF2F93"),
+        DonnieLarp.AmdKey => new(DonnieLarp.AmdKey, "Donnie AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["AMD", T("Menu F10"), "BETA"],
+            T("Opções de abertura no launcher e gráficos no menu F10 do jogo. Esta base tem instalação, configurações e progresso próprios."), "#FF2F93"),
         Donnie.Key => new(Donnie.Key, "Donnie", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0", ["NVIDIA RTX", T("Menu F1"), "BETA"],
             T("O port do próprio Launcher do Rafa (em beta): nasceu do sixmoon 1.1.7, para placas NVIDIA RTX, com menu F1 próprio e a pré-tradução dos shaders no launcher."), "#FF2F93"), // o rosa da marca do Donnie
         Donnie.AmdKey => new(Donnie.AmdKey, "Donnie AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0", ["AMD RX 6000+", "FSR 4", "BETA"],
@@ -218,10 +218,16 @@ public partial class MainWindow
         foreach (var (port, card) in _cards)
         {
             card.Cover.Opacity = port == PortKey || port == Donnie.Key && IsDonnieAny ? 1 : 0.6;
-            if (_portHealth.TryGetValue(port, out var h) && h.Sessions >= 20)
+            var represented = port == Donnie.Key ? DonnieTarget() : port;
+            if (_portHealth.TryGetValue(represented, out var h) && h.Sessions >= 20)
             {
                 card.Dot.Fill = new SolidColorBrush(Color.Parse(HealthLook(h.Rate, h.Sessions).Color));
-                ToolTip.SetTip(card.Button, InfoOf(port).Name + " · " + HealthLook(h.Rate, h.Sessions).Label);
+                ToolTip.SetTip(card.Button, InfoOf(represented).Name + " · " + HealthLook(h.Rate, h.Sessions).Label);
+            }
+            else
+            {
+                card.Dot.Fill = new SolidColorBrush(Color.Parse("#40FFFFFF"));
+                ToolTip.SetTip(card.Button, InfoOf(represented).Name);
             }
         }
         var info = InfoOf(PortKey);
