@@ -38,6 +38,9 @@ internal static class DonnieLarpChecks
                 Check(Property<bool>(window, "IsLarpAny"), "New engine must use larp runtime");
                 Check(!Property<bool>(window, "IsDonnie") && !Property<bool>(window, "IsDonnieAmd"), "Must not use legacy Donnie runtime");
                 Check(Property<bool>(window, "IsLarpAmd") == amd, "GPU-specific larp runtime");
+                Check(Property<string>(window, "EngineName") == (amd ? "Donnie AMD" : "Donnie"), "Brand name must match the existing Donnie variant");
+                var subtitle = window.FindControl<TextBlock>("HeroSub");
+                Check(subtitle?.IsVisible != true || !(subtitle.Text ?? "").Contains("larp", StringComparison.OrdinalIgnoreCase), "Base name must not replace the Donnie title");
                 Check(window.FindControl<Border>("DonnieFlavorBar")?.IsVisible == true, "GPU selector must remain available");
                 Check(window.FindControl<Border>("DonnieBaseBar")?.IsVisible == true, "Base selector must remain available");
                 window.DemoState(state + "settings");

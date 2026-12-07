@@ -31,7 +31,7 @@ LOGS_PER_ERROR = 5                                   # logs de exemplo guardados
 MAX_LOG = 600_000                                    # bytes de log aceitos por relatório
 KEEP_DAYS = 120                                      # depois disso, o detalhe sai (a conta do tipo de erro fica)
 PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "donnie-larp", "donnie-larp-amd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"}
-PORT_NAMES = {"nvidia": "Victory NVIDIA", "amd": "RAZDA4A XEN", "sixmoon": "sixmoon", "donnie": "Donnie", "donnieamd": "Donnie AMD", "donnie-larp": "Donnie · larp", "donnie-larp-amd": "Donnie AMD · larp", "darner": "Darner", "coolfox": "cool_fox", "foxhound": "foxhound",
+PORT_NAMES = {"nvidia": "Victory NVIDIA", "amd": "RAZDA4A XEN", "sixmoon": "sixmoon", "donnie": "Donnie", "donnieamd": "Donnie AMD", "donnie-larp": "Donnie", "donnie-larp-amd": "Donnie AMD", "darner": "Darner", "coolfox": "cool_fox", "foxhound": "foxhound",
               "vamd": "VIctory AMD", "mandy": "mandy", "jaxenv": "jaxe NVIDIA", "scarlett": "ScarlettPort", "revictory": "ReVIctory", "oldwolf": "Old Wolf", "belobug": "Belobug", "larp": "larp", "larpamd": "larp AMD", "sandbar": "SandBar", "minivi": "MiniVI", "turing": "Turing", "leila": "Leila", "whipamd": "Whiplash AMD", "whipnv": "Whiplash NVIDIA", "xmem": "VIctory xmem"}
 RESULTS = {"ok", "caiu", "nao_abriu"}
 # O FPS só conta de partidas com pelo menos 45 leituras "em jogo" (3 minutos jogando de verdade: janela do jogo na

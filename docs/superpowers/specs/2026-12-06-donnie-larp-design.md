@@ -15,7 +15,7 @@ A release v1.2.0 usa revisões diferentes: NVIDIA `05e5f00aa226cfe34a59321f898fc
 - Ports: `donnie-larp` (NVIDIA) e `donnie-larp-amd` (AMD), agrupados sob a marca Donnie.
 - Pastas de instalação e LOCALAPPDATA: `donnie-larp` e `donnie-larp-amd`, distintas das quatro bases existentes.
 - Executável interno `larp.exe`, CLI `run ... --execute`, menu F10; não executar comandos `play`/F1 do sixmoon.
-- Repositório de pacotes: RParagon/Donnie. Prefixos de tags: `donnie-larp-nvidia-` e `donnie-larp-amd-`.
+- Repositório de pacotes: RParagon/Donnie. Prefixos de tags: `donnielarp-nvidia-` e `donnielarp-amd-`.
 - Assets: `donnie-larp-v1.2.0-windows-nvidia.zip` / `donnie-larp-v1.2.0-windows-amd.zip`.
 - Instalações, configurações, versão fixada e relatórios separados por chave. Opções reutilizam a integração larp com dicionários próprios.
 - Somente no processo filho Donnie larp: LOCALAPPDATA aponta para a subpasta localappdata do port, TEMP/TMP para temp e LARP_PIPELINE_CACHE_DIR para cache/pipelines; evita herdar mods e arquivos temporários globais do larp/darner. Não mudar o ambiente do launcher ou do Windows.

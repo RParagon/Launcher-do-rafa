@@ -30,8 +30,7 @@ class DonnieLarpServerTests(unittest.TestCase):
     def test_port_validation_and_public_names_preserve_engine_identity(self):
         for port in PORTS:
             self.assertEqual(relatorios.port_of(port), port)
-            self.assertIn('Donnie', relatorios.PORT_NAMES[port])
-            self.assertIn('larp', relatorios.PORT_NAMES[port])
+            self.assertEqual(relatorios.PORT_NAMES[port], 'Donnie AMD' if port.endswith('-amd') else 'Donnie')
 
     def test_all_server_registries_and_panel_accept_both_engines(self):
         for filename, symbol in [('online.py', 'PORTS'), ('videos.py', 'PORTS'),
