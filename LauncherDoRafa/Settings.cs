@@ -210,10 +210,16 @@ public sealed class Settings
     /// <summary>O mesmo para o Donnie (DONNIE_MNK no donnie-settings.txt), separado do sixmoon.</summary>
     public bool DonnieMnkSuspended { get; set; }
 
-    /// <summary>
-    /// O Donnie escolhido na troca NVIDIA / AMD da página dele: "nvidia", "amd", ou "" (pela placa do PC). O botão do
-    /// Donnie na lista abre este.
-    /// </summary>
+    /// <summary>Base do Donnie: current (padrão) ou larp; cada pacote tem dados e opções próprios.</summary>
+    public string DonnieBase { get; set; } = "current";
+    public Dictionary<string, InstallRecord> InstalledDonnieLarp { get; set; } = new();
+    public Dictionary<string, InstallRecord> InstalledDonnieLarpAmd { get; set; } = new();
+    public Dictionary<string, string> DonnieLarpOptions { get; set; } = new();
+    public Dictionary<string, string> DonnieLarpAmdOptions { get; set; } = new();
+    public Dictionary<string, int> DonnieLarpHeapApplied { get; set; } = new();
+    public Dictionary<string, int> DonnieLarpHeapDeclined { get; set; } = new();
+    public Dictionary<string, bool> DonnieLarpShadowOom { get; set; } = new();
+    /// <summary>Pacote escolhido: nvidia, amd, ou vazio (pela placa do PC).</summary>
     public string DonnieFlavor { get; set; } = "";
     /// <summary>Pré-compilação de shaders: pasta do jogo -> com qual versão do Victory foi feita.</summary>
     public Dictionary<string, PreloadRecord> Preloads { get; set; } = new();
@@ -350,7 +356,7 @@ public sealed class Settings
 
     /// <summary>Os instalados de cada port: "amd", "sixmoon" ou o Victory (qualquer outro).</summary>
     private Dictionary<string, InstallRecord> InstalledOf(string port) =>
-        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
+        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, DonnieLarp.Key => InstalledDonnieLarp, DonnieLarp.AmdKey => InstalledDonnieLarpAmd, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
 
     public InstallRecord? InstalledFor(string path, string port) =>
         string.IsNullOrWhiteSpace(path) ? null : InstalledOf(port).GetValueOrDefault(Key(path));

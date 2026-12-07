@@ -100,6 +100,15 @@ public static partial class Tr
 
     private static readonly Dictionary<string, (string En, string Es, string Ru)> D = new()
     {
+        ["Os shaders são montados durante o jogo e guardados no cache desta base. Não há pré-compilação separada."] = ("Shaders compile during gameplay and are saved in this base’s cache. There is no separate precompilation step.", "Los shaders se compilan durante el juego y se guardan en la caché de esta base. No hay precompilación separada.", "Шейдеры компилируются во время игры и сохраняются в кэше этой базы. Отдельной предкомпиляции нет."),
+        ["Volta as opções de abertura desta base ao padrão"] = ("Reset this base’s launch options", "Restablece las opciones de inicio de esta base", "Сбросить параметры запуска этой базы"),
+        ["Opções de abertura; gráficos no menu F10 do jogo"] = ("Launch options; graphics in the in-game F10 menu", "Opciones de inicio; gráficos en el menú F10 del juego", "Параметры запуска; графика в меню F10 в игре"),
+        ["Donnie com base larp: opções de abertura no launcher e gráficos no menu F10 do jogo. Instalação, configurações e progresso separados da base Atual."] = ("Donnie with the larp base: launch options here and graphics in the in-game F10 menu. Installation, settings and progress stay separate from the Current base.", "Donnie con base larp: opciones de inicio aquí y gráficos en el menú F10 del juego. Instalación, ajustes y progreso separados de la base Actual.", "Donnie на базе larp: параметры запуска здесь, графика — в меню F10 в игре. Установка, настройки и прогресс отделены от текущей базы."),
+        ["Escolha a base do Donnie. Cada base guarda instalação, configurações e progresso separadamente."] = ("Choose the Donnie base. Each base keeps its installation, settings and progress separately.", "Elige la base de Donnie. Cada base guarda instalación, ajustes y progreso por separado.", "Выберите базу Donnie. У каждой базы отдельные установка, настройки и прогресс."),
+        ["Menu F10"] = ("F10 menu", "Menú F10", "Меню F10"),
+        ["Atual"] = ("Current", "Actual", "Текущая"),
+        ["BASE"] = ("BASE", "BASE", "БАЗА"),
+
         // Whiplash v2
         ["Whiplash NVIDIA v2: opções de abertura. No jogo, F10 abre as opções gráficas e F9 mostra o desempenho."] = ("Whiplash NVIDIA v2 launch options. In game, F10 opens graphics settings and F9 shows performance.", "Opciones de inicio de Whiplash NVIDIA v2. En el juego, F10 abre los gráficos y F9 muestra el rendimiento.", "Параметры запуска Whiplash NVIDIA v2. В игре F10 открывает настройки графики, F9 — показатели производительности."),
         ["Whiplash AMD v2: opções de abertura com os padrões da equipe. O cache e as configurações ficam separados da versão anterior."] = ("Whiplash AMD v2 launch options with the team defaults. Cache and settings are separate from the previous version.", "Opciones de inicio de Whiplash AMD v2 con los valores del equipo. La caché y los ajustes están separados de la versión anterior.", "Параметры запуска Whiplash AMD v2 с настройками команды. Кэш и настройки отделены от предыдущей версии."),

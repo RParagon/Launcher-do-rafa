@@ -195,6 +195,9 @@ public static class SaveBackups
         {
             string[] exes = ["game_scarlett_master.exe", "victory.exe", "jaxe.exe", "sixmoon.exe", "donnie.exe", "darner.exe", "RAZDA4A_XEN.exe", "leonida.exe", "Foxhound.exe", "whiplash.exe", "whiplash-nvidia.exe", "MiniVI.exe", "larp.exe"];
             if (exes.Any(e => File.Exists(Path.Combine(dir, e)))) return true;
+            // larp packages keep the binary in bin/, sometimes inside a Larp/ wrapper.
+            // Neither package root is progress, even before its shader cache makes it large.
+            if (File.Exists(Path.Combine(dir, "bin", "larp.exe")) || File.Exists(Path.Combine(dir, "Larp", "bin", "larp.exe"))) return true;
             return BackupSize(dir) > MaxBackupBytes;
         }
         catch { return false; }

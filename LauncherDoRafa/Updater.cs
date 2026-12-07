@@ -189,11 +189,16 @@ public static class GitHub
             })
             .ToList();
 
+    /// <summary>The original Donnie stream must not select the separately packaged larp bases.</summary>
+    public static bool MatchesReleasePrefix(string tag, string prefix) =>
+        tag.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && !(prefix.Equals("donnie-", StringComparison.OrdinalIgnoreCase) && tag.StartsWith("donnie-larp-", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A release mais nova (não rascunho) cuja tag começa com o prefixo.</summary>
     public static async Task<JsonElement?> LatestWithPrefixAsync(string owner, string repo, string prefix, CancellationToken ct)
     {
         // A lista de releases da página (sem cota) diz qual é a mais nova; se a guardada já tem ela, nem pergunta à API.
-        var newest = (await ReleaseTagsAsync(owner, repo, ct)).FirstOrDefault(t => t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        var newest = (await ReleaseTagsAsync(owner, repo, ct)).FirstOrDefault(t => MatchesReleasePrefix(t, prefix));
         using (var doc = await GetJsonAsync(ReleasesUrl(owner, repo), ct,
                    newest is null ? null : list => BestWithPrefix(list.EnumerateArray(), prefix) is { } b && Str(b, "tag_name") == newest))
             if (BestWithPrefix(doc.RootElement.EnumerateArray(), prefix, stableOnly: true) is { } best) return best;
@@ -212,7 +217,7 @@ public static class GitHub
         foreach (var r in list)
         {
             if (r.TryGetProperty("draft", out var d) && d.GetBoolean()) continue;
-            if (!Str(r, "tag_name").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!MatchesReleasePrefix(Str(r, "tag_name"), prefix)) continue;
             if (stableOnly && IsPreview(r)) continue;
             // só as estáveis (o Darner): uma release sem arquivo nenhum ainda não é instalável (publicada antes do upload)
             if (stableOnly && r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array && assets.GetArrayLength() == 0) continue;
@@ -471,7 +476,7 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     /// <summary>A versão que o launcher mostra para uma tag da origem; null = a tag não é deste port (outro prefixo).</summary>
     public string? FromUpstreamTag(string tag) =>
         UpstreamTagPrefix.Length == 0 ? tag
-        : tag.StartsWith(UpstreamTagPrefix, StringComparison.OrdinalIgnoreCase) ? tag[UpstreamTagPrefix.Length..] : null;
+        : GitHub.MatchesReleasePrefix(tag, UpstreamTagPrefix) ? tag[UpstreamTagPrefix.Length..] : null;
 
     public string AssetFileFor(string tag) =>
         AssetFile.Length > 0 ? AssetFile.Replace("{version}", tag.TrimStart('v', 'V')) : AssetName;
@@ -563,6 +568,15 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Sixmoon(Config c) =>
         new(c.SixmoonOwner, c.SixmoonRepo, c.SixmoonAssetName, "sixmoon.exe", c.SixmoonMirrorTagPrefix, "sixmoon")
         { AssetFile = "sixmoon-{version}-windows.zip" };
+
+    /// <summary>Donnie with the larp engine: distinct GPU release streams and installation folders.</summary>
+    public static PortSource DonnieLarp(Config c, bool amd) =>
+        new(c.DonnieOwner, c.DonnieRepo, amd ? "windows-amd.zip" : "windows-nvidia.zip", LauncherDoRafa.Larp.ExeName,
+            amd ? "donnie-larp-amd-" : "donnie-larp-nvidia-", amd ? LauncherDoRafa.DonnieLarp.AmdKey : LauncherDoRafa.DonnieLarp.Key)
+        {
+            AssetFile = amd ? "donnie-larp-v{version}-windows-amd.zip" : "donnie-larp-v{version}-windows-nvidia.zip",
+            UpstreamTagPrefix = amd ? "donnie-larp-amd-" : "donnie-larp-nvidia-"
+        };
 
     /// <summary>
     /// O Donnie (o sixmoon com outro nome) fica em &lt;pasta do jogo&gt;\donnie. As releases ficam no repositório dele, com
@@ -741,7 +755,7 @@ public sealed class Updater(Config cfg, PortSource src)
             // todas as páginas: os backups mais antigos passam das 100 releases mais novas do repositório do launcher
             var list = await GitHub.ReleasePagesAsync(cfg.LauncherOwner, cfg.LauncherRepo, ct, maxAge: TimeSpan.FromMinutes(10));
             foreach (var (tag, date) in Releases(list.Where(HasRequiredAsset)))
-                if (tag.StartsWith(src.MirrorPrefix, StringComparison.OrdinalIgnoreCase))
+                if (GitHub.MatchesReleasePrefix(tag, src.MirrorPrefix))
                     Add(tag[src.MirrorPrefix.Length..], date, false, true); // a data da origem, se já veio, fica
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
