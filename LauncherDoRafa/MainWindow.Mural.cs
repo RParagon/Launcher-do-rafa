@@ -11,7 +11,7 @@ namespace LauncherDoRafa;
 /// MURAL no menu da esquerda: os recados de quem ajudou pela caixinha (os mesmos do mural da caixinha), com reações. Cada
 /// launcher liga ou desliga cada emoji de um recado (o servidor guarda só um hash do código anônimo dele). Deixar um
 /// recado é pelo botão discreto lá embaixo, que abre a caixinha: o recado vem depois do Pix (o servidor confere o
-/// pagamento). O item do menu só aparece quando tem recado no mural ou a caixinha está ligada.
+/// pagamento). Com o serviço configurado, o acesso fica disponível enquanto os recados carregam.
 /// </summary>
 public partial class MainWindow
 {
@@ -29,9 +29,12 @@ public partial class MainWindow
     private List<MuralItem> _mural = new();
     private string[] _muralReactions = MuralDefaultReactions;
     private bool _muralDemo;
+    private bool _muralLoaded, _muralLoadFailed;
+    private Task? _muralLoadTask;
 
     private void InitMural()
     {
+        NavMuralBtn.IsVisible = Online.Enabled(_cfg) || DonateOn;
         NavMuralBtn.Click += (_, _) => OpenPage(MuralOverlay, OpenMural);
         MuralCloseBtn.Click += (_, _) => MuralOverlay.IsVisible = false;
         MuralLeaveBtn.Click += (_, _) => OpenDonate();
@@ -78,25 +81,33 @@ public partial class MainWindow
         _settings.Save();
     }
 
-    /// <summary>Na abertura: o item MURAL aparece se tem recado (ou a caixinha está ligada para deixar o primeiro).</summary>
+    /// <summary>Na abertura, busca os recados sem condicionar a navegação à resposta do servidor.</summary>
     private async Task RefreshMuralNavAsync()
     {
         if (PreviewMode) return;
         await LoadMuralItemsAsync();
-        // a caixinha responde depois: dá um tempo para o DonateOn valer
-        for (var i = 0; i < 10 && _mural.Count == 0 && !DonateOn; i++) await Task.Delay(1000);
-        NavMuralBtn.IsVisible = _mural.Count > 0 || DonateOn;
+        // Se a página foi aberta durante a consulta, OpenMural captura os novos antes de marcar como vistos.
         UpdateMuralBadge();
     }
 
-    private async Task LoadMuralItemsAsync()
+    private Task LoadMuralItemsAsync()
+    {
+        // Abrir a página enquanto a consulta inicial está pendente reutiliza o mesmo pedido.
+        if (_muralLoadTask is { IsCompleted: false }) return _muralLoadTask;
+        return _muralLoadTask = FetchMuralItemsAsync();
+    }
+
+    private async Task FetchMuralItemsAsync()
     {
         if (_muralDemo || !Online.Enabled(_cfg)) return;
+        _muralLoadFailed = false;
         try
         {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
             var url = $"{_cfg.OnlineUrl.TrimEnd('/')}/doar/mural?uid={Uri.EscapeDataString(_settings.InstallId)}";
-            using var doc = await GitHub.Http.GetFromJsonAsync<JsonDocument>(url, _cts.Token);
-            if (doc is null) return;
+            using var doc = await GitHub.Http.GetFromJsonAsync<JsonDocument>(url, timeout.Token);
+            if (doc is null) { _muralLoadFailed = true; return; }
             var root = doc.RootElement;
             if (root.TryGetProperty("reacoes", out var r) && r.ValueKind == JsonValueKind.Array)
             {
@@ -120,8 +131,9 @@ public partial class MainWindow
                 items.Add(it);
             }
             _mural = items;
+            _muralLoaded = true;
         }
-        catch { /* sem mural agora: fica o que já tinha */ }
+        catch { _muralLoadFailed = true; /* conserva os recados já carregados */ }
     }
 
     /// <summary>Quanto a caixinha já arrecadou (null = o servidor ainda não diz), quantos Pix e a meta em reais.</summary>
@@ -133,7 +145,9 @@ public partial class MainWindow
         if (_muralDemo || !Online.Enabled(_cfg)) return;
         try
         {
-            using var doc = await GitHub.Http.GetFromJsonAsync<JsonDocument>($"{_cfg.OnlineUrl.TrimEnd('/')}/doar/meta", _cts.Token);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            using var doc = await GitHub.Http.GetFromJsonAsync<JsonDocument>($"{_cfg.OnlineUrl.TrimEnd('/')}/doar/meta", timeout.Token);
             if (doc is null) return;
             var root = doc.RootElement;
             if (root.TryGetProperty("meta", out var g) && g.TryGetInt32(out var goal) && goal > 0) _muralGoal = goal;
@@ -171,9 +185,10 @@ public partial class MainWindow
         _muralNew = _mural.Where(m => m.Ts > _settings.MuralSeenTs + 0.001).Select(m => m.Id).ToHashSet();
         MarkMuralSeen();
         UpdateMuralBadge();
+        var loading = _muralDemo ? Task.CompletedTask : LoadMuralItemsAsync();
         ShowMural();
         if (!_muralDemo) _ = LoadMuralRaisedAsync().ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(ShowMuralRaised));
-        if (!_muralDemo) _ = LoadMuralItemsAsync().ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        if (!_muralDemo) _ = loading.ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             _muralNew.UnionWith(_mural.Where(m => m.Ts > _settings.MuralSeenTs + 0.001).Select(m => m.Id));
             MarkMuralSeen(); UpdateMuralBadge(); ShowMural();
@@ -190,7 +205,9 @@ public partial class MainWindow
         {
             MuralList.Children.Add(new TextBlock
             {
-                Text = DonateOn ? T("Ainda vazio. Que tal ser o primeiro?") : T("Ainda não tem recado no mural."),
+                Text = _muralLoadFailed ? T("Não deu para carregar o mural. Abra novamente para tentar de novo.")
+                    : !_muralLoaded && !_muralDemo && Online.Enabled(_cfg) ? T("Carregando…")
+                    : DonateOn ? T("Ainda vazio. Que tal ser o primeiro?") : T("Ainda não tem recado no mural."),
                 FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")), TextWrapping = TextWrapping.Wrap,
             });
             return;
