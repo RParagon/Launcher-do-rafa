@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.21 · 08/12/2026
+
 - 🩹 O launcher não fica mais preso em "Conferindo se há um Launcher do Rafa mais novo...": se o GitHub não responder, ele segue com a versão que você tem. Um download que para no meio também avisa, e continua de onde estava.
 - 🩹 larp e outros ports do nosso backup: não aparece mais "ainda não tem versão publicada" quando o limite de consultas do GitHub estoura. O launcher acha a versão por outro caminho.
 - 🔎 Quedas depois de alguns minutos de jogo agora são reconhecidas e explicadas; antes, muitas passavam como se o jogo tivesse fechado normal.
