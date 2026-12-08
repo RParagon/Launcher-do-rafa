@@ -9,6 +9,15 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🩹 O launcher não fica mais preso em "Conferindo se há um Launcher do Rafa mais novo...": se o GitHub não responder, ele segue com a versão que você tem. Um download que para no meio também avisa, e continua de onde estava.
+- 🩹 larp e outros ports do nosso backup: não aparece mais "ainda não tem versão publicada" quando o limite de consultas do GitHub estoura. O launcher acha a versão por outro caminho.
+- 🔎 Quedas depois de alguns minutos de jogo agora são reconhecidas e explicadas; antes, muitas passavam como se o jogo tivesse fechado normal.
+- 💡 Explicação nova para as quedas mais comuns do larp: appdata0.rpf faltando ou estragado, carregamento do mapa travado, jogo 30 segundos sem responder, driver da AMD nas RX 9000 e o larp de NVIDIA numa placa AMD. E também para processador sem AVX2.
+- 🔴 larp AMD: saiu o aviso de que ele não roda nas RX 6000. Ele já roda.
+- ⏹️ FECHAR O JOGO: se o Windows não deixar fechar, o launcher diz qual programa ficou aberto, em vez de ficar parado.
+- 🎬 Vídeos da comunidade: o envio agora vai em partes e continua se a internet oscilar. Vídeos grandes não caem mais no meio.
+- 🩹 Whiplash AMD: com o console em Series S ele não abria por causa do FSR 4K, que só existe no Series X.
+
 ## v3.1.20 · 06/12/2026
 
 - 💜 PayPal is now available for international donations in USD! Click the heart to support the project through PayPal in your browser. The launcher stays free for everyone.

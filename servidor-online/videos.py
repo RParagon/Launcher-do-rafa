@@ -19,6 +19,10 @@ Arquivos em DATA_DIR/videos/<id>.mp4 (o volume /data no Easypanel).
     POST /videos/pix {"port","uid"}         confere se pode enviar e cria o Pix de R$ 1 (o /doar/status diz quando caiu)
     POST /videos/enviar?port=&uid=&pid=&nick=   o vídeo no corpo (video/mp4); especificações no cabeçalho X-Specs
                                             (JSON em base64)
+    POST /videos/parte?port=&uid=&pid=&nick=&envio=&pos=&total=   o mesmo vídeo em partes de até 4 MB, em ordem. O
+                                            proxy do Easypanel corta um pedido aos 60 s (504), e um vídeo de 200 MB
+                                            não passava inteiro em internet comum (report #70, 08/12). Uma parte fora
+                                            de ordem responde 409 com "pos": de onde continuar
     GET  /videos/arquivo/<id>               o vídeo aprovado (com Range: dá para pular no player)
     GET  /videos/miniatura/<id>             a miniatura (JPEG, feita com o ffmpeg ao receber o vídeo)
     painel (senha): /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0
@@ -50,6 +54,12 @@ DIR = os.path.join(relatorios.DATA_DIR, "videos")
 UPLOADS_PER_IP_HOUR = 3
 
 _lock = threading.Lock()
+MAX_PART = 4 * 1024 * 1024
+MAX_OPEN_PARTS = 12          # envios em partes guardados ao mesmo tempo (cada um ocupa até MAX_MB no disco)
+PART_IDLE_HOURS = 12         # parado há mais que isso: sai
+ENVIO_RE = re.compile(r"^[0-9a-f]{32}$")
+
+_done = {}                   # envio -> (id do vídeo, hora): a resposta da última parte pode se perder no caminho
 _uploading = set()           # (port, uid) com envio em andamento: um de cada vez
 _by_ip = {}
 
@@ -157,7 +167,7 @@ def listing(port, uid):
     return {"videos": [{"id": r["id"], "nick": r["nick"], "specs": json.loads(r["specs"] or "{}"), "ts": r["ts"],
                         "mb": round(r["size"] / 1048576, 1), "thumb": os.path.isfile(_thumb(r["id"]))} for r in rows],
             "aberto": ok, "motivo": why, "codigo": code, "meu": meu, "pix": pix_required(), "preco": PRICE,
-            "max_mb": MAX_MB, "max": MAX_APPROVED, "troca_dias": REPLACE_DAYS}
+            "partes": True, "max_mb": MAX_MB, "max": MAX_APPROVED, "troca_dias": REPLACE_DAYS}
 
 
 def create_pix(port, uid, ip):
@@ -250,6 +260,114 @@ def upload(port, uid, pid, nick, specs_raw, length, rfile, ip):
     finally:
         with _lock:
             _uploading.discard((port, me))
+
+
+def _part_path(port, me, envio):
+    return os.path.join(DIR, f"parte-{port}-{me}-{envio}.part")
+
+
+def _clean_parts(port, me, envio):
+    """Tira os envios parados e os outros deste PC neste port. Devolve quantos continuam abertos (fora o deste PC)."""
+    still = 0
+    for name in os.listdir(DIR):
+        if not (name.startswith("parte-") and name.endswith(".part")):
+            continue
+        p = os.path.join(DIR, name)
+        try:
+            if name.startswith(f"parte-{port}-{me}-"):
+                if p != _part_path(port, me, envio):
+                    os.remove(p)
+            elif time.time() - os.path.getmtime(p) > PART_IDLE_HOURS * 3600:
+                os.remove(p)
+            else:
+                still += 1
+        except OSError:
+            pass
+    return still
+
+
+def upload_part(port, uid, pid, nick, specs_raw, envio, pos, total, length, rfile, ip):
+    """Uma parte do vídeo. A última (pos + length == total) guarda o vídeo como pendente. Devolve (código, resposta)."""
+    # a parte inteira antes de qualquer resposta: respondendo sem ler, a conexão cai e o launcher não vê o motivo (nem de
+    # onde continuar). E uma conexão que cai no meio não deixa meia parte no arquivo.
+    body = rfile.read(length) if 0 < length <= MAX_PART else b""
+    me = _uid(uid)
+    if port not in PORTS or me is None or not ENVIO_RE.match(str(envio or "")):
+        return 400, {"erro": "pedido inválido"}
+    if total > MAX_BYTES:
+        return 413, {"erro": f"o vídeo passa de {MAX_MB} MB"}
+    if not 0 < length <= MAX_PART or pos < 0 or pos + length > total:
+        return 400, {"erro": "pedido inválido"}
+    if len(body) != length:
+        return 400, {"erro": "o envio parou no meio"}
+    now = time.time()
+    key = (port, me)
+    with _lock:
+        for k in [k for k, v in _done.items() if now - v[1] > 3600]:
+            del _done[k]
+        done = _done.get((port, me, envio))
+        if done:
+            return 200, {"ok": True, "id": done[0]}
+        hits = [t for t in _by_ip.get(ip, []) if now - t < 3600]
+        if pos == 0 and len(hits) >= UPLOADS_PER_IP_HOUR:
+            return 429, {"erro": "muitos envios nesta hora"}
+        if key in _uploading:
+            return 423, {"erro": "já tem um envio deste PC em andamento"}
+        _uploading.add(key)
+    try:
+        os.makedirs(DIR, exist_ok=True)
+        part = _part_path(port, me, envio)
+        have = os.path.getsize(part) if os.path.isfile(part) else 0
+        if pos != have:
+            return 409, {"erro": "parte fora de ordem", "pos": have}
+        last = pos + length == total
+        # quem pode enviar e o Pix: na primeira parte (antes de guardar qualquer coisa) e de novo na última
+        if pos == 0 or last:
+            with relatorios._db_lock:
+                c = _db()
+                ok, why, code = _check(c, port, me)
+                used = pix_required() and c.execute("SELECT 1 FROM videos WHERE pid=?", (str(pid),)).fetchone()
+            if not ok:
+                return 409, {"erro": why, "codigo": code}
+            if used:
+                return 409, {"erro": "esse Pix já foi usado num envio"}
+            if not _paid(pid):
+                return 402, {"erro": "o Pix de R$ 1 ainda não caiu"}
+        if pos == 0 and _clean_parts(port, me, envio) >= MAX_OPEN_PARTS:
+            return 429, {"erro": "muitos envios agora: tente daqui a pouco"}
+        if pos == 0 and body[4:8] != b"ftyp":
+            return 400, {"erro": "o arquivo não é um vídeo MP4"}
+        try:
+            with open(part, "ab") as f:
+                f.write(body)
+        except OSError:
+            try:
+                os.truncate(part, have)  # disco cheio no meio da parte: volta para onde estava
+            except OSError:
+                pass
+            return 400, {"erro": "não deu para guardar o vídeo agora"}
+        if not last:
+            return 200, {"pos": pos + length}
+        with relatorios._db_lock:
+            c = _db()
+            cur = c.execute("INSERT INTO videos (port, uid, pid, nick, specs, ts, size, status) VALUES (?,?,?,?,?,?,?,?)",
+                            (port, me, str(pid) if pix_required() else None, _clean(nick, 24) or "Anônimo",
+                             json.dumps(_specs(specs_raw), ensure_ascii=False), time.time(), total, "pendente"))
+            vid = cur.lastrowid
+            try:
+                os.replace(part, _path(vid))  # antes do commit: sem o arquivo no lugar, o vídeo não entra na lista
+                c.commit()
+            except Exception:
+                c.rollback()
+                raise
+        with _lock:
+            _by_ip[ip] = hits + [now]
+            _done[(port, me, envio)] = (vid, now)
+        threading.Thread(target=make_thumb, args=(vid,), daemon=True).start()
+        return 200, {"ok": True, "id": vid}
+    finally:
+        with _lock:
+            _uploading.discard(key)
 
 
 def file_of(vid, admin=False):

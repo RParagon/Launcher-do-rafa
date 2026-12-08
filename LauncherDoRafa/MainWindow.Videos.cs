@@ -660,15 +660,8 @@ public partial class MainWindow
                       $"&nick={Uri.EscapeDataString((VideosNick.Text ?? "").Trim())}";
             await using var file = File.OpenRead(path);
             var total = file.Length;
-            using var content = new StreamContent(new ProgressReadStream(file, done =>
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => VideosProgress.Value = 100.0 * done / Math.Max(1, total))), 1 << 20);
-            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
-            content.Headers.ContentLength = total;
-            using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
-            req.Headers.Add("X-Specs", specs);
-            using var resp = await VideoUpload.SendAsync(req, _cts.Token);
-            var body = await resp.Content.ReadAsStringAsync(_cts.Token);
-            if (resp.IsSuccessStatusCode)
+            var (status, body) = (await VideoPartsSupportedAsync(port) ? await SendVideoPartsAsync(file, total, url, specs) : null) ?? await SendVideoWholeAsync(file, total, url, specs);
+            if (status is >= 200 and < 300)
             {
                 ForgetVideoPix(port, pid);
                 VideosSendNote.Foreground = Green;
@@ -688,7 +681,7 @@ public partial class MainWindow
             // o Pix já virou um envio (o que chegou mesmo com a resposta perdida): o próximo envio gera outro Pix
             if (err == "esse Pix já foi usado num envio" || code == "pendente") ForgetVideoPix(port, pid);
             VideosSendNote.Foreground = Red;
-            VideosSendNote.Text = (err is not null ? T(err) : F("O servidor recusou o envio ({0}).", (int)resp.StatusCode))
+            VideosSendNote.Text = (err is not null ? T(err) : F("O servidor recusou o envio ({0}).", status))
                 + (KeepsVideoPix(port, pid) ? " " + T("O seu Pix já está pago e fica guardado: escolha o vídeo de novo e ele vai sem cobrar outro.") : "");
         }
         catch (OperationCanceledException) { }
@@ -704,6 +697,97 @@ public partial class MainWindow
             _videoSending = false;
             VideosPickBtn.IsEnabled = true;
         }
+    }
+
+    internal const int VideoPartBytes = 2 << 20;
+
+    /// <summary>
+    /// O vídeo em partes de 2 MB: o proxy do servidor corta um pedido aos 60 s, e um vídeo grande nunca chegava inteiro em
+    /// internet comum (report #70, 08/12). Uma parte que falha é mandada de novo; o servidor diz de onde continuar.
+    /// </summary>
+    private async Task<(int Status, string Body)?> SendVideoPartsAsync(FileStream file, long total, string url, string specs)
+    {
+        var partUrl = url.Replace("/enviar?", "/parte?") + $"&envio={Guid.NewGuid():N}&total={total}";
+        var buf = new byte[VideoPartBytes];
+        long pos = 0;
+        for (var failures = 0; ;)
+        {
+            file.Position = pos;
+            var n = await file.ReadAtLeastAsync(buf, (int)Math.Min(buf.Length, total - pos), throwOnEndOfStream: false, _cts.Token);
+            var status = 0;
+            var body = "";
+            try
+            {
+                using var content = new ByteArrayContent(buf, 0, n);
+                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
+                using var req = new HttpRequestMessage(HttpMethod.Post, partUrl + $"&pos={pos}") { Content = content };
+                req.Headers.Add("X-Specs", specs);
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                limit.CancelAfter(TimeSpan.FromSeconds(90));
+                using var resp = await VideoUpload.SendAsync(req, limit.Token);
+                status = (int)resp.StatusCode;
+                body = await resp.Content.ReadAsStringAsync(limit.Token);
+            }
+            catch (Exception) when (!_cts.IsCancellationRequested) { /* a conexão caiu: tenta a mesma parte de novo */ }
+            var next = VideoPartNext(status, body);
+            if (next.Finished) return (status, body);
+            if (next.Pos is { } to && to >= 0 && to < total)
+            {
+                // andou: zera as falhas. Voltou ou ficou no mesmo lugar: conta como falha (não fica em volta para sempre)
+                if (to > pos) failures = 0; else if (++failures > 6) return (status, body);
+                pos = to;
+                VideosProgress.Value = 100.0 * pos / total;
+                continue;
+            }
+            if (!next.Retry) return (status, body);
+            if (++failures > 6) throw new HttpRequestException("o envio caiu");
+            await Task.Delay(TimeSpan.FromSeconds(Math.Min(15, 2 * failures)), _cts.Token);
+        }
+    }
+
+    /// <summary>O que fazer com a resposta de uma parte do vídeo.</summary>
+    internal static (bool Finished, long? Pos, bool Retry) VideoPartNext(int status, string body)
+    {
+        long? pos = null;
+        var ok = false;
+        string? error = null;
+        try
+        {
+            using var d = JsonDocument.Parse(body);
+            if (d.RootElement.TryGetProperty("pos", out var p) && p.TryGetInt64(out var at)) pos = at;
+            ok = d.RootElement.TryGetProperty("ok", out var o) && o.ValueKind == JsonValueKind.True;
+            error = d.RootElement.TryGetProperty("erro", out var e) ? e.GetString() : null;
+        }
+        catch { /* sem JSON (a página de erro do proxy) */ }
+        if (status == 200 && ok) return (true, null, false);
+        if (status is 200 or 409 && pos is not null) return (false, pos, false);
+        // sem resposta, erro do proxy ou do servidor, ou a parte anterior ainda sendo gravada: vale tentar de novo
+        return (false, null, status is 0 or 408 or 423 or >= 500 || error == "o envio parou no meio");
+    }
+
+    /// <summary>O servidor aceita o vídeo em partes? (a lista dos vídeos diz; um servidor de antes não tem o campo)</summary>
+    private async Task<bool> VideoPartsSupportedAsync(string port)
+    {
+        try
+        {
+            using var d = JsonDocument.Parse(await VideoUpload.GetStringAsync($"{VideosBase}?port={port}&uid={Uri.EscapeDataString(_settings.InstallId)}", _cts.Token));
+            return d.RootElement.TryGetProperty("partes", out var p) && p.ValueKind == JsonValueKind.True;
+        }
+        catch (Exception) when (!_cts.IsCancellationRequested) { return false; }
+    }
+
+    /// <summary>O vídeo inteiro num pedido só (servidor sem o envio em partes).</summary>
+    private async Task<(int Status, string Body)> SendVideoWholeAsync(FileStream file, long total, string url, string specs)
+    {
+        file.Position = 0;
+        using var content = new StreamContent(new ProgressReadStream(file, done =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => VideosProgress.Value = 100.0 * done / Math.Max(1, total))), 1 << 20);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
+        content.Headers.ContentLength = total;
+        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        req.Headers.Add("X-Specs", specs);
+        using var resp = await VideoUpload.SendAsync(req, _cts.Token);
+        return ((int)resp.StatusCode, await resp.Content.ReadAsStringAsync(_cts.Token));
     }
 
     /// <summary>O Pix (de vídeo) com esse id já caiu? Falso também quando não deu para perguntar.</summary>
