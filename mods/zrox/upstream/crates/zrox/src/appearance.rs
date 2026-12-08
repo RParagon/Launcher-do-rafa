@@ -21,7 +21,7 @@ use zrox_rt::layout::game as cmd;
 use crate::{Error, Game, Ped, Result, ScriptHandle};
 
 /// How long [`Outfit::apply`] waits for the game to stream the items in.
-pub const APPLY_TIMEOUT_MS: u64 = 10_000;
+pub const APPLY_TIMEOUT_MS: u64 = 90_000;
 
 /// A clothing item (or a whole outfit, where an item is accepted): its hash and variant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -139,25 +139,62 @@ impl Outfit {
         ped: &Ped<'_>,
         done: impl FnOnce(&Game<'_>, Result<()>) -> Result<()> + 'static,
     ) -> Result<()> {
+        self.apply_tagged(g, ped, &[], done)
+    }
+
+    /// What [`Outfit::of`] gives, with the items of these content tags too (the game's capture leaves
+    /// out an item whose tag is not enabled; see [`tag_enabled`]).
+    pub fn of_tagged(g: &Game<'_>, ped: &Ped<'_>, tags: &[u64]) -> Result<Outfit> {
+        with_tags(g, tags, || Outfit::of(g, ped))
+    }
+
+    /// [`Outfit::apply`] for an outfit with items of these content tags: the tags are enabled for the
+    /// moment the copy is built and requested, and for each check of what the ped wears, and switched off
+    /// again each time (unless they were on before).
+    pub fn apply_tagged(
+        self,
+        g: &Game<'_>,
+        ped: &Ped<'_>,
+        tags: &[u64],
+        done: impl FnOnce(&Game<'_>, Result<()>) -> Result<()> + 'static,
+    ) -> Result<()> {
+        self.apply_tagged_until(g, ped, tags, None, done)
+    }
+
+    /// [`Outfit::apply_tagged`] that finishes once the ped wears all of `must` (each with its variant), when
+    /// given, instead of exactly the outfit: the game takes off by itself what clashes with a new item (a dress
+    /// takes trousers and a top off, swim shorts take trousers off), so the exact list never comes.
+    pub fn apply_tagged_until(
+        self,
+        g: &Game<'_>,
+        ped: &Ped<'_>,
+        tags: &[u64],
+        must: Option<Vec<Item>>,
+        done: impl FnOnce(&Game<'_>, Result<()>) -> Result<()> + 'static,
+    ) -> Result<()> {
         let target = ped_handle(ped)?;
+        let tags: Vec<u64> = tags.to_vec();
         // The game streams an outfit in once: dress the ped from a copy, so this one can be
         // edited and applied again.
         let items = self.items(g);
         if items.is_empty() {
             return Err(Error::InvalidArgument("the outfit is empty"));
         }
-        let copy = Outfit::new(g)?;
-        for &i in &items {
-            if let Err(e) = copy.add(g, i) {
-                copy.release(g);
-                return Err(e);
+        let copy = with_tags(g, &tags, || -> Result<Outfit> {
+            let copy = Outfit::new(g)?;
+            for &i in &items {
+                if let Err(e) = copy.add(g, i) {
+                    copy.release(g);
+                    return Err(e);
+                }
             }
-        }
-        // SAFETY: inside the hook.
-        if !unsafe { zrox_rt::engine::outfit_request(copy.handle) } {
-            copy.release(g);
-            return Err(Error::Refused("the game won't stream the outfit"));
-        }
+            // SAFETY: inside the hook.
+            if !unsafe { zrox_rt::engine::outfit_request(copy.handle) } {
+                copy.release(g);
+                return Err(Error::Refused("the game won't stream the outfit"));
+            }
+            Ok(copy)
+        })?;
         let finish = move |g: &Game<'_>, r: Result<()>| {
             copy.release(g);
             done(g, r)
@@ -176,7 +213,10 @@ impl Outfit {
             // The ped changes over the next frames: finish once it wears exactly the outfit.
             let mut want = items;
             want.sort_unstable_by_key(|i| i.hash);
-            g.when(APPLY_TIMEOUT_MS, move |g| wears_exactly(g, target, &want), move |g, dressed| {
+            g.when(APPLY_TIMEOUT_MS, move |g| with_tags(g, &tags, || match &must {
+                Some(m) => wears_all(g, target, m),
+                None => wears_exactly(g, target, &want),
+            }), move |g, dressed| {
                 finish(g, if dressed { Ok(()) } else { Err(Error::Refused("the ped didn't change in time")) })
             });
             Ok(())
@@ -193,6 +233,15 @@ impl Outfit {
     }
 }
 
+/// Whether the ped behind `h` wears every item of `must` (hash and variant).
+fn wears_all(g: &Game<'_>, h: ScriptHandle, must: &[Item]) -> bool {
+    let Some(p) = g.ped_from_handle(h) else { return false };
+    let Ok(now) = Outfit::of(g, &p) else { return false };
+    let have = now.items(g);
+    now.release(g);
+    must.iter().all(|m| have.contains(m))
+}
+
 /// Whether the ped behind `h` wears exactly `want` (sorted by hash).
 fn wears_exactly(g: &Game<'_>, h: ScriptHandle, want: &[Item]) -> bool {
     let Some(p) = g.ped_from_handle(h) else { return false };
@@ -201,6 +250,58 @@ fn wears_exactly(g: &Game<'_>, h: ScriptHandle, want: &[Item]) -> bool {
     now.release(g);
     have.sort_unstable_by_key(|i| i.hash);
     have == want
+}
+
+/// Whether an item content tag is enabled in the game now. Some items (the bare body layers of the
+/// characters' wardrobes) carry such a tag; [`Outfit::add`] refuses them, and an outfit requested without
+/// it drops them, unless the tag is enabled.
+pub fn tag_enabled(_: &Game<'_>, tag: u64) -> Result<bool> {
+    zrox_rt::engine::outfit_tag_enabled(tag).ok_or(Error::Unsupported("item content tags"))
+}
+
+/// Runs `f` with these item content tags enabled, and switches off again those that were off.
+/// Tags this game build can't handle are left as they are.
+pub fn with_tags<T>(g: &Game<'_>, tags: &[u64], f: impl FnOnce() -> T) -> T {
+    switched_around(tags, |t| tag_enabled(g, t).ok(), |t, on| set_tag_enabled(g, t, on).is_ok(), f)
+}
+
+/// The tags a [`switched_around`] call switched on; dropping it switches each of them off again, so
+/// every enable is paired with a disable on every way out (normal return, an error value, a panic).
+struct TagGuard<S: FnMut(u64, bool) -> bool> {
+    switched: Vec<u64>,
+    set: S,
+}
+
+impl<S: FnMut(u64, bool) -> bool> Drop for TagGuard<S> {
+    fn drop(&mut self) {
+        for t in core::mem::take(&mut self.switched) {
+            let _ = (self.set)(t, false);
+        }
+    }
+}
+
+/// [`with_tags`] without the game: `is_on(tag)` says whether a tag is on (`None`: can't tell, left
+/// alone), `set(tag, on)` switches one (false: it did not). Tags that were off are on while `f` runs
+/// and off again afterwards; tags that were on (or unknown) are not touched.
+fn switched_around<T>(tags: &[u64], is_on: impl Fn(u64) -> Option<bool>, set: impl FnMut(u64, bool) -> bool, f: impl FnOnce() -> T) -> T {
+    let mut guard = TagGuard { switched: Vec::new(), set };
+    for &t in tags {
+        if is_on(t) == Some(false) && !guard.switched.contains(&t) && (guard.set)(t, true) {
+            guard.switched.push(t);
+        }
+    }
+    f()
+}
+
+/// Enables (or disables) an item content tag for every outfit the game builds or requests while it is
+/// on. Keep it on only around [`Outfit::add`] and [`Outfit::apply`] and switch it off again (see
+/// [`with_tags`], [`Outfit::apply_tagged`]).
+pub fn set_tag_enabled(_: &Game<'_>, tag: u64, on: bool) -> Result<()> {
+    if zrox_rt::engine::outfit_tag_set(tag, on) {
+        Ok(())
+    } else {
+        Err(Error::Unsupported("item content tags"))
+    }
 }
 
 impl Ped<'_> {
@@ -219,5 +320,82 @@ impl Ped<'_> {
         // SAFETY: (Handle ped, u32 hash).
         unsafe { raw::call(&cmd::PED_STRIP_ITEM, &a, 0) };
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::cell::RefCell;
+
+    /// A fake tag set: `on` holds the enabled tags, `log` every switch made.
+    struct Fake {
+        on: RefCell<Vec<u64>>,
+        log: RefCell<Vec<(u64, bool)>>,
+        refuse: Option<u64>,
+    }
+
+    impl Fake {
+        fn new(on: &[u64]) -> Fake {
+            Fake { on: RefCell::new(on.to_vec()), log: RefCell::new(Vec::new()), refuse: None }
+        }
+        fn run<T>(&self, tags: &[u64], f: impl FnOnce(&Fake) -> T) -> T {
+            switched_around(
+                tags,
+                |t| if t == 0xDEAD { None } else { Some(self.on.borrow().contains(&t)) },
+                |t, on| {
+                    if on && self.refuse == Some(t) {
+                        return false;
+                    }
+                    self.log.borrow_mut().push((t, on));
+                    let mut s = self.on.borrow_mut();
+                    s.retain(|x| *x != t);
+                    if on {
+                        s.push(t);
+                    }
+                    true
+                },
+                || f(self),
+            )
+        }
+    }
+
+    #[test]
+    fn every_tag_switched_on_is_switched_off_again() {
+        let fake = Fake::new(&[]);
+        let seen = fake.run(&[1, 2, 2], |f| f.on.borrow().clone());
+        assert_eq!(seen, [1, 2], "on while f runs (each once)");
+        assert!(fake.on.borrow().is_empty(), "off afterwards");
+        assert_eq!(*fake.log.borrow(), [(1, true), (2, true), (1, false), (2, false)]);
+    }
+
+    #[test]
+    fn an_error_result_still_switches_off() {
+        let fake = Fake::new(&[]);
+        let r: core::result::Result<(), &str> = fake.run(&[7], |_| Err("refused"));
+        assert!(r.is_err());
+        assert!(fake.on.borrow().is_empty());
+        assert_eq!(*fake.log.borrow(), [(7, true), (7, false)]);
+    }
+
+    #[test]
+    fn a_panic_still_switches_off() {
+        let fake = Fake::new(&[]);
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fake.run(&[9], |_| panic!("inside"))));
+        assert!(r.is_err());
+        assert!(fake.on.borrow().is_empty());
+        assert_eq!(*fake.log.borrow(), [(9, true), (9, false)]);
+    }
+
+    #[test]
+    fn tags_already_on_unknown_or_refused_are_left_alone() {
+        let mut fake = Fake::new(&[3]);
+        fake.refuse = Some(4);
+        fake.run(&[3, 4, 0xDEAD, 5], |f| assert_eq!(*f.on.borrow(), [3, 5]));
+        assert_eq!(*fake.on.borrow(), [3], "the game's own tag stays on");
+        assert_eq!(*fake.log.borrow(), [(5, true), (5, false)], "only the one this call switched on");
+        let none = Fake::new(&[]);
+        none.run(&[], |_| ());
+        assert!(none.log.borrow().is_empty());
     }
 }

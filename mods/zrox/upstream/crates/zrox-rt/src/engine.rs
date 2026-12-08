@@ -480,10 +480,16 @@ pub fn weather_types() -> Vec<u32> {
     }
 }
 
-/// The game's index for weather `hash` (types can stand in for others), if it has one.
+/// The game's index for weather `hash` (types can stand in for others), if it has one. When the game's
+/// name lookup knows none, the type's place in the game's own list of types (seen: Hail is listed, the
+/// lookup answers -1).
 pub fn weather_index(hash: u32) -> Option<u32> {
+    let types = weather_types();
     let idx = game_fn!(g::WEATHER_INDEX, fn(u32) -> i32)(hash);
-    u32::try_from(idx).ok().filter(|&i| (i as usize) < weather_types().len())
+    u32::try_from(idx)
+        .ok()
+        .filter(|&i| (i as usize) < types.len())
+        .or_else(|| types.iter().position(|&t| t == hash).map(|i| i as u32))
 }
 
 /// The index of the weather held with [`set_weather`], if any.
@@ -522,7 +528,8 @@ pub fn set_time_scale(scale: f32) -> bool {
     if unsafe { rd::<u8>(game_addr(g::TIME_WARP_BLOCKED)) } != 0 {
         return false;
     }
-    game_fn!(g::TIME_SCALE_SET, fn(f32))(scale.clamp(0.05, 1.0));
+    // Any scale the caller checked (`Game::set_slow_motion`: finite, above 0).
+    game_fn!(g::TIME_SCALE_SET, fn(f32))(scale);
     true
 }
 
@@ -731,6 +738,42 @@ pub unsafe fn death_state(ped: usize) -> u8 {
     game_fn!(g::PED_DEATH_STATE, fn(u32) -> u8)(entity_id(ped))
 }
 
+/// Sets or clears damage-proof flags of an entity (bit n of `flags` = flag n, see
+/// [`g::ENTITY_SET_DAMAGE_PROOF_FLAG`]); flags past 6 are ignored.
+///
+/// # Safety
+/// `ent` must be a live entity.
+pub unsafe fn set_damage_proof_flags(ent: usize, flags: u32, on: bool) {
+    let f = game_fn!(g::ENTITY_SET_DAMAGE_PROOF_FLAG, fn(usize, u32, u8));
+    for flag in 0..=6u32 {
+        if flags & (1 << flag) != 0 {
+            f(ent, flag, on as u8);
+        }
+    }
+}
+
+/// The entity's damage-proof flag bits (0 without the component).
+///
+/// # Safety
+/// `ent` must be a live entity.
+pub unsafe fn damage_proof_flags(ent: usize) -> u32 {
+    let c = game_fn!(g::DAMAGE_PROOF_COMPONENT, fn(u32) -> usize)(entity_id(ent));
+    if plausible(c) {
+        rd::<u32>(c + g::DAMAGE_PROOF_FLAGS)
+    } else {
+        0
+    }
+}
+
+/// The game's own "explosive ammo this frame" for a player ped (a reset flag the game clears every
+/// frame).
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn explosive_ammo_this_frame(ped: usize) {
+    game_fn!(g::PLAYER_EXPLOSIVE_AMMO_THIS_FRAME, fn(usize))(ped);
+}
+
 /// Heals the ped to full health, getting it up first if it is downed. `false` if it is dying or
 /// dead (a heal doesn't bring it back).
 ///
@@ -748,6 +791,74 @@ pub unsafe fn heal(ped: usize) -> bool {
     let max = game_fn!(g::PED_GET_MAX_HEALTH, fn(usize) -> f32)(ped);
     game_fn!(g::PED_SET_HEALTH, fn(usize, f32, u8))(ped, max, 1);
     true
+}
+
+/// The game's replenish cheat (0x0301_19E0) step by step, without its once-per-frame mark, its repair
+/// of the player's vehicle and its feed message: health and armour, the metabolism values the cheat
+/// resets, stamina, the cores, the focus bar, and blood and dirt washed off. Every component is
+/// checked (the cheat itself does not check the metabolism one).
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn replenish_all(ped: usize) {
+    game_fn!(g::PED_REPLENISH_SILENT, fn(usize))(ped);
+    game_fn!(g::PED_REPLENISH_ARMOUR, fn(usize))(ped);
+    let id = entity_id(ped);
+    let m = game_fn!(g::METABOLISM_COMPONENT, fn(u32) -> usize)(id);
+    if plausible(m) {
+        for (field, gates) in g::METABOLISM_RESETS {
+            if gates.iter().all(|&o| rd::<u8>(m + o) == 0) {
+                wr::<u32>(m + field, 0);
+            }
+        }
+    }
+    let s = game_fn!(g::STAMINA_COMPONENT, fn(u32) -> usize)(id);
+    if plausible(s) {
+        game_fn!(g::STAMINA_REPLENISH, fn(usize))(s);
+    }
+    let c = game_fn!(g::CORES_COMPONENT, fn(u32) -> usize)(id);
+    if plausible(c) {
+        game_fn!(g::CORE_REPLENISH_FULL, fn(usize))(c + g::CORES_BLOCK);
+    }
+    let sp = game_fn!(g::SPECIAL_COMPONENT, fn(u32) -> usize)(id);
+    if plausible(sp) {
+        game_fn!(g::SPECIAL_REFILL, fn(u8))(rd::<u8>(sp + g::SPECIAL_SLOT));
+    }
+    clean_damage(ped);
+}
+
+/// The rest part of the replenish cheat only: the metabolism timers another trainer calls the
+/// fatigue reset (gates respected) and the cores refill. Health, armour, stamina, special and
+/// dirt are left as they are.
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn rest_up(ped: usize) -> bool {
+    let id = entity_id(ped);
+    let m = game_fn!(g::METABOLISM_COMPONENT, fn(u32) -> usize)(id);
+    let mut done = false;
+    if plausible(m) {
+        for (field, gates) in g::METABOLISM_RESETS {
+            if gates.iter().all(|&o| rd::<u8>(m + o) == 0) {
+                wr::<u32>(m + field, 0);
+                done = true;
+            }
+        }
+    }
+    let c = game_fn!(g::CORES_COMPONENT, fn(u32) -> usize)(id);
+    if plausible(c) {
+        game_fn!(g::CORE_REPLENISH_FULL, fn(usize))(c + g::CORES_BLOCK);
+        done = true;
+    }
+    done
+}
+
+/// Washes blood, mud and wound marks off a ped (the replenish cheat's last step).
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn clean_damage(ped: usize) {
+    game_fn!(g::PED_CLEAN_DAMAGE, fn(u32))(entity_id(ped));
 }
 
 /// Infinite ammo: shots use no ammo (so weapons never reload) and reserve ammo never runs out.
@@ -787,6 +898,35 @@ pub unsafe fn set_infinite_stamina(ped: usize, on: bool) {
     game_fn!(g::PED_SET_CONFIG_FLAG, fn(usize, u32, u8))(ped, g::CONFIG_FLAG_INFINITE_STAMINA, on as u8);
 }
 
+/// The ped's focus ability (the special ability meter the HUD shows), or `None` if it has none.
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn focus_ability(ped: usize) -> Option<usize> {
+    let a = game_fn!(g::PED_FOCUS_ABILITY, fn(usize) -> usize)(ped);
+    plausible(a).then_some(a)
+}
+
+/// The focus energy and the most it holds now, as `(energy, max)`.
+///
+/// # Safety
+/// `ability` must come from [`focus_ability`] this frame.
+pub unsafe fn focus_energy(ability: usize) -> (f32, f32) {
+    let max = game_fn!(g::SPECIAL_ABILITY_MAX_ENERGY, fn(usize) -> f32)(ability);
+    (rd::<f32>(ability + g::SPECIAL_ABILITY_ENERGY), max)
+}
+
+/// Sets the focus energy (clamped to 0..=max, the range the game keeps it in).
+///
+/// # Safety
+/// `ability` must come from [`focus_ability`] this frame.
+pub unsafe fn set_focus_energy(ability: usize, energy: f32) {
+    let (_, max) = focus_energy(ability);
+    if max.is_finite() && max > 0.0 && energy.is_finite() {
+        wr::<f32>(ability + g::SPECIAL_ABILITY_ENERGY, energy.clamp(0.0, max));
+    }
+}
+
 /// Sets the player's sprint multiplier (clamped to 0..=[`g::RUN_MULTIPLIER_MAX`]). `false` if the
 /// ped has no player component.
 ///
@@ -797,7 +937,8 @@ pub unsafe fn set_run_multiplier(ped: usize, mult: f32) -> bool {
     if comp == 0 {
         return false;
     }
-    *((comp + g::PLAYER_RUN_MULTIPLIER) as *mut f32) = mult.clamp(0.0, g::RUN_MULTIPLIER_MAX);
+    // No upper limit (RUN_MULTIPLIER_MAX is the tested most); below 0 is written as 0.
+    *((comp + g::PLAYER_RUN_MULTIPLIER) as *mut f32) = if mult.is_finite() { mult.max(0.0) } else { 1.0 };
     true
 }
 
@@ -1056,6 +1197,109 @@ pub struct ModelInfo {
     pub kind: u8,
 }
 
+/// A vehicle model's kind as the game's model record holds it (`u32` at record + 0x1DC; the offset
+/// is from the Menyoo DX12 trainer's map of this game file): which of car, bike, boat, helicopter,
+/// plane, train, trailer the model is. `None` if the game has no such model or it is no vehicle.
+pub fn vehicle_model_kind(hash: u64) -> Option<u32> {
+    let f = game_fn!(g::GET_ARCHETYPE_FROM_HASH, fn(u64, *mut u32, u8) -> usize);
+    let mut id = archetype::INVALID_MODEL_ID;
+    let arch = f(hash, &mut id, 0);
+    if arch == 0 || !plausible(arch) {
+        return None;
+    }
+    // SAFETY: a model record the game just returned.
+    unsafe {
+        if rd::<u8>(arch + archetype::MODEL_TYPE) & archetype::MODEL_TYPE_MASK != archetype::TYPE_VEHICLE {
+            return None;
+        }
+        Some(rd::<u32>(arch + 0x1DC))
+    }
+}
+
+/// The u32 at record + 0x1E4 of a vehicle model: by the layout of the game's vehicle data
+/// (`type`, `plateType`, `vehicleClass` in a row, and `type` is the kind at + 0x1DC) this is the
+/// model's vehicle class. INFERRED: compare with the class table before trusting it. `None` if the
+/// game has no such model or it is no vehicle.
+pub fn vehicle_model_class_raw(hash: u64) -> Option<u32> {
+    let f = game_fn!(g::GET_ARCHETYPE_FROM_HASH, fn(u64, *mut u32, u8) -> usize);
+    let mut id = archetype::INVALID_MODEL_ID;
+    let arch = f(hash, &mut id, 0);
+    if arch == 0 || !plausible(arch) {
+        return None;
+    }
+    // SAFETY: a model record the game just returned.
+    unsafe {
+        if rd::<u8>(arch + archetype::MODEL_TYPE) & archetype::MODEL_TYPE_MASK != archetype::TYPE_VEHICLE {
+            return None;
+        }
+        Some(rd::<u32>(arch + 0x1E4))
+    }
+}
+
+/// What the engine of a vehicle does now: revolutions per minute (now, the most, idle) and the gear
+/// (as the transmission counts it) of the gears it has.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Revs {
+    pub rpm: f32,
+    pub max_rpm: f32,
+    pub idle_rpm: f32,
+    pub gear: u32,
+    pub gears: u32,
+}
+
+/// Radians per second to revolutions per minute.
+pub fn rpm_of(omega: f32) -> f32 {
+    omega * 60.0 / core::f32::consts::TAU
+}
+
+/// The engine figures from the raw values, if they make sense together (the transmission's own
+/// 1 / maximum must match the engine's maximum): `None` otherwise.
+pub fn revs_from(omega: f32, max: f32, idle: f32, inv_max: f32, gear: u32, gears: u32) -> Option<Revs> {
+    let finite = [omega, max, idle, inv_max].iter().all(|v| v.is_finite());
+    let sane = finite
+        && (10.0..=5000.0).contains(&max)
+        && (0.0..max).contains(&idle)
+        && (0.0..=max * 1.05).contains(&omega)
+        && (max * inv_max - 1.0).abs() < 0.01
+        && (1..=16).contains(&gears)
+        && gear < gears;
+    sane.then(|| Revs { rpm: rpm_of(omega), max_rpm: rpm_of(max), idle_rpm: rpm_of(idle), gear, gears })
+}
+
+/// The engine figures of a vehicle, read from its dynamics and transmission components (read only;
+/// each component's vtable, size and owner are checked first). `None` when anything does not match.
+///
+/// # Safety
+/// `vehicle` must be a live `CVehicle`.
+pub unsafe fn vehicle_revs(vehicle: usize) -> Option<Revs> {
+    use g::vehicle_revs as r;
+    if !site_is(g::VEHICLE_DYNAMICS_FROM_ID) || !site_is(g::VEHICLE_TRANSMISSION_FROM_ID) {
+        return None;
+    }
+    let id = entity_id(vehicle);
+    let dynamics = game_fn!(g::VEHICLE_DYNAMICS_FROM_ID, fn(u32) -> usize)(id);
+    let gearbox = game_fn!(g::VEHICLE_TRANSMISSION_FROM_ID, fn(u32) -> usize)(id);
+    if !plausible(dynamics) || !plausible(gearbox) {
+        return None;
+    }
+    let owned = |c: usize, vt: u32| rd::<usize>(c) == game_addr(vt) && rd::<usize>(c + 8) & !15 == vehicle;
+    if !owned(dynamics, r::DYNAMICS_VTABLE) || !owned(gearbox, r::TRANSMISSION_VTABLE) {
+        return None;
+    }
+    let engine = rd::<usize>(dynamics + r::ENGINE);
+    if engine < dynamics || engine + 0x98 > dynamics + r::DYNAMICS_SIZE {
+        return None;
+    }
+    revs_from(
+        rd::<f32>(engine + r::OMEGA),
+        rd::<f32>(engine + r::OMEGA_MAX),
+        rd::<f32>(engine + r::OMEGA_IDLE),
+        rd::<f32>(gearbox + r::INV_MAX),
+        rd::<u32>(gearbox + r::GEAR),
+        rd::<u32>(gearbox + r::GEAR_COUNT),
+    )
+}
+
 /// Looks a 64-bit model hash up. `None` if the game has no such model.
 pub fn lookup_model(hash: u64) -> Option<ModelInfo> {
     let f = game_fn!(g::GET_ARCHETYPE_FROM_HASH, fn(u64, *mut u32, u8) -> usize);
@@ -1066,6 +1310,31 @@ pub fn lookup_model(hash: u64) -> Option<ModelInfo> {
     }
     let kind = unsafe { rd::<u8>(arch + archetype::MODEL_TYPE) } & archetype::MODEL_TYPE_MASK;
     Some(ModelInfo { id, kind })
+}
+
+/// A ped model's kind of body ([`archetype::PED_BODY_KIND`]): `Some(true)` for a human body (as the
+/// game's own IS_PED_HUMAN decides), `Some(false)` for any other (animals). `None` for a model the game
+/// does not have or one that is not a ped's.
+pub fn ped_model_is_human(hash: u64) -> Option<bool> {
+    let f = game_fn!(g::GET_ARCHETYPE_FROM_HASH, fn(u64, *mut u32, u8) -> usize);
+    let mut id = archetype::INVALID_MODEL_ID;
+    let arch = f(hash, &mut id, 0);
+    if arch == 0 || id & archetype::INVALID_MODEL_ID == archetype::INVALID_MODEL_ID {
+        return None;
+    }
+    // SAFETY: `arch` is the game's archetype for a model it knows (as in `lookup_model`).
+    let kind = unsafe { rd::<u8>(arch + archetype::MODEL_TYPE) } & archetype::MODEL_TYPE_MASK;
+    if kind != archetype::TYPE_PED {
+        return None;
+    }
+    // SAFETY: a ped archetype; the field is read by the game's own IS_PED_HUMAN for every ped.
+    let body = unsafe { rd::<u32>(arch + archetype::PED_BODY_KIND) };
+    Some(is_human_body(body))
+}
+
+/// The game's test on a ped model's kind of body (0x04EA_D9F0, negated).
+pub const fn is_human_body(body: u32) -> bool {
+    body == 0 || body == archetype::HUMAN_BODY
 }
 
 /// Every model the game defines, as `(hash, kind)` (kind: [`archetype::MODEL_TYPE_MASK`] bits; ped
@@ -1108,14 +1377,132 @@ pub fn model_loaded(id: u32) -> bool {
 /// the request word (0 if the game refused); the request holds the model in memory until
 /// [`release_model_request`]. Non-blocking: poll [`model_request_loaded`] or [`model_loaded`].
 pub fn request_model(id: u32) -> u16 {
+    request_model_with(id, game_addr(g::MODEL_REQUEST_DEFAULTS), false)
+}
+
+/// A model request. `outfit` points at a 12-byte outfit id, which the game only reads for a
+/// request made `with_outfit` (its seventh argument; without it the model is requested with the
+/// null id, whatever `outfit` holds).
+fn request_model_with(id: u32, outfit: usize, with_outfit: bool) -> u16 {
     #[repr(C, align(16))]
     struct Zero16([u8; 16]);
     let f = game_fn!(g::MODEL_REQUEST, fn(*mut u16, *const u32, usize, *const u32, u8, u8, u8, *const Zero16));
     let mut word = 0u16;
     let zero = 0u32;
     let extra = Zero16([0; 16]);
-    f(&mut word, &id, game_addr(g::MODEL_REQUEST_DEFAULTS), &zero, g::model_request::FLAGS_SCRIPT, 1, 0, &extra);
+    f(&mut word, &id, outfit, &zero, g::model_request::FLAGS_SCRIPT, 1, with_outfit as u8, &extra);
     word
+}
+
+// --- Ped models: their own outfits ---------------------------------------------------------------------
+
+/// The 12-byte id of one of a ped model's outfits, as the game passes it to model requests and to
+/// ped creation: the outfit's hash, then the model's wardrobe and flags. First word 0: no outfit.
+pub type OutfitId = [u32; 3];
+
+/// A 16-aligned place for the game to write an outfit id.
+#[repr(C, align(16))]
+struct IdOut([u32; 4]);
+
+/// Whether the game's code at `s` is what this build's layout expects. For sites added after the
+/// patcher's list was made: the patcher checked the image (size, timestamp), not these bytes.
+fn site_is(s: Site) -> bool {
+    // SAFETY: inside the game image, whose size the patcher checked.
+    s.is_known() && unsafe { core::slice::from_raw_parts(game_addr(s.rva) as *const u8, s.bytes.len()) } == s.bytes
+}
+
+/// Whether the item content tag `tag` is in the game's enabled set (see `OUTFIT_TAG_ENABLE`); `None`
+/// when this build's code is not the expected one.
+pub fn outfit_tag_enabled(tag: u64) -> Option<bool> {
+    if !site_is(g::OUTFIT_TAG_ENABLE) {
+        return None;
+    }
+    let s = game_addr(g::OUTFIT_TAG_SET);
+    // SAFETY: the set's place is pinned by the function's bytes; count and data are the game's.
+    unsafe {
+        let n = rd::<u32>(s + 4) as usize;
+        let data = rd::<usize>(s + 8);
+        if n > 4096 || (n > 0 && !plausible(data)) {
+            return None;
+        }
+        Some((0..n).any(|i| rd::<u64>(data + i * 8) == tag))
+    }
+}
+
+/// Puts `tag` into (or takes it out of) the game's enabled set of item content tags. False when this
+/// build's code is not the expected one (nothing called). Call on the script thread.
+pub fn outfit_tag_set(tag: u64, on: bool) -> bool {
+    let site = if on { g::OUTFIT_TAG_ENABLE } else { g::OUTFIT_TAG_DISABLE };
+    if !site_is(g::OUTFIT_TAG_ENABLE) || !site_is(g::OUTFIT_TAG_DISABLE) {
+        return false;
+    }
+    game_fn!(site, fn(u64))(tag);
+    true
+}
+
+/// Whether this game build has the functions behind [`ped_model_pick_outfit`],
+/// [`ped_model_outfit_id`] and [`ped_model_outfit_loaded`].
+pub fn ped_outfits_supported() -> bool {
+    site_is(g::PED_MODEL_PICK_OUTFIT) && site_is(g::PED_MODEL_OUTFIT_ID) && site_is(g::PED_MODEL_OUTFIT_LOADED)
+}
+
+/// The game's pick among the outfits a ped model lists (what a ped the game spawns by itself is
+/// created in): a random one, and not the one it picked last. `None` for a model without outfits.
+/// Check [`ped_outfits_supported`] first.
+pub fn ped_model_pick_outfit(model_id: u32) -> Option<OutfitId> {
+    let f = game_fn!(g::PED_MODEL_PICK_OUTFIT, fn(*mut IdOut, u32, usize) -> usize);
+    let mut out = IdOut([0; 4]);
+    f(&mut out, model_id, 0);
+    (out.0[0] != 0).then_some([out.0[0], out.0[1], out.0[2]])
+}
+
+/// Every outfit a ped model lists, in the game's order, as `(outfit hash, may be picked)`: the list
+/// [`ped_model_pick_outfit`] picks from (it skips the ones with `false`). `None` when this build's
+/// code is not the expected one or the model has no list. A plain read; nothing is loaded.
+pub fn ped_model_outfit_list(model_hash: u64) -> Option<Vec<(u32, bool)>> {
+    if !site_is(g::PED_MODEL_OUTFIT_LIST) {
+        return None;
+    }
+    let list = game_fn!(g::PED_MODEL_OUTFIT_LIST, fn(u64) -> usize)(model_hash);
+    if list == 0 || !plausible(list) {
+        return None;
+    }
+    // SAFETY: the list the game's own pick reads; count and entries checked before use.
+    unsafe {
+        let n = rd::<u32>(list + 4) as usize;
+        let data = rd::<usize>(list + 8);
+        if n == 0 || n > 1024 || !plausible(data) {
+            return None;
+        }
+        Some((0..n).map(|i| (rd::<u32>(data + 0x20 * i), rd::<u8>(data + 0x20 * i + 0x18) != 0)).filter(|&(h, _)| h != 0).collect())
+    }
+}
+
+/// The id of the outfit `hash` of a ped model's own wardrobe. `None` if the game makes none (hash
+/// 0, not a model). Check [`ped_outfits_supported`] first.
+pub fn ped_model_outfit_id(model_id: u32, hash: u32) -> Option<OutfitId> {
+    let f = game_fn!(g::PED_MODEL_OUTFIT_ID, fn(*mut IdOut, u32, u32) -> usize);
+    let mut out = IdOut([0; 4]);
+    f(&mut out, model_id, hash);
+    (out.0[0] != 0).then_some([out.0[0], out.0[1], out.0[2]])
+}
+
+/// Whether a ped model and this outfit of it are in memory: the game's own check before it
+/// creates a ped wearing the outfit. Check [`ped_outfits_supported`] first.
+pub fn ped_model_outfit_loaded(model_id: u32, outfit: &OutfitId) -> bool {
+    if outfit[0] == 0 {
+        return false;
+    }
+    let id = IdOut([outfit[0], outfit[1], outfit[2], 0]);
+    game_fn!(g::PED_MODEL_OUTFIT_LOADED, fn(u32, *const IdOut, u32) -> u8)(model_id, &id, 0) != 0
+}
+
+/// Like [`request_model`], for a ped model with one of its outfits: the game streams the outfit
+/// (the model's wardrobe and the outfit's items) in with the model, as it does for the peds it
+/// spawns itself. Poll [`ped_model_outfit_loaded`].
+pub fn request_model_wearing(id: u32, outfit: &OutfitId) -> u16 {
+    let o = IdOut([outfit[0], outfit[1], outfit[2], 0]);
+    request_model_with(id, &o as *const IdOut as usize, true)
 }
 
 /// Whether the model a request word holds is in memory.
@@ -1131,6 +1518,55 @@ pub fn model_request_loaded(word: u16) -> bool {
 pub fn release_model_request(word: u16) {
     let mut w = word;
     game_fn!(g::MODEL_REQUEST_RELEASE, fn(*mut u16))(&mut w);
+}
+
+/// The game's hold on a model that is neither a ped's nor a vehicle's (a prop): see
+/// [`g::MODEL_HOLD_REQUEST`]. Not `Clone`: a copy of a live hold would be a reference the game never counted.
+#[repr(C, align(16))]
+pub struct ModelHold {
+    hash: u64,
+    flag: u8,
+    loaded: u8,
+    _rest: [u8; 6],
+}
+
+// The game's own layout of a hold: the hash, the flag at +8, the loaded mark at +9, 16 bytes.
+const _: () = assert!(core::mem::size_of::<ModelHold>() == 16 && core::mem::offset_of!(ModelHold, flag) == 8 && core::mem::offset_of!(ModelHold, loaded) == 9);
+
+impl ModelHold {
+    /// The model held (0: none).
+    pub fn hash(&self) -> u64 {
+        self.hash
+    }
+}
+
+/// Whether this game build has the three model-hold functions where the layout expects them.
+pub fn model_holds_supported() -> bool {
+    site_is(g::MODEL_HOLD_REQUEST) && site_is(g::MODEL_HOLD_LOADED) && site_is(g::MODEL_HOLD_RELEASE)
+}
+
+/// Holds the model `hash` the way the game's own code holds a prop model: the streaming system loads it
+/// over the next frames and keeps it until [`model_hold_release`]. `None`: the game knows no such model (or
+/// the functions are not the expected ones). Poll [`model_hold_loaded`], a frame apart at least.
+pub fn model_hold_request(hash: u64) -> Option<ModelHold> {
+    if !model_holds_supported() || hash == 0 {
+        return None;
+    }
+    let mut hold = ModelHold { hash: 0, flag: g::MODEL_HOLD_WITH_ASSETS, loaded: 0, _rest: [0; 6] };
+    let ok = game_fn!(g::MODEL_HOLD_REQUEST, fn(*mut ModelHold, u64, u16, u8) -> u8)(&mut hold, hash, g::MODEL_HOLD_PRIORITY, g::MODEL_HOLD_WITH_ASSETS);
+    (ok != 0 && hold.hash == hash).then_some(hold)
+}
+
+/// Whether the held model is in memory, assets and all (an object of it can be created).
+pub fn model_hold_loaded(hold: &mut ModelHold) -> bool {
+    hold.hash != 0 && model_holds_supported() && game_fn!(g::MODEL_HOLD_LOADED, fn(*mut ModelHold) -> u8)(hold) != 0
+}
+
+/// Gives the hold back; it is empty afterwards.
+pub fn model_hold_release(hold: &mut ModelHold) {
+    if hold.hash != 0 && model_holds_supported() {
+        game_fn!(g::MODEL_HOLD_RELEASE, fn(*mut ModelHold))(hold);
+    }
 }
 
 // --- Streaming focus and collision ----------------------------------------------------------------------
@@ -1314,7 +1750,12 @@ pub fn release_streaming_object(object: u32) {
 /// command. Returns the `CPed*`, or 0 if the game refused (pool full, model not loaded).
 ///
 /// The model must be a loaded ped model (see [`lookup_model`], [`model_loaded`]).
-pub fn create_ped(model_id: u32, at: Vec3, heading: f32) -> usize {
+///
+/// With `outfit` (one of the model's own, see [`ped_model_pick_outfit`]) the ped is created wearing
+/// it, the way the game's own spawners create theirs: the id goes into the params, which the game
+/// only takes with the outfit in memory, so one that is not loaded ([`ped_model_outfit_loaded`])
+/// is left out and the ped comes wearing nothing, as without `outfit`.
+pub fn create_ped(model_id: u32, at: Vec3, heading: f32, outfit: Option<&OutfitId>) -> usize {
     use g::ped_params as pp;
     let init = game_fn!(g::PED_PARAMS_INIT, fn(*mut u8, *const u32, *const [f32; 16]));
     let create = game_fn!(g::CREATE_PED_FROM_PARAMS, fn(*mut u8) -> usize);
@@ -1333,6 +1774,11 @@ pub fn create_ped(model_id: u32, at: Vec3, heading: f32) -> usize {
     params.put(pp::FLAG_60, 0u8);
     params.put(pp::FLAG_64, 1u8);
     params.put(pp::FLAG_69, 1u8);
+    if let Some(o) = outfit {
+        if ped_outfits_supported() && ped_model_outfit_loaded(model_id, o) {
+            params.put(pp::OUTFIT, *o);
+        }
+    }
     let ped = create(params.ptr());
     if ped != 0 {
         post(ped, 0, 0);
@@ -1370,8 +1816,8 @@ pub fn create_object(model_hash: u64, at: Vec3, heading: f32) -> usize {
 }
 
 /// A live object of this model that has its drawable: proof that the model's data is in memory.
-/// The model store only tracks models with a streaming request (peds and vehicles), so props in the
-/// world read as "not loaded" there; this is the check for them.
+/// The model store only tracks ped and vehicle models, so props in the world read as "not loaded"
+/// there; this is the check for a prop nobody holds (one held with [`model_hold_request`] says so itself).
 pub fn object_model_in_use(model_hash: u64) -> Option<usize> {
     Pool::Objects.live().into_iter().find(|&o| {
         // SAFETY: `live` only lists live pool slots.
@@ -1551,6 +1997,21 @@ pub struct WeaponEntry {
     pub group: u32,
 }
 
+/// For finding fields: the first 64 `u32` words of a weapon's info record and of its data record.
+pub fn weapon_words(hash: u32) -> Option<([u32; 64], [u32; 64])> {
+    // SAFETY: records the game's own lookup returned; read in place.
+    unsafe {
+        let info = game_fn!(g::WEAPON_INFO_FIND, fn(u32) -> usize)(hash);
+        if info == 0 || !plausible(info) {
+            return None;
+        }
+        let data = rd::<usize>(info + g::WEAPON_INFO_DATA);
+        let a = rd::<[u32; 64]>(info);
+        let b = if plausible(data) { rd::<[u32; 64]>(data) } else { [0; 64] };
+        Some((a, b))
+    }
+}
+
 /// Every weapon item the game defines (weapons that are items, so they can be in an inventory).
 pub fn weapon_items() -> Vec<WeaponEntry> {
     // SAFETY: the registry is pinned by a verified read site; entries are game data, read in place.
@@ -1581,7 +2042,8 @@ pub fn weapon_items() -> Vec<WeaponEntry> {
                 continue;
             }
             let data = rd::<usize>(info + g::WEAPON_INFO_DATA);
-            let group = if data == 0 { 0 } else { rd::<u32>(data + g::WEAPON_DATA_GROUP) };
+            let _ = data;
+            let group = rd::<u32>(info + g::WEAPON_INFO_GROUP);
             let mut name_label = hash;
             label(hash, &mut name_label, 0);
             out.push(WeaponEntry { hash, name_label, group });
@@ -1942,6 +2404,147 @@ pub fn item_def(hash: u32) -> Option<(u32, u32)> {
     }
 }
 
+/// The item record of a definition (as [`item_def`] finds it), or 0.
+fn item_rec(hash: u32) -> usize {
+    // SAFETY: as in `item_def`.
+    unsafe {
+        let registry = rd::<usize>(game_addr(g::ITEMDEF_REGISTRY));
+        if registry == 0 {
+            return 0;
+        }
+        game_fn!(g::ITEMDEF_FIND, fn(usize, u32) -> usize)(registry, hash)
+    }
+}
+
+/// How many items of definition `hash` sit in the containers of container group `group` (the
+/// game's own count, as its HUD asks it).
+///
+/// # Safety
+/// `inventory` must be a live inventory ([`inventory`]).
+pub unsafe fn item_count_in_group(inventory: usize, hash: u32, group: u32) -> u64 {
+    game_fn!(g::INV_COUNT_IN_GROUP, fn(usize, u32, u32) -> i64)(inventory, hash, group).max(0) as u64
+}
+
+/// Replaces bytes of the game's code at `rva`: `to` is written only where the bytes are `from`.
+/// `Some(true)` when they are `to` afterwards (written now or before), `Some(false)` when they are
+/// neither (another game version, or someone else changed them: nothing is written), `None` when
+/// the page could not be made writable.
+///
+/// # Safety
+/// `from` and `to` must be whole instructions of the same length that leave the code around them
+/// valid whichever a thread runs.
+pub unsafe fn patch_code(rva: u32, from: &[u8], to: &[u8]) -> Option<bool> {
+    let at = game_addr(rva);
+    let now = core::slice::from_raw_parts(at as *const u8, from.len());
+    if now == to {
+        return Some(true);
+    }
+    if now != from || from.len() != to.len() {
+        return Some(false);
+    }
+    let api = crate::win32::api()?;
+    const PAGE_EXECUTE_READWRITE: u32 = 0x40;
+    let mut old = 0u32;
+    if (api.virtual_protect)(at as *const core::ffi::c_void, to.len(), PAGE_EXECUTE_READWRITE, &mut old) == 0 {
+        return None;
+    }
+    core::ptr::copy_nonoverlapping(to.as_ptr(), at as *mut u8, to.len());
+    let mut unused = 0u32;
+    (api.virtual_protect)(at as *const core::ffi::c_void, to.len(), old, &mut unused);
+    (api.flush_instruction_cache)((api.get_current_process)(), at as *const core::ffi::c_void, to.len());
+    Some(true)
+}
+
+/// The game's two vision effects: `(function, its first twelve bytes)`. Each is `void f(bool on)`:
+/// on asks the game for the effect by its name, off stops it.
+const VISION: [(u32, [u8; 12]); 2] = [
+    (0x03C2_48E0, [0x48, 0x83, 0xec, 0x28, 0x84, 0xc9, 0x74, 0x21, 0xc5, 0xfa, 0x10, 0x1d]),
+    (0x03C2_36B0, [0x53, 0x48, 0x83, 0xec, 0x30, 0x89, 0xcb, 0x84, 0xc9, 0x74, 0x21, 0xc5]),
+];
+
+/// Switches a vision effect of the game (0 night vision, 1 thermal). `false` when the function is
+/// not where this game version has it (nothing is called then).
+///
+/// # Safety
+/// Call on the game's own thread.
+pub unsafe fn set_vision(kind: usize, on: bool) -> bool {
+    let Some(&(rva, head)) = VISION.get(kind) else { return false };
+    if image_bytes::<12>(rva) != head {
+        return false;
+    }
+    let f = core::mem::transmute::<usize, extern "C" fn(bool)>(game_addr(rva));
+    f(on);
+    true
+}
+
+/// The bytes of the game's image at `rva`.
+///
+/// # Safety
+/// `rva .. rva + N` must lie inside the game image.
+pub unsafe fn image_bytes<const N: usize>(rva: u32) -> [u8; N] {
+    rd::<[u8; N]>(game_addr(rva))
+}
+
+/// Makes the containers of `groups` hold `want` items of definition `hash` together, by writing
+/// the count of one of the item's stacks there; returns what the game then counts, or `None` when
+/// no stack of the item answers to those groups (nothing is changed then). The game's add call
+/// names no group, so this is the way to change a stack outside the item's default group.
+///
+/// A stack belongs to the groups when the game's own count of them follows its count: each
+/// stack's count is moved by one, the count asked again, and put back if it did not follow.
+///
+/// # Safety
+/// `inventory` must be a live inventory ([`inventory`]); call on the game's own thread.
+pub unsafe fn set_count_in_groups(inventory: usize, hash: u32, groups: &[u32], want: u64) -> Option<u64> {
+    let total = |inventory: usize| groups.iter().map(|g| item_count_in_group(inventory, hash, *g)).sum::<u64>();
+    let before = total(inventory);
+    for item in find_items(inventory, hash) {
+        let at = item + inv::ITEM_COUNT;
+        let old = rd::<i64>(at);
+        if old < 0 || old as u64 > before {
+            continue;
+        }
+        let probe = if old > 0 { old - 1 } else { old + 1 };
+        wr::<i64>(at, probe);
+        if total(inventory) as i64 - before as i64 == probe - old {
+            let rest = before - old as u64;
+            wr::<i64>(at, want.saturating_sub(rest).min(i64::MAX as u64) as i64);
+            return Some(total(inventory));
+        }
+        wr::<i64>(at, old);
+    }
+    None
+}
+
+/// An item definition's stack limits: `(address of the i64 limit, limit, container key)` each.
+pub fn item_limits(hash: u32) -> Vec<(usize, i64, u32)> {
+    let rec = item_rec(hash);
+    if rec == 0 {
+        return Vec::new();
+    }
+    // SAFETY: the record's limit list (layout in `ITEM_LIMIT_READ`).
+    unsafe {
+        let list = rd::<usize>(rec + g::ITEMDEF_REC_LIMITS);
+        let n = rd::<u16>(rec + g::ITEMDEF_REC_LIMIT_COUNT) as usize;
+        if list == 0 || n > 1024 {
+            return Vec::new();
+        }
+        (0..n)
+            .map(|i| list + i * g::ITEMDEF_LIMIT_ENTRY_SIZE)
+            .map(|e| (e, rd::<i64>(e), rd::<u32>(e + 8)))
+            .collect()
+    }
+}
+
+/// Sets one stack limit of an item definition (`slot` from [`item_limits`]). Definition data, not
+/// the save: it lasts until the game loads its data again (a restart).
+///
+/// # Safety
+/// `slot` must be a limit address [`item_limits`] returned.
+pub unsafe fn set_item_limit(slot: usize, limit: i64) {
+    wr::<i64>(slot, limit);
+}
+
 /// A ped's weapon manager, or 0.
 unsafe fn weapon_manager(ped: usize) -> usize {
     game_fn!(g::PED_WEAPON_MGR_COMPONENT, fn(u32) -> usize)(entity_id(ped))
@@ -2071,9 +2674,172 @@ pub fn max_wanted_level() -> u32 {
 }
 
 /// Sets the highest wanted level (clamped to the game's maximum, as the script command does).
-/// 0 means the player can't become wanted.
+/// 0 means the player can't become wanted. Also puts the game's points cap for that level back
+/// (so it closes a cap [`set_six_stars`] opened).
 pub fn set_max_wanted_level(max: u32) {
+    SIX_CAP_OPEN.store(false, core::sync::atomic::Ordering::Relaxed);
     game_fn!(g::WANTED_SET_MAX_LEVEL, fn(i32))(max.min(g::WANTED_MAX_LEVEL) as i32);
+}
+
+/// Whether [`set_six_stars`] opened the points cap (and nothing has put the game's cap back since).
+static SIX_CAP_OPEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+/// The wanted figures behind the stars, for the log: the points cap and the game's default cap,
+/// the points needed for five and six stars, and the player's points, level and the highest level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WantedReadout {
+    pub cap: i32,
+    pub cap_default: i32,
+    pub threshold5: i32,
+    pub threshold6: i32,
+    pub points: i32,
+    pub level: i32,
+    pub max_level: i32,
+}
+
+/// Whether the functions and globals six stars use are this build's.
+fn six_star_sites() -> bool {
+    site_is(g::WANTED_SET_MAX_POINTS) && site_is(g::WANTED_POINTS_FOR_LEVEL) && site_is(g::WANTED_SET_POINTS) && site_is(g::WANTED_POINTS_CAP_READ)
+}
+
+/// Points threshold of a wanted level (0 when the game has no data for it); `None` when the
+/// function is not this build's.
+pub fn wanted_points_for_level(level: u32) -> Option<i32> {
+    site_is(g::WANTED_POINTS_FOR_LEVEL).then(|| game_fn!(g::WANTED_POINTS_FOR_LEVEL, fn(i32) -> i32)(level.min(g::WANTED_MAX_LEVEL) as i32))
+}
+
+/// The figures behind the player's stars (`None`: no wanted component, or not this build's code).
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn wanted_readout(ped: usize) -> Option<WantedReadout> {
+    if !six_star_sites() {
+        return None;
+    }
+    let w = wanted_component(ped);
+    if w == 0 {
+        return None;
+    }
+    let global = |a: u32| core::ptr::read_volatile(game_addr(a) as *const i32);
+    Some(WantedReadout {
+        cap: global(g::WANTED_POINTS_CAP_GLOBAL),
+        cap_default: global(g::WANTED_POINTS_CAP_DEFAULT_GLOBAL),
+        threshold5: wanted_points_for_level(5).unwrap_or(0),
+        threshold6: wanted_points_for_level(6).unwrap_or(0),
+        points: rd::<i32>(w + g::WANTED_POINTS),
+        level: rd::<i32>(w + g::WANTED_CURRENT_LEVEL),
+        max_level: global(g::WANTED_MAX_LEVEL_GLOBAL),
+    })
+}
+
+/// The cap [`set_six_stars`] asks for: the six-star threshold and an eighth more (so a recompute
+/// that takes a few points away still gives six).
+pub fn six_star_cap(threshold6: i32) -> i32 {
+    threshold6.saturating_add(threshold6 / 8 + 1)
+}
+
+/// Why six stars did not take.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SixStars {
+    /// The game's code is not this build's (nothing was called).
+    NotThisBuild,
+    /// The ped has no wanted state.
+    NoWantedState,
+    /// The game has no six-star threshold.
+    NoThreshold,
+    /// The points were set but the level the game computed is this.
+    Kept(i32),
+}
+
+/// Six stars the game's own way: the points cap is opened (`Wanted_SetMaxPoints`, the game's
+/// "highest wanted points" command, which also makes six the highest level), then the points are set
+/// to the six-star threshold through `Wanted_SetPoints`, whose recompute raises the level (HUD
+/// stars, police response, level-changed handling). Points already at the threshold are left alone,
+/// so calling it every tick to hold six stars sends nothing.
+///
+/// # Safety
+/// `ped` must be the live player `CPed`.
+pub unsafe fn set_six_stars(ped: usize) -> Result<(), SixStars> {
+    if !six_star_sites() {
+        return Err(SixStars::NotThisBuild);
+    }
+    let w = wanted_component(ped);
+    if w == 0 {
+        return Err(SixStars::NoWantedState);
+    }
+    let thr = game_fn!(g::WANTED_POINTS_FOR_LEVEL, fn(i32) -> i32)(6);
+    if thr <= 0 {
+        return Err(SixStars::NoThreshold);
+    }
+    let cap = core::ptr::read_volatile(game_addr(g::WANTED_POINTS_CAP_GLOBAL) as *const i32);
+    if cap < thr {
+        game_fn!(g::WANTED_SET_MAX_POINTS, fn(i32))(six_star_cap(thr));
+        SIX_CAP_OPEN.store(true, core::sync::atomic::Ordering::Relaxed);
+    }
+    if rd::<i32>(w + g::WANTED_POINTS) < thr {
+        game_fn!(g::WANTED_SET_POINTS, fn(usize, i32, i32))(w, thr, 4);
+    }
+    match rd::<i32>(w + g::WANTED_CURRENT_LEVEL) {
+        6 => Ok(()),
+        other => Err(SixStars::Kept(other)),
+    }
+}
+
+/// The player's wanted points (0 without a wanted component).
+///
+/// # Safety
+/// `ped` must be a live `CPed`.
+pub unsafe fn wanted_points(ped: usize) -> i32 {
+    let w = wanted_component(ped);
+    if w == 0 {
+        0
+    } else {
+        rd::<i32>(w + g::WANTED_POINTS)
+    }
+}
+
+/// A raise of the wanted level in one go (1 to 5 stars): the points are set to that level's
+/// threshold through `Wanted_SetPoints`, whose recompute raises the level (HUD stars, police
+/// response, level-changed handling), as for six stars. `Wanted_SetLevelForPed` raises through a
+/// crime event instead (in the exe: 0x0236_75BE on, the event's points at `[rsp+0x1A8]`), which
+/// in the game gave one star a call. Points already at or above the threshold are left alone; the
+/// game clamps them to its points cap ([`WANTED_POINTS_CAP_GLOBAL`](g::WANTED_POINTS_CAP_GLOBAL)).
+/// Returns the level the game computed.
+///
+/// # Safety
+/// `ped` must be the live player `CPed`.
+pub unsafe fn raise_wanted_by_points(ped: usize, level: u32) -> Result<i32, SixStars> {
+    if !six_star_sites() {
+        return Err(SixStars::NotThisBuild);
+    }
+    let w = wanted_component(ped);
+    if w == 0 {
+        return Err(SixStars::NoWantedState);
+    }
+    let level = level.clamp(1, g::WANTED_MAX_LEVEL - 1);
+    let thr = game_fn!(g::WANTED_POINTS_FOR_LEVEL, fn(i32) -> i32)(level as i32);
+    if thr <= 0 {
+        return Err(SixStars::NoThreshold);
+    }
+    if rd::<i32>(w + g::WANTED_POINTS) < thr {
+        game_fn!(g::WANTED_SET_POINTS, fn(usize, i32, i32))(w, thr, 4);
+    }
+    Ok(rd::<i32>(w + g::WANTED_CURRENT_LEVEL))
+}
+
+/// Whether the points cap is the one [`set_six_stars`] opened.
+pub fn six_star_cap_open() -> bool {
+    SIX_CAP_OPEN.load(core::sync::atomic::Ordering::Relaxed)
+}
+
+/// The game's normal cap and highest level (6) back, if [`set_six_stars`] opened the cap. Returns
+/// whether it did anything.
+pub fn close_six_star_cap() -> bool {
+    if !six_star_cap_open() {
+        return false;
+    }
+    set_max_wanted_level(g::WANTED_MAX_LEVEL);
+    true
 }
 
 /// Whether crimes by the ped are ignored (no wanted points). `None` without a wanted component.
@@ -2147,6 +2913,7 @@ pub fn relationship_groups() -> Vec<u32> {
 }
 
 pub mod gameui;
+pub mod skeleton;
 
 // ---------------------------------------------------------------------------------------------
 // Outfits
@@ -2354,6 +3121,44 @@ pub fn cutscene_camera_states() -> [Option<(u32, bool)>; 3] {
 /// Whether a cutscene camera is showing (an animated scene's camera renders the picture).
 pub fn cutscene_camera_active() -> bool {
     cutscene_camera_states().iter().flatten().any(|&(state, suspended)| !suspended && state != g::camera_director::NOT_RENDERING)
+}
+
+/// Skips one cutscene, by scene id, through the skip script command, if it is still a cutscene being
+/// played, not skipped yet, and the game lets the player skip it now. Never marks it skippable.
+pub fn skip_cutscene_id(id: u32) -> bool {
+    let live = read_scenes().into_iter().any(|s| s.id == id && is_cutscene(&s) && !s.was_skipped);
+    if !live || !can_skip(id) {
+        return false;
+    }
+    game_fn!(g::ANIM_SCENE_SKIP, fn(*const SceneRef))(&scene_ref(id));
+    true
+}
+
+// --- The opening scenes' fast-forward switch --------------------------------------------------------
+
+/// Whether both readers of the skip-to-opening switch are this build's code.
+fn opening_sites_ok() -> bool {
+    site_is(g::SKIP_TO_OPENING_READ_1) && site_is(g::SKIP_TO_OPENING_READ_2)
+}
+
+/// The game's skip-to-opening switch (`None` when this build's code is not the expected one).
+pub fn skip_to_opening() -> Option<bool> {
+    if !opening_sites_ok() {
+        return None;
+    }
+    // SAFETY: a `.data` byte of the game image, pinned by the two verified readers.
+    Some(unsafe { core::ptr::read_volatile(game_addr(g::SKIP_TO_OPENING) as *const u8) } != 0)
+}
+
+/// Sets the game's skip-to-opening switch to 1 or 0. False (nothing written) when this build's code
+/// is not the expected one.
+pub fn set_skip_to_opening(on: bool) -> bool {
+    if !opening_sites_ok() {
+        return false;
+    }
+    // SAFETY: as above; the game reads the byte on every playback update and writes it only at start.
+    unsafe { core::ptr::write_volatile(game_addr(g::SKIP_TO_OPENING) as *mut u8, on as u8) };
+    true
 }
 
 /// Skips every cutscene that the game lets the player skip now, through the skip script command
@@ -2759,5 +3564,63 @@ mod carry_tests {
         assert_eq!(carry_unlifted(-1), None);
         assert_eq!(carry_unlifted(2 * CARRY_LIFT), None);
         assert_eq!(carry_unlifted(i32::MAX), None);
+    }
+}
+
+#[cfg(test)]
+mod wanted_and_revs_tests {
+    use super::{revs_from, rpm_of, six_star_cap};
+    use zrox_layout::game as g;
+
+    #[test]
+    fn the_six_star_cap_is_above_the_threshold() {
+        for thr in [1, 7, 100, 1000, 25_000, i32::MAX / 2] {
+            let cap = six_star_cap(thr);
+            assert!(cap > thr && cap - thr <= thr / 8 + 1, "{thr} -> {cap}");
+        }
+        assert_eq!(six_star_cap(i32::MAX), i32::MAX, "never wraps");
+    }
+
+    #[test]
+    fn six_star_sites_pin_their_globals() {
+        // The cap getter: mov eax, [rip+X]; ret -> X is the cap global.
+        let b = g::WANTED_POINTS_CAP_READ.bytes;
+        let x = g::WANTED_POINTS_CAP_READ.rva as i64 + 6 + i32::from_le_bytes(b[2..6].try_into().unwrap()) as i64;
+        assert_eq!(x as u32, g::WANTED_POINTS_CAP_GLOBAL);
+        // Wanted_SetMaxPoints: mov [rip+X], ecx (the cap) at +8, mov [rip+Y], eax (the highest level) at +0x13.
+        let b = g::WANTED_SET_MAX_POINTS.bytes;
+        let at = |off: usize, len: usize| (g::WANTED_SET_MAX_POINTS.rva as i64 + (off + len) as i64 + i32::from_le_bytes(b[off + 2..off + 6].try_into().unwrap()) as i64) as u32;
+        assert_eq!(at(8, 6), g::WANTED_POINTS_CAP_GLOBAL);
+        assert_eq!(at(0x13, 6), g::WANTED_MAX_LEVEL_GLOBAL);
+        // Wanted_SetMaxLevel: mov ecx, [rip+X] at +0x11 is the default cap.
+        let b = g::WANTED_SET_MAX_LEVEL.bytes;
+        let x = g::WANTED_SET_MAX_LEVEL.rva as i64 + 0x17 + i32::from_le_bytes(b[0x13..0x17].try_into().unwrap()) as i64;
+        assert_eq!(x as u32, g::WANTED_POINTS_CAP_DEFAULT_GLOBAL);
+        // Wanted_RecomputeLevel reads the points at +0x5f28.
+        assert_eq!(&g::WANTED_LEVEL_READ.bytes[10..16], &[0x8b, 0x89, 0x28, 0x5f, 0x00, 0x00]);
+        assert_eq!(g::WANTED_POINTS, 0x5F28);
+    }
+
+    #[test]
+    fn the_component_getters_are_slots_16_and_18_of_one_registry() {
+        let width = |s: zrox_layout::Site| (s.rva as i64 + 27 + i32::from_le_bytes(s.bytes[23..27].try_into().unwrap()) as i64) as u32;
+        assert_eq!(width(g::VEHICLE_DYNAMICS_FROM_ID), width(g::VEHICLE_TRANSMISSION_FROM_ID));
+        assert_eq!(*g::VEHICLE_DYNAMICS_FROM_ID.bytes.last().unwrap(), 18);
+        assert_eq!(*g::VEHICLE_TRANSMISSION_FROM_ID.bytes.last().unwrap(), 16);
+    }
+
+    #[test]
+    fn revs_need_sane_values() {
+        let max = 7000.0 / 60.0 * core::f32::consts::TAU;
+        let r = revs_from(max / 2.0, max, max / 10.0, 1.0 / max, 2, 6).expect("sane");
+        assert!((r.rpm - 3500.0).abs() < 1.0 && (r.max_rpm - 7000.0).abs() < 1.0 && (r.idle_rpm - 700.0).abs() < 1.0);
+        assert_eq!((r.gear, r.gears), (2, 6));
+        assert!((rpm_of(core::f32::consts::TAU) - 60.0).abs() < 1e-3);
+        assert!(revs_from(f32::NAN, max, 1.0, 1.0 / max, 1, 6).is_none());
+        assert!(revs_from(max / 2.0, max, 1.0, 0.5 / max, 1, 6).is_none(), "the gearbox disagrees");
+        assert!(revs_from(max / 2.0, max, 1.0, 1.0 / max, 6, 6).is_none(), "gear past the count");
+        assert!(revs_from(max / 2.0, max, 1.0, 1.0 / max, 0, 0).is_none());
+        assert!(revs_from(max * 2.0, max, 1.0, 1.0 / max, 1, 6).is_none());
+        assert!(revs_from(1.0, 1.0, 0.5, 1.0, 0, 1).is_none(), "maximum too low");
     }
 }

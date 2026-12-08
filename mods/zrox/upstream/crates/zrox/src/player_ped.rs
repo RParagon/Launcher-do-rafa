@@ -29,6 +29,9 @@ pub(crate) struct Swap {
     original: Option<(usize, u32)>,
     /// The ped Z-ROX made for the current model.
     current: Option<(usize, u32)>,
+    /// The model held with one of its outfits while the player plays as it
+    /// ([`Game::set_player_model_dressed`]): that keeps its wardrobe in the game.
+    wardrobe: Option<Model>,
 }
 
 fn live(p: Option<(usize, u32)>) -> Option<(usize, u32)> {
@@ -57,18 +60,55 @@ impl Game<'_> {
     /// If the model isn't in memory Z-ROX requests it and returns [`Error::ModelStreaming`];
     /// returned from an action, that makes Z-ROX retry the action until the model is in.
     pub fn set_player_model(&self, model: Model) -> Result<()> {
+        self.change_player_model(model, false)
+    }
+
+    /// Like [`Game::set_player_model`], with the new ped dressed in one of the outfits the game
+    /// has for its model (the game's pick, see [`Game::spawn_ped_dressed`]): for a character the
+    /// mod has no outfit of its own for. Also retried while the outfit streams in.
+    ///
+    /// The model stays held with that outfit while the player plays as it (until the next model
+    /// change or [`Game::restore_player_model`]), so the game keeps its wardrobe and the mod can
+    /// dress the ped in outfits of its own with the character's items.
+    pub fn set_player_model_dressed(&self, model: Model) -> Result<()> {
+        self.change_player_model_in(model, true, None)
+    }
+
+    /// Like [`Game::set_player_model_dressed`], in the model's outfit `outfit` (a hash from
+    /// [`Game::model_outfits`]). [`Error::Refused`] if the model has no such outfit.
+    pub fn set_player_model_outfit(&self, model: Model, outfit: u32) -> Result<()> {
+        self.change_player_model_in(model, true, Some(outfit))
+    }
+
+    fn change_player_model(&self, model: Model, dressed: bool) -> Result<()> {
+        self.change_player_model_in(model, dressed, None)
+    }
+
+    fn change_player_model_in(&self, model: Model, dressed: bool, outfit: Option<u32>) -> Result<()> {
         let me = self.player()?;
         if me.vehicle()?.is_some() {
             return Err(Error::Refused("get out of the vehicle first"));
         }
         let (pos, heading) = (me.position()?, me.heading()?);
         let side = pos + math::forward(heading + core::f32::consts::FRAC_PI_2) * SIDE;
-        let new = self.spawn_ped(model, side, heading)?;
+        let new = if dressed { self.spawn_ped_wearing(model, side, heading, outfit, true)? } else { self.spawn_ped(model, side, heading)? };
         let old = (me.ptr, me.slot);
+        let held = self.state().borrow().player_swap.wardrobe;
         if let Err(e) = self.switch_player_to(&new) {
             let _ = new.delete();
+            if dressed && held != Some(model) {
+                self.release_model(model);
+            }
             return Err(e);
         }
+        // Another model the player played as until now is no longer held with its outfit; the
+        // same model stays held, whichever way its new ped was made.
+        if let Some(before) = held {
+            if before != model {
+                self.release_model(before);
+            }
+        }
+        self.state().borrow_mut().player_swap.wardrobe = (dressed || held == Some(model)).then_some(model);
         // Swap places, so the player stays where they were.
         let _ = new.teleport(pos);
         let _ = new.set_heading(heading);
@@ -112,9 +152,21 @@ impl Game<'_> {
         if let Some(p) = current.and_then(|c| Ped::from_ptr(c.0)) {
             let _ = p.delete();
         }
-        self.state().borrow_mut().player_swap = Swap::default();
+        let held = core::mem::take(&mut self.state().borrow_mut().player_swap).wardrobe;
+        if let Some(model) = held {
+            self.release_model(model);
+        }
         crate::log!("player model: back to the player's own ped");
         Ok(())
+    }
+
+    /// Makes the ped played now the player's own: the ped kept aside by [`Game::set_player_model`]
+    /// is no longer what [`Game::restore_player_model`] goes back to (it stays in the world as an
+    /// ordinary ped). For when the kept ped is of no use any more.
+    pub fn keep_player_model(&self) {
+        // A model held with its outfit stays held: the ped played now still needs its wardrobe.
+        let mut s = self.state().borrow_mut();
+        s.player_swap = Swap { wardrobe: s.player_swap.wardrobe, ..Swap::default() };
     }
 
     /// Whether the player is playing as another model (see [`Game::set_player_model`]).

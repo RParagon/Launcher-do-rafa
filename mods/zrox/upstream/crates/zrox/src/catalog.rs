@@ -39,6 +39,8 @@ pub struct VehicleModel {
     pub name: String,
     /// The manufacturer (e.g. "Bravado"); empty if the game has none (trains, trailers, ...).
     pub make: String,
+    /// The game's text label of the name (also the key of the model in the game's vehicle data).
+    pub name_label: u32,
 }
 
 impl VehicleModel {
@@ -54,6 +56,18 @@ impl VehicleModel {
 }
 
 impl Game<'_> {
+    /// The kind number the game's model record gives a vehicle model (car, bike, boat ...; the
+    /// numbers are the game's own, see `engine::vehicle_model_kind`).
+    pub fn vehicle_model_kind(&self, model: Model) -> Option<u32> {
+        zrox_rt::engine::vehicle_model_kind(model.hash())
+    }
+
+    /// The u32 the model record holds where, by the layout of the game's vehicle data, the vehicle
+    /// class should be (`engine::vehicle_model_class_raw`). Not confirmed: for comparing with a table.
+    pub fn vehicle_model_class_raw(&self, model: Model) -> Option<u32> {
+        zrox_rt::engine::vehicle_model_class_raw(model.hash())
+    }
+
     /// Every vehicle model the game defines, loaded or not, sorted by make and name. Models that
     /// aren't streamed in can still be spawned with [`Game::spawn_vehicle_cheat`].
     pub fn vehicle_models(&self) -> Vec<VehicleModel> {
@@ -63,6 +77,7 @@ impl Game<'_> {
                 model: Model::from_hash(e.hash),
                 name: engine::text(e.name_label).unwrap_or_default(),
                 make: engine::text(e.make_label).unwrap_or_default(),
+                name_label: e.name_label,
             })
             .collect();
         sort(&mut list);
@@ -76,6 +91,11 @@ impl Game<'_> {
 }
 
 impl Game<'_> {
+    /// For finding fields: the first words of a weapon's info and data records.
+    pub fn weapon_words(&self, weapon: Weapon) -> Option<([u32; 64], [u32; 64])> {
+        engine::weapon_words(weapon.hash())
+    }
+
     /// Every weapon the game defines as an item (so it can be given), with its name and group,
     /// sorted the way the weapon wheel groups them, then by name.
     pub fn weapons(&self) -> Vec<WeaponModel> {
@@ -192,6 +212,7 @@ mod tests {
             model: Model::from_hash(hash),
             name: name.into(),
             make: make.into(),
+            name_label: 0,
         }
     }
 

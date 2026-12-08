@@ -43,6 +43,14 @@ impl<'g> Vehicle<'g> {
         self.handle()
     }
 
+    /// The engine's revolutions per minute and the gear, read from the vehicle's own parts (read
+    /// only, checked: `None` for a vehicle whose parts are not the expected ones, e.g. no engine).
+    pub fn engine_revs(&self) -> Result<Option<zrox_rt::engine::Revs>> {
+        let v = self.live()?;
+        // SAFETY: `live` checked the vehicle; the function checks every part before reading.
+        Ok(unsafe { zrox_rt::engine::vehicle_revs(v) })
+    }
+
     /// How many passengers fit (seats other than the driver's).
     ///
     /// A vehicle spawned in this same action reads 0 here (and its engine can't be started yet):
@@ -123,8 +131,9 @@ impl Vehicle<'_> {
     /// Changes top speed and pull by `percent`: -99 (barely moves) to 100 (twice as fast); 0 is
     /// stock. The game keeps it for as long as the vehicle exists.
     pub fn set_power_percent(&self, percent: f32) -> Result<()> {
-        if !percent.is_finite() || !(-99.0..=100.0).contains(&percent) {
-            return Err(Error::InvalidArgument("the power change is -99 to 100 percent"));
+        // Any change (-99 to 100 tested).
+        if !percent.is_finite() {
+            return Err(Error::InvalidArgument("the power change must be a number"));
         }
         let mut a = Args::new();
         a.handle(self.handle_checked()?).f32(percent);

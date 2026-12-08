@@ -174,6 +174,74 @@ impl Ped<'_> {
     }
 }
 
+/// Cash on hand (the wallet) and the bank balance are both `CURRENCY_CASH` items, in different
+/// container groups of the player's inventory; the HUD shows the wallet above and the bank below.
+impl Ped<'_> {
+    /// Cash on hand: the cash in the wallet group, as the HUD's upper number counts it.
+    pub fn wallet_cash(&self) -> Result<u64> {
+        let inv = self.inventory()?;
+        // SAFETY: a live ped's inventory.
+        Ok(unsafe { engine::item_count_in_group(inv, Item::CURRENCY_CASH.0, g::CASH_GROUP_WALLET) })
+    }
+
+    /// The bank balance, as the HUD's lower number counts it (two container groups).
+    pub fn bank_balance(&self) -> Result<u64> {
+        let inv = self.inventory()?;
+        // SAFETY: a live ped's inventory.
+        Ok(unsafe {
+            engine::item_count_in_group(inv, Item::CURRENCY_CASH.0, g::CASH_GROUP_BANK)
+                + engine::item_count_in_group(inv, Item::CURRENCY_CASH.0, g::CASH_GROUP_BANK_EXTRA)
+        })
+    }
+
+    /// Sets the bank balance: writes the count of the cash stack in the bank's container groups
+    /// (the game's add call only reaches the wallet). Returns the balance the game counts after.
+    /// `Error::NotFound` when this character holds no bank stack (a played NPC has none).
+    pub fn set_bank_balance(&self, dollars: u64) -> Result<u64> {
+        let inv = self.inventory()?;
+        // SAFETY: a live ped's inventory, on the game's thread.
+        unsafe { engine::set_count_in_groups(inv, Item::CURRENCY_CASH.0, &[g::CASH_GROUP_BANK, g::CASH_GROUP_BANK_EXTRA], dollars) }
+            .ok_or(Error::NotFound)
+    }
+
+    /// How many of `item` sit in the containers of container group `group` (a hash).
+    pub fn count_in_group(&self, item: Item, group: u32) -> Result<u64> {
+        let inv = self.inventory()?;
+        // SAFETY: a live ped's inventory.
+        Ok(unsafe { engine::item_count_in_group(inv, item.0, group) })
+    }
+}
+
+/// One stack limit of an item: how many of it one container keeps (-1: no limit).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StackLimit {
+    pub key: u32,
+    pub limit: i64,
+}
+
+impl Game<'_> {
+    /// The stack limits of `item`, per container key, as the game's definition data holds them.
+    pub fn item_limits(&self, item: Item) -> Vec<StackLimit> {
+        engine::item_limits(item.0).into_iter().map(|(_, limit, key)| StackLimit { key, limit }).collect()
+    }
+
+    /// Sets every stack limit of `item` that is `from` to `to`; returns how many it changed. This is
+    /// the game's definition data, not the save: it lasts until the game is restarted, and setting
+    /// `to` back to `from` undoes it. (The cash-on-hand limit is the one `CURRENCY_CASH` limit of
+    /// 20000.)
+    pub fn replace_item_limit(&self, item: Item, from: i64, to: i64) -> usize {
+        let mut n = 0;
+        for (slot, limit, _) in engine::item_limits(item.0) {
+            if limit == from {
+                // SAFETY: a limit address `item_limits` just returned.
+                unsafe { engine::set_item_limit(slot, to) };
+                n += 1;
+            }
+        }
+        n
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

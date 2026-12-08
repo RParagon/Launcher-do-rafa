@@ -12,7 +12,7 @@ use core::marker::PhantomData;
 use core::ops::Deref;
 
 use zrox_rt::engine::{self, Pool, VehicleParams};
-use zrox_rt::layout::game::{archetype, damage, vehicle_params, SEAT_DRIVER, WANTED_MAX_LEVEL as MAX_WANTED_LEVEL};
+use zrox_rt::layout::game::{archetype, damage, vehicle_params, DAMAGE_PROOF_ALL, SEAT_DRIVER, WANTED_MAX_LEVEL as MAX_WANTED_LEVEL};
 use zrox_rt::math::{self, Vec3};
 
 use crate::entity::{Entity, EntityKind};
@@ -28,6 +28,25 @@ const MOVIE_RELEASE_STEP_MS: u64 = 1000;
 const INVINCIBLE_CHECK_MS: u64 = 1000;
 const NO_DAMAGE: [f32; damage::TYPES] = [0.0; damage::TYPES];
 
+/// Damage-proof flag bits Invincible set on the player and has not cleared yet (process-wide, so a
+/// lost or replaced `Invincible` state still knows them as Z-ROX's and never keeps them as "the ped's
+/// own").
+static PROOFS_OURS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+/// The damage-proof flags a ped had of its own when Invincible starts: `before` without the bits
+/// Z-ROX set itself (`ours`), and none at all when every flag was set or the multipliers were
+/// already all zero: both only happen when an earlier Invincible (of this copy or of an older one,
+/// e.g. remembered on across a reload) left them. Round 8 (F2): a value our own write produced is
+/// never kept as the one to restore.
+pub(crate) fn own_proofs(before: u32, ours: u32, multipliers_zero: bool) -> u32 {
+    let b = before & DAMAGE_PROOF_ALL;
+    if multipliers_zero || b == DAMAGE_PROOF_ALL {
+        0
+    } else {
+        b & !ours
+    }
+}
+
 /// Work that outlives one action: params the world still points at, weapons waiting to be drawn.
 #[derive(Default)]
 pub(crate) struct State {
@@ -38,6 +57,7 @@ pub(crate) struct State {
     abilities: Abilities,
     world: World,
     teleport: Option<Teleport>,
+    vehicle_teleport: Option<VehicleTeleport>,
     pub(crate) scheduler: crate::schedule::Scheduler,
     /// The command handlers found in the running game, `(hash, rva)` by hash; built on first use.
     pub(crate) command_index: Option<Vec<(u64, u32)>>,
@@ -95,6 +115,86 @@ struct Teleport {
 /// How long a teleport waits for the ground to load before leaving the player where they are.
 const TELEPORT_WAIT_MS: u64 = 5000;
 
+struct VehicleTeleport {
+    ptr: usize,
+    slot: u32,
+    destination: Vec3,
+    probe_z: f32,
+    since: u64,
+}
+
+#[derive(Debug, PartialEq)]
+enum VehicleLanding { Gone, Land(f32), Wait, Timeout }
+
+#[cfg(test)]
+mod vehicle_teleport_tests {
+    use super::*;
+    #[test]
+    fn car_waits_for_ground_and_cancels_without_moving_on_timeout() {
+        assert_eq!(vehicle_landing(true, None, 0), VehicleLanding::Wait);
+        assert_eq!(vehicle_landing(true, None, TELEPORT_WAIT_MS - 1), VehicleLanding::Wait);
+        assert_eq!(vehicle_landing(true, None, TELEPORT_WAIT_MS), VehicleLanding::Timeout);
+        assert_eq!(vehicle_landing(true, Some(30.0), 100), VehicleLanding::Land(31.0));
+    }
+    #[test]
+    fn vanished_vehicle_never_moves_even_if_ground_is_ready() {
+        assert_eq!(vehicle_landing(false, Some(10.0), 10), VehicleLanding::Gone);
+        assert_eq!(vehicle_landing(true, Some(f32::NAN), 100), VehicleLanding::Wait);
+    }
+}
+
+#[cfg(test)]
+mod invincible_tests {
+    use super::*;
+    use zrox_rt::layout::game::death_state as ds;
+
+    #[test]
+    fn the_guard_heals_revives_and_reports_what_it_cannot_stop() {
+        assert_eq!(guard_for(ds::ALIVE, 200.0, 200.0), Guard::Nothing);
+        assert_eq!(guard_for(ds::ALIVE, 199.8, 200.0), Guard::Nothing, "rounding is not damage");
+        assert_eq!(guard_for(ds::ALIVE, 150.0, 200.0), Guard::Heal);
+        assert_eq!(guard_for(ds::ALIVE, 0.0, 200.0), Guard::Heal);
+        assert_eq!(guard_for(ds::ALIVE, f32::NAN, 200.0), Guard::Nothing, "an unreadable health is left alone");
+        assert_eq!(guard_for(ds::ALIVE, 10.0, 0.0), Guard::Nothing, "no maximum: nothing to heal to");
+        assert_eq!(guard_for(ds::DOWNED, 0.0, 0.0), Guard::Revive);
+        assert_eq!(guard_for(ds::DYING, 0.0, 0.0), Guard::TooLate);
+        assert_eq!(guard_for(6, 0.0, 0.0), Guard::TooLate, "dead");
+        assert_eq!(guard_for(2, 50.0, 200.0), Guard::Nothing, "a state the guard does not know");
+    }
+
+    #[test]
+    fn all_proofs_are_flags_zero_to_six() {
+        assert_eq!(DAMAGE_PROOF_ALL, 0b111_1111);
+        assert_ne!(DAMAGE_PROOF_ALL & (1 << zrox_rt::layout::game::DAMAGE_PROOF_EXPLOSION), 0);
+    }
+
+    /// Round 8 (F2): the "were" flags Invincible restores are never ones Z-ROX set itself.
+    #[test]
+    fn the_flags_kept_as_the_peds_own_are_never_ours() {
+        // A fresh ped: nothing of its own.
+        assert_eq!(own_proofs(0, 0, false), 0);
+        // The game's own explosion proof (a mission) is kept.
+        assert_eq!(own_proofs(0x40, 0, false), 0x40);
+        // All seven set: left by an earlier Invincible (switched on twice, or remembered on across a reload).
+        assert_eq!(own_proofs(0x7f, 0, false), 0);
+        // The game cleared one of ours (0x7b left): the rest are still ours, not the ped's.
+        assert_eq!(own_proofs(0x7b, 0x7f, false), 0);
+        // Multipliers already all zero: whatever flags there are came with them.
+        assert_eq!(own_proofs(0x3b, 0, true), 0);
+        // Bits past 6 are not proof flags.
+        assert_eq!(own_proofs(0x180, 0, false), 0);
+        // Ours and the ped's mixed: only the ped's stay.
+        assert_eq!(own_proofs(0x41, 0x01, false), 0x40);
+    }
+}
+
+fn vehicle_landing(alive: bool, ground: Option<f32>, elapsed: u64) -> VehicleLanding {
+    if !alive { VehicleLanding::Gone }
+    else if let Some(z) = ground.filter(|z| z.is_finite()) { VehicleLanding::Land(z + 1.0) }
+    else if elapsed >= TELEPORT_WAIT_MS { VehicleLanding::Timeout }
+    else { VehicleLanding::Wait }
+}
+
 /// Player abilities set by a mod, kept on the player's current ped: the game resets some of them
 /// (a new ped after a death, ped events), so they are re-applied.
 #[derive(Default)]
@@ -140,21 +240,105 @@ struct Invincible {
     slot: u32,
     /// The ped's multipliers before, restored when it is switched off.
     saved: [f32; damage::TYPES],
+    /// The damage-proof flags the ped had before (only the others are cleared again).
+    proofs_before: u32,
     checked: u64,
+    /// The last time the health guard logged (rate limit), and whether the "dying" line was logged
+    /// for this death.
+    guard_logged: u64,
+    dying_logged: bool,
+}
+
+/// What the per-step health guard of invincibility does, from the ped's death state and health.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Guard {
+    /// Alive at full health.
+    Nothing,
+    /// Alive, health below the maximum: back to full.
+    Heal,
+    /// Downed: got up at once, at full health.
+    Revive,
+    /// Dying or dead: a path that does not go through the damage the game lets us stop.
+    TooLate,
+}
+
+pub(crate) fn guard_for(state: u8, health: f32, max: f32) -> Guard {
+    use zrox_rt::layout::game::death_state as ds;
+    match state {
+        ds::ALIVE if health.is_finite() && max.is_finite() && max > 0.0 && health < max - 0.5 => Guard::Heal,
+        ds::ALIVE => Guard::Nothing,
+        ds::DOWNED => Guard::Revive,
+        s if s >= ds::DYING => Guard::TooLate,
+        _ => Guard::Nothing,
+    }
 }
 
 impl Invincible {
-    /// Starts it on `ped` (live), saving the ped's own multipliers.
+    /// Starts it on `ped` (live), saving the ped's own multipliers and damage-proof flags.
     unsafe fn apply(ped: usize, slot: u32, now: u64) -> Self {
         let saved = engine::damage_multipliers(ped).unwrap_or([1.0; damage::TYPES]);
-        // Already all zero (e.g. switched on twice): restoring that would keep it on.
-        let saved = if saved == NO_DAMAGE { [1.0; damage::TYPES] } else { saved };
+        // Already all zero (e.g. switched on twice, or left by an earlier copy): restoring that would
+        // keep it on; the game's default (1.0 for every kind) is restored instead.
+        let zero = saved == NO_DAMAGE;
+        let saved = if zero { [1.0; damage::TYPES] } else { saved };
         engine::set_damage_multipliers(ped, &NO_DAMAGE);
+        let before = engine::damage_proof_flags(ped);
+        let ours = PROOFS_OURS.load(core::sync::atomic::Ordering::Relaxed);
+        let proofs_before = own_proofs(before, ours, zero);
+        engine::set_damage_proof_flags(ped, DAMAGE_PROOF_ALL, true);
+        PROOFS_OURS.fetch_or(DAMAGE_PROOF_ALL & !proofs_before, core::sync::atomic::Ordering::Relaxed);
+        crate::log!(
+            "invincible: damage multipliers 0, damage-proof flags {:#x} (were {before:#x}, the ped's own {proofs_before:#x}, multipliers were all 0: {zero})",
+            engine::damage_proof_flags(ped)
+        );
         Self {
             ped,
             slot,
             saved,
+            proofs_before,
             checked: now,
+            guard_logged: 0,
+            dying_logged: false,
+        }
+    }
+
+    /// Switches it off on `ped` (the same live ped): multipliers and the proofs it set put back.
+    unsafe fn restore(&self, ped: usize) {
+        engine::set_damage_multipliers(ped, &self.saved);
+        engine::set_damage_proof_flags(ped, DAMAGE_PROOF_ALL & !self.proofs_before, false);
+        PROOFS_OURS.store(0, core::sync::atomic::Ordering::Relaxed);
+        crate::log!(
+            "invincible off: damage multipliers put back, damage-proof flags {:#x} (the ped's own {:#x})",
+            engine::damage_proof_flags(ped),
+            self.proofs_before
+        );
+    }
+
+    /// The health guard, on every service call: a downed player gets up, lost health comes back.
+    unsafe fn guard(&mut self, ped: usize, now: u64) {
+        let state = engine::death_state(ped);
+        let (hp, max) = if state == zrox_rt::layout::game::death_state::ALIVE { engine::health_and_max(ped) } else { (0.0, 0.0) };
+        let say = now.saturating_sub(self.guard_logged) >= 2000;
+        match guard_for(state, hp, max) {
+            Guard::Nothing => self.dying_logged = false,
+            Guard::Heal => {
+                engine::heal(ped);
+                if say {
+                    self.guard_logged = now;
+                    crate::log!("invincible: health {hp:.0} of {max:.0} put back to full");
+                }
+            }
+            Guard::Revive => {
+                engine::heal(ped);
+                self.guard_logged = now;
+                crate::log!("invincible: the game downed the player, revived");
+            }
+            Guard::TooLate => {
+                if !self.dying_logged {
+                    self.dying_logged = true;
+                    crate::log!("invincible: killed through a path the game does not let us stop (death state {state})");
+                }
+            }
         }
     }
 }
@@ -187,6 +371,7 @@ impl State {
         self.keep_abilities(now);
         self.keep_world(now);
         self.finish_teleport(now);
+        self.finish_vehicle_teleport(now);
         self.models.service(now);
         self.move_following();
         self.releasing.retain_mut(|(r, next)| {
@@ -281,6 +466,36 @@ impl State {
         });
     }
 
+    /// Moves the car only after destination collision is ready.
+    fn finish_vehicle_teleport(&mut self, now: u64) {
+        let Some(t) = self.vehicle_teleport.take() else { return };
+        let alive = Pool::Vehicles.slot_of(t.ptr) == Some(t.slot);
+        let ground = if alive {
+            engine::request_collision_at(t.destination);
+            engine::ground_z(Vec3::new(t.destination.x, t.destination.y, t.probe_z))
+        } else { None };
+        match vehicle_landing(alive, ground, now.saturating_sub(t.since)) {
+            VehicleLanding::Wait => { self.vehicle_teleport = Some(t); return; }
+            VehicleLanding::Land(z) => {
+                // SAFETY: the exact vehicle pool slot/generation was checked above.
+                // The vehicle's own position setter carries its occupants with it.
+                let moved = unsafe { engine::set_entity_position(t.ptr, Vec3::new(t.destination.x, t.destination.y, z), true) };
+                if moved {
+                    let _ = unsafe { engine::set_velocity(t.ptr, Vec3::new(0.0, 0.0, 0.0)) };
+                    let _ = engine::show_text("Car teleported to waypoint");
+                } else {
+                    let _ = engine::show_text("Z-ROX cannot move this vehicle type");
+                }
+            }
+            VehicleLanding::Gone => { let _ = engine::show_text("Car is no longer loaded; teleport cancelled"); }
+            VehicleLanding::Timeout => {
+                let _ = engine::show_text("Destination ground did not load; car was not moved");
+                crate::log!("vehicle teleport timed out without moving the car");
+            }
+        }
+        self.models.clear_focus();
+    }
+
     /// Puts a teleported player on the ground once its collision has loaded.
     fn finish_teleport(&mut self, now: u64) {
         let Some(t) = &self.teleport else { return };
@@ -334,7 +549,13 @@ impl State {
                     engine::set_damage_multipliers(ped, &NO_DAMAGE);
                     crate::log!("invincibility re-applied (the game had changed it)");
                 }
+                if engine::damage_proof_flags(ped) & DAMAGE_PROOF_ALL != DAMAGE_PROOF_ALL {
+                    engine::set_damage_proof_flags(ped, DAMAGE_PROOF_ALL, true);
+                    PROOFS_OURS.fetch_or(DAMAGE_PROOF_ALL & !inv.proofs_before, core::sync::atomic::Ordering::Relaxed);
+                    crate::log!("invincible: damage-proof flags set again (the game had changed them)");
+                }
             }
+            inv.guard(ped, now);
         }
     }
 }
@@ -397,6 +618,21 @@ impl<'r> Game<'r> {
         self.now
     }
 
+    /// Asks for steps as often as the game calls the hook, for the next `ms` (at most 10 s; ask
+    /// again to keep it): the mod's timers then also run on whichever game thread calls when the
+    /// home thread has been quiet for one 30 Hz interval, as they do while the menu is open. For
+    /// things that move every frame (flying); without it the timers may run only about once a
+    /// second when the game spreads the hook's job over many threads.
+    pub fn want_frequent_steps(&self, ms: u64) {
+        crate::runtime::want_frequent_steps(self.now, ms);
+    }
+
+    /// `(hook calls that reached the mod, of them the steps that ran its timers)` since it started:
+    /// two looks a second apart give the rates.
+    pub fn step_counts(&self) -> (u64, u64) {
+        crate::runtime::step_counts()
+    }
+
     /// This mod's metadata ([`Mod::author`](crate::Mod::author) and the rest).
     pub fn mod_info(&self) -> crate::ModInfo {
         self.state.borrow().info.clone()
@@ -406,8 +642,7 @@ impl<'r> Game<'r> {
         self.state
     }
 
-    /// Shows a short message on screen, the way the game shows its own hints; it stays up for a
-    /// time that follows its length.
+    /// Shows a short message on screen for a time that follows its length, the way the game shows its own hints.
     pub fn notify(&self, text: &str) -> Result<()> {
         if engine::show_text(text) {
             Ok(())
@@ -476,12 +711,13 @@ impl<'r> Game<'r> {
         self.state.borrow_mut().world.weather = None;
     }
 
-    /// Slow motion: `Some(scale)` slows the game down (0.05 to 1.0; 0.3 is a common choice), `None`
-    /// restores normal speed. Held until switched off.
+    /// Slow motion: `Some(scale)` sets the game's speed (1.0 normal, 0.3 a common slow motion; any
+    /// value above 0, above 1 is faster than normal: untested), `None` restores normal speed. Held
+    /// until switched off.
     pub fn set_slow_motion(&self, scale: Option<f32>) -> Result<()> {
         if let Some(s) = scale {
-            if !(0.05..=1.0).contains(&s) {
-                return Err(Error::InvalidArgument("the slow-motion scale is 0.05 to 1.0"));
+            if !(s.is_finite() && s > 0.0) {
+                return Err(Error::InvalidArgument("the game's speed must be a number above 0"));
             }
         }
         if !engine::set_time_scale(scale.unwrap_or(1.0)) {
@@ -494,6 +730,20 @@ impl<'r> Game<'r> {
     /// The slow-motion scale set with [`Game::set_slow_motion`], if any.
     pub fn slow_motion(&self) -> Option<f32> {
         self.state.borrow().world.time_scale
+    }
+
+    /// The ground height under `at` (searching down from it): the collision if it is loaded there,
+    /// else the game's height map. `None` when neither knows the place.
+    pub fn ground_height(&self, at: Vec3) -> Option<f32> {
+        if !at.is_finite() {
+            return None;
+        }
+        engine::ground_z(at).or_else(|| engine::terrain_height(at.x, at.y))
+    }
+
+    /// Whether the mod's drawn menu is open now.
+    pub fn menu_is_open(&self) -> bool {
+        crate::runtime::menu_open_now()
     }
 
     /// The player's map waypoint (x, y), if one is set.
@@ -511,8 +761,9 @@ impl<'r> Game<'r> {
     /// player's vehicle, nothing a mission owns). Returns how many (vehicles, people) were removed;
     /// people are removed a few at a time, so repeat for a crowded area.
     pub fn clear_area(&self, radius: f32) -> Result<(u32, u32)> {
-        if !(0.0..=500.0).contains(&radius) {
-            return Err(Error::InvalidArgument("the radius is 0 to 500 m"));
+        // Any size: the work is a walk of the pools with a few deletions per call, whatever the radius.
+        if !radius.is_finite() {
+            return Err(Error::InvalidArgument("the radius must be a number"));
         }
         let me = self.player()?;
         let ped = me.live()?;
@@ -711,6 +962,14 @@ impl<'g> Ped<'g> {
     pub fn vehicle(&self) -> Result<Option<Vehicle<'_>>> {
         Ok(unsafe { engine::ped_vehicle(self.live()?) }.and_then(Vehicle::from_ptr))
     }
+
+    /// Washes blood, mud and wound marks off the ped at once (the last step of the game's own
+    /// replenish cheat). Nothing else about the ped changes.
+    pub fn clean_blood(&self) -> Result<()> {
+        // SAFETY: `live` checked the ped.
+        unsafe { engine::clean_damage(self.live()?) };
+        Ok(())
+    }
 }
 
 /// The local player: a [`Ped`] plus what only the player has.
@@ -735,6 +994,31 @@ impl core::fmt::Debug for Player<'_> {
 }
 
 impl Game<'_> {
+    /// Cancels a queued car teleport before it moves the car.
+    pub fn cancel_vehicle_teleport(&self) {
+        let mut state = self.state.borrow_mut();
+        if state.vehicle_teleport.take().is_some() { state.models.clear_focus(); }
+    }
+    /// Queues a vehicle teleport without moving the car until destination collision
+    /// is ready. Occupants stay in their seats. Times out after five seconds.
+    pub fn teleport_vehicle_to_waypoint(&self, vehicle: &Vehicle<'_>) -> Result<()> {
+        let ptr = vehicle.live()?;
+        let (x, y) = self.waypoint().ok_or(Error::Refused("mark a waypoint on the map first"))?;
+        if self.state.borrow().vehicle_teleport.is_some() {
+            return Err(Error::Refused("a car teleport is already waiting for the ground"));
+        }
+        let terrain = engine::terrain_height(x, y);
+        let destination = Vec3::new(x, y, terrain.unwrap_or(vehicle.position()?.z));
+        self.set_streaming_focus(Some(destination), TELEPORT_WAIT_MS)?;
+        engine::request_collision_at(destination);
+        self.state.borrow_mut().vehicle_teleport = Some(VehicleTeleport {
+            ptr, slot: vehicle.slot, destination,
+            probe_z: terrain.map_or(1000.0, |z| z + 100.0), since: self.now,
+        });
+        self.state.borrow_mut().teleport = None;
+        Ok(())
+    }
+
     /// Gives any ped (a companion, a spawned guard) a weapon with `ammo` rounds and has it draw
     /// it, as [`Player::give_weapon`] does for the player.
     pub fn give_weapon(&self, ped: &Ped<'_>, weapon: Weapon, ammo: u32) -> Result<()> {
@@ -804,8 +1088,11 @@ impl Player<'_> {
     /// Every hit the game routes through its damage events (gunfire, melee, explosions, fire,
     /// impacts, falls) is dropped: no health lost, no hit reaction, no death. It stays on across
     /// deaths, character changes and missions that reset it (Z-ROX re-applies it within a second)
-    /// until switched off, which restores the player's own damage settings. A few scripted kills
-    /// set the player dead directly and still work.
+    /// until switched off, which restores the player's own damage settings. Besides the damage
+    /// multipliers it sets the game's damage-proof flags 0 to 6 (paths outside the damage events,
+    /// such as a blast at the player's feet, test those), and on every step a health guard gets a
+    /// downed player up and puts lost health back. A few scripted kills set the player dead
+    /// directly and still work.
     pub fn set_invincible(&self, on: bool) -> Result<()> {
         let ped = self.live()?;
         let mut state = self.state.borrow_mut();
@@ -814,10 +1101,19 @@ impl Player<'_> {
             match (on, state.invincible.take()) {
                 (true, Some(inv)) if (inv.ped, inv.slot) == (ped, self.slot) => state.invincible = Some(inv),
                 (true, _) => state.invincible = Some(Invincible::apply(ped, self.slot, self.now)),
-                (false, Some(inv)) if (inv.ped, inv.slot) == (ped, self.slot) => engine::set_damage_multipliers(ped, &inv.saved),
+                (false, Some(inv)) if (inv.ped, inv.slot) == (ped, self.slot) => inv.restore(ped),
                 (false, _) => {
+                    let flags = engine::damage_proof_flags(ped) & DAMAGE_PROOF_ALL;
+                    let ours = PROOFS_OURS.swap(0, core::sync::atomic::Ordering::Relaxed) & flags;
                     if engine::damage_multipliers(ped) == Some(NO_DAMAGE) {
                         engine::set_damage_multipliers(ped, &[1.0; damage::TYPES]);
+                        // Left by an earlier copy or a lost state: every proof flag was Invincible's.
+                        engine::set_damage_proof_flags(ped, flags, false);
+                        crate::log!("invincible off: left-over all-zero multipliers set to 1, damage-proof flags {flags:#x} cleared");
+                    } else if ours != 0 {
+                        // The flags this copy's Invincible set (its state lost, e.g. on another ped).
+                        engine::set_damage_proof_flags(ped, ours, false);
+                        crate::log!("invincible off: damage-proof flags {ours:#x} set by Invincible cleared");
                     }
                 }
             }
@@ -833,14 +1129,15 @@ impl Player<'_> {
         Ok(unsafe { engine::can_take_weapon(ped, weapon.hash()) })
     }
 
-    /// Teleports the player (on foot) to the map waypoint: high above it at once, then onto the
+    /// Teleports the player to the map waypoint. In a vehicle, moves the vehicle with its occupants.
+    /// On foot: high above it at once, then onto the
     /// ground as soon as the game has loaded it (within a few seconds). [`Error::NotFound`] without a
     /// waypoint.
     pub fn teleport_to_waypoint(&self) -> Result<()> {
         let ped = self.live()?;
         let (x, y) = engine::waypoint().ok_or(Error::NotFound)?;
-        if self.vehicle()?.is_some() {
-            return Err(Error::Refused("get out of the vehicle first"));
+        if let Some(vehicle) = self.vehicle()? {
+            return Game::new(self.state, self.now).teleport_vehicle_to_waypoint(&vehicle);
         }
         let high = engine::terrain_height(x, y).map_or(1000.0, |h| h + 10.0);
         // SAFETY: `live` checked the ped.
@@ -867,6 +1164,24 @@ impl Player<'_> {
         } else {
             Err(Error::Refused("the player is dying"))
         }
+    }
+
+    /// [`Player::heal`], then everything else back to full the way the game's own replenish cheat
+    /// does it (without its "cheat used" mark, its vehicle repair and its feed message): armour, the
+    /// metabolism values the cheat resets, stamina, the cores, the focus bar; blood and dirt washed
+    /// off. [`Error::Refused`] while the player is dying.
+    pub fn refill(&self) -> Result<()> {
+        self.heal()?;
+        // SAFETY: `live` checked the ped.
+        unsafe { engine::replenish_all(self.live()?) };
+        Ok(())
+    }
+
+    /// The rest part of [`Player::refill`] only: the metabolism timers (named the fatigue reset by
+    /// another trainer) and the cores. `false` when the player has neither component now.
+    pub fn rest_up(&self) -> Result<bool> {
+        // SAFETY: `live` checked the ped.
+        Ok(unsafe { engine::rest_up(self.live()?) })
     }
 
     /// Infinite ammo (`true`): shots use no ammo, so weapons never need reloading, and reserve
@@ -957,10 +1272,11 @@ impl Player<'_> {
         Ok(unsafe { engine::infinite_stamina(ped) })
     }
 
-    /// Sets how fast the player sprints: 1.0 is normal, up to 2.0. Kept until set back to 1.0.
+    /// Sets how fast the player sprints: 1.0 is normal (2.0 tested; more is allowed, below 0 is
+    /// written as 0). Kept until set back to 1.0.
     pub fn set_run_speed(&self, multiplier: f32) -> Result<()> {
-        if !(1.0..=2.0).contains(&multiplier) {
-            return Err(Error::InvalidArgument("the run speed is 1.0 to 2.0"));
+        if !multiplier.is_finite() {
+            return Err(Error::InvalidArgument("the run speed must be a number"));
         }
         let ped = self.live()?;
         // SAFETY: `live` checked the ped.
@@ -990,6 +1306,64 @@ impl Player<'_> {
         Ok(unsafe { engine::damage_multipliers(ped) } == Some(NO_DAMAGE))
     }
 
+    /// The player's damage-proof flags (bit n = flag n: 0 bullets, 1 fire, 2 collisions, 3 melee,
+    /// 4 nothing, 6 explosions). These are separate from [`Player::set_proof`] (the multipliers).
+    pub fn damage_proof_flags(&self) -> Result<u32> {
+        let ped = self.live()?;
+        // SAFETY: `live` checked the ped.
+        Ok(unsafe { engine::damage_proof_flags(ped) })
+    }
+
+    /// Sets (`on`) or clears the damage-proof flags in `flags` (bits 0..=6).
+    pub fn set_damage_proof_flags(&self, flags: u32, on: bool) -> Result<()> {
+        let ped = self.live()?;
+        // SAFETY: `live` checked the ped.
+        unsafe { engine::set_damage_proof_flags(ped, flags, on) };
+        if !on {
+            // Cleared on purpose while Invincible runs: no longer "the ped's own" for its switch off.
+            if let Some(inv) = self.state.borrow_mut().invincible.as_mut() {
+                inv.proofs_before &= !flags;
+            }
+        }
+        Ok(())
+    }
+
+    /// "The player can be hurt again" (Reset everything, round 8 F2): Invincible's state dropped,
+    /// every damage multiplier 1.0 and every damage-proof flag 0 (the values a new player ped has),
+    /// whatever set them (this copy, an older one, or a switch whose state was lost). Returns the
+    /// (multipliers, flags) before and after, for the log.
+    #[allow(clippy::type_complexity)]
+    pub fn make_hurtable(&self) -> Result<((Option<[f32; damage::TYPES]>, u32), (Option<[f32; damage::TYPES]>, u32))> {
+        let ped = self.live()?;
+        self.state.borrow_mut().invincible = None;
+        PROOFS_OURS.store(0, core::sync::atomic::Ordering::Relaxed);
+        // SAFETY: `live` checked the ped.
+        unsafe {
+            let before = (engine::damage_multipliers(ped), engine::damage_proof_flags(ped));
+            if before.0.is_some_and(|m| m != [1.0; damage::TYPES]) {
+                engine::set_damage_multipliers(ped, &[1.0; damage::TYPES]);
+            }
+            if before.1 & DAMAGE_PROOF_ALL != 0 {
+                engine::set_damage_proof_flags(ped, DAMAGE_PROOF_ALL, false);
+            }
+            Ok((before, (engine::damage_multipliers(ped), engine::damage_proof_flags(ped))))
+        }
+    }
+
+    /// Whether this copy's Invincible state is held now (kept on a ped), apart from the multipliers.
+    pub fn invincible_state(&self) -> Option<u32> {
+        self.state.borrow().invincible.as_ref().map(|i| i.proofs_before)
+    }
+
+    /// The game's own "explosive ammo" for this frame (the game clears it every frame: call it
+    /// every frame for as long as it should last). Untested in the game.
+    pub fn explosive_ammo_this_frame(&self) -> Result<()> {
+        let ped = self.live()?;
+        // SAFETY: `live` checked the ped.
+        unsafe { engine::explosive_ammo_this_frame(ped) };
+        Ok(())
+    }
+
     /// The current wanted level (0 = none, up to 6).
     pub fn wanted_level(&self) -> Result<u32> {
         let ped = self.live()?;
@@ -999,13 +1373,53 @@ impl Player<'_> {
     /// Sets the wanted level (0..=6), at once. Raising it above the current maximum raises the
     /// maximum. 0 clears it thoroughly, including the police's tasks on the player. Raising has no
     /// effect while the player is ignored by the police.
+    ///
+    /// Six stars go the game's own way ([`engine::set_six_stars`]): the game's points cap is opened
+    /// and the points set to the six-star threshold (the plain set-level path stops at the cap,
+    /// which is below six stars until the game itself opens it). Going below six afterwards puts
+    /// the game's cap back first.
     pub fn set_wanted_level(&self, level: u32) -> Result<()> {
         if level > MAX_WANTED_LEVEL {
             return Err(Error::InvalidArgument("the highest wanted level is 6"));
         }
         let ped = self.live()?;
+        if level == MAX_WANTED_LEVEL {
+            // SAFETY: `live` checked the ped; the function checks the game's code itself.
+            return match unsafe { engine::set_six_stars(ped) } {
+                Ok(()) => Ok(()),
+                Err(engine::SixStars::NotThisBuild) => {
+                    // The old way (it may stop at five stars).
+                    unsafe { engine::set_wanted_level(ped, level) };
+                    Ok(())
+                }
+                Err(engine::SixStars::NoWantedState) => Err(Error::Refused("the player has no wanted state")),
+                Err(engine::SixStars::NoThreshold) => Err(Error::Refused("the game has no six-star threshold")),
+                Err(engine::SixStars::Kept(_)) => Err(Error::Refused("the game kept the level below six stars")),
+            };
+        }
+        engine::close_six_star_cap();
         unsafe { engine::set_wanted_level(ped, level) };
+        // The game's command raises through a crime event, which gave one star a call (1 to 3 or
+        // 0 to 2 did not take): the points are then set to the level's threshold at once.
+        if level > 0 && unsafe { engine::wanted_level(ped) } < level {
+            // SAFETY: `live` checked the ped; the function checks the game's code itself.
+            let _ = unsafe { engine::raise_wanted_by_points(ped, level) };
+        }
         Ok(())
+    }
+
+    /// The wanted points behind the stars (0 without a wanted state).
+    pub fn wanted_points(&self) -> Result<i32> {
+        let ped = self.live()?;
+        // SAFETY: `live` checked the ped.
+        Ok(unsafe { engine::wanted_points(ped) })
+    }
+
+    /// The figures behind the stars (points, the cap, the thresholds), for logs and checks.
+    pub fn wanted_readout(&self) -> Result<engine::WantedReadout> {
+        let ped = self.live()?;
+        // SAFETY: `live` checked the ped.
+        unsafe { engine::wanted_readout(ped) }.ok_or(Error::Refused("no wanted state, or not this game build's code"))
     }
 
     /// Clears the wanted level, the way the game's clear-wanted script command does.
@@ -1032,19 +1446,34 @@ impl Player<'_> {
         }
     }
 
-    /// "Never wanted": on, it clears the wanted level, sets the highest wanted level to 0 and makes
-    /// the police ignore the player's crimes; off, it restores the maximum (6) and the police's
-    /// attention. A mission that sets its own wanted level or maximum overrides it; switch it on
-    /// again afterwards.
+    /// "Never wanted": on, it clears the wanted level thoroughly (the clear command, then the level
+    /// set to none as "Clear wanted level" does: the clear command alone left red stars, the
+    /// police's search and their tasks), sets the highest wanted level to 0 and makes the police
+    /// ignore the player's crimes; off, it restores the maximum (6) and the police's attention. A
+    /// mission that sets its own wanted level or maximum overrides it; switch it on again afterwards.
     pub fn never_wanted(&self, on: bool) -> Result<()> {
         let ped = self.live()?;
         unsafe {
             if on {
                 engine::clear_wanted_level(ped);
+                engine::set_wanted_level(ped, 0);
             }
             engine::set_max_wanted_level(if on { 0 } else { MAX_WANTED_LEVEL });
         }
         self.set_ignored_by_police(on)
+    }
+
+    /// Every NPC ignores the player (`true`) or reacts normally again: the game's own setting on the
+    /// player's info, nothing done to the NPCs. Sent for player 0 (single player; not confirmed). The
+    /// game does nothing when that player is not in play.
+    pub fn set_ignored_by_everyone(&self, ignored: bool) -> Result<()> {
+        use zrox_rt::command::{self as raw, Args};
+        self.live()?;
+        let mut a = Args::new();
+        a.i32(0).bool(ignored);
+        // SAFETY: (i32 player, bool).
+        unsafe { raw::call(&zrox_rt::layout::game::SET_EVERYONE_IGNORE_PLAYER, &a, 0) };
+        Ok(())
     }
 }
 
@@ -1132,8 +1561,9 @@ impl<'g> Vehicle<'g> {
 
     /// Sends the vehicle forward at `speed` metres per second (e.g. 40.0 for about 145 km/h).
     pub fn boost(&self, speed: f32) -> Result<()> {
-        if !speed.is_finite() || !(0.0..=150.0).contains(&speed) {
-            return Err(Error::InvalidArgument("the speed is 0 to 150 m/s"));
+        // Any speed (150 m/s tested; negative sends it backwards).
+        if !speed.is_finite() {
+            return Err(Error::InvalidArgument("the speed must be a number"));
         }
         // SAFETY: `live` checked the vehicle.
         if unsafe { engine::set_forward_speed(self.live()?, speed) } {

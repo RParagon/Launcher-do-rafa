@@ -130,8 +130,9 @@ impl Game<'_> {
     /// How long a game minute lasts, in real milliseconds (the game's default is
     /// [`DEFAULT_MINUTE_MS`]; a game hour lasts 60 times that). Smaller runs the clock faster.
     pub fn set_minute_length(&self, ms: u32) -> Result<()> {
-        if !(1..=3_600_000).contains(&ms) {
-            return Err(Error::InvalidArgument("a game minute lasts 1 ms to an hour"));
+        // The game takes an i32: 0 would stop its clock (untried), more than i32::MAX turns negative.
+        if !(1..=i32::MAX as u32).contains(&ms) {
+            return Err(Error::InvalidArgument("a game minute lasts at least 1 ms"));
         }
         let mut a = Args::new();
         a.u32(ms);

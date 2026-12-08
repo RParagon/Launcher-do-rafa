@@ -210,6 +210,56 @@ fn module_code(hash: u32) -> Option<(usize, usize)> {
     None
 }
 
+/// The mission-flow controller module: loaded while a story mission runs (what Skip mission patches).
+pub const MISSION_CONTROLLER: u32 = MOD_CONTROLLER;
+
+/// Whether the script module `hash` is loaded (reachable from a running thread: its own program or
+/// one it imports). Reads only.
+pub fn module_loaded(hash: u32) -> bool {
+    module_code(hash).is_some()
+}
+
+/// Whether thread `t`'s own program is `hash` or imports the module `hash` directly. `false` once
+/// the thread is gone. Reads only.
+pub fn uses_module(t: &Thread, hash: u32) -> bool {
+    if statics(t).is_none() {
+        return false;
+    }
+    // SAFETY: every pointer is checked with `plausible` before it is read through.
+    unsafe {
+        let p = rd::<usize>(t.ptr + st::PROGRAM);
+        if !plausible(p) {
+            return false;
+        }
+        if rd::<u32>(p + st::PROGRAM_HASH) == hash {
+            return true;
+        }
+        let ni = rd::<u32>(p + st::PROGRAM_IMPORT_COUNT) as usize;
+        let it = rd::<usize>(p + st::PROGRAM_IMPORTS);
+        if ni == 0 || ni > 1000 || !plausible(it) {
+            return false;
+        }
+        (0..ni).any(|k| {
+            let m = rd::<usize>(it + st::PROGRAM_IMPORT_STRIDE * k);
+            plausible(m) && rd::<u32>(m + st::PROGRAM_HASH) == hash
+        })
+    }
+}
+
+/// Thread `t`'s program (module) hash and its state byte, if it is still that thread and running. Reads only
+/// (round 8: the `scripts census` test step).
+pub fn program_and_state(t: &Thread) -> Option<(u32, u8)> {
+    statics(t)?;
+    // SAFETY: `statics` just checked the thread (same slot, id, running) and its program pointer.
+    unsafe {
+        let p = rd::<usize>(t.ptr + st::PROGRAM);
+        if !plausible(p) {
+            return None;
+        }
+        Some((rd::<u32>(p + st::PROGRAM_HASH), rd::<u8>(t.ptr + st::STATE)))
+    }
+}
+
 /// Checks a patch window against `buf`: `Some(false)` = original, `Some(true)` = patched,
 /// `None` = unknown bytes or out of bounds.
 fn check_patch(buf: &[u8], p: &BytePatch) -> Option<bool> {

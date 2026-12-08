@@ -42,3 +42,5 @@ pub mod ui;
 pub mod win32;
 
 pub use zrox_layout as layout;
+/// Float maths without std (sin, cos, atan2, ...), for mods that need it.
+pub use libm;

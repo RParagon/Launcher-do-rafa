@@ -601,8 +601,274 @@ impl Region {
     }
 }
 
-/// The region `addr` lies in (`VirtualQueryEx` on this process).
+/// The region `addr` lies in (`VirtualQueryEx` on this process), asked now: never from the memo of answered
+/// runs. Every check made before a WRITE uses this one. Each question is counted and timed ([`query_stats`]),
+/// and its answer is remembered for the reads that follow ([`readable_run`]).
 pub fn query(addr: usize) -> Option<Region> {
+    let t0 = now_us();
+    let r = ask(addr);
+    let took = now_us().saturating_sub(t0);
+    note_question(took, r.map_or(0, |r| r.size));
+    if let Some(r) = &r {
+        if let Some(mut m) = MEMO.try_lock() {
+            m.remember(r, memo_step(), t0 / 1000);
+        }
+    }
+    r
+}
+
+// --- The memo of answered runs (e17k) ----------------------------------------------------------------
+//
+// One region question costs as long as the run of equal pages after the address is (measured in the game:
+// 47 ms at the start of a 3977 MB run, 1-6 ms in the 1 GB runs, 2-3 us in small blocks), and the game's data
+// lives in exactly those runs. A guarded read used to ask one question each, so a few thousand of them stopped
+// the game for minutes (the lists walk the first time the player sat in a vehicle, v1.17.10). Reads now ask the
+// memo first: an answer is trusted within the same mod step only, and for at most [`MEMO_MS`] even then.
+
+/// Runs remembered (least recently used out).
+pub const MEMO_SIZE: usize = 16;
+/// How long a remembered answer is trusted at most, also within one step.
+pub const MEMO_MS: u64 = 50;
+/// A region question this slow is told in the log ([`take_slow_note`]).
+pub const SLOW_US: u64 = 5_000;
+
+/// What a check needs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Need {
+    /// A read: may be answered from the memo.
+    Read,
+    /// A check before a write: never answered from the memo.
+    Write,
+}
+
+/// One answered run: [base, end) with its rights, when and in which step it was asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemoEntry {
+    pub base: usize,
+    pub end: usize,
+    pub readable: bool,
+    pub writable: bool,
+    pub step: u64,
+    pub at_ms: u64,
+    used: u64,
+}
+
+/// The memo itself (pure: the step and the clock are handed in, so it is unit-tested).
+#[derive(Debug)]
+pub struct RegionMemo {
+    e: [Option<MemoEntry>; MEMO_SIZE],
+    tick: u64,
+}
+
+impl Default for RegionMemo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RegionMemo {
+    pub const fn new() -> Self {
+        Self { e: [None; MEMO_SIZE], tick: 0 }
+    }
+
+    fn fresh(e: &MemoEntry, step: u64, now_ms: u64) -> bool {
+        e.step == step && now_ms >= e.at_ms && now_ms - e.at_ms <= MEMO_MS
+    }
+
+    /// The remembered run holding `a`, when it may be trusted now (`Need::Write`: never).
+    pub fn run(&mut self, a: usize, need: Need, step: u64, now_ms: u64) -> Option<MemoEntry> {
+        if need == Need::Write {
+            return None;
+        }
+        self.tick += 1;
+        let tick = self.tick;
+        let e = self.e.iter_mut().flatten().find(|e| a >= e.base && a < e.end && Self::fresh(e, step, now_ms))?;
+        e.used = tick;
+        Some(*e)
+    }
+
+    /// Whether `n` bytes at `a` may be read, from the memo: `None` when it does not know (ask the OS). The
+    /// meaning is the OS answer's: the run holding `a` is committed and readable (no guard, no no-access) and
+    /// `a + n` lies inside it.
+    pub fn answer(&mut self, a: usize, n: usize, need: Need, step: u64, now_ms: u64) -> Option<bool> {
+        let e = self.run(a, need, step, now_ms)?;
+        Some(e.readable && a.checked_add(n).is_some_and(|end| end <= e.end))
+    }
+
+    /// Remembers what the OS said about the run starting at `r.base` (any older entry it overlaps goes).
+    pub fn remember(&mut self, r: &Region, step: u64, now_ms: u64) {
+        let (base, end) = (r.base, r.base.saturating_add(r.size));
+        if end <= base {
+            return;
+        }
+        self.tick += 1;
+        for slot in self.e.iter_mut() {
+            if slot.is_some_and(|e| e.base < end && base < e.end) {
+                *slot = None;
+            }
+        }
+        let entry = MemoEntry { base, end, readable: r.readable(), writable: r.writable(), step, at_ms: now_ms, used: self.tick };
+        // An empty or stale place first, else the least recently used one.
+        let i = self
+            .e
+            .iter()
+            .position(|s| s.is_none_or(|e| !Self::fresh(&e, step, now_ms)))
+            .unwrap_or_else(|| (0..MEMO_SIZE).min_by_key(|&i| self.e[i].map_or(0, |e| e.used)).unwrap_or(0));
+        self.e[i] = Some(entry);
+    }
+
+    /// How many entries are held (stale ones included).
+    pub fn len(&self) -> usize {
+        self.e.iter().flatten().count()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// A lock that is only tried: a thread that finds it held asks the OS instead of waiting.
+struct TryLock<T> {
+    busy: core::sync::atomic::AtomicBool,
+    v: UnsafeCell<T>,
+}
+// SAFETY: the value is only reached through `try_lock`, which admits one thread at a time.
+unsafe impl<T> Sync for TryLock<T> {}
+
+struct TryGuard<'a, T>(&'a TryLock<T>);
+
+impl<T> TryLock<T> {
+    fn try_lock(&self) -> Option<TryGuard<'_, T>> {
+        use core::sync::atomic::Ordering;
+        (!self.busy.swap(true, Ordering::Acquire)).then_some(TryGuard(self))
+    }
+}
+impl<T> Deref for TryGuard<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        // SAFETY: held.
+        unsafe { &*self.0.v.get() }
+    }
+}
+impl<T> DerefMut for TryGuard<'_, T> {
+    fn deref_mut(&mut self) -> &mut T {
+        // SAFETY: held.
+        unsafe { &mut *self.0.v.get() }
+    }
+}
+impl<T> Drop for TryGuard<'_, T> {
+    fn drop(&mut self) {
+        self.0.busy.store(false, core::sync::atomic::Ordering::Release);
+    }
+}
+
+static MEMO: TryLock<RegionMemo> = TryLock { busy: core::sync::atomic::AtomicBool::new(false), v: UnsafeCell::new(RegionMemo::new()) };
+static STEP: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+
+/// A new mod step begins: no answer of the memo is trusted across it. Called by the runtime at every step.
+pub fn memo_new_step() {
+    STEP.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+}
+
+fn memo_step() -> u64 {
+    STEP.load(core::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether `n` bytes at `a` may be READ (never use it before a write: [`query`] is asked fresh for that):
+/// from the memo when it knows, else one region question.
+pub fn readable_for(a: usize, n: usize) -> bool {
+    if a == 0 {
+        return false;
+    }
+    if let Some(mut m) = MEMO.try_lock() {
+        if let Some(yes) = m.answer(a, n, Need::Read, memo_step(), now_ms()) {
+            drop(m);
+            count_memo();
+            return yes;
+        }
+    }
+    query(a).is_some_and(|r| r.readable() && a.checked_add(n).is_some_and(|e| e <= r.base + r.size))
+}
+
+/// The readable run holding `a` for reads: (start, end), from the memo when it knows, else one region question.
+pub fn readable_run(a: usize) -> Option<(usize, usize)> {
+    if let Some(mut m) = MEMO.try_lock() {
+        if let Some(e) = m.run(a, Need::Read, memo_step(), now_ms()) {
+            drop(m);
+            count_memo();
+            return e.readable.then_some((e.base, e.end));
+        }
+    }
+    query(a).filter(|r| r.readable()).map(|r| (r.base, r.base + r.size))
+}
+
+// --- Counting and timing the region questions ---
+
+static ASKED: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static FROM_MEMO: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static SLOWEST_US: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static SLOWEST_SIZE: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+/// Slow questions not yet told: count, the slowest of them (us) and its run's size.
+static SLOW_COUNT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static SLOW_WORST_US: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static SLOW_WORST_SIZE: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+static SLOW_TOLD_MS: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+
+fn count_memo() {
+    FROM_MEMO.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+}
+
+fn note_question(took_us: u64, size: usize) {
+    use core::sync::atomic::Ordering::Relaxed;
+    ASKED.fetch_add(1, Relaxed);
+    if SLOWEST_US.fetch_max(took_us, Relaxed) < took_us {
+        SLOWEST_SIZE.store(size as u64, Relaxed);
+    }
+    if took_us >= SLOW_US {
+        SLOW_COUNT.fetch_add(1, Relaxed);
+        if SLOW_WORST_US.fetch_max(took_us, Relaxed) < took_us {
+            SLOW_WORST_SIZE.store(size as u64, Relaxed);
+        }
+    }
+}
+
+/// The region questions so far.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QueryStats {
+    /// Asked of the OS (reads and write checks).
+    pub asked: u64,
+    /// Reads answered from the memo instead.
+    pub from_memo: u64,
+    /// The slowest question (us) and the size of its run (bytes).
+    pub slowest_us: u64,
+    pub slowest_size: u64,
+}
+
+pub fn query_stats() -> QueryStats {
+    use core::sync::atomic::Ordering::Relaxed;
+    QueryStats { asked: ASKED.load(Relaxed), from_memo: FROM_MEMO.load(Relaxed), slowest_us: SLOWEST_US.load(Relaxed), slowest_size: SLOWEST_SIZE.load(Relaxed) }
+}
+
+/// The slow questions (5 ms or more) since the last note, at most once a second: (how many, the slowest in us,
+/// the size of its run in bytes). `None` when there were none or a note was given less than a second ago.
+pub fn take_slow_note(now_ms: u64) -> Option<(u64, u64, u64)> {
+    use core::sync::atomic::Ordering::Relaxed;
+    if SLOW_COUNT.load(Relaxed) == 0 {
+        return None;
+    }
+    let last = SLOW_TOLD_MS.load(Relaxed);
+    if last != 0 && now_ms.saturating_sub(last) < 1000 {
+        return None;
+    }
+    SLOW_TOLD_MS.store(now_ms.max(1), Relaxed);
+    let n = SLOW_COUNT.swap(0, Relaxed);
+    let us = SLOW_WORST_US.swap(0, Relaxed);
+    let size = SLOW_WORST_SIZE.swap(0, Relaxed);
+    Some((n, us, size))
+}
+
+/// One region question of the OS (`VirtualQueryEx` on this process).
+fn ask(addr: usize) -> Option<Region> {
     let q = opt_imp!("VirtualQueryEx": fn(Handle, usize, *mut u8, usize) -> usize)?;
     let me = opt_imp!("GetCurrentProcess": fn() -> Handle)?;
     // MEMORY_BASIC_INFORMATION: base (0), region size (24), state (32), protect (36); 48 bytes.
@@ -618,4 +884,120 @@ pub fn query(addr: usize) -> Option<Region> {
         committed: u32_at(32) == MEM_COMMIT,
         protect: u32_at(36),
     })
+}
+
+#[cfg(test)]
+mod memo_tests {
+    use super::*;
+
+    fn region(base: usize, size: usize, protect: u32) -> Region {
+        Region { base, size, committed: true, protect }
+    }
+    const RW: u32 = 0x04;
+    const RO: u32 = 0x02;
+    const NOACCESS: u32 = 0x01;
+    const GUARD_RW: u32 = 0x104;
+
+    #[test]
+    fn a_read_inside_a_remembered_run_is_answered_and_one_past_its_end_is_no() {
+        let mut m = RegionMemo::new();
+        assert_eq!(m.answer(0x1000, 8, Need::Read, 1, 100), None, "empty: ask the OS");
+        m.remember(&region(0x1000, 0x3000, RW), 1, 100);
+        assert_eq!(m.answer(0x1000, 8, Need::Read, 1, 100), Some(true), "hit");
+        assert_eq!(m.answer(0x3FF8, 8, Need::Read, 1, 120), Some(true), "the last 8 bytes");
+        assert_eq!(m.answer(0x3FF9, 8, Need::Read, 1, 120), Some(false), "a + n past the end: as the OS answer says");
+        assert_eq!(m.answer(usize::MAX - 2, 8, Need::Read, 1, 120), None, "outside every run: a miss");
+        assert_eq!(m.answer(0x4000, 1, Need::Read, 1, 120), None, "the next run is not known: a miss");
+        assert_eq!(m.answer(0x0FFF, 1, Need::Read, 1, 120), None, "before the run: a miss");
+        assert_eq!(m.answer(0x2000, 0, Need::Read, 1, 120), Some(true));
+    }
+
+    #[test]
+    fn an_answer_expires_with_the_step_and_after_50_ms() {
+        let mut m = RegionMemo::new();
+        m.remember(&region(0x1000, 0x1000, RO), 7, 1_000);
+        assert_eq!(m.answer(0x1800, 4, Need::Read, 7, 1_000 + MEMO_MS), Some(true), "50 ms: still");
+        assert_eq!(m.answer(0x1800, 4, Need::Read, 7, 1_000 + MEMO_MS + 1), None, "51 ms: asked again");
+        assert_eq!(m.answer(0x1800, 4, Need::Read, 8, 1_001), None, "the next step: asked again");
+        assert_eq!(m.answer(0x1800, 4, Need::Read, 7, 999), None, "a clock that went back: asked again");
+    }
+
+    #[test]
+    fn a_not_readable_answer_is_remembered_no_longer_than_a_readable_one() {
+        let mut m = RegionMemo::new();
+        m.remember(&region(0x1000, 0x1000, NOACCESS), 1, 0);
+        m.remember(&region(0x8000, 0x1000, GUARD_RW), 1, 0);
+        m.remember(&Region { base: 0x10000, size: 0x1000, committed: false, protect: 0 }, 1, 0);
+        assert_eq!(m.answer(0x1000, 1, Need::Read, 1, 10), Some(false), "no access");
+        assert_eq!(m.answer(0x8000, 1, Need::Read, 1, 10), Some(false), "a guard page");
+        assert_eq!(m.answer(0x10000, 1, Need::Read, 1, 10), Some(false), "not committed");
+        assert_eq!(m.answer(0x1000, 1, Need::Read, 1, MEMO_MS + 1), None);
+        assert_eq!(m.answer(0x8000, 1, Need::Read, 2, 10), None);
+    }
+
+    #[test]
+    fn a_write_check_is_never_answered_from_the_memo() {
+        let mut m = RegionMemo::new();
+        m.remember(&region(0x1000, 0x1000, RW), 1, 0);
+        assert_eq!(m.answer(0x1000, 4, Need::Write, 1, 0), None);
+        assert_eq!(m.run(0x1000, Need::Write, 1, 0), None);
+        assert_eq!(m.answer(0x1000, 4, Need::Read, 1, 0), Some(true));
+    }
+
+    #[test]
+    fn the_least_recently_used_run_goes_and_an_overlapping_answer_replaces_the_old_one() {
+        let mut m = RegionMemo::new();
+        for i in 0..MEMO_SIZE {
+            m.remember(&region(0x10_0000 * (i + 1), 0x1000, RW), 1, 0);
+        }
+        assert_eq!(m.len(), MEMO_SIZE);
+        // The first run is used now: the second is then the least recently used one.
+        assert_eq!(m.answer(0x10_0000, 1, Need::Read, 1, 0), Some(true));
+        m.remember(&region(0x7000_0000, 0x1000, RW), 1, 0);
+        assert_eq!(m.len(), MEMO_SIZE);
+        assert_eq!(m.answer(0x10_0000, 1, Need::Read, 1, 0), Some(true), "used lately: kept");
+        assert_eq!(m.answer(0x20_0000, 1, Need::Read, 1, 0), None, "least recently used: gone");
+        assert_eq!(m.answer(0x7000_0000, 1, Need::Read, 1, 0), Some(true));
+        // A newer answer about the same pages (here: no longer readable) replaces the older one.
+        m.remember(&region(0x30_0000, 0x1000, NOACCESS), 1, 1);
+        assert_eq!(m.answer(0x30_0000, 1, Need::Read, 1, 1), Some(false));
+        // A stale entry is taken before a fresh one is pushed out.
+        let mut s = RegionMemo::new();
+        s.remember(&region(0x1000, 0x1000, RW), 1, 0);
+        for i in 0..MEMO_SIZE - 1 {
+            s.remember(&region(0x10_0000 * (i + 1), 0x1000, RW), 2, 0);
+        }
+        s.remember(&region(0x9000_0000, 0x1000, RW), 2, 0);
+        assert!((0..MEMO_SIZE - 1).all(|i| s.answer(0x10_0000 * (i + 1), 1, Need::Read, 2, 0) == Some(true)));
+    }
+
+    #[test]
+    fn a_thousand_reads_in_one_big_run_ask_once() {
+        // The cost the brief measured: def_item asks five, a walk a few thousand; in one step they ask one.
+        let mut m = RegionMemo::new();
+        let mut asked = 0;
+        for i in 0..1000usize {
+            let a = 0x2_0000_0000 + i * 0x40;
+            if m.answer(a, 8, Need::Read, 3, 5).is_none() {
+                asked += 1;
+                m.remember(&region(0x2_0000_0000, 3977 << 20, RW), 3, 5);
+            }
+        }
+        assert_eq!(asked, 1);
+    }
+
+    #[test]
+    fn slow_questions_are_noted_at_most_once_a_second() {
+        note_question(6_000, 1 << 30);
+        note_question(12_000, 3977 << 20);
+        note_question(100, 4096);
+        let (n, us, size) = take_slow_note(10_000).unwrap();
+        assert_eq!((n, us, size), (2, 12_000, 3977 << 20));
+        note_question(7_000, 1 << 20);
+        assert_eq!(take_slow_note(10_500), None, "within a second of the last note");
+        assert_eq!(take_slow_note(11_000), Some((1, 7_000, 1 << 20)));
+        assert_eq!(take_slow_note(13_000), None, "none since");
+        let s = query_stats();
+        assert!(s.asked >= 4 && s.slowest_us >= 12_000);
+    }
 }

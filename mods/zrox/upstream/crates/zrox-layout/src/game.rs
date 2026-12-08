@@ -119,6 +119,11 @@ pub mod scaleform_store {
     pub const ENTRY_MOVIE_DEF: usize = 8;
     /// Slot index bits of a slot id.
     pub const SLOT_INDEX_MASK: u32 = 0x3F_FFFF;
+    /// `u32` head of the store's free slot list (the low half of a `u64` at +0x58); [`FREE_HEAD_EMPTY`]
+    /// when every slot is taken. The slot add (`0x0198D210`, called by [`super::SCALEFORM_STORE_ADD_SLOT`])
+    /// then stops the game (`cmp r8d, -2` / `je` to an `int3`). The game itself keeps most slots.
+    pub const FREE_HEAD: usize = 0x58;
+    pub const FREE_HEAD_EMPTY: u32 = 0xFFFF_FFFE;
     /// A movie reference's request word with these bits set reads as "loaded" without streaming.
     pub const REQUEST_LOADED: u32 = 0x5000_0000;
 }
@@ -406,6 +411,12 @@ pub mod archetype {
     pub const MODEL_TYPE_MASK: u8 = 7;
     pub const TYPE_VEHICLE: u8 = 5;
     pub const TYPE_PED: u8 = 6;
+    /// Ped models: `u32` kind of body (a 32-bit name hash; 0 or [`HUMAN_BODY`] for a human). The game's
+    /// own "is human" test reads it: IS_PED_HUMAN 0x566D8862467FF9E2 (handler 0x04BD_0A10) ->
+    /// 0x0214_4D20 `mov rax,[rax+20h]; mov ecx,[rax+264h]` (archetype of the ped) -> 0x04EA_D9E0 /
+    /// 0x04EA_D9F0 (non-human = `ecx != 0 && ecx != 0xF6A70676`). Static, our exe.
+    pub const PED_BODY_KIND: usize = 0x264;
+    pub const HUMAN_BODY: u32 = 0xF6A7_0676;
     /// Model id meaning "none" (low 22 bits).
     pub const INVALID_MODEL_ID: u32 = 0x3F_FFFF;
 }
@@ -446,15 +457,21 @@ site!(
 // --- Streaming: model requests ---------------------------------------------------------------------
 
 site!(
-    /// `void ModelRequest_Request(u16* request, const u32* modelId, const Defaults*, const u32* zero,
-    /// u8 flags, u8 1, u8 0, const u8 zero16[16])`: asks the streaming system for a model and
-    /// writes a request word ([`model_request`]) that holds it until released. Takes the streaming
-    /// lock itself. The script request-model command and the game's vehicle cheat both build one.
+    /// `void ModelRequest_Request(u16* request, const u32* modelId, const OutfitId* outfit,
+    /// const u32* zero, u8 flags, u8 1, u8 withOutfit, const u8 zero16[16])`: asks the streaming
+    /// system for a model and writes a request word ([`model_request`]) that holds it until
+    /// released. Takes the streaming lock itself. The script request-model command and the game's
+    /// vehicle cheat both build one. `outfit` is a 12-byte outfit id, read only when `withOutfit`
+    /// is 1 (as the game's blocking ped load passes it): the ped model is then requested together
+    /// with that outfit, or, for the null id, with the game's pick ([`PED_MODEL_PICK_OUTFIT`]).
+    /// With 0 the model is requested alone.
     MODEL_REQUEST, 0x007A_0F90, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x83 0xec 0x38 0x40 0x8a 0xac 0x24 0xb0 0x00 0x00 0x00]);
 site!(
     /// In the vehicle cheat's blocking request: `lea r8, [rip+X]`, X = [`MODEL_REQUEST_DEFAULTS`].
     MODEL_REQUEST_DEFAULTS_READ, 0x03B2_5469, [0x4c 0x8d 0x05 0x7c 0x62 0xfc 0x06]);
-/// The request defaults every model request passes (a 12-byte game global).
+/// The request defaults every model request passes (a 12-byte game global): the null outfit id.
+/// A ped model requested with one of its outfits' ids instead (see [`PED_MODEL_PICK_OUTFIT`])
+/// streams that outfit in with it.
 pub const MODEL_REQUEST_DEFAULTS: u32 = 0x0AAE_B6EC;
 site!(
     /// `bool ModelRequest_IsLoaded(const u16* request)`: the requested model is in memory.
@@ -464,14 +481,83 @@ site!(
     /// which it leaves 0). The model may then be streamed out once nothing else uses it.
     MODEL_REQUEST_RELEASE, 0x052D_56F0, [0x56 0x48 0x83 0xec 0x20 0x0f 0xb7 0x01 0xa9 0xff 0x3f 0x00 0x00 0x75 0x06 0x48 0x83 0xc4 0x20 0x5e 0xc3]);
 
+// Object (prop) models. Read in the exe and seen in the game in round 10: [`MODEL_REQUEST`] loads ped and
+// vehicle models only. The model store has a record for nothing else, so the request word of a prop comes back
+// with [`model_request::VOID`], nobody services it and [`HAS_MODEL_LOADED`] (which reads that store) stays 0
+// for good. The game's own code, the script request-model command included (its body at 0x016F74F0), holds any
+// other model through a counted per-hash "model hold": a manager inside the streaming system
+// (`[0x0764B240] + 0x16960`) that the streaming update services every frame. A hold is 16 bytes,
+// `{ u64 hash; u8 flag @+8; u8 loaded @+9 }`, all zero = empty; it must not be copied while it holds
+// (a move is fine: the game counts per hash and keeps no pointer to it).
+site!(
+    /// `bool ModelHold_Request(ModelHold* hold, u64 modelHash, u16 priority, u8 flag)`: drops what the hold
+    /// had, then adds a reference for `modelHash` (the script command passes priority 0x28 and flag 1: with
+    /// the model's assets). An archetype that is not registered yet is asked for through its definition file
+    /// first and its assets once that is in. 0: the game knows no such model (the hold stays empty).
+    MODEL_HOLD_REQUEST, 0x00C5_28F0, [0x56 0x57 0x55 0x53 0x48 0x83 0xec 0x28 0x44 0x89 0xcb 0x44 0x89 0xc5 0x48 0x89 0xd7 0x48 0x89 0xce]);
+site!(
+    /// `bool ModelHold_Loaded(ModelHold* hold)`: the held model is registered, its assets are in memory
+    /// (`archetype + 0x84` bit 8) and the manager has it ready; cached in the hold once true. 0 for an empty
+    /// hold. Turns true only over game frames (the streaming update does the work).
+    MODEL_HOLD_LOADED, 0x04FC_59D0, [0x41 0x56 0x56 0x57 0x53 0x48 0x83 0xec 0x28 0x48 0x8b 0x31 0x48 0x85 0xf6 0x74 0x65 0x0f 0xb6 0x41 0x09 0x40 0xb7 0x01]);
+site!(
+    /// `void ModelHold_Release(ModelHold* hold)`: drops the reference and empties the hold; nothing on an
+    /// empty one. The model may be streamed out once nothing else uses it.
+    MODEL_HOLD_RELEASE, 0x0501_E9E0, [0x56 0x57 0x48 0x83 0xec 0x28 0x48 0x8b 0x31 0x48 0x85 0xf6 0x75 0x07 0x48 0x83 0xc4 0x28 0x5f 0x5e 0xc3 0x48 0x89 0xcf]);
+/// The priority and the flag the script request-model command passes to [`MODEL_HOLD_REQUEST`].
+pub const MODEL_HOLD_PRIORITY: u16 = 0x28;
+pub const MODEL_HOLD_WITH_ASSETS: u8 = 1;
+
+site!(
+    /// `OutfitId* PedModel_PickOutfit(OutfitId* out, u32 modelId, const void* choice /* null */)`:
+    /// the game's pick among the outfits a ped model lists (a random one, never the one picked
+    /// last), as the 12-byte outfit id ped creation takes at [`ped_params::OUTFIT`]; the null id
+    /// (first `u32` 0) for a model that is not a ped or lists none. The game's population spawners
+    /// and [`CREATE_PED_FROM_PARAMS`] call it for a ped whose creator named no outfit.
+    PED_MODEL_PICK_OUTFIT, 0x0075_F0E0, [0x56 0x57 0x48 0x83 0xec 0x28 0x48 0x89 0xce 0x89 0xd1 0x4c 0x89 0xc7 0xe8 0xdd 0x38 0x73 0x04 0x48 0x85 0xc0 0x74 0x24]);
+site!(
+    /// `const OutfitList* PedModel_OutfitList(u64 modelHash)`: the outfits a ped model lists, the list
+    /// [`PED_MODEL_PICK_OUTFIT`] picks from (its body at 0x0075F310 calls this with the model info's
+    /// hash at +0x60): `u32` count at +4, entries at `[+8]`, 0x20 bytes each, the outfit's hash at +0
+    /// and at +0x18 a byte that is 0 for an outfit the pick skips. Null for a model without a list.
+    /// A plain lookup (a hash map read), nothing is loaded.
+    PED_MODEL_OUTFIT_LIST, 0x00FB_4C70, [0x56 0x57 0x53 0x48 0x83 0xec 0x20 0x48 0x8b 0x3d 0xc2 0x49 0x8f 0x06 0x48 0x85 0xff 0x0f 0x94 0xc0]);
+site!(
+    /// `OutfitId* PedModel_OutfitId(OutfitId* out, u32 modelId, u32 outfitHash)`: the id of one of
+    /// a ped model's own outfits, by the outfit's hash (the null id for model or hash "none").
+    PED_MODEL_OUTFIT_ID, 0x0075_E940, [0x56 0x48 0x83 0xec 0x20 0x48 0xb8 0x00 0x00 0x00 0x00 0x00 0x00 0x03 0xff 0x44 0x89 0x01 0x48 0x89 0xce 0x48 0x89 0x41]);
+site!(
+    /// `bool PedModel_OutfitLoaded(u32 modelId, const OutfitId* outfit, u32 outfitHash /* 0 */)`:
+    /// the model and that outfit of it (its wardrobe and every item) are in memory. What
+    /// [`CREATE_PED_FROM_PARAMS`] checks before it creates a ped wearing the outfit.
+    PED_MODEL_OUTFIT_LOADED, 0x0032_AC60, [0x41 0x56 0x56 0x57 0x53 0x48 0x83 0xec 0x38 0x89 0xc8 0xf7 0xd0 0xa9 0xff 0xff 0x3f 0x00 0x74 0x3d 0x44 0x89 0xc6 0x48]);
+
+// Item content tags. Some wardrobe items (the bare body layers) carry a tag (wardrobe property 0x92f4b557,
+// u64 at +8 of the tag object). The outfit add (0x1D8E120, gate at 0x1D8E224) refuses such an item unless
+// its tag is in one global set, and the outfit request (0x27993D0 -> 0x27743B0 -> 0x5BEF260) copies that set
+// into the outfit as its allowed tags, which the resolve step (0x27765C0) checks again. The game itself
+// only ever puts the story characters' tags in the set (0x2773FF0).
+site!(
+    /// `void ItemTags_Enable(u64 tag)`: appends `tag` to the set unless it is there. The `mov rax, [rip+..]`
+    /// at +0x0B reads the set's data pointer ([`OUTFIT_TAG_SET`] + 8), so the bytes pin the set too.
+    OUTFIT_TAG_ENABLE, 0x0277_6A40, [0x41 0x57 0x41 0x56 0x56 0x57 0x53 0x48 0x83 0xec 0x20 0x48 0x8b 0x05 0x8e 0x2a 0x13 0x05]);
+site!(
+    /// `void ItemTags_Disable(u64 tag)`: takes `tag` out of the set (`mov esi, [rip+..]` = the count).
+    OUTFIT_TAG_DISABLE, 0x0277_45D0, [0x56 0x48 0x83 0xec 0x20 0x8b 0x35 0x01 0x4f 0x13 0x05]);
+/// The enabled-tag set: `{ u32 capacity, u32 count @+4, u64* data @+8 }`.
+pub const OUTFIT_TAG_SET: u32 = 0x078A_94D8;
+
 /// The `u16` request word [`MODEL_REQUEST`] writes.
 pub mod model_request {
     /// Request index (0 = none).
     pub const INDEX_MASK: u16 = 0x3FFF;
     /// Set for ped models (they also stream their variation data).
     pub const PED: u16 = 0x4000;
-    /// The request was registered with the streaming system.
-    pub const REGISTERED: u16 = 0x8000;
+    /// Void: no record of the model store backs the request, so nothing will ever load through it. Always
+    /// set for a model that is neither a ped's nor a vehicle's (read at 0x007A105D..0x007A1071 and
+    /// 0x009ABBCD; seen in the game in round 10: props came back as 0x8090, 0x8094, 0x8095, a car as
+    /// 0x011d). Such a model is held with `MODEL_HOLD_REQUEST` instead.
+    pub const VOID: u16 = 0x8000;
     /// The flags the script request-model command passes (the vehicle cheat's blocking load passes 9).
     pub const FLAGS_SCRIPT: u8 = 6;
 }
@@ -602,6 +688,11 @@ pub mod ped_params {
     pub const FLAG_60: usize = 0x60;
     pub const FLAG_64: usize = 0x64;
     pub const FLAG_69: usize = 0x69;
+    /// The 12-byte id of the outfit the ped is created in (the null id: created wearing nothing,
+    /// as the script creators do). The game's population spawners store
+    /// [`super::PED_MODEL_PICK_OUTFIT`]'s pick here; the outfit must be loaded
+    /// ([`super::PED_MODEL_OUTFIT_LOADED`]).
+    pub const OUTFIT: usize = 0x54;
     /// Cleanup after creation: an object released through its vtable slot 2, and a streaming ref.
     pub const RELEASE_OBJ: usize = 0x110;
     pub const RELEASE_OBJ_VT_SLOT: usize = 0x10;
@@ -789,6 +880,47 @@ site!(
     /// `float Ped_GetMaxHealth(CPed*)`.
     PED_GET_MAX_HEALTH, 0x0088_B860, [0x56 0x48 0x83 0xec 0x20 0x48 0x89 0xce 0x8b 0x89 0x9c 0x00 0x00 0x00 0xe8 0x0d 0xc3 0x52 0x04 0x48 0x85 0xc0 0x74 0x0e]);
 site!(
+    /// `void Entity_SetDamageProofFlag(CEntity*, u32 flag, bool on)`: the entity's damage-proof
+    /// component (created on first use when switching on; switching off clears the bit of an existing
+    /// one). Flags: 0 bullets, 1 fire, 2 collisions, 3 melee, 4 nothing damages it, 5 (unknown),
+    /// 6 explosions. Damage paths outside the ped's damage multipliers test these.
+    ENTITY_SET_DAMAGE_PROOF_FLAG, 0x0157_B6C0, [0x56 0x48 0x83 0xec 0x20 0x89 0xd6 0x45 0x84 0xc0 0x75 0x16 0x8b 0x89 0x9c 0x00 0x00 0x00 0xe8 0x69 0x24 0xe6 0xfe 0x48]);
+site!(
+    /// `CDamageProofComp* (u32 entityId)`: + [`DAMAGE_PROOF_FLAGS`] holds the flag bits; null if none.
+    DAMAGE_PROOF_COMPONENT, 0x003D_DB40, [0xb8 0x11 0x05 0x00 0x00 0x48 0x8d 0x15 0x64 0x18 0x7e 0x0a 0xc4 0xe2 0x78 0xf7 0xc1 0x4c 0x69 0xc0 0x38 0x02 0x00 0x00]);
+/// In the damage-proof component: the flag bits (`u32`, bit n = flag n).
+pub const DAMAGE_PROOF_FLAGS: usize = 0x10;
+/// Flags 0..=6: proof against everything.
+pub const DAMAGE_PROOF_ALL: u32 = 0x7F;
+/// The explosion flag.
+pub const DAMAGE_PROOF_EXPLOSION: u32 = 6;
+site!(
+    /// `void Ped_SetHealthPart(CPed*, float (xmm1))`: looks up a health part of the ped (registry slot
+    /// +0x4D, [`COMPONENT_LOOKUP_4D`]); when it is missing it asks the component manager to add it,
+    /// looks again and reads `[part + 0x20]` without a check. On a ped being removed the add is
+    /// refused ([`ENTITY_REFUSES_COMPONENTS`]) and the read faults at 0x20 (crash seen 2026-12-03).
+    PED_HEALTH_PART_SET, 0x01A4_48F0, [0x56 0x48 0x83 0xec 0x60 0xc5 0xf8 0x29 0x74 0x24 0x50 0x48 0x89 0xce 0x8b 0x89 0x9c 0x00 0x00 0x00 0xc5 0xf8 0x28 0xf1]);
+site!(
+    /// `void* (u32 entityId)`: the component [`PED_HEALTH_PART_SET`] reads (0 when missing). A leaf
+    /// without unwind data; called from 0x01A4_4908.
+    COMPONENT_LOOKUP_4D, 0x0504_9640, [0xb8 0x11 0x05 0x00 0x00 0x48 0x8d 0x15 0x64 0x5d 0xb7 0x05 0xc4 0xe2 0x78 0xf7 0xc1 0x4c 0x69 0xc0 0x38 0x02 0x00 0x00]);
+site!(
+    /// `bool (CEntity*)`: the entity takes no new components (`[+0xB0] & 1`, or for a ped bit 1 of
+    /// its component 0x12 `+0x10`): read as "being removed".
+    ENTITY_REFUSES_COMPONENTS, 0x04EF_4040, [0x48 0x83 0xec 0x28 0xf6 0x81 0xb0 0x00 0x00 0x00 0x01 0x75 0x72 0x0f 0xb6 0x41 0x30 0x83 0xf8 0x03 0x75 0x23 0x8b 0x89]);
+site!(
+    /// In the ped health set (0x04BE_FAE0, the body of `SET_ENTITY_HEALTH` for peds): `call
+    /// PED_HEALTH_PART_SET` (rcx = ped, xmm1 = value).
+    HEALTH_PART_CALL_SET_HEALTH, 0x04BE_FC0A, [0xe8 0xe1 0x4c 0xe5 0xfc]);
+site!(
+    /// In 0x0288_25A0: the other `call PED_HEALTH_PART_SET` (rcx = ped, xmm1 = value).
+    HEALTH_PART_CALL_OTHER, 0x0288_2692, [0xe8 0x59 0x22 0x1c 0xff]);
+site!(
+    /// `void (CPed*)`: sets bit 0 of the ped's player-info reset flags (`+0x14`), the body of the
+    /// command 0x8192_C08D_E98A_D255 (handler 0x03E8_FE80), the series' "explosive ammo this frame".
+    /// Who reads the bit was not located.
+    PLAYER_EXPLOSIVE_AMMO_THIS_FRAME, 0x03E9_6F10, [0x48 0x83 0xec 0x28 0xe8 0x07 0x94 0x20 0xfe 0x48 0x85 0xc0 0x74 0x04 0x80 0x48 0x14 0x01 0x48 0x83 0xc4 0x28 0xc3]);
+site!(
     /// `void Inv_SetInfiniteClip(inv + QUERY, bool)`: shots use no ammo, so weapons never reload.
     INV_SET_INFINITE_CLIP, 0x02EE_5150, [0x8a 0x81 0xbe 0x02 0x00 0x00 0x24 0xfe 0x08 0xd0 0x88 0x81 0xbe 0x02 0x00 0x00 0xc3]);
 site!(
@@ -812,6 +944,69 @@ pub const CONFIG_FLAG_INFINITE_STAMINA: u32 = 540;
 site!(
     /// `bool Ped_HasInfiniteStamina(CPed*)` (tests [`CONFIG_FLAG_INFINITE_STAMINA`]).
     PED_INFINITE_STAMINA, 0x0197_1320, [0x48 0x83 0xec 0x28 0x48 0x83 0xe1 0xf0 0x8b 0x89 0x9c 0x00 0x00 0x00 0xe8 0x4d 0x4f 0x58 0x03 0x48 0x85 0xc0 0x74 0x18]);
+// --- The player's focus (the special ability meter, `CPlayerFocusSpecialAbility`) ----------------------
+// Found in the exe on disk (read-only): the class's type test `cmp edx, 0x6ee79a66` (its name hash,
+// `CPlayerFocusSpecialAbility` in the game's name list) sits in vtable 0x062F94E0; the lookup below
+// passes that id to the ped's special-ability component (two ability slots, +0x70 / +0x78). The base
+// class's drain step (0x028082A0) does `energy = max(min(energy, max) - cost, floor)` on +0xC4, and the
+// refill on (re)start stores [`SPECIAL_ABILITY_MAX_ENERGY`] there. Seen in the running game from
+// outside (read only, Lucia, out of combat): slot +0x78 is this class, +0xC4 reads 30.0 and its
+// config's maximum (+0x98) 30.0.
+site!(
+    /// `CSpecialAbility* Ped_GetFocusAbility(CPed*)`: the ped's focus ability, or null (it looks
+    /// up the ped's special-ability component by the ped's id at +0x9C, then the ability whose class
+    /// id is 0x6EE79A66).
+    PED_FOCUS_ABILITY, 0x00A8_A5A0, [0x48 0x83 0xec 0x28 0xe8 0x97 0x57 0x5c 0x04 0x48 0x85 0xc0 0x74 0x11 0x48 0x89 0xc1 0xba 0x66 0x9a 0xe7 0x6e 0x48 0x83]);
+site!(
+    /// `f32 SpecialAbility_GetMaxEnergy(CSpecialAbility*)`: the most energy the ability holds now
+    /// (its config's +0x98, or an override; the focus level raises it).
+    SPECIAL_ABILITY_MAX_ENERGY, 0x0076_49C0, [0x41 0x57 0x41 0x56 0x56 0x57 0x53 0x48 0x83 0xec 0x60 0xc5 0x78 0x29 0x44 0x24 0x50 0xc5 0xf8 0x29 0x7c 0x24 0x40 0xc5]);
+/// In a special ability: `f32` energy (what the focus bar shows), 0..=[`SPECIAL_ABILITY_MAX_ENERGY`].
+pub const SPECIAL_ABILITY_ENERGY: usize = 0xC4;
+
+// --- The game's replenish cheat, step by step ("Heal": everything back to full) -------------------
+// Its body 0x0301_19E0 (cheat table 0x063B_6D20), read in the exe: a gate (0x04E3_FA30), a once-per-frame
+// mark (0x0301_19A0), then [`PED_REPLENISH_SILENT`], [`PED_REPLENISH_ARMOUR`], the
+// [`METABOLISM_RESETS`], a repair of the player's vehicle, a feed message (0x0301_1B60),
+// [`STAMINA_REPLENISH`], [`CORE_REPLENISH_FULL`], [`SPECIAL_REFILL`] and last a tail jump to
+// [`PED_CLEAN_DAMAGE`]. Z-ROX leaves out the mark, the repair and the message.
+
+site!(
+    /// `void Ped_ReplenishSilent(CPed*)`: health back to full (the cheat's first step).
+    PED_REPLENISH_SILENT, 0x02B8_3C90, [0x48 0x83 0xec 0x28 0x31 0xd2 0xe8 0x25 0x5a 0xed 0xfe 0x48 0x85 0xc0 0x74 0x0c 0x48 0x89 0xc1 0x48 0x83 0xc4 0x28 0xe9]);
+site!(
+    /// `void Ped_ReplenishArmour(CPed*)`.
+    PED_REPLENISH_ARMOUR, 0x00C6_5570, [0x56 0x48 0x83 0xec 0x20 0x48 0x8b 0x41 0x20 0x48 0x89 0xce 0x8b 0x88 0x64 0x02 0x00 0x00 0xe8 0x59 0x84 0x24 0x04 0x84]);
+site!(
+    /// `Metabolism* GetMetabolismComponent(u32 entityId)` (see [`METABOLISM_RESETS`]).
+    METABOLISM_COMPONENT, 0x04E7_26B0, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x06 0x00 0x75 0x3a 0x81 0xe1 0xff 0xff 0x01 0x00 0x0f 0xaf 0x0d 0x01]);
+/// The `u32` fields of the metabolism component the cheat sets to 0, each only while the `u8` gate
+/// fields after it are all 0 (0x0301_1A2C..0x0301_1A87). What each value means is not named in the code.
+pub const METABOLISM_RESETS: [(usize, &[usize]); 3] = [(0x154, &[0x1D8, 0x348]), (0x20C, &[0x290, 0x349]), (0x158, &[0x1D8])];
+site!(
+    /// `Stamina* GetStaminaComponent(u32 entityId)`.
+    STAMINA_COMPONENT, 0x050D_BE50, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x06 0x00 0x75 0x23 0x81 0xe1 0xff 0xff 0x01 0x00 0x0f 0xaf 0x0d 0x61]);
+site!(
+    /// `void Stamina_Replenish(Stamina*)`.
+    STAMINA_REPLENISH, 0x02DB_1080, [0x56 0x48 0x83 0xec 0x20 0x48 0x89 0xce 0xe8 0xa3 0x73 0x04 0x02 0xc5 0xfa 0x10 0x48 0x38 0x48 0x89 0xf1 0x45 0x31 0xc0]);
+site!(
+    /// `Cores* GetCoresComponent(u32 entityId)`; the core block is at [`CORES_BLOCK`].
+    CORES_COMPONENT, 0x04ED_A700, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x06 0x00 0x75 0x23 0x81 0xe1 0xff 0xff 0x01 0x00 0x0f 0xaf 0x0d 0xb1]);
+/// The core block in the cores component (`add rax, 0x10D30` at 0x0301_1B1C).
+pub const CORES_BLOCK: usize = 0x10D30;
+site!(
+    /// `void Core_ReplenishFull(CoreBlock*)` (component + [`CORES_BLOCK`]).
+    CORE_REPLENISH_FULL, 0x0186_A7B0, [0x41 0x56 0x56 0x57 0x53 0x48 0x83 0xec 0x48 0xc5 0xf8 0x29 0x7c 0x24 0x30 0xc5 0xf8 0x29 0x74 0x24 0x20 0xc5 0xfa 0x10]);
+site!(
+    /// `Special* GetSpecialComponent(u32 entityId)`; its `u8` slot at [`SPECIAL_SLOT`].
+    SPECIAL_COMPONENT, 0x0527_B390, [0xb8 0x11 0x05 0x00 0x00 0x48 0x8d 0x15 0x14 0x40 0x94 0x05 0xc4 0xe2 0x78 0xf7 0xc1 0x4c 0x69 0xc0 0x38 0x02 0x00 0x00]);
+pub const SPECIAL_SLOT: usize = 0x10;
+site!(
+    /// `void Special_RefillBar(u8 slot)`: fills the focus bar of that slot (a negative slot does nothing).
+    SPECIAL_REFILL, 0x0099_1D00, [0x84 0xc9 0x78 0x17 0x0f 0xb6 0xc1 0x48 0x8d 0x15 0x92 0x23 0x16 0x0a 0x48 0x8b 0x8c 0xc2 0x88 0x01 0x00 0x00 0xe9 0xd5]);
+site!(
+    /// `void Ped_CleanDamage(u32 entityId)`: blood, mud and wound marks off (the cheat's last step).
+    PED_CLEAN_DAMAGE, 0x0586_CE30, [0x48 0x83 0xec 0x28 0xe8 0xc7 0x56 0x6a 0xff 0x48 0x85 0xc0 0x74 0x10 0x48 0x8b 0x88 0xc0 0x09 0x00 0x00 0x48 0x83 0xc4]);
 /// In the player component ([`PED_COMPONENT_51`]): `f32` sprint multiplier, 0..=[`RUN_MULTIPLIER_MAX`].
 pub const PLAYER_RUN_MULTIPLIER: usize = 0x1C0;
 pub const RUN_MULTIPLIER_MAX: f32 = 2.0;
@@ -936,8 +1131,9 @@ site!(
     UI_SHOW_TEXT, 0x0225_CA60, [0x56 0x57 0x48 0x83 0xec 0x28 0x48 0x89 0xcf 0x48 0x89 0xd1 0x48 0x89 0xd6 0xe8 0x2c 0xd5 0x81 0x03 0x89 0xc0 0x48 0x89]);
 
 site!(
-    /// `void UiMsgQueue_ShowTextTimed(queue, float ms (xmm1), const char* utf8)`: like
-    /// [`UI_SHOW_TEXT`], shown for `ms` milliseconds. The text is copied.
+    /// `void UiMsgQueue_ShowTextTimed(queue, float seconds (xmm1), const char* utf8)`: like
+    /// [`UI_SHOW_TEXT`], shown for that many seconds ([`UI_SHOW_TEXT`] itself passes its length-based
+    /// time times 0.001). The text is copied.
     UI_SHOW_TEXT_TIMED, 0x0225_CAA0, [0x41 0x56 0x56 0x57 0x53 0x48 0x81 0xec 0xa8 0x00 0x00 0x00 0xc5 0xf8 0x29 0xb4 0x24 0x90 0x00 0x00 0x00 0x48 0x8d 0x5c]);
 
 site!(
@@ -1000,10 +1196,34 @@ site!(
     SUBTITLE_REMOVE, 0x0116_F130, [0x8b 0x41 0x6c 0x44 0x8b 0x49 0x68 0x44 0x39 0xc8 0x74 0x1c 0x44 0x8d 0x50 0x01 0xf0 0x44 0x0f 0xb1 0x51 0x6c 0x75 0xef]);
 pub mod subtitle {
     pub const REC_SIZE: usize = 96;
+    /// `u32` display mode. The manager keeps each record behind a 16-byte header and draws an
+    /// entry only if its mode (record +0x3C) is 1, or the two speaker entity handles (record
+    /// +0x2C, +0x30; [`super::SUBTITLE_REC_INIT`] leaves both null, 0x1FFFF) name live entities.
+    /// The game's dialogue sets 2 and has speakers; a line with no speaker needs 1 (the init
+    /// value 0 and 2 are queued but never drawn; Viper BUG-16, 2026-11-30).
+    pub const MODE: usize = 0x3C;
+    pub const MODE_SHOWN: u32 = 1;
     /// The kind the game's own scripted lines use.
     pub const KIND: i32 = 7;
-    /// The style value the game's dialogue passes.
-    pub const STYLE: u32 = 0xB5EE_A924;
+    /// The style value the game's scripted-line callers pass (`mov dword [rsp+0x28], 0xB5EE7624`
+    /// at 0x02A9143A, before `call SubtitleRec_Init`). The value used before, 0xB5EE_A924, does
+    /// not occur in the game image.
+    pub const STYLE: u32 = 0xB5EE_7624;
+    /// `u32` flags (the init leaves 0). 512 lets a line through the manager's update without
+    /// speakers: with the game's Subtitles option "On" its candidate filter keeps only lines with
+    /// live speaker entities or this bit, and with the other settings it skips the line's start
+    /// delay. The game's own dialogue lines carry 0x4000_1084 (0x400 once shown). Necessary but
+    /// not sufficient on its own: see [`FLAG_NO_POSITION`].
+    pub const FLAGS: usize = 0x4C;
+    pub const FLAG_NO_SPEAKER: u32 = 0x200;
+    /// `u32` flag 0x4000: a line with no position (the game's dialogue sets it, with a zero
+    /// position, for lines its audio marks as non-positional). With the Subtitles option "On"
+    /// the manager gives every line an audibility (record `+0x44`, float): 1.0 for a line with
+    /// this bit, else `clamp((35^2 - d^2) / 35^2, 0, 1)` with `d` the camera's distance to the
+    /// speaker or, with no speaker, to the record's position (`+0x00`, zero = the world origin).
+    /// Only lines above 0.01 get a display handle, so a mod line without this bit is never
+    /// drawn away from the origin (Viper BUG-16, 2026-11-30).
+    pub const FLAG_NO_POSITION: u32 = 0x4000;
 }
 
 // --- Map blips -----------------------------------------------------------------------------------------
@@ -1288,6 +1508,9 @@ site!(
 /// WeaponInfo: `*(info + WEAPON_INFO_DATA) + WEAPON_DATA_GROUP` is the weapon group hash.
 pub const WEAPON_INFO_DATA: usize = 0x10;
 pub const WEAPON_DATA_GROUP: usize = 0x2C;
+/// Where the weapon group hash really is in this game file: in the info record itself (seen in the
+/// game for all 131 weapon items; the place above reads 0 for most of them).
+pub const WEAPON_INFO_GROUP: usize = 0x98;
 site!(
     /// `bool Inventory_HasCarryRoom(inv + QUERY, WeaponInfo*, ItemKey* replacing, bool)`: whether
     /// the ped may carry one more weapon of the weapon's carry kind. [`INV_ADD_WEAPON`] refuses a
@@ -1332,20 +1555,23 @@ site!(
 pub const WEAPON_INFO_WEAPON: usize = 0x28;
 pub const WEAPON_DATA_CARRY_KIND: usize = 0x30;
 /// Weapon groups (joaat of the group name), in the weapon wheel's order.
-pub const WEAPON_GROUPS: [(u32, &str); 13] = [
-    (0x451B_04BC, "Machine gun"),
+pub const WEAPON_GROUPS: [(u32, &str); 16] = [
     (0x18D5_FA97, "Pistol"),
-    (0xDC8F_B3E9, ""),
     (0xBE5B_8969, "Revolver"),
-    (0x39D5_C192, "Rifle"),
-    (0x3343_1399, "Shotgun"),
     (0xC6E9_A5C5, "SMG"),
-    (0xB7BB_D827, "Sniper"),
-    (0xD493_21D4, "Melee"),
-    (0xDCE4_BB7D, ""),
+    (0x39D5_C192, "Assault rifle"),
+    (0x3343_1399, "Shotgun"),
+    (0xB7BB_D827, "Sniper rifle"),
+    (0xA27A_4F9F, "Machine gun"),
+    (0x451B_04BC, "Machine gun"),
+    (0x9928_27F7, "Launcher"),
     (0x5C4C_5883, "Thrown"),
-    (0xA27A_4F9F, "Heavy"),
     (0x2926_8262, "Stun gun"),
+    (0xD493_21D4, "Melee"),
+    (0xC715_F939, "Tool"),
+    (0xDCE4_BB7D, "Ball or toy"),
+    (0xDC8F_B3E9, ""),
+    (0xA00F_C1E4, ""),
 ];
 
 /// In an item-definition record: the item's name hash (u32) and its type hash (u32).
@@ -1436,6 +1662,66 @@ pub const INV_TXN_NONE: u32 = 0x0AB3_CD80;
 pub const ITEM_ADD_REASON: u32 = 0xBC94_03C8;
 /// The reason the game's own item-count setter removes with (one of [`AMMO_SET_REASONS`]).
 pub const ITEM_REMOVE_REASON: u32 = 0x3B8F_078A;
+
+// --- Money: cash on hand and the bank balance -------------------------------------------------
+// Both are `CURRENCY_CASH` items (0x7C40_7083), held in different container groups of the
+// player's inventory. Read from the exe (capstone) and the running game (read-only), see each entry.
+
+site!(
+    /// `i64 Inventory_CountItemInGroup(Inventory*, u32 itemHash, u32 groupHash)`: how many items of a
+    /// definition sit in the containers of one container group (`Inventory*` from
+    /// [`INVENTORY_GET`]). The HUD's money snapshot ([`HUD_MONEY_WALLET_READ`]) and the game's
+    /// "player cash" helpers (0x00B7_C9C0, 0x00B7_CA10) call it this way.
+    INV_COUNT_IN_GROUP, 0x00B1_EF00, [0x56 0x57 0x53 0x48 0x81 0xec 0xa0 0x00 0x00 0x00 0x48 0x89 0xce 0x89 0x54 0x24 0x2c 0x48 0xc7 0x44 0x24 0x30 0x00 0x00]);
+site!(
+    /// In the HUD's money snapshot (in 0x02EC_AD00): `count(cash, CASH_GROUP_WALLET)` goes to the
+    /// first (upper) number; with [`HUD_MONEY_BANK_READ`] and [`HUD_MONEY_BANK_EXTRA_READ`],
+    /// `count(cash, CASH_GROUP_BANK) + count(cash, CASH_GROUP_BANK_EXTRA)` to the second (the bank
+    /// balance). `mov edx, 0x7C407083; mov r8d, group; call INV_COUNT_IN_GROUP`. Pins the group hashes.
+    HUD_MONEY_WALLET_READ, 0x02EC_AE5F, [0xba 0x83 0x70 0x40 0x7c 0x41 0xb8 0x61 0xde 0xf2 0x96 0xe8 0x91 0x40 0xc5 0xfd]);
+site!(
+    /// See [`HUD_MONEY_WALLET_READ`]: the bank group.
+    HUD_MONEY_BANK_READ, 0x02EC_AE77, [0xba 0x83 0x70 0x40 0x7c 0x41 0xb8 0x3a 0xa7 0x5a 0x54 0x48 0x8b 0x4e 0x08 0xe8 0x75 0x40 0xc5 0xfd]);
+site!(
+    /// See [`HUD_MONEY_WALLET_READ`]: the second group the HUD adds to the bank balance.
+    HUD_MONEY_BANK_EXTRA_READ, 0x02EC_AE8F, [0xba 0x83 0x70 0x40 0x7c 0x41 0xb8 0xcb 0x76 0x06 0x06 0x48 0x89 0xc3 0xe8 0x5e 0x40 0xc5 0xfd]);
+/// Cash on hand (the wallet): the container group the game pays from first (0x03D5_E030 checks it
+/// before [`CASH_GROUP_BANK`]) and the cash item's default group ([`ITEMDEF_PROP_DEFAULT_GROUP`]).
+pub const CASH_GROUP_WALLET: u32 = 0x96F2_DE61;
+/// The bank: the group the game pays from when the wallet can't ([`HUD_MONEY_WALLET_READ`]).
+pub const CASH_GROUP_BANK: u32 = 0x545A_A73A;
+/// A second group the HUD adds to the bank balance ([`HUD_MONEY_WALLET_READ`]).
+pub const CASH_GROUP_BANK_EXTRA: u32 = 0x0606_76CB;
+site!(
+    /// `ContainerGroup* ItemDef_DefaultGroup(u32 itemHash, ItemRec* rec)`: the container group new
+    /// items of a definition go to when the caller names none (the inventory's add call,
+    /// `INV_ADD_ITEMS`, names none). It reads the item record's property list
+    /// (`*(rec + ITEMDEF_REC_PROPS)`: list pointer at +8, `u16` count at +0x10, `{u32 key, u32 value}`
+    /// pairs) for the key [`ITEMDEF_PROP_DEFAULT_GROUP`] ([`ITEMDEF_DEFAULT_GROUP_KEY_READ`]).
+    /// For `CURRENCY_CASH` that value is [`CASH_GROUP_WALLET`] (read in the game).
+    ITEMDEF_DEFAULT_GROUP, 0x0333_9ED0, [0x48 0x83 0xec 0x28 0x48 0x85 0xd2 0x75 0x19 0x48 0x8b 0x05 0xc0 0xd6 0x87 0x07 0x89 0xca 0x48 0x89 0xc1 0xe8 0x96 0x4e]);
+site!(
+    /// In [`ITEMDEF_DEFAULT_GROUP`]: `movzx eax, word [rcx+0x10]; ...; mov rcx, [rcx+8]; xor edx, edx;
+    /// cmp dword [rcx+rdx*8], 0xE4DF46D5`: the property block's count and list offsets and the key.
+    ITEMDEF_DEFAULT_GROUP_KEY_READ, 0x0333_9EFA, [0x0f 0xb7 0x41 0x10 0x48 0x85 0xc0 0x74 0x2a 0x48 0x8b 0x49 0x08 0x31 0xd2 0x81 0x3c 0xd1 0xd5 0x46 0xdf 0xe4]);
+/// In an item record ([`ITEMDEF_FIND`]): pointer to its property block; the block's list pointer and
+/// `u16` count; the property key of the default container group.
+pub const ITEMDEF_REC_PROPS: usize = 0x00;
+pub const ITEMDEF_PROPS_LIST: usize = 0x08;
+pub const ITEMDEF_PROPS_COUNT: usize = 0x10;
+pub const ITEMDEF_PROP_DEFAULT_GROUP: u32 = 0xE4DF_46D5;
+site!(
+    /// In the inventory's stack-limit lookup (0x02EB_6BB0): `movzx ecx, word [rec+0x48]; ...;
+    /// mov rax, [rec+0x40]; ...; mov edx, [rax+8]; cmp edx, 0xD7E2D44A`: an item record's stack limits,
+    /// a list of `{i64 limit, u32 key, u32 pad}` (16 bytes) at `rec + ITEMDEF_REC_LIMITS` with a `u16`
+    /// count at `rec + ITEMDEF_REC_LIMIT_COUNT`; a stack takes the limit of its container's key
+    /// ([`ITEMDEF_LIMIT_DEFAULT_KEY`] when none matches; -1 = no limit). `CURRENCY_CASH` has 24
+    /// entries, exactly one of them 20000 (read in the game), the cash-on-hand limit seen in play.
+    ITEM_LIMIT_READ, 0x02EB_6C56, [0x0f 0xb7 0x48 0x48 0x48 0x85 0xc9 0x74 0x23 0x48 0x8b 0x40 0x40 0x31 0xff 0x8b 0x50 0x08 0x81 0xfa 0x4a 0xd4 0xe2 0xd7]);
+pub const ITEMDEF_REC_LIMITS: usize = 0x40;
+pub const ITEMDEF_REC_LIMIT_COUNT: usize = 0x48;
+pub const ITEMDEF_LIMIT_ENTRY_SIZE: usize = 0x10;
+pub const ITEMDEF_LIMIT_DEFAULT_KEY: u32 = 0xD7E2_D44A;
 /// "Body Armor", a consumable the player uses from the inventory (found in the item registry).
 pub const ITEM_BODY_ARMOR: u32 = 0xA4D3_299C;
 
@@ -1500,6 +1786,8 @@ pub mod inventory {
     pub const MAP_GROUP_SIZE: usize = 400;
     /// Item: 16-byte key, definition pointer (`def + DEF_HASH` = u32 weapon joaat).
     pub const ITEM_KEY: usize = 0x20;
+    /// How many the item's stack holds (`i64`). For `CURRENCY_CASH` stacks: the dollars.
+    pub const ITEM_COUNT: usize = 0x18;
     pub const ITEM_DEF: usize = 0x38;
     pub const DEF_HASH: usize = 0x08;
     /// `WeaponGiveReq` (zeroed, then these fields).
@@ -1558,6 +1846,77 @@ pub const WANTED_FLAGS: usize = 0x14;
 pub const WANTED_IGNORE_CRIMES: u32 = 0x20;
 /// The game's highest wanted level.
 pub const WANTED_MAX_LEVEL: u32 = 6;
+/// Wanted points (i32) in the wanted component: the level is derived from them
+/// ([`WANTED_LEVEL_READ`] pins the offset: `mov ecx, [rcx+0x5f28]`).
+pub const WANTED_POINTS: usize = 0x5F28;
+site!(
+    /// `void Wanted_SetMaxPoints(int points)`: the game's "highest wanted points" command (reached
+    /// from a script command handler). Writes [`WANTED_POINTS_CAP_GLOBAL`] = points and
+    /// [`WANTED_MAX_LEVEL_GLOBAL`] = the level those points give; a negative argument restores the
+    /// default cap ([`WANTED_POINTS_CAP_DEFAULT_GLOBAL`]). Six stars need the cap at or above
+    /// `Wanted_PointsForLevel(6)`. Not in the patcher's list: checked before each call.
+    WANTED_SET_MAX_POINTS, 0x0599_C200, [0x48 0x83 0xec 0x28 0x85 0xc9 0x78 0x16 0x89 0x0d 0xba 0x44 0x68 0x04 0xe8 0x7d 0x52 0x01 0xfb 0x89 0x05 0xb3 0x44 0x68 0x04]);
+site!(
+    /// `int Wanted_PointsForLevel(int level)`: the points threshold of a level (tuning record +0x2B0,
+    /// 0 when the game has no record). Checked before each call.
+    WANTED_POINTS_FOR_LEVEL, 0x009B_1520, [0x48 0x83 0xec 0x28 0xe8 0xb7 0xa7 0x59 0x00 0x48 0x85 0xc0 0x74 0x0b 0x8b 0x80 0xb0 0x02 0x00 0x00 0x48 0x83 0xc4 0x28]);
+site!(
+    /// `void Wanted_SetPoints(CWantedComp*, int points, int reason)`: the points clamped to the cap
+    /// (0..[`WANTED_POINTS_CAP_GLOBAL`]), then `Wanted_RecomputeLevel` (HUD, police response,
+    /// level-changed handler). The game passes reason 4. Checked before each call.
+    WANTED_SET_POINTS, 0x0582_8EB0, [0x56 0x57 0x48 0x83 0xec 0x28 0x44 0x89 0xc6 0x48 0x89 0xcf 0xe8 0x8f 0x57 0x29 0xfc 0x48 0x89 0xf9 0x89 0xf2 0x48 0x83]);
+site!(
+    /// `int Wanted_PointsCap(void)`: `mov eax, [rip+X]; ret`, X = [`WANTED_POINTS_CAP_GLOBAL`].
+    WANTED_POINTS_CAP_READ, 0x009A_F480, [0x8b 0x05 0x42 0x12 0x67 0x09 0xc3]);
+/// `g_WantedPointsCap` (i32): every write of the wanted points is clamped to it.
+pub const WANTED_POINTS_CAP_GLOBAL: u32 = 0x0A02_06C8;
+/// `g_WantedPointsCapDefault` (i32, tuning data set at run time): the cap `Wanted_SetMaxLevel(6)`
+/// puts back (pinned by [`WANTED_SET_MAX_LEVEL`]'s bytes: `mov ecx, [rip+X]`).
+pub const WANTED_POINTS_CAP_DEFAULT_GLOBAL: u32 = 0x09E4_4CBC;
+
+// =================================================================================================
+// Vehicle parts of their own (the vehicles' component registry), read only
+// =================================================================================================
+
+site!(
+    /// `void* VehicleDynamics_FromEntityId(u32 id)`: the vehicle's dynamics component (registry slot
+    /// 18; null for no vehicle). A leaf (no unwind entry). Checked before each call.
+    VEHICLE_DYNAMICS_FROM_ID, 0x0505_72A0, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x04 0x00 0x75 0x3a 0x81 0xe1 0xff 0xff 0x01 0x00 0x0f 0xaf 0x0d 0x29 0x6d 0xb6 0x05 0x48 0x8b 0x05 0x2e 0x6d 0xb6 0x05 0x83 0xc1 0x12]);
+site!(
+    /// `void* VehicleTransmission_FromEntityId(u32 id)`: the vehicle's transmission component
+    /// (registry slot 16). A leaf. Checked before each call.
+    VEHICLE_TRANSMISSION_FROM_ID, 0x0505_6860, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x04 0x00 0x75 0x3a 0x81 0xe1 0xff 0xff 0x01 0x00 0x0f 0xaf 0x0d 0x69 0x77 0xb6 0x05 0x48 0x8b 0x05 0x6e 0x77 0xb6 0x05 0x83 0xc1 0x10]);
+/// The engine figures (from the MIT DriveLab tool's map of this game file; read only, every value
+/// checked for range before use).
+pub mod vehicle_revs {
+    /// The dynamics component's vtable (image offset) and the transmission component's.
+    pub const DYNAMICS_VTABLE: u32 = 0x0654_4600;
+    pub const TRANSMISSION_VTABLE: u32 = 0x0654_4220;
+    /// Their sizes (the registry's stride).
+    pub const DYNAMICS_SIZE: usize = 0x218;
+    pub const TRANSMISSION_SIZE: usize = 0x108;
+    /// Dynamics: a pointer to the simulated engine, inside the component.
+    pub const ENGINE: usize = 0xF0;
+    /// Engine: f32 angular speed (rad/s), maximum (rad/s), idle (rad/s).
+    pub const OMEGA: usize = 0x34;
+    pub const OMEGA_MAX: usize = 0x70;
+    pub const OMEGA_IDLE: usize = 0x74;
+    /// Transmission: f32 1 / maximum, u32 gear, u32 gear count.
+    pub const INV_MAX: usize = 0x84;
+    pub const GEAR: usize = 0xD4;
+    pub const GEAR_COUNT: usize = 0xE4;
+}
+
+// =================================================================================================
+// AI drivers' speed (DriveLab's "AI pace")
+// =================================================================================================
+
+site!(
+    /// `float AiDriver_SpeedLimit(void* drive, float, u8)`: the speed an AI driver aims for (name and
+    /// meaning from the MIT DriveLab tool, which scales its result; INFERRED). Entry `push rsi;
+    /// push rbx; sub rsp, 0x88` (9 position-independent bytes), then it spills xmm6-xmm11 at
+    /// `[rsp+0x20..0x7f]` and reads only rcx, xmm1, r8: no stack arguments. Checked before patching.
+    AI_DRIVER_SPEED, 0x051B_7A00, [0x56 0x53 0x48 0x81 0xec 0x88 0x00 0x00 0x00 0xc5 0x78 0x29 0x5c 0x24 0x70]);
 
 // =================================================================================================
 // Cutscenes (animated scenes)
@@ -1591,6 +1950,20 @@ site!(
     /// mission scripts run when the player holds the skip button. If the scene can be skipped it
     /// jumps to its skip target and is marked skipped; the mission script then moves on.
     ANIM_SCENE_SKIP, 0x0316_02A0, [0x56 0x57 0x48 0x83 0xec 0x28 0x83 0x79 0x08 0x00 0x0f 0x84 0x86 0x00 0x00 0x00 0x8b 0x51 0x08 0x48 0x8d 0x74 0x24 0x20]);
+
+site!(
+    /// In the scene playback update (a virtual method at 0x2348ED0), the first of the two readers
+    /// of [`SKIP_TO_OPENING`]: `cmp byte [rip+X], 1; jne; test byte [rsi+0x7c], 1; je`, then a
+    /// playback rate of 100 for scenes whose byte +0x7c has bit 0 (the ones marked for it).
+    SKIP_TO_OPENING_READ_1, 0x0234_8F72, [0x80 0x3d 0xbf 0x32 0x1b 0x05 0x01 0x75 0x16 0xf6 0x46 0x7c 0x01 0x74 0x10]);
+site!(
+    /// The second reader, in the same function, the same shape.
+    SKIP_TO_OPENING_READ_2, 0x0234_8FD2, [0x80 0x3d 0x5f 0x32 0x1b 0x05 0x01 0x75 0x16 0xf6 0x46 0x7c 0x01 0x74 0x10]);
+/// u8 in `.data`: the game's own skip-to-opening switch (its `-skipToIIS` start argument sets it
+/// to 1; nothing else writes it). While it is 1 the scenes marked for it play at rate 100, so the
+/// opening scenes run through in a moment. Read on every playback update, so it can be set at any
+/// time.
+pub const SKIP_TO_OPENING: u32 = 0x074F_C238;
 
 site!(
     /// `camAnimSceneDirector* GetAnimSceneDirector()`: `mov rax, [rip+X]; ret`, X = the first of
@@ -2254,6 +2627,22 @@ command!(
 command!(
     /// `(Handle ped, bool, bool animated)`: the ped drops the weapon in its hands: it leaves the inventory and the hands go empty.
     DROP_PED_WEAPON, 0x1ACCEB7BC3D619F5, 0x04A8BBB0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x5e 0x48], 0x04A8BC20, [0x48 0xb9 0xf5 0x19 0xd6 0xc3 0x7b 0xeb 0xcc 0x1a]);
+// The weapon wear setters: each body resolves its handle with 0x04A9_8E00 (an object as it is, a ped
+// gives the object it holds), then finds the wear entry 0xF8C4FCF4 in the item component (0x0523_F870)
+// and writes one value of it.
+command!(
+    /// `(Handle pedOrWeapon, f32)`: soot on the weapon (f32 at +0x94 of its wear entry; 0 = none).
+    SET_WEAPON_SOOT, 0x13271B19192BEE83, 0x04A96BA0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x37 0x48], 0x04A96BE9, [0x48 0xb9 0x83 0xee 0x2b 0x19 0x19 0x1b 0x27 0x13]);
+command!(
+    /// `(Handle pedOrWeapon, f32)`: dirt on the weapon (+0x98).
+    SET_WEAPON_DIRT, 0x73406ED11F4030B6, 0x04A8F5B0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x37 0x48], 0x04A8F5F9, [0x48 0xb9 0xb6 0x30 0x40 0x1f 0xd1 0x6e 0x40 0x73]);
+command!(
+    /// `(Handle pedOrWeapon, f32)`: rust on the weapon (+0x9C).
+    SET_WEAPON_RUST, 0xD24BF2C8F2E87588, 0x04A96B40, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x37 0x48], 0x04A96B89, [0x48 0xb9 0x88 0x75 0xe8 0xf2 0xc8 0xf2 0x4b 0xd2]);
+command!(
+    /// `(Handle pedOrWeapon, bool)`: bit 0x2000 of the `u16` at +0x28 of the wear entry. The name is
+    /// the other trainer's; what the flag does in play is not confirmed.
+    SET_WEAPON_NEVER_DEGRADE, 0x778A1EDA835E6355, 0x04A8F550, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x39 0x48], 0x04A8F59B, [0x48 0xb9 0x55 0x63 0x5e 0x83 0xda 0x1e 0x8a 0x77]);
 
 /// Reasons [`SET_PED_AMMO_BY_TYPE`] accepts for removing ammo (any reason adds).
 pub const AMMO_SET_REASONS: [u32; 4] = [0x518E_5C1C, 0x3B8F_078A, 0x8C64_6009, 0x9311_19C0];
@@ -2648,6 +3037,12 @@ command!(
 command!(
     /// `(u32 relationship 0..=5, u32 groupHash, u32 otherGroupHash)`: how the first group treats the second (0 companion .. 5 hate). One direction only.
     SET_RELATIONSHIP_BETWEEN_GROUPS, 0xC8A5C85240DA1476, 0x04BDB410, [0x56 0x57 0x48 0x83 0xec 0x28 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x2e 0x48], 0x04BDB450, [0x48 0xb9 0x76 0x14 0xda 0x40 0x52 0xc8 0xa5 0xc8]);
+command!(
+    /// `(i32 player, bool)`: every NPC ignores the player. The body (0x03E9_66D0) finds the player's info
+    /// (0x0139_7390, player pool entry with that id at +0x2C2C), returns unless `[info + 0x2B58] == 1`,
+    /// then 0x02F5_2320 writes bit 7 of `[info + 0xB271]`, `[[info + 0x2AA0] + 0x4017]` and +0x1AC4 of a
+    /// record found through `[info + 0xACA0]`: only the player's own data.
+    SET_EVERYONE_IGNORE_PLAYER, 0x7042B9CCAD69C9EC, 0x03E90440, [0x56 0x57 0x48 0x83 0xec 0x28 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x2e 0x48], 0x03E90480, [0x48 0xb9 0xec 0xc9 0x69 0xad 0xcc 0xb9 0x42 0x70]);
 // --- Ped tasks -----------------------------------------------------------------------------------
 
 command!(
@@ -2672,8 +3067,11 @@ command!(
     /// `(Handle ped, f32 heading (out of range: random), u32 flags)`: wander (task type 12, script task id 251).
     TASK_WANDER, 0x503859E25F493741, 0x044CA840, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x3b 0x48], 0x044CA88D, [0x48 0xb9 0x41 0x37 0x49 0x5f 0xe2 0x59 0x38 0x50]);
 command!(
-    /// `(Handle ped, i32 ms (-1 or > 0))`: stand still (task type 131, script task id 41).
-    TASK_STAND_STILL, 0x679453DC5EB4A040, 0x044C4C30, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x35 0x48], 0x044C4C77, [0x48 0xb9 0x40 0xa0 0xb4 0x5e 0xdc 0x53 0x94 0x67]);
+    /// `(Handle ped, i32 ms (-1 or > 0))`: stand still (`CTaskDoNothing`, task type 33, script task id 180).
+    TASK_STAND_STILL, 0x126CE6A66E641EC1, 0x044C84E0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x35 0x48], 0x044C8527, [0x48 0xb9 0xc1 0x1e 0x64 0x6e 0xa6 0xe6 0x6c 0x12]);
+command!(
+    /// `(Handle ped, i32 ms (-1 or > 0))`: crouch (`CTaskCrouch`, task type 131, script task id 41; sets ped posture mode 1 while active and clears back to 0 when done).
+    TASK_CROUCH, 0x679453DC5EB4A040, 0x044C4C30, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x35 0x48], 0x044C4C77, [0x48 0xb9 0x40 0xa0 0xb4 0x5e 0xdc 0x53 0x94 0x67]);
 command!(
     /// `(Handle ped, f32 heading, i32 ms)`: turn to a heading, the heading wrapped to -pi..pi (script task id 2).
     TASK_ACHIEVE_HEADING, 0x6780E0C26C46C5C8, 0x044C42E0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x3b 0x48], 0x044C432D, [0x48 0xb9 0xc8 0xc5 0x46 0x6c 0xc2 0xe0 0x80 0x67]);
@@ -2696,8 +3094,22 @@ command!(
     /// `(Handle ped, Handle vehicle, i32 timeout ms, i32 seat (-1 driver), f32 moveBlendRatio, u32 flags)`: walk to and enter a vehicle (script task id 15).
     TASK_ENTER_VEHICLE, 0x7C8340831AC2E852, 0x04BF9CB0, [0x56 0x57 0x48 0x83 0xec 0x58 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x5c 0x48], 0x04BF9D1E, [0x48 0xb9 0x52 0xe8 0xc2 0x1a 0x83 0x40 0x83 0x7c]);
 command!(
-    /// `(Handle ped, Handle vehicle, u32 flags, i32 delay ms (-1 or > 0))`: get out of a vehicle (task type 155, script task id 219).
-    TASK_LEAVE_VEHICLE, 0x4CC61ED63BD62311, 0x044CA420, [0x56 0x57 0x48 0x83 0xec 0x48 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x48 0x48], 0x044CA47A, [0x48 0xb9 0x11 0x23 0xd6 0x3b 0xd6 0x1e 0xc6 0x4c]);
+    /// `(Handle ped, Handle vehicle, u32 flags, Handle entity, f32, i32 delay ms)`: get out of a
+    /// vehicle (the game's exit task, task type 2; script task id 53). `flags` are the exit flags
+    /// bit for bit (`0x8`: warp out at once, no animation); `entity` none and the `f32` 0 for a
+    /// plain exit. The ped's own vehicle is used when `vehicle` is none.
+    TASK_LEAVE_VEHICLE, 0x5B6F41FD2C24319E, 0x044C74A0, [0x56 0x57 0x48 0x83 0xec 0x68 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x65 0x48], 0x044C7517, [0x48 0xb9 0x9e 0x31 0x24 0x2c 0xfd 0x41 0x6f 0x5b]);
+command!(
+    /// `(Handle ped, i32 delay ms, u32 flags)`: get out of whatever vehicle the ped is in (same
+    /// exit task as [`TASK_LEAVE_VEHICLE`], script task id 53).
+    TASK_LEAVE_ANY_VEHICLE, 0xC090DDB8AFB2AB20, 0x044C7440, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x39 0x48], 0x044C748B, [0x48 0xb9 0x20 0xab 0xb2 0xaf 0xb8 0xdd 0x90 0xc0]);
+command!(
+    /// `(Handle ped, Handle vehicle, i32 request, i32 ms (-1: no limit))`: a temporary order the
+    /// ped (driver) gives its vehicle (ped task type 155, script task id 219). It posts `request`
+    /// to the vehicle's own task tree (16: hold heading and brake, with no end of its own) and
+    /// waits for that tree to empty. It never takes the ped out of the vehicle: use
+    /// [`TASK_LEAVE_VEHICLE`] for that.
+    TASK_VEHICLE_TEMP_ACTION, 0x4CC61ED63BD62311, 0x044CA420, [0x56 0x57 0x48 0x83 0xec 0x48 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x48 0x48], 0x044CA47A, [0x48 0xb9 0x11 0x23 0xd6 0x3b 0xd6 0x1e 0xc6 0x4c]);
 command!(
     /// `(Handle ped, Handle vehicle, Vec3 target, f32 speed, u32 drivingStyle, f32 stopRange)`: drive to a point (vehicle-control task type 153).
     TASK_DRIVE_TO_COORD, 0xC3101D11E6A5114E, 0x044C9870, [0x56 0x57 0x48 0x83 0xec 0x68 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x68 0x48], 0x044C98EA, [0x48 0xb9 0x4e 0x11 0xa5 0xe6 0x11 0x1d 0x10 0xc3]);
@@ -2755,6 +3167,18 @@ command!(
     /// `(Handle vehicle, u32 part) -> bool`: one of the vehicle's 64 part state flags by its hash (see [`VEHICLE_PARTS_COMPONENT`]); `false` for a part the vehicle doesn't have.
     GET_VEHICLE_PART_STATE, 0x67AB7A0838693A63, 0x04A83F70, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x3f 0x48], 0x04A83FC1, [0x48 0xb9 0x63 0x3a 0x69 0x38 0x08 0x7a 0xab 0x67]);
 command!(
+    /// `(Handle vehicle, u32 slot_hash) -> i32`: the hash of the customisation item installed in the
+    /// vehicle's slot `slot_hash` (0: the slot is empty, -1: no such vehicle). Reads the appearance
+    /// component's installed list; the HUD and the garage checks use the same lookup
+    /// (0x0124_4DC0) for [`TRACKER_SLOT`]. The name is ours (read from the code, not seen named).
+    GET_VEHICLE_ITEM_IN_SLOT, 0x5F92584040AFFA8B, 0x04A82780, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x3e 0x48], 0x04A827D0, [0x48 0xb9 0x8b 0xfa 0xaf 0x40 0x40 0x58 0x92 0x5f]);
+/// The appearance slot that holds a vehicle's tracker: joaat("tracker").
+pub const TRACKER_SLOT: u32 = 0x8C57_0222;
+/// The tracker items of the game's data (slot [`TRACKER_SLOT`]): basic, 0x3A402C7E (name not
+/// found; the most common one), advanced (the Thrax's base preset has it), 0x2147F71C (name not
+/// found), military, aircraft.
+pub const TRACKERS: [u32; 6] = [0x8BC8_BE8D, 0x3A40_2C7E, 0xBCD8_A25F, 0x2147_F71C, 0x6CFD_DD3E, 0x499D_EBEC];
+command!(
     /// `(Handle vehicle, u32 item_hash)`: installs an allowed customisation item on the vehicle's appearance component. Caller must verify [`VEHICLE_APPEARANCE_COMPONENT`] is non-null.
     ADD_VEHICLE_CUSTOM_ITEM, 0xBAF45734DD937C4E, 0x04A8CF40, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x35 0x48], 0x04A8CF87, [0x48 0xb9 0x4e 0x7c 0x93 0xdd 0x34 0x57 0xf4 0xba]);
 command!(
@@ -2775,6 +3199,12 @@ command!(
 command!(
     /// `(Handle vehicle) -> bool`: whether the vehicle's tyres can burst (`false` = bulletproof tyres, or no wheels).
     GET_VEHICLE_TYRES_CAN_BURST, 0x04A118052839F2CC, 0x04A872B0, [0x56 0x57 0x48 0x83 0xec 0x38 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x3c 0x48], 0x04A872FE, [0x48 0xb9 0xcc 0xf2 0x39 0x28 0x05 0x18 0xa1 0x04]);
+command!(
+    /// `(Handle vehicle, bool, bool, bool, bool)`: the four sides of the underglow lights (the order of
+    /// the sides is not confirmed). The body (0x04A9_E430) copies the 0x24-byte block at +0x278 of
+    /// [`VEHICLE_DAMAGE_COMPONENT`], writes the four flags as bytes at +8 of the copy and stores it
+    /// through 0x00FB_00B0.
+    SET_VEHICLE_NEON_SIDES, 0x10BB3CFC3250A9D5, 0x04A927B0, [0x56 0x57 0x48 0x83 0xec 0x48 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x55 0x48], 0x04A92817, [0x48 0xb9 0xd5 0xa9 0x50 0x32 0xfc 0x3c 0xbb 0x10]);
 
 /// Every command Z-ROX calls.
 pub const COMMANDS: &[Command] = &[
@@ -2819,6 +3249,10 @@ pub const COMMANDS: &[Command] = &[
     SET_PED_AMMO_BY_TYPE,
     GET_MAX_AMMO,
     DROP_PED_WEAPON,
+    SET_WEAPON_SOOT,
+    SET_WEAPON_DIRT,
+    SET_WEAPON_RUST,
+    SET_WEAPON_NEVER_DEGRADE,
     IS_CONTROL_PRESSED,
     IS_CONTROL_RELEASED,
     IS_CONTROL_JUST_PRESSED,
@@ -2948,6 +3382,7 @@ pub const COMMANDS: &[Command] = &[
     TASK_FOLLOW_OFFSET,
     TASK_WANDER,
     TASK_STAND_STILL,
+    TASK_CROUCH,
     TASK_ACHIEVE_HEADING,
     TASK_TURN_TO_FACE_ENTITY,
     TASK_FLEE_ENTITY,
@@ -2956,18 +3391,23 @@ pub const COMMANDS: &[Command] = &[
     TASK_COMBAT_AREA,
     TASK_ENTER_VEHICLE,
     TASK_LEAVE_VEHICLE,
+    TASK_LEAVE_ANY_VEHICLE,
+    TASK_VEHICLE_TEMP_ACTION,
     TASK_DRIVE_TO_COORD,
     TASK_CRUISE,
     SET_PED_RELATIONSHIP_GROUP,
     SET_PED_DEFAULT_RELATIONSHIP_GROUP,
     SET_RELATIONSHIP_BETWEEN_GROUPS,
+    SET_EVERYONE_IGNORE_PLAYER,
     GET_INTERIOR_FROM_ENTITY,
     START_WORLD_FIRE,
     START_WORLD_FIRE_EX,
     START_PED_FIRE,
     START_PED_FIRE_EX,
     SET_VEHICLE_TINT_RGB,
+    SET_VEHICLE_NEON_SIDES,
     GET_VEHICLE_PART_STATE,
+    GET_VEHICLE_ITEM_IN_SLOT,
     ADD_VEHICLE_CUSTOM_ITEM,
     REMOVE_VEHICLE_CUSTOM_ITEM,
     IS_VEHICLE_TYRE_BURST,
@@ -3039,6 +3479,9 @@ pub const SUPPORTED: Build = Build {
         MODEL_REQUEST_DEFAULTS_READ,
         MODEL_REQUEST_LOADED,
         MODEL_REQUEST_RELEASE,
+        PED_MODEL_PICK_OUTFIT,
+        PED_MODEL_OUTFIT_ID,
+        PED_MODEL_OUTFIT_LOADED,
         PED_PARAMS_INIT,
         CREATE_PED_FROM_PARAMS,
         PED_POST_CREATE,
@@ -3079,11 +3522,31 @@ pub const SUPPORTED: Build = Build {
         PED_SET_DOWNED,
         PED_SET_HEALTH,
         PED_GET_MAX_HEALTH,
+        ENTITY_SET_DAMAGE_PROOF_FLAG,
+        DAMAGE_PROOF_COMPONENT,
+        PED_HEALTH_PART_SET,
+        COMPONENT_LOOKUP_4D,
+        ENTITY_REFUSES_COMPONENTS,
+        HEALTH_PART_CALL_SET_HEALTH,
+        HEALTH_PART_CALL_OTHER,
+        PLAYER_EXPLOSIVE_AMMO_THIS_FRAME,
         INV_SET_INFINITE_CLIP,
         INV_SET_INFINITE_AMMO,
         PED_COMPONENT_15,
         PED_SET_CONFIG_FLAG,
         PED_INFINITE_STAMINA,
+        PED_FOCUS_ABILITY,
+        SPECIAL_ABILITY_MAX_ENERGY,
+        PED_REPLENISH_SILENT,
+        PED_REPLENISH_ARMOUR,
+        METABOLISM_COMPONENT,
+        STAMINA_COMPONENT,
+        STAMINA_REPLENISH,
+        CORES_COMPONENT,
+        CORE_REPLENISH_FULL,
+        SPECIAL_COMPONENT,
+        SPECIAL_REFILL,
+        PED_CLEAN_DAMAGE,
         PED_INTO_VEHICLE,
         VEHICLE_REQUEST_FIX,
         VEHICLE_PART_HEALTH,
@@ -3177,6 +3640,13 @@ pub const SUPPORTED: Build = Build {
         INV_REMOVE_ITEMS,
         INV_ADD_ITEMS_CHECKED,
         INV_ITEM_COUNT,
+        INV_COUNT_IN_GROUP,
+        HUD_MONEY_WALLET_READ,
+        HUD_MONEY_BANK_READ,
+        HUD_MONEY_BANK_EXTRA_READ,
+        ITEMDEF_DEFAULT_GROUP,
+        ITEMDEF_DEFAULT_GROUP_KEY_READ,
+        ITEM_LIMIT_READ,
         INV_FIND_ITEM_BY_DEF,
         EQUIP_INVENTORY_WEAPON,
         EQUIP_COMPONENT,
@@ -3339,6 +3809,14 @@ pub const SUPPORTED: Build = Build {
         GET_MAX_AMMO.id,
         DROP_PED_WEAPON.handler,
         DROP_PED_WEAPON.id,
+        SET_WEAPON_SOOT.handler,
+        SET_WEAPON_SOOT.id,
+        SET_WEAPON_DIRT.handler,
+        SET_WEAPON_DIRT.id,
+        SET_WEAPON_RUST.handler,
+        SET_WEAPON_RUST.id,
+        SET_WEAPON_NEVER_DEGRADE.handler,
+        SET_WEAPON_NEVER_DEGRADE.id,
         IS_CONTROL_PRESSED.handler,
         IS_CONTROL_PRESSED.id,
         IS_CONTROL_RELEASED.handler,
@@ -3584,6 +4062,8 @@ pub const SUPPORTED: Build = Build {
         SET_PED_DEFAULT_RELATIONSHIP_GROUP.id,
         SET_RELATIONSHIP_BETWEEN_GROUPS.handler,
         SET_RELATIONSHIP_BETWEEN_GROUPS.id,
+        SET_EVERYONE_IGNORE_PLAYER.handler,
+        SET_EVERYONE_IGNORE_PLAYER.id,
         GET_SCRIPT_TASK_STATUS.handler,
         GET_SCRIPT_TASK_STATUS.id,
         CLEAR_PED_TASKS_EX.handler,
@@ -3600,6 +4080,8 @@ pub const SUPPORTED: Build = Build {
         TASK_WANDER.id,
         TASK_STAND_STILL.handler,
         TASK_STAND_STILL.id,
+        TASK_CROUCH.handler,
+        TASK_CROUCH.id,
         TASK_ACHIEVE_HEADING.handler,
         TASK_ACHIEVE_HEADING.id,
         TASK_TURN_TO_FACE_ENTITY.handler,
@@ -3616,6 +4098,10 @@ pub const SUPPORTED: Build = Build {
         TASK_ENTER_VEHICLE.id,
         TASK_LEAVE_VEHICLE.handler,
         TASK_LEAVE_VEHICLE.id,
+        TASK_LEAVE_ANY_VEHICLE.handler,
+        TASK_LEAVE_ANY_VEHICLE.id,
+        TASK_VEHICLE_TEMP_ACTION.handler,
+        TASK_VEHICLE_TEMP_ACTION.id,
         TASK_DRIVE_TO_COORD.handler,
         TASK_DRIVE_TO_COORD.id,
         TASK_CRUISE.handler,
@@ -3638,8 +4124,12 @@ pub const SUPPORTED: Build = Build {
         START_PED_FIRE_EX.id,
         SET_VEHICLE_TINT_RGB.handler,
         SET_VEHICLE_TINT_RGB.id,
+        SET_VEHICLE_NEON_SIDES.handler,
+        SET_VEHICLE_NEON_SIDES.id,
         GET_VEHICLE_PART_STATE.handler,
         GET_VEHICLE_PART_STATE.id,
+        GET_VEHICLE_ITEM_IN_SLOT.handler,
+        GET_VEHICLE_ITEM_IN_SLOT.id,
         VEHICLE_PARTS_COMPONENT,
         VEHICLE_APPEARANCE_COMPONENT,
         ADD_VEHICLE_CUSTOM_ITEM.handler,
@@ -3716,3 +4206,158 @@ pub const SUPPORTED: Build = Build {
         },
     ],
 };
+
+// =================================================================================================
+// Skeletons and skinning: the bone matrices a character is drawn with
+// =================================================================================================
+//
+// Read in the game's code (static), RVAs of this build. A skeleton instance (`crSkeleton`) holds a
+// pointer to one buffer of 0x30-byte bone transforms (`quat xyzw` +0x00, `translation xyz` +0x10,
+// `scale xyz` +0x20): a header entry, then `ACTIVE` local transforms, then `ACTIVE` object-space
+// transforms, then two `i16` tables of `TOTAL` entries (bone -> object slot, and an alias bone used
+// when the first is -1) and a bit set (bit set = the bone is drawn with another bone's matrix). The
+// draw code turns the object-space transforms into the skinning palette (one 3x4 matrix per bone a
+// mesh uses: object transform times the bone's inverse bind matrix) every time a character is
+// drawn; these are the functions and every call to them.
+
+site!(
+    /// `crSkeleton* CPed::GetSkeleton(CEntity*)` (`CPed` vtable +0xA8; the ped draw code at 0x003B1680
+    /// calls it through the vtable).
+    CPED_GET_SKELETON, 0x04E2_58A0, [0x56 0x48 0x83 0xec 0x20 0x48 0x89 0xce 0xe8 0x43 0x00 0x00 0x00 0x48 0x85 0xc0]);
+site!(
+    /// `bool crSkeleton::ConvertBoneIdToIndex(crSkeleton*, u32 boneId, i32* outIndex)`: bone id = the
+    /// 32-bit id in the bone's record (e.g. BM_L_Breast 0xB9F605FE).
+    SKEL_CONVERT_BONE_ID_TO_IDX, 0x0007_46E0, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x83 0xec 0x38]);
+site!(
+    /// `void SkinPalette_FromParams(PaletteParams*)`: `params` = `{ crSkeleton* skel +0x00, f32x12*
+    /// palette +0x08, u32 mode +0x10 (1 = object space), u16* bones +0x18 (null = 0..count), u16 count
+    /// +0x20, u8 +0x22, u8 leadingIdentity +0x23 }`. Only caller: [`SKIN_PALETTE_FROM_PARAMS_CALL`]
+    /// in `SkinPalette_Alloc` (0x04E332B0, itself called by 0x04E33280 and directly from 0x00079FAB,
+    /// 0x05117FA1; 0x04E33280 is called from the ped draw code 0x003B1E99, 0x00031DC6, 0x0133A09F
+    /// and the ped fragment matrices 0x0355B2F0).
+    SKIN_PALETTE_FROM_PARAMS, 0x04E3_33F0, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x81 0xec 0xf8 0x00 0x00 0x00 0xc5 0x78 0x29 0xa4 0x24]);
+site!(
+    /// `call SkinPalette_FromParams` (rcx = the params block on the caller's stack).
+    SKIN_PALETTE_FROM_PARAMS_CALL, 0x04E3_334B, [0xe8 0xa0 0x00 0x00 0x00]);
+site!(
+    /// `void SkinPalette_Build(crSkeleton* skel, f32x12* palette, u32 count, const u16* bones)`: one
+    /// 3x4 matrix (rows, 0x30 bytes, non-temporal stores) per entry of `bones`.
+    SKIN_PALETTE_BUILD, 0x0534_DBA0, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x81 0xec 0xd8 0x00 0x00 0x00 0xc5 0x78 0x29 0x94 0x24]);
+site!(SKIN_PALETTE_BUILD_CALL_1, 0x0044_6F31, [0xe8 0x6a 0x6c 0xf0 0x04]);
+site!(SKIN_PALETTE_BUILD_CALL_2, 0x0338_19EF, [0xe8 0xac 0xc1 0xfc 0x01]);
+site!(
+    /// `void SkinPalette_AllocBuild(PaletteDesc* out, crSkeleton* skel, const u16* bones, u32 count,
+    /// bool inline)`: allocates `count` matrices from the frame's GPU ring (0x04E33370) into `out`
+    /// `{ptr, count, offset}`, then builds them (tail jump to [`SKIN_PALETTE_BUILD`] when `inline` is
+    /// false, its own loop otherwise). The ped draw code (0x003B1680) calls it twice.
+    SKIN_PALETTE_ALLOC_BUILD, 0x0534_D620, [0x41 0x57 0x41 0x56 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x81 0xec 0x10 0x01 0x00 0x00 0xc5 0x78 0x29 0xbc 0x24 0x00 0x01]);
+site!(SKIN_PALETTE_ALLOC_BUILD_CALL_1, 0x039E_31E8, [0xe8 0x33 0xa4 0x96 0x01]);
+site!(SKIN_PALETTE_ALLOC_BUILD_CALL_2, 0x039E_3254, [0xe8 0xc7 0xa3 0x96 0x01]);
+site!(SKIN_PALETTE_ALLOC_BUILD_CALL_3, 0x003B_1A18, [0xe8 0x03 0xbc 0xf9 0x04]);
+site!(SKIN_PALETTE_ALLOC_BUILD_CALL_4, 0x003B_1D47, [0xe8 0xd4 0xb8 0xf9 0x04]);
+site!(SKIN_PALETTE_ALLOC_BUILD_CALL_5, 0x0133_A798, [0xe8 0x83 0x2e 0x01 0x04]);
+
+/// A `u32` the game increases once per frame (seen in the running game).
+pub const FRAME_COUNTER: u32 = 0x06CE_E300;
+
+/// `crSkeleton` (the instance) and its bone buffer.
+pub mod skeleton {
+    /// `*mut u8`: the bone buffer.
+    pub const BUFFER: usize = 0x00;
+    /// `*const f32x16`: the parent (entity) matrix; for a ped's own skeleton `ped + 0x40`.
+    pub const PARENT_MATRIX: usize = 0x08;
+    /// `*const crSkeletonData`.
+    pub const DATA: usize = 0x18;
+    /// `u32`: bones of the skeleton data itself (596 for the story characters).
+    pub const PRIMARY_BONES: usize = 0x1D0;
+    /// `u32`: bones including the attached sub-skeletons (size of the two `i16` tables).
+    pub const TOTAL_BONES: usize = 0x1D4;
+    /// `u32`: transforms in each of the local and object-space arrays.
+    pub const ACTIVE_BONES: usize = 0x1D8;
+    /// One transform: `quat xyzw`, then `translation xyz` (+0x10), then `scale xyz` (+0x20).
+    pub const TRANSFORM: usize = 0x30;
+    pub const T_ROTATION: usize = 0x00;
+    pub const T_TRANSLATION: usize = 0x10;
+    pub const T_SCALE: usize = 0x20;
+    /// Local transforms start after the header entry.
+    pub const LOCALS: usize = 0x30;
+
+    /// `crSkeletonData`: bone records (0x50 each: name pointer +0x00, parent `u16` +0x16, index `u16`
+    /// +0x18, rest rotation +0x20, rest translation +0x30 with the 32-bit bone id at +0x3C).
+    pub const DATA_BONES: usize = 0x28;
+    pub const DATA_INV_JOINTS: usize = 0x30;
+    pub const BONE_RECORD: usize = 0x50;
+    pub const BONE_RECORD_INDEX: usize = 0x18;
+    pub const BONE_RECORD_ID: usize = 0x3C;
+}
+
+// --- Which skeleton instance a ped is drawn with (jiggle v2) ---------------------------------------
+
+site!(
+    /// Inside the ped draw function 0x003B1680 (`call` sites of the skinning palette at 0x003B1A18,
+    /// 0x003B1D47, 0x003B1E99): when no skeleton is passed in, it draws with
+    /// `[[[ped + 0xD8] + 0x80] + 0x40]` (`mov rcx, r15; call 0x05028560` (= `mov rax, [rcx + 0xD8]`);
+    /// `mov rax, [rax + 0x80]; test; je; mov rax, [rax + 0x40]`). The pose job animates another
+    /// instance, `[[[ped + 0xD8] + 0x10] + 0x60]`. Menyoo resolves the same draw skeleton (its
+    /// 0x00051790: `[[owner + 0x80] + 0x40]`).
+    PED_DRAW_SKELETON_READ, 0x003B_184B, [0x4c 0x89 0xf9 0xe8 0x0d 0x6d 0xc7 0x04 0x48 0x8b 0x80 0x80 0x00 0x00 0x00 0x48 0x85 0xc0 0x74 0x77 0x48 0x8b 0x40 0x40]);
+site!(
+    /// `void Ped_DrawSkinned(...)`: builds the skinning palettes of every drawable of a ped.
+    PED_DRAW_SKINNED, 0x003B_1680, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x81 0xec 0xc8 0x02 0x00 0x00 0x48 0x8b 0x02 0x48 0x89]);
+// Its arguments: `(cache, entity, mode, lod, b5, params_loop, skel_or_null)`, the last three on the stack.
+// The entity's type byte is `[e + 0x30]` (4 ped, 3 the other skinned kind; 0x003B17EE).
+site!(
+    /// `mov r8, [rsp + 0x340]`: argument 7 (the skeleton to draw with, or 0) at entry `rsp + 0x38`.
+    PED_DRAW_SKINNED_ARG7, 0x003B_16B4, [0x4c 0x8b 0x84 0x24 0x40 0x03 0x00 0x00]);
+site!(
+    /// `mov rax, [rcx + 0xD8]; ret`: the getter [`PED_DRAW_SKELETON_READ`] calls.
+    PED_DRAW_HANDLER_GET, 0x0502_8560, [0x48 0x8b 0x81 0xd8 0x00 0x00 0x00 0xc3]);
+site!(
+    /// Its three callers (all `call` rel32). 1: argument 7 = 0, params loop off.
+    PED_DRAW_SKINNED_CALL_1, 0x003A_E5F1, [0xe8 0x8a 0x30 0x00 0x00]);
+site!(
+    /// 2: argument 7 = 0 (`mov qword [rsp + 0x30], 0`), params loop on.
+    PED_DRAW_SKINNED_CALL_2, 0x035B_3F4C, [0xe8 0x2f 0xd7 0xdf 0xfc]);
+site!(
+    /// 3 (in 0x035B6940): argument 7 = r15, a copy of the skeleton on the caller's stack, posed by
+    /// 0x04DA5670 / 0x04DA4DB0 for this draw only and freed after it.
+    PED_DRAW_SKINNED_CALL_3, 0x035B_6A52, [0xe8 0x29 0xac 0xdf 0xfc]);
+site!(
+    /// `void Ped_UploadSkin(draw_buf, ped, mode, frame, u8 flag)`: per-ped bone-matrix upload (Menyoo's
+    /// `skin_mtx_ped`). Returns unless `[ped + 0x30] == 4`; skeleton = `CPed::GetSkeleton(ped)`; main
+    /// palette through 0x04E33280, each attached part's matrices through 0x04EC0A70 from the same
+    /// object-space transforms.
+    PED_SKIN_UPLOAD, 0x0355_B170, [0x41 0x57 0x41 0x56 0x41 0x55 0x41 0x54 0x56 0x57 0x55 0x53 0x48 0x81 0xec 0xa8 0x02 0x00 0x00 0xc5 0x78 0x29 0x84 0x24]);
+site!(
+    /// `cmp byte [rdx + 0x30], 4; jne`: peds only.
+    PED_SKIN_UPLOAD_TYPE_TEST, 0x0355_B19E, [0x80 0x7a 0x30 0x04 0x0f 0x85 0x4a 0x04 0x00 0x00]);
+site!(
+    /// `mov rcx, rbx (ped); vzeroupper; call CPed::GetSkeleton`: the skeleton it uploads.
+    PED_SKIN_UPLOAD_GET_SKELETON, 0x0355_B2C6, [0x48 0x89 0xd9 0xc5 0xf8 0x77 0xe8 0xcf 0xa5 0x8c 0x01]);
+site!(
+    /// Its only caller (in 0x035AB540).
+    PED_SKIN_UPLOAD_CALL, 0x035A_C160, [0xe8 0x0b 0xf0 0xfa 0xff]);
+
+// --- Bullet spread of the player's shots ("No bullet spread") ------------------------------------
+
+site!(
+    /// `float Weapon_ShotSpread(CWeapon* rcx, float acc xmm1, u32 r8d, CPed* r9, u8 useOverride [stack])`:
+    /// the angle of the random cone a reticle shot lands in (`AccuracySpread * (1 - acc^2)`, a per-ped
+    /// clamp, an optional per-ped override).
+    WEAPON_SHOT_SPREAD, 0x00C9_1940, [0x56 0x57 0x53 0x48 0x83 0xec 0x30 0xc5 0xf8 0x29 0x74 0x24 0x20 0x8a 0x44 0x24 0x70 0x48 0x89 0xcf 0x4c 0x89 0xce 0x44]);
+site!(
+    /// In the gun-shot function 0x0252_8830, the player's path: `call WEAPON_SHOT_SPREAD` with r9 = the
+    /// shooting ped. NPC shots call `AccuracySpread` (0x00C9_19F0) at 0x0252_A3B6 instead.
+    FIRE_SHOT_SPREAD_CALL, 0x0252_A548, [0xe8 0xf3 0x73 0x76 0xfe]);
+
+/// The skeleton instances of a ped (offsets seen in the code named above).
+pub mod ped_skeletons {
+    /// `ped + ANIM`: the ped's animation object.
+    pub const ANIM: usize = 0xD8;
+    /// `[[anim + POSED_HOLDER] + POSED]`: the instance the pose job writes.
+    pub const POSED_HOLDER: usize = 0x10;
+    pub const POSED: usize = 0x60;
+    /// `[[anim + DRAW_HOLDER] + DRAW]`: the instance the draw code builds the palettes from.
+    pub const DRAW_HOLDER: usize = 0x80;
+    pub const DRAW: usize = 0x40;
+}
