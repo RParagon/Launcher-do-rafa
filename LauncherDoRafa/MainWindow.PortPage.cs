@@ -50,10 +50,12 @@ public partial class MainWindow
             T("O larp da CNF na versão da comunidade (Community Enhanced Fork): roda o jogo no D3D12 do PC, com DLSS, geração de quadros, Reflex e o menu F10 dele. Placas de 6 a 12 GB vão melhor no Series S. O launcher instala do backup guardado aqui de cada versão deles."), "#4FB0FF"),
         Larp.AmdKey => new(Larp.AmdKey, "larp AMD", _cfg.LarpOwner, _cfg.LarpRepo, "GPL-3.0-or-later", ["AMD", "FSR", "Frame Gen", T("EM TESTE")],
             T("O mesmo larp da comunidade, compilado para placas Radeon, com FSR e geração de quadros no menu F10 (os próprios autores ainda marcam como teste). Com 16 GB de vídeo ou mais, Series X; com 8 a 12, Series S. O launcher instala do backup guardado aqui."), "#FF8A3D"),
+        Larp.IceKey => new(Larp.IceKey, "larp iceboerg", _cfg.LarpIceOwner, _cfg.LarpIceRepo, "GPL-3.0-or-later", ["AMD", "FSR", "Frame Gen", T("EM TESTE")],
+            T("Outro fork do larp, do iceboerg00, feito para placas Radeon RX 6000, 7000 e 9000, com correções próprias para as quedas dessas placas. FSR e geração de quadros no menu F10. Com 12 GB de vídeo ou mais, Series X; com 8 a 10, Series S. O launcher instala do backup guardado aqui."), "#8AD8FF"),
         SandBar.Key => new(SandBar.Key, "SandBar", _cfg.SandBarOwner, _cfg.SandBarRepo, "GPL-3.0-or-later", ["NVIDIA RTX 30+", "Resizable BAR", "DLSS", T("EM TESTE")],
             T("Fork do VIctory NVIDIA que põe a memória do jogo direto na placa pela Resizable BAR, em vez de copiar a cada quadro: para RTX 30 ou mais nova, com Windows 11 24H2 e a Resizable BAR ligada (sem isso roda igual, um pouco mais lento). DLSS, geração de quadros e o menu F1. Pede 32 GB de RAM. Compilado pelo launcher a partir do código dele."), "#E2B866"),
-        MiniVi.Key => new(MiniVi.Key, "MiniVI", _cfg.MiniViOwner, _cfg.MiniViRepo, "GPL-3.0-or-later", ["NVIDIA", "AMD", "8 GB", "DLSS", T("EM TESTE")],
-            T("Fork do VIctory NVIDIA feito para placas de 8 GB e PCs de 16 a 32 GB de RAM: cuida de perto da memória de vídeo e se ajusta sozinho ao tamanho da placa. Para NVIDIA e AMD; nas RTX, DLSS e geração de quadros de 2x a 6x. Menu F1 e painel F3. Compilado pelo launcher a partir do código dele."), "#FFB4A2"),
+        MiniVi.Key => new(MiniVi.Key, "MiniXS", _cfg.MiniViOwner, _cfg.MiniViRepo, "GPL-3.0-or-later", ["NVIDIA", "AMD", "8 GB", "DLSS", "FSR", T("EM TESTE")],
+            T("O antigo MiniVI, refeito sobre o larp: gasta pouca memória de vídeo e de RAM e se ajusta sozinho às placas de 8 a 16 GB. Para NVIDIA e AMD, com DLSS, FSR e geração de quadros. Menu F10 (ou F1) e painel F3. Compilado pelo launcher a partir do código dele."), "#FFB4A2"),
         Turing.Key => new(Turing.Key, "Turing", _cfg.TuringOwner, _cfg.TuringRepo, "GPL-3.0-or-later", ["NVIDIA RTX 20", "6 GB", "DLSS", "FSR 3", T("EM TESTE")],
             T("O VIctory NVIDIA ajustado para os PCs mais comuns: RTX 20, placa de 6 GB e 16 GB de RAM (feito numa RTX 2060: uns 14 fps no mundo aberto, 26 a 29 na tela com a geração de quadros do FSR 3). Pede a memória virtual num SSD, de 32 GB ou mais. Compilado pelo launcher a partir do código dele."), "#7FE0C2"),
         Leila.Key => new(Leila.Key, "Leila", _cfg.LeilaOwner, _cfg.LeilaRepo, "GPL-3.0", ["NVIDIA", "AMD", "DLSS", "Frame Gen", T("NOVO")],
@@ -72,7 +74,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>
     /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
@@ -140,7 +142,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
         };
         foreach (var (b, port) in buttons)
         {
@@ -310,7 +312,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo

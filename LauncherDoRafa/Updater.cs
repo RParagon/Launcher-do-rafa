@@ -11,7 +11,11 @@ public sealed record ReleaseAsset(string Name, string Url, long Size, string? Sh
 
 /// <param name="FromMirror">true = veio do backup no repositório do Launcher do Rafa.</param>
 public sealed record ReleaseInfo(string Tag, string Title, string Notes, DateTimeOffset? Published,
-    ReleaseAsset Asset, bool FromMirror = false);
+    ReleaseAsset Asset, bool FromMirror = false)
+{
+    /// <summary>A atualização pequena dos larp (LightPackage), quando a versão tem.</summary>
+    public (ReleaseAsset Zip, ReleaseAsset Manifest)? Light { get; init; }
+}
 
 /// <summary>Uma versão para a tela VERSÕES: na origem oficial, no backup do Launcher do Rafa, ou nos dois.</summary>
 /// <param name="Preview">Versão de teste (pré-lançamento ou "-rc", "-test"...): o launcher não instala sozinho.</param>
@@ -701,11 +705,15 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource LarpAmd(Config c) =>
         new(c.LarpOwner, c.LarpRepo, c.LarpAmdAssetName, LauncherDoRafa.Larp.ExeName, c.LarpAmdMirrorTagPrefix, LauncherDoRafa.Larp.AmdPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O larp iceboerg fica em &lt;pasta do jogo&gt;\larp-iceboerg (o zip traz bin\larp.exe na raiz).</summary>
+    public static PortSource LarpIce(Config c) =>
+        new(c.LarpIceOwner, c.LarpIceRepo, c.LarpIceAssetName, LauncherDoRafa.Larp.ExeName, c.LarpIceMirrorTagPrefix, LauncherDoRafa.Larp.IcePort.Folder) { MirrorOnly = true };
+
     /// <summary>O SandBar fica em &lt;pasta do jogo&gt;\sandbar (o victory.exe compilado pelo launcher, D3D12 e fidelityfx).</summary>
     public static PortSource SandBar(Config c) =>
         new(c.SandBarOwner, c.SandBarRepo, c.SandBarAssetName, LauncherDoRafa.SandBar.ExeName, c.SandBarMirrorTagPrefix, LauncherDoRafa.SandBar.Folder) { MirrorOnly = true };
 
-    /// <summary>O MiniVI fica em &lt;pasta do jogo&gt;\minivi (o MiniVI.exe compilado pelo launcher, D3D12 e fidelityfx).</summary>
+    /// <summary>O MiniXS fica em &lt;pasta do jogo&gt;\minivi (o MiniXS.exe compilado pelo launcher, D3D12 e fidelityfx).</summary>
     public static PortSource MiniVi(Config c) =>
         new(c.MiniViOwner, c.MiniViRepo, c.MiniViAssetName, LauncherDoRafa.MiniVi.ExeName, c.MiniViMirrorTagPrefix, LauncherDoRafa.MiniVi.Folder) { MirrorOnly = true };
 
@@ -1085,7 +1093,52 @@ public sealed class Updater(Config cfg, PortSource src)
         if (chosen is null)
             throw new InvalidOperationException($"Nenhum arquivo .exe/.zip encontrado na release {tag}.");
 
-        return new ReleaseInfo(tag, title, notes, published, chosen, fromMirror);
+        // o pacote pequeno dos larp: só com os dois arquivos e o SHA-256 de cada um (LightPackage)
+        ReleaseAsset? Light(string name) => all.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && a.Sha256 is { Length: 64 });
+        return new ReleaseInfo(tag, title, notes, published, chosen, fromMirror)
+        {
+            Light = IsLarp && Light(LightPackage.ZipName) is { } z && Light(LightPackage.ManifestName) is { } m ? (z, m) : null,
+        };
+    }
+
+    private bool IsLarp => src.ExeName == LauncherDoRafa.Larp.ExeName;
+
+    /// <summary>
+    /// A atualização pequena (LightPackage): o .exe principal, ou null quando não serve (instalação nova, uma DLL grande
+    /// mudou, download com problema). Aí o InstallAsync segue com o pacote completo, que grava tudo de novo.
+    /// </summary>
+    private async Task<string?> InstallLightAsync(ReleaseInfo rel, string into, IProgress<(long done, long total)> progress, CancellationToken ct)
+    {
+        if (rel.Light is not { } light || !Directory.Exists(into)) return null;
+        string Tmp(ReleaseAsset a) => Path.Combine(GitHub.PartialDir, $"{SafeName(src.SubDir)}_{SafeName(rel.Tag)}_{a.Name}");
+        var (zipTmp, listTmp) = (Tmp(light.Zip), Tmp(light.Manifest));
+        try
+        {
+            await GitHub.DownloadAsync(light.Manifest, listTmp, null, ct);
+            if (LightPackage.Parse(await File.ReadAllTextAsync(listTmp, ct)) is not { } entries) return null;
+            if (!await Task.Run(() => LightPackage.FitsAsync(entries, into, ct), ct)) return null;
+            await GitHub.DownloadAsync(light.Zip, zipTmp, progress, ct);
+            string? mainExe;
+            using (var zip = ZipFile.OpenRead(zipTmp))
+            {
+                if (!LightPackage.Matches(zip, entries)) return null;
+                mainExe = zip.Entries.FirstOrDefault(e => e.Name.Equals(src.ExeName, StringComparison.OrdinalIgnoreCase))?.FullName;
+            }
+            if (mainExe is null) return null;
+            ZipFile.ExtractToDirectory(zipTmp, into, overwriteFiles: true);
+            LightPackage.RemoveOldShaders(into, entries.Select(e => e.Path));
+            return mainExe;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"atualização pequena do larp: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            foreach (var f in new[] { zipTmp, listTmp }) try { File.Delete(f); } catch { /* ignora */ }
+        }
     }
 
     /// <summary>Baixa e instala na pasta do jogo. Retorna o .exe principal (relativo à pasta).</summary>
@@ -1099,6 +1152,9 @@ public sealed class Updater(Config cfg, PortSource src)
         File.WriteAllText(probe, "");
         File.Delete(probe);
 
+        if (await InstallLightAsync(rel, Path.Combine(gameDir, src.SubDir), progress, ct) is { } updated)
+            return Path.Combine(src.SubDir, updated);
+
         // mesmo nome para a mesma versão: um download parado continua (GitHub.DownloadAsync)
         var tmp = Path.Combine(GitHub.PartialDir, $"{SafeName(src.SubDir.Length > 0 ? src.SubDir : "victory")}_{SafeName(rel.Tag)}_{rel.Asset.Name}");
         try
@@ -1108,8 +1164,10 @@ public sealed class Updater(Config cfg, PortSource src)
             if (rel.Asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 string? mainExe;
+                List<string> files;
                 using (var zip = ZipFile.OpenRead(tmp))
                 {
+                    files = zip.Entries.Where(e => e.Name.Length > 0).Select(e => e.FullName).ToList();
                     if (src.LegacySource is not null) WhiplashV2.ValidatePackage(zip, src.ExeName);
                     var exes = zip.Entries.Where(e => e.FullName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).ToList();
                     mainExe = (!string.IsNullOrWhiteSpace(src.ExeName)
@@ -1125,6 +1183,7 @@ public sealed class Updater(Config cfg, PortSource src)
                 var into = src.SubDir.Length > 0 ? Path.Combine(gameDir, src.SubDir) : gameDir;
                 Directory.CreateDirectory(into);
                 ZipFile.ExtractToDirectory(tmp, into, overwriteFiles: true);
+                if (IsLarp) LightPackage.RemoveOldShaders(into, files);
                 return mainExe is null ? "" : src.SubDir.Length > 0 ? Path.Combine(src.SubDir, mainExe) : mainExe;
             }
 

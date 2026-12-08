@@ -416,7 +416,7 @@ public partial class MainWindow
     private void FixSceneSize()
     {
         var file = IsSixmoon ? SixmoonSettings.FilePath : IsDonnie ? DonnieSettings.FilePath : IsDarner ? DarnerSettings.FilePath
-            : IsLeila ? (File.Exists(System.IO.Path.Combine(Leila.VictoryHome, "leila-settings.txt")) ? System.IO.Path.Combine(Leila.VictoryHome, "leila-settings.txt") : System.IO.Path.Combine(Leila.VictoryHome, "victory-settings.txt")) : IsMiniVi ? MiniVi.SettingsFilePath : IsTuring ? Turing.SettingsFilePath : IsVictory ? VictorySettings.FilePath : null;
+            : IsLeila ? (File.Exists(System.IO.Path.Combine(Leila.VictoryHome, "leila-settings.txt")) ? System.IO.Path.Combine(Leila.VictoryHome, "leila-settings.txt") : System.IO.Path.Combine(Leila.VictoryHome, "victory-settings.txt")) : IsTuring ? Turing.SettingsFilePath : IsVictory ? VictorySettings.FilePath : null;
         var changed = false;
         try
         {
@@ -452,7 +452,7 @@ public partial class MainWindow
     {
         // o Donnie e o larp trocam de pacote (NVIDIA <-> AMD), os outros vão para o port da marca que menos cai
         "amd" => PortKey == Donnie.Key ? Donnie.AmdKey : PortKey == Larp.Key ? Larp.AmdKey : PortKey == "vamd" ? "amd" : "vamd",
-        "nvidia" => PortKey == Donnie.AmdKey ? Donnie.Key : PortKey == Larp.AmdKey ? Larp.Key : PortKey == "nvidia" ? Donnie.Key : "nvidia",
+        "nvidia" => PortKey == Donnie.AmdKey ? Donnie.Key : PortKey is Larp.AmdKey or Larp.IceKey ? Larp.Key : PortKey == "nvidia" ? Donnie.Key : "nvidia",
         _ => PortVendor == "amd" ? "nvidia" : "vamd",
     };
 

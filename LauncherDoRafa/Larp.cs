@@ -25,6 +25,8 @@ public sealed class LarpPort
     public required string Folder { get; init; }
     public required string Name { get; init; }
     public required bool Nvidia { get; init; }
+    /// <summary>O fork do iceboerg00 (larp-amd): os mesmos comandos, com os padrões do launch.ps1 dele.</summary>
+    public bool Ice { get; init; }
 
     /// <summary>A pasta dele: %LOCALAPPDATA%\larp ou %LOCALAPPDATA%\larp-amd (só deste port).</summary>
     public string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
@@ -52,9 +54,9 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Ice ? Larp.IceOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
-    public Dictionary<string, string> Store(Settings s) => Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+    public Dictionary<string, string> Store(Settings s) => Ice ? s.LarpIceOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -139,19 +141,24 @@ public sealed class LarpPort
         try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o larp diz por quê */ }
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
-        psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
+        if (Ice) IceEnvironment(psi, o);
+        else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
         psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr");
-        psi.Environment["LARP_DS_TRIGGERS"] = "1";
-        psi.Environment["LARP_PROMPTS"] = "auto";
-        psi.Environment["LARP_TRAINER"] = "1";
+        if (!Ice)
+        {
+            psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            psi.Environment["LARP_PROMPTS"] = "auto";
+        }
+        psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
-        if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
+        if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
+        else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
 
         psi.ArgumentList.Add("run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         psi.ArgumentList.Add("--execute");
-        if (SeriesS(o))
+        if (Ice ? IceSeriesS(o) : SeriesS(o))
         {
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add("series-s");
@@ -165,6 +172,44 @@ public sealed class LarpPort
         if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log
         return psi;
+    }
+
+    /// <summary>
+    /// Os padrões do launch.ps1 do iceboerg (amd-4.6.1): sem limite de fps fixo (vale o do F10), os dados de queda da placa
+    /// ligados (é com eles que a partida seguinte evita o shader que travou) e todos os núcleos montando os shaders.
+    /// </summary>
+    private static void IceEnvironment(ProcessStartInfo psi, IReadOnlyDictionary<string, string> o)
+    {
+        string V(string k) => o.GetValueOrDefault(k, "");
+        if (V("LP_FPS") is "30" or "40" or "60") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS");
+        psi.Environment["LARP_D3D12_DRED"] = "1";
+        // "Poucos" = não dizer nada: o padrão do programa, no máximo 8 nas AMD
+        if (V("LP_THREADS") != "low") psi.Environment["LARP_PRELOAD_THREADS"] = "max";
+        if (V("LP_WAVE") is "32" or "64") psi.Environment["LARP_HOST_MAX_WAVE"] = V("LP_WAVE");
+        if (V("LP_WAIT") == "8") psi.Environment["LARP_PIPELINE_WAIT_MS"] = "8";
+        if (V("LP_FGVER") == "3.1") psi.Environment["LARP_FSR_FG_VERSION"] = "3.1";
+        if (V("LP_FGPROXY") == "1") psi.Environment["LARP_FSR_FG_PROXY"] = "1";
+    }
+
+    /// <summary>O README do iceboerg: Series X com 12 GB ou mais, Series S com 8 a 10 (11: uma folga para o que o Windows informa).</summary>
+    public static bool IceSeriesS(IReadOnlyDictionary<string, string> o) => o.GetValueOrDefault("LP_CONSOLE", "") switch
+    {
+        "x" => false,
+        "s" => true,
+        _ => GpuInfo.VideoMemory < 11UL << 30,
+    };
+
+    /// <summary>
+    /// No Series S a iluminação global do jogo fica em "low", que pisca em manchas escuras (issue 414 do larp-amd). Como o
+    /// launch.ps1 deles: põe "medium" uma vez, só quando o settings.ini ainda não diz nada (a escolha do F10 fica).
+    /// </summary>
+    public static void IceSeriesSLight(string dataDir, string titleId)
+    {
+        var path = Path.Combine(dataDir, titleId, "settings.ini");
+        var text = File.Exists(path) ? File.ReadAllText(path) : "[picture]\r\n";
+        if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?m)^\s*global_illumination_quality\s*=")) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text.TrimEnd() + "\r\nglobal_illumination_quality = medium\r\n", new System.Text.UTF8Encoding(false));
     }
 
     /// <summary>Series S ou X: o escolhido, ou pela memória da placa (o README deles: Series S para placas de 6 a 12 GB).</summary>
@@ -245,10 +290,13 @@ public sealed class LarpPort
         return dst;
     }
 
-    public int? HeapWanted(IReadOnlyDictionary<string, string> o)
+    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+
+    /// <summary>O mesmo para o MiniXS, que é feito sobre o larp: o valor para a escolha ("" = automático), ou null.</summary>
+    public static int? NvidiaHeap(string choice)
     {
-        if (!Nvidia || !GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return null;
-        return o.GetValueOrDefault("LP_HEAP", "") switch
+        if (!GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return null;
+        return choice switch
         {
             "off" => null,
             "2048" => 2048,
@@ -261,7 +309,7 @@ public sealed class LarpPort
     /// "larp.exe nv-profile --mb N" como administrador: o Windows mostra o pedido de permissão (UAC). true = feito;
     /// false = o usuário recusou; exceção = o larp não conseguiu (a mensagem diz o código).
     /// </summary>
-    public static async Task<bool> ApplyHeapAsync(string exe, int mb)
+    public static async Task<bool> ApplyHeapAsync(string exe, int mb, string? forExe = null)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -269,7 +317,7 @@ public sealed class LarpPort
             Verb = "runas",
             WindowStyle = ProcessWindowStyle.Hidden,
             WorkingDirectory = PackageDir(exe),
-            Arguments = $"nv-profile --mb {mb}",
+            Arguments = $"nv-profile --mb {mb}" + (forExe is null ? "" : $" --exe {forExe}"),
         };
         Process? p;
         try { p = await Task.Run(() => Process.Start(psi)); }
@@ -293,13 +341,16 @@ public static class Larp
 {
     public const string Key = "larp";
     public const string AmdKey = "larpamd";
+    /// <summary>O fork do iceboerg00 (github.com/iceboerg00/larp-amd), guardado pelo backup-larp-ice.yml.</summary>
+    public const string IceKey = "larpice";
     public const string ExeName = "larp.exe";
 
     public static readonly LarpPort NvidiaPort = new() { Key = Key, Folder = "larp", Name = "larp", Nvidia = true };
     public static readonly LarpPort AmdPort = new() { Key = AmdKey, Folder = "larp-amd", Name = "larp AMD", Nvidia = false };
+    public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
 
-    public static bool Is(string? key) => key is Key or AmdKey;
-    public static LarpPort Of(string key) => key == AmdKey ? AmdPort : NvidiaPort;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey;
+    public static LarpPort Of(string key) => key == IceKey ? IcePort : key == AmdKey ? AmdPort : NvidiaPort;
 
     private static readonly (string, string)[] OffDefault = [("", "Desligado (padrão)"), ("1", "Ligado")];
 
@@ -328,4 +379,20 @@ public static class Larp
     ];
 
     public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
+
+    /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
+    public static readonly VictoryOption[] IceOptions =
+    [
+        .. Common("Automático (pela placa)").Select(x => x.Var == "LP_FPS"
+            ? x with { Values = [("", "O do F10 (padrão)"), ("60", "60"), ("40", "40"), ("30", "30")] } : x),
+        new("LP_WAIT", "Engasgos ao dirigir", "Com \"Esperar no máximo 8 ms\", o que ainda não foi montado aparece um instante depois, em vez de travar a imagem.",
+            [("", "Esperar montar (padrão)"), ("8", "Esperar no máximo 8 ms")], Section: "PROBLEMAS"),
+        new("LP_THREADS", "Núcleos para montar os shaders", "Todos é o mais rápido. Se o jogo cai enquanto monta os shaders, use Poucos.",
+            [("", "Todos (padrão)"), ("low", "Poucos")]),
+        new("LP_WAVE", "Largura dos shaders", "Se a imagem fica preta numa RX 9000, tente 32. Trocar monta todos os shaders de novo (20 a 30 minutos).",
+            [("", "Automático"), ("32", "32"), ("64", "64")]),
+        new("LP_FGVER", "Versão da geração de quadros do FSR", "Se a imagem fica preta com a geração de quadros ligada numa RX 9000, tente a 3.1.",
+            [("", "A mais nova (padrão)"), ("3.1", "3.1")]),
+        new("LP_FGPROXY", "Ritmo da geração de quadros pela AMD", "Deixa a própria AMD cuidar do ritmo dos quadros gerados: fica mais uniforme em alguns PCs.", OffDefault),
+    ];
 }
