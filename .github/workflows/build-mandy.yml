@@ -16,6 +16,11 @@
 # Automático: pega o commit mais novo do main que passou na CI do mandy, no máximo uma versão a cada 6 horas, e só
 # se ele ainda não virou release. À mão (com "ref"): compila o que foi pedido, sem essas regras.
 # Limpeza: rode à mão com "manter" = quantas versões guardar (as mais novas).
+#
+# O repositório do GitHub saiu do ar (DMCA, 03/12/2026) e o mandy seguiu fora dele (git.leonida.now, depois
+# clearfieldswimming.com). Sem o GitHub, o código vem da cópia mais nova no GTA HUB (git.gtahub.st, GTAHUB_COPIES).
+# Lá não tem a CI do mandy: o automático pega o commit mais novo do main com pelo menos 2 horas (as correções rápidas
+# de um commit quebrado costumam sair logo depois), com a mesma trava de uma versão a cada 6 horas.
 name: Compilar o mandy
 
 on:
@@ -43,6 +48,8 @@ concurrency:
 env:
   UPSTREAM: ProjectLeonida/mandy
   PREFIX: mandy-
+  # as cópias do mandy no GTA HUB, da origem mais nova para a mais velha (vale a que tiver o commit mais recente)
+  GTAHUB_COPIES: github/clearfieldswimming.com--leonida--mandy gtahub/git.leonida.now--leonida--mandy
 
 jobs:
   check:
@@ -51,6 +58,9 @@ jobs:
       sha: ${{ steps.c.outputs.sha }}
       tag: ${{ steps.c.outputs.tag }}
       build: ${{ steps.c.outputs.build }}
+      source: ${{ steps.c.outputs.source }}
+      clone: ${{ steps.c.outputs.clone }}
+      web: ${{ steps.c.outputs.web }}
     steps:
       - id: c
         env:
@@ -60,19 +70,54 @@ jobs:
         run: |
           set -euo pipefail
           ref="${REF_IN:-main}"
+          last=$(gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName,publishedAt \
+                 -q "[.[] | select(.tagName | startswith(\"$PREFIX\"))] | sort_by(.publishedAt) | last | .publishedAt // \"\"")
           if ! gh api "repos/$UPSTREAM" >/dev/null 2>&1; then
-            # fora do ar (DMCA do GitHub em 03/12/2026, HTTP 451): as versões já guardadas aqui seguem no launcher
-            echo "::notice::O repositório do mandy ($UPSTREAM) está fora do ar. Nada a compilar; as versões daqui seguem no launcher."
-            echo "build=0" >> "$GITHUB_OUTPUT"; exit 0
+            # fora do GitHub (DMCA de 03/12/2026, HTTP 451): o código vem do GTA HUB, da cópia com o commit mais novo
+            gta=https://git.gtahub.st
+            best="" best_date=""
+            for r in $GTAHUB_COPIES; do
+              d=$(curl -fsS -m 60 "$gta/api/v1/repos/$r/commits?sha=main&limit=1&stat=false&verification=false&files=false" | jq -r '.[0].created // empty' || true)
+              echo "Cópia $r: último commit $d"
+              if [ -n "$d" ] && { [ -z "$best_date" ] || [ "$(date -d "$d" +%s)" -gt "$(date -d "$best_date" +%s)" ]; }; then best=$r best_date=$d; fi
+            done
+            if [ -z "$best" ]; then
+              echo "::notice::O mandy saiu do GitHub e nenhuma cópia do GTA HUB respondeu. Nada a compilar; as versões daqui seguem no launcher."
+              echo "build=0" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            api="$gta/api/v1/repos/$best"
+            echo "Origem: GTA HUB ($best)"
+            if [ -z "${REF_IN:-}" ]; then
+              if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 21600 ]; then
+                echo "A última versão do mandy saiu há menos de 6 horas ($last). Nada a compilar agora."
+                echo "build=0" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+              # sem a CI deles: o commit mais novo do main que já tem 2 horas
+              ref=$(curl -fsS -m 60 "$api/commits?sha=main&limit=30&stat=false&verification=false&files=false" |
+                    jq -r --argjson lim "$(( $(date +%s) - 7200 ))" '[.[] | select((.created | sub("(?<s>[+-][0-9:]+|Z)$"; "") | strptime("%Y-%m-%dT%H:%M:%S") | mktime) <= $lim)][0].sha // empty')
+              if [ -z "$ref" ]; then echo "Nenhum commit do main com 2 horas ou mais. Nada a compilar agora."; echo "build=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+            fi
+            json=$(curl -fsS -m 60 "$api/commits?sha=$ref&limit=1&stat=false&verification=false&files=false" | jq '.[0]')
+            sha=$(echo "$json" | jq -r .sha)
+            date=$(echo "$json" | jq -r .commit.committer.date | cut -c1-10 | tr - .)
+            {
+              echo "source=gtahub"
+              echo "clone=$gta/$best.git"
+              echo "web=$gta/$best"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "source=github"
+              echo "clone=https://github.com/$UPSTREAM.git"
+              echo "web=https://github.com/$UPSTREAM"
+            } >> "$GITHUB_OUTPUT"
           fi
-          if [ -z "${REF_IN:-}" ]; then
+          if [ -z "${sha:-}" ] && [ -z "${REF_IN:-}" ]; then
             # Automático: o mandy recebe dezenas de commits por dia direto no main, e compilar cada um entregava versões
             # quebradas (várias de 01/12 caíam quase sempre). Só vai para o launcher um commit que passou na CI do próprio
             # mandy (todas as verificações concluídas e verdes), e no máximo uma versão nova a cada 6 horas.
             # publishedAt, não createdAt: no GitHub o createdAt de uma release é a data do commit dela (o main daqui),
             # então várias releases saíam com o mesmo createdAt antigo e a trava das 6 horas não segurava.
-            last=$(gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName,publishedAt \
-                   -q "[.[] | select(.tagName | startswith(\"$PREFIX\"))] | sort_by(.publishedAt) | last | .publishedAt // \"\"")
             if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 21600 ]; then
               echo "A última versão do mandy saiu há menos de 6 horas ($last). Nada a compilar agora."
               echo "build=0" >> "$GITHUB_OUTPUT"; exit 0
@@ -97,9 +142,11 @@ jobs:
               fi
             fi
           fi
-          json=$(gh api "repos/$UPSTREAM/commits/$ref")
-          sha=$(echo "$json" | jq -r .sha)
-          date=$(echo "$json" | jq -r .commit.committer.date | cut -c1-10 | tr - .)
+          if [ -z "${sha:-}" ]; then
+            json=$(gh api "repos/$UPSTREAM/commits/$ref")
+            sha=$(echo "$json" | jq -r .sha)
+            date=$(echo "$json" | jq -r .commit.committer.date | cut -c1-10 | tr - .)
+          fi
           short=${sha:0:7}
           tag="${PREFIX}v$date-$short"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -119,12 +166,15 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Baixar o mandy
-        uses: actions/checkout@v4
-        with:
-          repository: ProjectLeonida/mandy
-          ref: ${{ needs.check.outputs.sha }}
-          path: mandy
-          persist-credentials: false
+        shell: bash
+        env:
+          CLONE: ${{ needs.check.outputs.clone }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # do GitHub ou da cópia do GTA HUB (o checkout do GitHub não serve para outro host)
+          git clone --filter=blob:none --no-checkout "$CLONE" mandy
+          git -C mandy -c advice.detachedHead=false checkout "$SHA"
 
       - name: Cache do cargo
         uses: actions/cache@v4
@@ -163,7 +213,7 @@ jobs:
           Copy-Item "$src\d3d12\target\diag\leonida.exe" "$out\d3d12\target\diag\leonida.exe"
           @"
           Compilado pelo Launcher do Rafa (github.com/RParagon/Launcher-do-rafa) a partir de
-          github.com/ProjectLeonida/mandy, commit ${{ needs.check.outputs.sha }}.
+          ${{ needs.check.outputs.web }}, commit ${{ needs.check.outputs.sha }}.
           Perfil diag com diagnostics e mimalloc, sem DLSS (o DLSS liga a biblioteca da NVIDIA, que não pode ser repassada).
           O mandy é GPL-3.0 (LICENSE). O código-fonte deste commit está na release.
           "@ | Set-Content "$out\COMPILADO-PELO-LAUNCHER.txt" -Encoding utf8
@@ -176,20 +226,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
+          SOURCE: ${{ needs.check.outputs.source }}
+          WEB: ${{ needs.check.outputs.web }}
         run: |
           set -euo pipefail
-          gh api "repos/$UPSTREAM/zipball/$SHA" > "$TAG-source.zip"
+          if [ "$SOURCE" = gtahub ]; then
+            curl -fsSL -m 900 --retry 3 "$WEB/archive/$SHA.zip" -o "$TAG-source.zip"
+            api="https://git.gtahub.st/api/v1/repos/${WEB#https://git.gtahub.st/}"
+          else
+            gh api "repos/$UPSTREAM/zipball/$SHA" > "$TAG-source.zip"
+          fi
           sha256sum mandy-win64.zip "$TAG-source.zip" > SHA256SUMS.txt
           # o que mudou desde a versão compilada antes (os commits do mandy, sem os de merge): vira o NOVIDADES do launcher
           prev=$(gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" |
                  grep -v "^$TAG\$" | sort -V -r | head -n 1 || true)
           changes=""
-          if [ -n "$prev" ]; then
+          if [ "$SOURCE" = gtahub ]; then
+            # do commit compilado para trás, até o da versão anterior (sem os de merge)
+            base="${prev##*-}"
+            changes=$(curl -fsS -m 60 "$api/commits?sha=$SHA&limit=50&stat=false&verification=false&files=false" |
+              jq -r --arg b "$base" '(if $b == "" then 8 else ((map(.sha | startswith($b)) | index(true)) // 8) end) as $n
+                | .[:$n] | .[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' | head -n 15 || true)
+          elif [ -n "$prev" ]; then
             base="${prev##*-}"
             changes=$(gh api "repos/$UPSTREAM/compare/$base...$SHA" \
               -q '.commits | reverse | .[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' 2>/dev/null | head -n 15 || true)
           fi
-          if [ -z "$changes" ]; then
+          if [ -z "$changes" ] && [ "$SOURCE" = github ]; then
             changes=$(gh api "repos/$UPSTREAM/commits?sha=$SHA&per_page=20" \
               -q '.[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' | head -n 8)
           fi
@@ -197,11 +260,15 @@ jobs:
             echo "## O que mudou no mandy"
             echo "$changes" | sed 's/^/- /'
             echo
-            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`](https://github.com/$UPSTREAM/commit/$SHA)"
-            echo "> do [mandy (Leonida Continued)](https://github.com/$UPSTREAM). O mandy não publica o programa pronto;"
+            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`]($WEB/commit/$SHA)"
+            echo "> do [mandy (Leonida Continued)]($WEB). O mandy não publica o programa pronto;"
             echo "> esta é a compilação do código deles, sem mudanças (perfil diag, sem o DLSS de imagem da NVIDIA)."
-            echo "> O mandy é software livre sob a [GPL-3.0](https://github.com/$UPSTREAM/blob/$SHA/LICENSE);"
+            if [ "$SOURCE" = gtahub ]; then lic="$WEB/src/commit/$SHA/LICENSE"; else lic="$WEB/blob/$SHA/LICENSE"; fi
+            echo "> O mandy é software livre sob a [GPL-3.0]($lic);"
             echo "> o código-fonte deste commit está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
+            if [ "$SOURCE" = gtahub ]; then
+              echo "> Origem: a cópia do GTA HUB (git.gtahub.st), desde que o repositório saiu do GitHub."
+            fi
           } > notes.md
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" mandy-win64.zip "$TAG-source.zip" SHA256SUMS.txt -R "$GITHUB_REPOSITORY" --clobber

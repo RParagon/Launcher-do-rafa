@@ -52,8 +52,8 @@ jobs:
           - { port: darner-codeberg, url: 'https://codeberg.org/TrustNo1-Coder/Darner' } # a origem (404 desde 03/12/2026)
           - { port: xmem, url: 'https://github.com/lobomfz/VIctory-xmem' }
           - { port: leila, url: 'https://github.com/tshadofr/Leila' }
-          - { port: mandy, url: 'https://github.com/ProjectLeonida/mandy', alt: 'https://git.gtahub.st/github/ProjectLeonida--mandy.git' }
-          - { port: mandy-leonida, url: 'https://git.gtahub.st/github/git.leonida.now--leonida--mandy.git' } # a origem em git.leonida.now
+          - { port: mandy, url: 'https://github.com/ProjectLeonida/mandy', alt: 'https://git.gtahub.st/github/clearfieldswimming.com--leonida--mandy.git' } # saiu do GitHub em 03/12/2026; a origem agora é clearfieldswimming.com (cópia no gtahub)
+          - { port: mandy-leonida, url: 'https://git.gtahub.st/gtahub/git.leonida.now--leonida--mandy.git' } # a origem antiga em git.leonida.now (o gtahub mudou a cópia de "github/" para "gtahub/")
           - { port: minivi, url: 'https://github.com/Androtim/MiniVI' }
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }
           - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory' }

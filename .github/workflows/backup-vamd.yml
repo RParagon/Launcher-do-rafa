@@ -1,5 +1,7 @@
 # Backup do VIctory AMD: a cada hora confere as últimas 10 releases do repositório oficial
 # e guarda uma cópia aqui de cada uma que ainda não tem, como release "vamd-<tag>" (não vira a "latest").
+# O repositório saiu do GitHub em 04/12/2026 e o autor seguiu no GTA HUB (git.gtahub.st/MrEikka/jaxe, um Gitea): sem
+# resposta do GitHub, as releases vêm de lá (o launcher ficou na v2026.12.03.1 enquanto lá já tinha a v2026.12.08.3).
 # Assim, se uma versão nova vier ruim, as anteriores continuam disponíveis no botão VERSÕES do launcher.
 # Limpeza: rode à mão com "manter" = quantos backups guardar (os mais novos); o resto é apagado.
 # O VIctory AMD é GPL-3.0: cada backup leva o código-fonte daquela versão e o link da origem.
@@ -31,6 +33,7 @@ concurrency:
 
 env:
   UPSTREAM: eikkapine/jaxe # era eikkapine/victory-amd: o port mudou de nome para jaxe em 01/12/2026
+  GTAHUB: MrEikka/jaxe # onde o autor publica desde que o repositório saiu do GitHub
 
 jobs:
   backup:
@@ -45,6 +48,21 @@ jobs:
           set -euo pipefail
           export PREFIX="vamd-"
 
+          # As releases da origem: do GitHub; sem resposta dele (404/451: saiu do ar), do GTA HUB. As duas APIs devolvem
+          # o mesmo formato (tag_name, draft, prerelease, body, assets[].name/browser_download_url/size).
+          root=$(pwd); export root
+          if gh api "repos/$UPSTREAM/releases?per_page=10" > releases.json 2>upstream-err.txt; then
+            export SOURCE=github REPO_URL="https://github.com/$UPSTREAM"
+          elif curl -fsS -m 60 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=10" > releases.json; then
+            echo "::notice::O GitHub do VIctory AMD não respondeu ($(tr -d '\n' < upstream-err.txt)); usando o GTA HUB ($GTAHUB)."
+            export SOURCE=gtahub REPO_URL="https://git.gtahub.st/$GTAHUB"
+          else
+            # nem um nem outro: não é falha daqui. Os backups já guardados continuam valendo (o launcher instala por eles).
+            echo "::notice::Nem o GitHub nem o GTA HUB do VIctory AMD responderam. Os backups daqui continuam valendo."
+            exit 0
+          fi
+          echo "Origem: $SOURCE ($REPO_URL)"
+
           # Um backup: a release "<tag>" da origem vira "$PREFIX<tag>" aqui (se ainda não existir).
           backup_one() {
             tag="$1"
@@ -53,18 +71,38 @@ jobs:
             if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "Backup $mine já existe. Nada a fazer."; return 0
             fi
+            rel=$(jq -c --arg t "$tag" '.[] | select(.tag_name == $t)' "$root/releases.json")
+            if [ -z "$rel" ] && [ "$SOURCE" = github ]; then rel=$(gh api "repos/$UPSTREAM/releases/tags/$tag"); fi
+            if [ -z "$rel" ]; then rel=$(curl -fsS -m 60 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases/tags/$tag"); fi
 
             rm -rf dl && mkdir dl
-            gh release download "$tag" -R "$UPSTREAM" -D dl
-            gh api "repos/$UPSTREAM/zipball/$tag" > "dl/victory-amd-$tag-source.zip"
+            if [ "$SOURCE" = github ]; then
+              gh release download "$tag" -R "$UPSTREAM" -D dl
+              gh api "repos/$UPSTREAM/zipball/$tag" > "dl/victory-amd-$tag-source.zip"
+            else
+              # cada arquivo pelo endereço da release (o GTA HUB redireciona para o armazenamento dele), conferindo o tamanho
+              echo "$rel" | jq -r '.assets[] | [.name, .browser_download_url, (.size|tostring)] | @tsv' |
+              while IFS=$'\t' read -r name url size; do
+                case "$name" in */*|..*|"") echo "nome estranho: $name"; exit 1;; esac
+                curl -fsSL -m 1800 --retry 3 "$url" -o "dl/$name"
+                got=$(stat -c %s "dl/$name")
+                if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; exit 1; fi
+                case "$name" in *.zip) unzip -tq "dl/$name" >/dev/null || { echo "O $name não é um zip inteiro."; exit 1; };; esac
+              done
+              curl -fsSL -m 600 --retry 3 "https://git.gtahub.st/$GTAHUB/archive/$tag.zip" -o "dl/victory-amd-$tag-source.zip"
+            fi
+            [ -n "$(ls dl | grep -v -- '-source.zip$')" ] || { echo "A release $tag não tem arquivo nenhum."; return 1; }
             (cd dl && sha256sum * > SHA256SUMS.txt)
 
-            gh api "repos/$UPSTREAM/releases/tags/$tag" -q .body > upstream-notes.md || true
+            echo "$rel" | jq -r '.body // ""' > upstream-notes.md || true
             {
-              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
-              echo "> [VIctory AMD](https://github.com/$UPSTREAM), feito pelo Launcher do Rafa."
-              echo "> O VIctory AMD é software livre sob a [GPL-3.0](https://github.com/$UPSTREAM/blob/$tag/LICENSE);"
+              echo "> **Backup automático** da release [$tag]($REPO_URL/releases/tag/$tag) do"
+              echo "> [VIctory AMD / jaxe]($REPO_URL), feito pelo Launcher do Rafa."
+              echo "> O jaxe é software livre sob a GPL-3.0 (ou posterior; o LICENSE vai dentro do pacote);"
               echo "> o código-fonte desta versão está anexado (\`victory-amd-$tag-source.zip\`)."
+              if [ "$SOURCE" = gtahub ]; then
+                echo "> Origem: o GTA HUB (git.gtahub.st), onde o autor publica desde que o repositório saiu do GitHub."
+              fi
               echo "> Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
               echo
               echo "---"
@@ -74,20 +112,14 @@ jobs:
 
             # pré-lançamento na origem (versão de teste) continua pré-lançamento aqui: o launcher não instala sozinho
             extra=()
-            if [ "$(gh api "repos/$UPSTREAM/releases/tags/$tag" -q .prerelease 2>/dev/null || echo false)" = true ]; then extra+=(--prerelease); fi
+            if [ "$(echo "$rel" | jq -r '.prerelease // false')" = true ]; then extra+=(--prerelease); fi
             gh release create "$mine" dl/* -R "$GITHUB_REPOSITORY" "${extra[@]}" \
               --title "VIctory AMD $tag (backup)" --notes-file notes.md --latest=false
           }
           export -f backup_one
 
           if [ -n "$TAG_IN" ]; then tags="$TAG_IN"
-          elif ! tags=$(gh api "repos/$UPSTREAM/releases?per_page=10" -q '.[] | select(.draft | not) | .tag_name' 2>upstream-err.txt); then
-            # a origem saiu do ar (apagada: 404; bloqueada: 451): não é falha daqui. Os backups já guardados continuam
-            # valendo (o launcher instala por eles), então avisa sem deixar o workflow vermelho de hora em hora.
-            if grep -qE 'HTTP (404|451)' upstream-err.txt; then
-              echo "::notice::A origem $UPSTREAM saiu do ar ($(tr -d '\n' < upstream-err.txt)). Nada novo para guardar; os backups daqui continuam valendo."
-              tags=""
-            else cat upstream-err.txt >&2; exit 1; fi
+          else tags=$(jq -r '.[] | select(.draft | not) | .tag_name' releases.json)
           fi
           echo "Releases da origem: $(echo $tags)"
           failed=0 first=1
