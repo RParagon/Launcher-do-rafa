@@ -154,6 +154,8 @@ public static class WhiplashV2
             var fsr = File.Exists(Path.Combine(ffx, "amd_fidelityfx_upscaler_dx12.dll"));
             if (fsr) psi.Environment["WHIPLASH_FIDELITYFX_DIR"] = ffx;
             var mode = V("W2_MODE") is "native" or "1440p" or "4k" ? V("W2_MODE") : fsr ? "4k" : "native";
+            // o FSR 4K é só do Series X: com o Series S o port nem abre ("FSR 4K requires Series X mode")
+            if (mode == "4k" && V("W2_CONSOLE") == "s") mode = "native";
             var preset = V("W2_PRESET") is "balanced" or "performance" ? V("W2_PRESET") : "quality";
             psi.Environment["WHIPLASH_FSR_1440P"] = mode == "1440p" ? preset : "0";
             psi.Environment["WHIPLASH_FSR_4K"] = mode == "4k" ? preset : "0";

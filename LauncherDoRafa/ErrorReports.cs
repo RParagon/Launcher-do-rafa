@@ -322,6 +322,22 @@ public static class ErrorReports
         if (context.Contains("0x887a0005") || context.Contains("0x887a0006") || context.Contains("0x887a0007")
             || context.Contains("device removed") || context.Contains("dxgi_error_device"))
             return Classify("device removed");
+        return StoppedAt(crash);
+    }
+
+    /// <summary>
+    /// O que o ponto da parada diz sozinho, sem nada antes dela no log que explique (docs/troubleshooting-and-crashes.md do
+    /// larp; os endereços são do jogo 1.0.2.1, os mesmos em todos os ports).
+    /// </summary>
+    private static KnownProblem? StoppedAt(string crash)
+    {
+        var t = crash.ToLowerInvariant();
+        // o carregamento do mapa parou de andar (issue #3453 do larp, aberta): a 2ª queda mais comum do larp (painel, 08/12)
+        if (t.Contains("+0x2279daa"))
+            return new KnownProblem("carregamento_travou", Tr.T("O jogo parou porque o carregamento do mapa travou (modelos e texturas que não chegaram a tempo). É um problema conhecido do port, ainda aberto pelos autores. Salve com frequência; se \"Memória para texturas\" estiver em 1500 ou 2000 MB em CONFIGURAR, voltar para o padrão ou 3000 MB pode ajudar."));
+        // o vigia do próprio jogo: 30 s sem o jogo andar e ele se fecha
+        if (t.Contains("+0x2215c35") || t.Contains("+0x23cf683"))
+            return new KnownProblem("vigia_30s", Tr.T("O jogo ficou 30 segundos sem responder e se fechou sozinho. Costuma acontecer enquanto os shaders são montados pela primeira vez ou com o disco lento. Abra de novo: o que já foi montado fica guardado."));
         return null;
     }
 
@@ -334,6 +350,15 @@ public static class ErrorReports
         if (t.Contains("there is no host gpu") || t.Contains("no host d3d12 device"))
             return new KnownProblem("sem_d3d12", Tr.T("Sua placa de vídeo não roda o Direct3D 12 do jogo (placas antigas, como a GT 730, ou sem driver de vídeo instalado). Atualize o driver da placa; se continuar, o jogo precisa de uma placa mais nova."),
                 FixAction.Driver, Tr.T("ATUALIZAR O DRIVER"));
+        if (t.Contains("does not support avx2"))
+            return new KnownProblem("cpu_sem_avx2", Tr.T("O processador deste PC não tem AVX2, que o jogo exige. Nenhum ajuste ou port resolve: é preciso um processador com AVX2 (Intel Core de 4ª geração ou mais novo, ou AMD Ryzen)."));
+        if (t.Contains("no title executable found"))
+            return new KnownProblem("arquivos_jogo", Tr.T("O jogo não está na pasta escolhida. Escolha a pasta que tem o game_scarlett_master.exe e os arquivos .rpf."),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        // o driver da AMD cai montando um shader do larp (RX 9000): corrigido por eles na v1.2.3-amd.1, só no pacote de AMD
+        if (t.Contains("larp:") && t.Contains("amdxc64.dll+"))
+            return new KnownProblem("driver_amd_shader", Tr.T("O driver da AMD caiu ao montar um shader do larp (acontece nas RX 9000). Os autores corrigiram no larp AMD a partir da v1.2.3-amd.1: use o larp AMD, escolha essa versão ou uma mais nova em VERSÕES e limpe o cache de shaders antes de jogar."),
+                FixAction.Versions, Tr.T("TENTAR OUTRA VERSÃO"));
         // uma DLL do jogo vazia ou cortada (cópia incompleta, ou zerada pelo disco ou pelo antivírus)
         if (t.Contains("malformed image") || t.Contains("could not read file magic"))
             return new KnownProblem("arquivos_jogo", Tr.T("Um arquivo do jogo está vazio ou corrompido (veja o nome no erro: libHttpClient.GDK.dll, XboxBvhBuilder.dll...). Copie a pasta do jogo de novo, inteira, de uma cópia só. Em SEU PC ESTÁ PRONTO? o launcher confere os arquivos do jogo."),
@@ -397,6 +422,14 @@ public static class ErrorReports
         if (t.Contains("+0x1ce6e13") || t.Contains("+0x29defb1"))
             return new KnownProblem("arquivos_jogo", Tr.T("O jogo parou ao conferir os próprios arquivos: algum arquivo .rpf da pasta do jogo está incompleto, zerado ou é de outra cópia. Baixe a pasta do jogo de novo (de uma cópia só, completa) ou troque os arquivos com defeito. Em SEU PC ESTÁ PRONTO? o launcher aponta quais."),
                 FixAction.None, "");
+        // 0x80000003 no primeiro segundo: o jogo não abriu o appdata0.rpf. Era a queda nº 1 do larp sem explicação (painel,
+        // 06 a 08/12: 103 quedas em 94 PCs)
+        if (t.Contains("+0x2237178") || t.Contains("+0x2237320"))
+            return new KnownProblem("arquivos_jogo", Tr.T("O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf: ele falta, está corrompido ou com outro nome (como \"appdata0 (1).rpf\"). Ele precisa estar na mesma pasta do game_scarlett_master.exe, junto com os outros .rpf."),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        if (t.Contains("+0x3e42541"))
+            return new KnownProblem("arquivos_jogo", Tr.T("Falta um arquivo na pasta do jogo: data\\ttdb\\graphics\\ttdb_graphics.ttpf. Sem ele o jogo fecha logo depois da tela inicial. A cópia do jogo está incompleta: copie a pasta de novo, inteira."),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         // 0x80000003 em +0x2219650 na abertura, a toda partida desde uma mudança de configuração: o perfil de console não
         // aguenta o tamanho de imagem escolhido (no Series S, a imagem de 1920x1080 do DLAA; docs/crash-addresses.md do
         // Victory e do Donnie). Report #14 do painel (Leila, 03/12): não abria mais desde o Alt+F4.

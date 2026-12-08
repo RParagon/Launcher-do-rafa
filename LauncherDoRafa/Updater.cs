@@ -60,7 +60,11 @@ public static class GitHub
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 if (cached?.ETag is { Length: > 0 } etag && EntityTagHeaderValue.TryParse(etag, out var tag))
                     req.Headers.IfNoneMatch.Add(tag);
-                using var resp = await Http.SendAsync(req, ct);
+                // o Http espera até 30 minutos (é o dos downloads): uma consulta que não responde deixava o launcher parado em
+                // "Conferindo se há um Launcher do Rafa mais novo..." por quase 1 hora (report #71, 08/12)
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limit.CancelAfter(ApiTimeout);
+                using var resp = await SendApiAsync(req, limit.Token, ct);
                 if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && cached is not null)
                     return JsonDocument.Parse(cached.Body);
                 if (IsGoneStatus(resp.StatusCode))
@@ -152,6 +156,16 @@ public static class GitHub
             assets = assets.Select(a => new { name = a.Name, browser_download_url = a.Url, size = 0L }),
         });
         return JsonDocument.Parse(json);
+    }
+
+    /// <summary>Quanto uma consulta à API pode levar (a lista de 100 releases passa de 1 MB em internet lenta).</summary>
+    private static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>O pedido com o limite de tempo: passou dele, vira falha de rede (e não "cancelado", que quem chama trata como o launcher fechando).</summary>
+    private static async Task<HttpResponseMessage> SendApiAsync(HttpRequestMessage req, CancellationToken limited, CancellationToken ct)
+    {
+        try { return await Http.SendAsync(req, limited); }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested) { throw new HttpRequestException("GitHub sem resposta", ex); }
     }
 
     /// <summary>404, 410 ou 451 (bloqueado por motivo legal): o endereço não existe mais, não é falha passageira.</summary>
@@ -407,6 +421,57 @@ public static class GitHub
                    .Where(t => t.Length > 0).ToList() ?? [];
     }
 
+    /// <summary>
+    /// A release mais nova com o prefixo sem usar a API (60 consultas por hora por internet): as tags vêm da lista do git
+    /// do repositório (todas, e não só as 10 do releases.atom), e os arquivos, da página da release. Uma versão de teste
+    /// só vale se não houver estável entre as mais novas. null = não deu.
+    /// </summary>
+    public static async Task<(string Tag, List<ReleaseAsset> Assets)?> LatestFromPagesAsync(string owner, string repo, string prefix, CancellationToken ct)
+    {
+        try
+        {
+            var refs = await Page.GetStringAsync($"https://github.com/{owner}/{repo}/info/refs?service=git-upload-pack", ct);
+            (string, List<ReleaseAsset>)? preview = null;
+            foreach (var tag in TagsWithPrefix(refs, prefix).Take(8))
+            {
+                using var page = await Page.GetAsync($"https://github.com/{owner}/{repo}/releases/tag/{Uri.EscapeDataString(tag)}", ct);
+                if (!page.IsSuccessStatusCode) continue; // tag sem release
+                var test = (await page.Content.ReadAsStringAsync(ct)).Contains(">Pre-release<", StringComparison.OrdinalIgnoreCase);
+                if (test && preview is not null) continue;
+                var assets = AssetsFromPage(await Page.GetStringAsync($"https://github.com/{owner}/{repo}/releases/expanded_assets/{Uri.EscapeDataString(tag)}", ct));
+                if (assets.Count == 0) continue;
+                if (!test) return (tag, assets);
+                preview = (tag, assets);
+            }
+            return preview;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
+
+    /// <summary>As tags com o prefixo na lista do git (info/refs), da versão mais nova para a mais velha.</summary>
+    public static List<string> TagsWithPrefix(string refs, string prefix) =>
+        System.Text.RegularExpressions.Regex.Matches(refs, @"refs/tags/([^\s\0^]+)").Select(m => m.Groups[1].Value)
+            .Where(t => t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Distinct()
+            .OrderByDescending(t => t[prefix.Length..], Comparer<string>.Create(CompareVersions)).ToList();
+
+    /// <summary>Os arquivos da página de uma release (expanded_assets), com o SHA-256 que ela mostra.</summary>
+    public static List<ReleaseAsset> AssetsFromPage(string html)
+    {
+        var list = new List<ReleaseAsset>();
+        var links = System.Text.RegularExpressions.Regex.Matches(html, "href=\"(/[^\"]+/releases/download/[^\"]+)\"");
+        for (var i = 0; i < links.Count; i++)
+        {
+            // o SHA-256 de cada arquivo aparece entre o link dele e o do próximo
+            var end = i + 1 < links.Count ? links[i + 1].Index : html.Length;
+            var sha = System.Text.RegularExpressions.Regex.Match(html[links[i].Index..end], "sha256:([0-9a-f]{64})");
+            var path = System.Net.WebUtility.HtmlDecode(links[i].Groups[1].Value);
+            list.Add(new ReleaseAsset(Uri.UnescapeDataString(path[(path.LastIndexOf('/') + 1)..]), "https://github.com" + path, 0,
+                sha.Success ? sha.Groups[1].Value : null));
+        }
+        return list;
+    }
+
     /// <summary>O último commit de um branch (commits/&lt;branch&gt;.atom): sha e data. null = não deu.</summary>
     public static async Task<(string Sha, DateTimeOffset? Date)?> LatestCommitAsync(string repo, string branch, CancellationToken ct)
     {
@@ -515,8 +580,15 @@ public static class GitHub
                 var tick = Stopwatch.StartNew();
                 int n;
                 progress?.Report((done, total));
-                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                // conexão que para de mandar sem cair: sem isto o download ficava parado para sempre (o limite de tempo do
+                // HttpClient só vale até a resposta começar). O que já baixou fica no .part.
+                using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                while (true)
                 {
+                    stall.CancelAfter(TimeSpan.FromSeconds(60));
+                    try { n = await src.ReadAsync(buf, stall.Token); }
+                    catch (OperationCanceledException ex) when (!ct.IsCancellationRequested) { throw new IOException("O download parou de responder. Tente novamente: ele continua de onde estava.", ex); }
+                    if (n <= 0) break;
                     await dst.WriteAsync(buf.AsMemory(0, n), ct);
                     done += n;
                     if (tick.ElapsedMilliseconds > 100) { progress?.Report((done, total)); tick.Restart(); }
@@ -909,10 +981,26 @@ public sealed class Updater(Config cfg, PortSource src)
     /// <summary>Último backup do port publicado no repositório do Launcher do Rafa.</summary>
     public async Task<ReleaseInfo?> GetMirrorAsync(CancellationToken ct)
     {
-        var r = await GitHub.LatestWithPrefixAsync(cfg.LauncherOwner, cfg.LauncherRepo, src.MirrorPrefix, ct);
-        return r is not null ? FromRelease(r.Value, src.MirrorPrefix, fromMirror: true)
-            : src.LegacySource is { } legacy ? await new Updater(cfg, legacy).GetMirrorAsync(ct) : null;
+        JsonElement? r = null;
+        Exception? failed = null;
+        try { r = await GitHub.LatestWithPrefixAsync(cfg.LauncherOwner, cfg.LauncherRepo, src.MirrorPrefix, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { failed = ex; }
+        if (r is not null) return FromRelease(r.Value, src.MirrorPrefix, fromMirror: true);
+        // a API no limite e a lista guardada de antes de o port existir: dizia "ainda não tem versão publicada" com a
+        // versão no ar (larp NVIDIA, Discord, 06/12). As páginas do GitHub não têm esse limite.
+        if (await GitHub.LatestFromPagesAsync(cfg.LauncherOwner, cfg.LauncherRepo, src.MirrorPrefix, ct) is { } page
+            && Choose(page.Assets) is { } file)
+            return new ReleaseInfo(page.Tag[src.MirrorPrefix.Length..], page.Tag[src.MirrorPrefix.Length..], "", null, file, FromMirror: true);
+        if (failed is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failed);
+        return src.LegacySource is { } legacy ? await new Updater(cfg, legacy).GetMirrorAsync(ct) : null;
     }
+
+    /// <summary>O arquivo do port entre os da página: o nome exato, ou o que contém o nome (os zips do larp levam a versão).</summary>
+    private ReleaseAsset? Choose(List<ReleaseAsset> assets) => string.IsNullOrWhiteSpace(src.AssetName) ? null
+        : assets.FirstOrDefault(a => a.Name.Equals(src.AssetName, StringComparison.OrdinalIgnoreCase))
+          ?? assets.FirstOrDefault(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase)
+                                        && !a.Name.Contains("source", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>O backup da mesma versão (para quando o download da origem falha).</summary>
     public async Task<ReleaseInfo?> GetMirrorOfAsync(string tag, CancellationToken ct)
