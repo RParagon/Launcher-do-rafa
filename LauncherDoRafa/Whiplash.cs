@@ -109,7 +109,8 @@ public static class Whiplash
             case "4kn": env["VICTORY_OUTPUT"] = "3840x2160"; env["VICTORY_RENDER_SCALE"] = "1.0"; break;
         }
         var ffx = Path.Combine(Path.GetDirectoryName(exe)!, "fidelityfx");
-        if (V("WA_FSR") is "quality" or "balanced" or "performance" && File.Exists(Path.Combine(ffx, "amd_fidelityfx_upscaler_dx12.dll")))
+        // só no Series X: com o Series S o port recusa abrir ("FSR 4K requires Series X mode")
+        if (V("WA_CONSOLE") != "1" && V("WA_FSR") is "quality" or "balanced" or "performance" && File.Exists(Path.Combine(ffx, "amd_fidelityfx_upscaler_dx12.dll")))
             env["VICTORY_FSR_4K"] = V("WA_FSR");
         if (V("WA_FPS") == "16.667") env["VICTORY_FRAME_INTERVAL_MS"] = "16.667";
         if (V("WA_LIGHT") == "1") foreach (var (k, v) in LightFix) env[k] = v;

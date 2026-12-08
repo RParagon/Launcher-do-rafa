@@ -75,6 +75,27 @@ try
         try { WhiplashV2.ValidatePackage(zip, "whiplash-nvidia.exe"); } catch (InvalidDataException) { rejected = true; }
         Check(rejected, "Incomplete v2 packages must be rejected before installation");
     }
+    // quedas conhecidas pelo endereço (docs/troubleshooting-and-crashes.md do larp)
+    string? Code(string line, string? log = null) => ErrorReports.Classify("larp: unhandled exception " + line, log)?.Code;
+    Check(Code("0x80000003 at larp-image-b99f876b74d4a77f.dll+0x2237178") == "arquivos_jogo", "appdata0.rpf crash is a game files problem");
+    Check(Code("0xc0000005 at amdxc64.dll+0x861b9f (read 0x8: nothing mapped there)") == "driver_amd_shader", "AMD shader compiler crash");
+    Check(ErrorReports.Classify("this CPU does not support AVX2, which Xbox Series titles require")?.Code == "cpu_sem_avx2", "CPU without AVX2");
+    var crashLog = Path.Combine(root, "jogo-larp.log");
+    const string stuck = "larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0x2279daa";
+    File.WriteAllText(crashLog, "INFO nothing\n" + stuck + "\n");
+    Check(ErrorReports.Classify(stuck, crashLog)?.Code == "carregamento_travou", "Streaming stall without another cause in the log");
+    File.WriteAllText(crashLog, "WARN dstorage: request failed: zlib name=\"\" hr=0x8007000d\n" + stuck + "\n");
+    Check(ErrorReports.Classify(stuck, crashLog)?.Code == "arquivos_jogo", "A damaged archive before the stall wins over the address");
+
+    // a versão mais nova sem a API: tags da lista do git e arquivos da página da release
+    var refs = "0001 refs/tags/larp-v1.2.4\n0002 refs/tags/larp-v1.10.0\n0003 refs/tags/larp-v1.10.0^{}\n0004 refs/tags/larpamd-v9.0.0\n0005 refs/heads/main\n";
+    Check(GitHub.TagsWithPrefix(refs, "larp-").SequenceEqual(["larp-v1.10.0", "larp-v1.2.4"]), "Newest tag first, only this prefix");
+    var sha = new string('a', 64);
+    var files = GitHub.AssetsFromPage($"<a href=\"/o/r/releases/download/larp-v1/x-source.zip\">x</a><a href=\"/o/r/releases/download/larp-v1/x-FULL.zip\">x</a> sha256:{sha}");
+    Check(files.Count == 2 && files[0].Sha256 is null && files[1] is { Name: "x-FULL.zip" } full && full.Sha256 == sha, "Each file keeps its own SHA-256");
+
+    var seriesS = WhiplashV2.PlayInfo(Whiplash.AmdKey, exe, root, new Dictionary<string, string> { ["W2_CONSOLE"] = "s", ["W2_MODE"] = "4k" }, Path.Combine(root, "amd-s"));
+    Check(seriesS.Environment["WHIPLASH_FSR_4K"] == "0", "FSR 4K is Series X only");
     foreach (var file in args.Where(File.Exists))
     {
         using var zip = ZipFile.OpenRead(file);
@@ -83,6 +104,6 @@ try
         Check(zip.GetEntry("LICENSE") is not null && zip.GetEntry("THIRD-PARTY-NOTICES.txt") is not null, "Real package must carry licenses");
         Console.WriteLine("Verified compiled package: " + Path.GetFileName(file));
     }
-    Console.WriteLine($"PASS: {passed} Whiplash assertions");
+    Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

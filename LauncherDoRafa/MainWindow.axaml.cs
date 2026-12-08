@@ -659,7 +659,9 @@ public partial class MainWindow : Window
             Close();
             return true;
         }
-        catch (OperationCanceledException) { return true; }
+        // só quando o launcher está fechando: um tempo esgotado também é OperationCanceledException, e com "true" o
+        // launcher achava que ia reabrir e ficava em "Conferindo..." para sempre
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested) { return true; }
         catch
         {
             // Sem internet, sem permissão na pasta etc.: segue com a versão atual.
@@ -2042,6 +2044,10 @@ public partial class MainWindow : Window
         if (_gameProcs.Any(Alive)) return true;
         foreach (var p in _gameProcs) { NoteExit(p); p.Dispose(); }
         _gameProcs = SaveBackups.GameProcesses();
+        // segura o processo aberto: sem isso o Windows não diz o código de saída de um programa achado pelo nome (o
+        // ExitCode dava erro), e uma queda depois de 3 minutos, escrita só no terminal, entrava como "ok" e sem aviso
+        foreach (var p in _gameProcs)
+            try { _ = p.SafeHandle; } catch { /* aberto como administrador: fica sem o código */ }
         return _gameProcs.Length > 0;
 
         static bool Alive(Process p)
@@ -2171,7 +2177,7 @@ public partial class MainWindow : Window
     /// FECHAR O JOGO: o primeiro clique pede confirmação (o que não foi salvo se perde); o segundo, em até 5 s, fecha o
     /// jogo e o que ele abriu, como a proteção de memória faz.
     /// </summary>
-    private Task CloseGameAsync()
+    private async Task CloseGameAsync()
     {
         if (DateTime.Now - _closeAskedAt > TimeSpan.FromSeconds(5))
         {
@@ -2182,17 +2188,42 @@ public partial class MainWindow : Window
             {
                 if (_gameWatch is not null && _gameSeen && PrimaryText.Text == T("CONFIRMAR: FECHAR")) PrimaryText.Text = T("FECHAR O JOGO");
             }));
-            return Task.CompletedTask;
+            return;
         }
         _closeAskedAt = DateTime.MinValue;
         _userClosedGame = true;
-        foreach (var id in GamePids().ToList())
-        {
-            try { using var p = System.Diagnostics.Process.GetProcessById(id); p.Kill(entireProcessTree: true); } catch { /* já fechou */ }
-        }
+        var ids = GamePids().ToList();
         SetStatus(T("Fechando o jogo..."), Green);
         PrimaryBtn.IsEnabled = false;
-        return Task.CompletedTask;
+        await Task.Run(() =>
+        {
+            foreach (var id in ids)
+                try { using var p = System.Diagnostics.Process.GetProcessById(id); p.Kill(entireProcessTree: true); } catch { /* já fechou, ou sem permissão */ }
+        });
+        // o Windows recusou (programa aberto como administrador, ou preso no driver): antes o botão ficava apagado em
+        // "Fechando o jogo..." para sempre (report #61, 07/12)
+        for (var i = 0; i < 16 && StillOpen(ids).Count > 0; i++) await Task.Delay(500);
+        if (StillOpen(ids) is not { Count: > 0 } left) return; // fechou: o relógio da partida volta a tela
+        _userClosedGame = false;
+        SetGameRunning(F("O Windows não deixou fechar: {0}. Feche pelo Gerenciador de Tarefas (Ctrl+Shift+Esc) ou reinicie o PC.", string.Join(", ", left)));
+        StatusDot.Fill = Yellow;
+        PrimaryBtn.IsEnabled = true;
+    }
+
+    /// <summary>Quais desses processos ainda estão abertos ("victory.exe (1234)").</summary>
+    private static List<string> StillOpen(List<int> ids)
+    {
+        var open = new List<string>();
+        foreach (var id in ids)
+            try
+            {
+                using var p = System.Diagnostics.Process.GetProcessById(id);
+                var gone = false;
+                try { gone = p.HasExited; } catch { /* sem permissão para ver: existe, então está aberto */ }
+                if (!gone) open.Add($"{p.ProcessName}.exe ({id})");
+            }
+            catch { /* não existe mais */ }
+        return open;
     }
 
     /// <summary>Confere a cada 2 s se o jogo ainda está aberto. O XEN demora uns segundos para o programa aparecer.</summary>
@@ -3188,6 +3219,16 @@ public partial class MainWindow : Window
     private KnownProblem? LarpAdvice(string port, KnownProblem? known)
     {
         if (known is null) return null;
+        // o pacote de NVIDIA numa placa AMD: cai em quase metade das partidas (painel, 08/12); o de AMD tem as correções dela
+        if (port == Larp.Key && known.Code is "comando_invalido" or "driver_caiu" or "driver_amd_shader"
+            && GpuInfo.Current.Contains("Radeon", StringComparison.OrdinalIgnoreCase) && !GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+            return known with
+            {
+                Code = "larp_placa_errada",
+                Advice = T("Este é o larp para placas NVIDIA, e a sua é AMD: nela ele cai bastante. Use o larp AMD, que tem as correções para Radeon."),
+                Fix = FixAction.ChangePort,
+                FixLabel = T("TROCAR PARA AMD"),
+            };
         if (port == Larp.Key && known.Code == "sem_memoria")
         {
             _settings.LarpShadowOom = true;
@@ -3203,13 +3244,10 @@ public partial class MainWindow : Window
                 FixLabel = "",
             };
         }
-        if (port == Larp.AmdKey && Larp.Rdna2(GpuInfo.Current) && known.Code is "comando_invalido" or "driver_caiu" or "port_placa")
+        if (port == Larp.AmdKey && known.Code is "comando_invalido" or "driver_caiu")
             return known with
             {
-                Code = "larp_rdna2",
-                Advice = T("O larp AMD ainda não funciona nas Radeon RX 6000 (RDNA 2): a placa recusa um comando e o jogo fecha ao entrar no mundo. É um problema conhecido do larp, ainda aberto pelos autores (não é do seu PC). Até eles corrigirem, nessas placas use o VIctory AMD ou o Donnie AMD."),
-                Fix = FixAction.None,
-                FixLabel = "",
+                Advice = T("A placa de vídeo parou de responder ao larp AMD. O que os autores recomendam nas Radeon: em CONFIGURAR, o console em Series S e \"Memória para texturas\" em 2000 ou 3000 MB; em VERSÕES, uma versão mais nova; e limpar o cache de shaders depois de trocar o driver ou a versão."),
             };
         return known;
     }

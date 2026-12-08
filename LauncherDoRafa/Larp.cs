@@ -298,10 +298,6 @@ public static class Larp
     public static readonly LarpPort NvidiaPort = new() { Key = Key, Folder = "larp", Name = "larp", Nvidia = true };
     public static readonly LarpPort AmdPort = new() { Key = AmdKey, Folder = "larp-amd", Name = "larp AMD", Nvidia = false };
 
-    /// <summary>Uma Radeon RX 6000 (RDNA 2), onde o larp AMD ainda cai ao entrar no mundo (issue #4 deles, aberta na v1.1.2).</summary>
-    public static bool Rdna2(string gpu) =>
-        System.Text.RegularExpressions.Regex.IsMatch(gpu, @"\bRX\s*6[3-9]\d0\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
     public static bool Is(string? key) => key is Key or AmdKey;
     public static LarpPort Of(string key) => key == AmdKey ? AmdPort : NvidiaPort;
 

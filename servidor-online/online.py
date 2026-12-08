@@ -789,6 +789,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True  # o corpo não foi lido: a conexão não serve para o próximo pedido
             self.reply(code, obj)
             return
+        if path == "/videos/parte":
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                pos, total = int(q.get("pos", [""])[0]), int(q.get("total", [""])[0])
+            except ValueError:
+                length = pos = total = -1
+            try:
+                code, obj = videos.upload_part(q.get("port", [""])[0][:20], q.get("uid", [""])[0], q.get("pid", [""])[0][:30],
+                                               q.get("nick", [""])[0], self.headers.get("X-Specs", "")[:8192],
+                                               q.get("envio", [""])[0], pos, total, length, self.rfile, self.client_ip())
+            except Exception:
+                code, obj = 500, {"erro": "não deu para guardar o vídeo agora"}
+            if code != 200:
+                self.close_connection = True  # o corpo pode não ter sido lido
+            self.reply(code, obj)
+            return
         if path == "/reportes/enviar":
             data = self.read_json(1_200_000)  # o fim do log vai junto (até uns 600 KB)
             if data is None:
