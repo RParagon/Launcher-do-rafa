@@ -1136,6 +1136,8 @@ public static partial class Tr
         ["O port disse que a placa de vídeo não tem mesh shaders, mas o launcher conferiu que a sua tem. Ele pode ter usado outra placa do PC (a integrada do processador, comum em notebooks). Mande um report pelo launcher com o log, para a gente ver qual placa ele escolheu."] = "پورت گفت کارت گرافیک mesh shader ندارد، اما لانچر بررسی کرد که کارت شما دارد. شاید از GPU دیگری در کامپیوتر استفاده کرده (گرافیک داخلی پردازنده، که در لپ‌تاپ‌ها رایج است). از لانچر یک گزارش با لاگ بفرستید تا ببینیم کدام GPU را انتخاب کرده.",
         ["PRINCIPAIS"] = "اصلی",
         ["ARQUIVADOS"] = "بایگانی‌شده",
+        ["ANTIGOS"] = "قدیمی‌ها",
+        ["Os ports pouco jogados e os que você arquivou (botão direito > Arquivar). Clique para mostrar ou esconder."] = "پورت‌هایی که کمتر بازی می‌شوند و آن‌هایی که بایگانی کردید (کلیک راست > بایگانی). برای نمایش یا پنهان کردن کلیک کنید.",
         ["🗄️ Arquivar"] = "🗄️ بایگانی",
         ["📤 Desarquivar (voltar para PRINCIPAIS)"] = "📤 خروج از بایگانی (برگشت به اصلی)",
         ["Os ports que você arquivou (botão direito > Arquivar). Clique para mostrar ou esconder."] = "پورت‌هایی که بایگانی کردید (کلیک راست > بایگانی). برای نمایش یا پنهان کردن کلیک کنید.",
