@@ -20,8 +20,8 @@ import urllib.request
 REPOS = {
     "rparagon/launcher-do-rafa", "rparagon/donnie", "trustno1-coder/victory-nvidia", "crossducking/razda4a-xen",
     "srmooon/sixmoon", "tyr0nsur/darner", "doubleghosty/cool_fox", "readmet3xt-lab/foxhound", "eikkapine/jaxe",
-    "eikkapine/victory-amd", "zigzagboi1/scarlettport", "bymsec/victory-rx580", "belobug/victory-belobug-amd",
-    "gamingwithhomie/larp", "sandbar-developer/victory-sandbar", "androtim/minivi", "airkyzzz/victory-turing",
+    "eikkapine/victory-amd", "zigzagboi1/scarlettport", "bymsec/victory-rx580",
+    "gamingwithhomie/larp", "androtim/minivi", "airkyzzz/victory-turing",
     "reterrydavis/revictory", "tshadofr/leila", "projectleonida/mandy", "lobomfz/victory-xmem",
 }
 

@@ -72,7 +72,19 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+
+    /// <summary>
+    /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
+    /// SandBar 175/0, jaxe NVIDIA 91/0, Belobug 47/0. Não aparecem mais; quem estava num deles vai para o port do lado
+    /// (o valor), uma vez, com um aviso. O código deles ainda está no launcher, parado, e as versões continuam nos backups.
+    /// </summary>
+    internal static readonly Dictionary<string, string> RemovedPorts = new()
+    {
+        [SandBar.Key] = Larp.Key,
+        [JaxeNvidia.Key] = Larp.Key,
+        [Belobug.Key] = Larp.AmdKey,
+    };
 
     /// <summary>Os ports deste sistema: no Linux, só o VIctory xmem; no Windows, todos os outros.</summary>
     internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem"] : WindowsPorts;
@@ -373,9 +385,6 @@ public partial class MainWindow
         "revictory",         //  547 / 0
         Turing.Key,          //  496 / 0
         MiniVi.Key,          //  416 / 0
-        SandBar.Key,         //  175 / 0
-        JaxeNvidia.Key,      //   91 / 0
-        Belobug.Key,         //   47 / 0
     ];
 
     /// <summary>O port está em ANTIGOS: a pessoa arquivou, ou o launcher pôs lá e ela não trouxe de volta (o Donnie nunca).</summary>

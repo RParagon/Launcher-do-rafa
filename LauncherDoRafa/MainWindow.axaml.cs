@@ -99,6 +99,14 @@ public partial class MainWindow : Window
         if (!PreviewMode)
             _ = Task.Run(() => ErrorReports.GpuMeshChecked = _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) ? (hasMesh ? "1" : "0") : null);
         if (!PreviewMode && (Xmem.Available ? _settings.Gpu != "xmem" : _settings.Gpu == "xmem")) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
+        // um port que saiu do launcher (RemovedPorts): vai para o do lado, uma vez, e avisa ao abrir
+        if (RemovedPorts.TryGetValue(_settings.Gpu, out var replacement))
+        {
+            _removedNotice = F("O {0} saiu do launcher (quase ninguém jogava). Você agora está no {1}; dá para trocar na lista da esquerda.",
+                InfoOf(_settings.Gpu).Name, InfoOf(replacement).Name);
+            _settings.Gpu = replacement;
+            _settings.Save();
+        }
         if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Larp.Key or Larp.AmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem"))
         {
             // primeira vez: sugere pela placa (dá para trocar no seletor NVIDIA | AMD)
@@ -506,9 +514,13 @@ public partial class MainWindow : Window
             _settings.PendingTipFix = FixAction.None;
             _settings.Save();
         }
+        if (_removedNotice is { } removed) { SetStatus(removed, Yellow); _removedNotice = null; }
         OfferModsIfNew(); // só pergunta; não baixa sozinho
         StartUpdateWatch(); // daqui em diante: só avisa, não troca nada sozinho
     }
+
+    /// <summary>O aviso de que o port escolhido saiu do launcher (RemovedPorts), mostrado depois da checagem ao abrir.</summary>
+    private string? _removedNotice;
 
     private Task CheckAndUpdateAsync() => CheckAndUpdateAsync(installNew: false);
 
@@ -3991,14 +4003,24 @@ public partial class MainWindow : Window
     {
         VersionsList.Children.Clear();
         var installed = Installed?.Tag;
-        var newest = list.FirstOrDefault(v => v.Official)?.Tag ?? list.FirstOrDefault()?.Tag;
+        // a mais recente é a mais nova ESTÁVEL: uma de teste ("-rc", pré-lançamento) no topo com "a mais recente", e o
+        // launcher na de baixo, parecia que ele não atualizava (Discord, 08/12, larp v1.2.6-rc.2 x v1.2.4)
+        var newest = list.FirstOrDefault(v => v.Official && !v.Preview)?.Tag ?? list.FirstOrDefault(v => !v.Preview)?.Tag
+                     ?? list.FirstOrDefault()?.Tag;
         latest ??= newest;
+        // "a origem apagou" só quando o repositório saiu do ar mesmo. Os ports que vêm só dos backups e das compilações do
+        // launcher (o larp, o mandy, o Old Wolf...) nem consultam a origem: todas as versões dele são "do backup"
+        // (Discord, 08/12: "tá dizendo que a origem apagou mas o larp está on")
+        var mirrorOnly = !IsAmd && !IsXmem && PortUpdater is { MirrorOnly: true };
+        var originGone = OnlyBackup(PortKey);
         foreach (var v in list.Take(40))
         {
             var tags = new List<string>();
             if (v.Tag == newest) tags.Add(T("a mais recente"));
             if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
-            if (!v.Official && !IsAmd) tags.Add(T("só no backup (a origem apagou)")); // no XEN, as waves antigas só ficam no backup mesmo
+            if (v.Preview) tags.Add(T("versão de teste"));
+            if (IsAmd || mirrorOnly && !originGone) { } // no XEN, as waves antigas só ficam no backup mesmo
+            else if (!v.Official) tags.Add(T("só no backup (a origem apagou)"));
             else if (v.Backup) tags.Add(T("com backup"));
             var mine = v.Tag == installed;
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };

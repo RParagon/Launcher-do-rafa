@@ -14,7 +14,8 @@ public sealed record ReleaseInfo(string Tag, string Title, string Notes, DateTim
     ReleaseAsset Asset, bool FromMirror = false);
 
 /// <summary>Uma versão para a tela VERSÕES: na origem oficial, no backup do Launcher do Rafa, ou nos dois.</summary>
-public sealed record VersionChoice(string Tag, DateTimeOffset? Published, bool Official, bool Backup);
+/// <param name="Preview">Versão de teste (pré-lançamento ou "-rc", "-test"...): o launcher não instala sozinho.</param>
+public sealed record VersionChoice(string Tag, DateTimeOffset? Published, bool Official, bool Backup, bool Preview = false);
 
 /// <summary>Conversa com a API de releases do GitHub.</summary>
 public static class GitHub
@@ -886,18 +887,22 @@ public sealed class Updater(Config cfg, PortSource src)
     public async Task<List<VersionChoice>> ListVersionsAsync(CancellationToken ct)
     {
         var all = new Dictionary<string, VersionChoice>(StringComparer.OrdinalIgnoreCase);
-        void Add(string tag, DateTimeOffset? date, bool official, bool backup)
+        // a marca de teste da origem vale mais que a do backup (o backup pode estar atrasado: o autor promove depois)
+        void Add(string tag, DateTimeOffset? date, bool official, bool backup, bool preview = false)
         {
             if (tag.Length == 0) return;
+            preview |= IsPreviewTag(tag);
             all[tag] = all.TryGetValue(tag, out var had)
-                ? had with { Published = had.Published ?? date, Official = had.Official || official, Backup = had.Backup || backup }
-                : new VersionChoice(tag, date, official, backup);
+                ? had with { Published = had.Published ?? date, Official = had.Official || official, Backup = had.Backup || backup,
+                             Preview = official ? preview : had.Official ? had.Preview : had.Preview || preview }
+                : new VersionChoice(tag, date, official, backup, preview);
         }
-        static IEnumerable<(string Tag, DateTimeOffset? Date)> Releases(IEnumerable<JsonElement> list) =>
+        static IEnumerable<(string Tag, DateTimeOffset? Date, bool Preview)> Releases(IEnumerable<JsonElement> list) =>
             list
                 .Where(r => !(r.TryGetProperty("draft", out var d) && d.GetBoolean()))
                 .Select(r => (GitHub.Str(r, "tag_name"),
-                              DateTimeOffset.TryParse(GitHub.Str(r, "published_at"), out var p) ? (DateTimeOffset?)p : null));
+                              DateTimeOffset.TryParse(GitHub.Str(r, "published_at"), out var p) ? (DateTimeOffset?)p : null,
+                              GitHub.IsPreview(r)));
 
         if (!src.MirrorOnly && !await GitHub.UpstreamGoneAsync(src.Owner, src.Repo, ct))
         try
@@ -907,8 +912,8 @@ public sealed class Updater(Config cfg, PortSource src)
             var usable = doc.RootElement.EnumerateArray().Where(r => (!src.StableOnly
                 || (!GitHub.IsPreview(r) && r.TryGetProperty("assets", out var a) && a.ValueKind == JsonValueKind.Array && a.GetArrayLength() > 0))
                 && HasRequiredAsset(r));
-            foreach (var (tag, date) in Releases(usable))
-                if (src.FromUpstreamTag(tag) is { } version) Add(version, date, true, false);
+            foreach (var (tag, date, preview) in Releases(usable))
+                if (src.FromUpstreamTag(tag) is { } version) Add(version, date, true, false, preview);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch
@@ -922,9 +927,9 @@ public sealed class Updater(Config cfg, PortSource src)
         {
             // todas as páginas: os backups mais antigos passam das 100 releases mais novas do repositório do launcher
             var list = await GitHub.ReleasePagesAsync(cfg.LauncherOwner, cfg.LauncherRepo, ct, maxAge: TimeSpan.FromMinutes(10));
-            foreach (var (tag, date) in Releases(list.Where(HasRequiredAsset)))
+            foreach (var (tag, date, preview) in Releases(list.Where(HasRequiredAsset)))
                 if (tag.StartsWith(src.MirrorPrefix, StringComparison.OrdinalIgnoreCase))
-                    Add(tag[src.MirrorPrefix.Length..], date, false, true); // a data da origem, se já veio, fica
+                    Add(tag[src.MirrorPrefix.Length..], date, false, true, preview); // a data da origem, se já veio, fica
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { /* sem a lista dos backups: só as da origem */ }
@@ -933,7 +938,7 @@ public sealed class Updater(Config cfg, PortSource src)
             try
             {
                 foreach (var v in await new Updater(cfg, legacy).ListVersionsAsync(ct))
-                    Add(v.Tag, v.Published, v.Official, v.Backup);
+                    Add(v.Tag, v.Published, v.Official, v.Backup, v.Preview);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch when (all.Count > 0) { /* a v2 já foi listada: indisponibilidade da API antiga não esconde a nova */ }
@@ -951,6 +956,13 @@ public sealed class Updater(Config cfg, PortSource src)
         });
         return sorted;
     }
+
+    /// <summary>A tag é de teste pelo nome ("-rc.1", "-test", "-beta"...), mesmo sem a marca de pré-lançamento.</summary>
+    private static bool IsPreviewTag(string tag) =>
+        System.Text.RegularExpressions.Regex.IsMatch(tag, @"[-_.](test|pre|rc|beta|alpha)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>O port só vem dos backups e compilações do launcher: a origem não é consultada (e não "apagou" nada).</summary>
+    public bool MirrorOnly => src.MirrorOnly;
 
     /// <summary>A release tem o arquivo do port (RequireAsset: o jaxe NVIDIA só nas releases com o zip dele).</summary>
     private bool HasRequiredAsset(JsonElement release) =>

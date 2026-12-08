@@ -959,6 +959,8 @@ public static partial class Tr
         ["Carregando as versões..."] = ("Loading versions...", "Cargando las versiones...", "Загрузка версий..."),
         ["Não deu para carregar as versões. Confira a internet e tente de novo."] = ("Couldn't load the versions. Check your internet and try again.", "No se pudieron cargar las versiones. Revisa internet e inténtalo de nuevo.", "Не удалось загрузить версии. Проверьте интернет и попробуйте снова."),
         ["a mais recente"] = ("the latest", "la más reciente", "последняя"),
+        ["O {0} saiu do launcher (quase ninguém jogava). Você agora está no {1}; dá para trocar na lista da esquerda."] = ("{0} was removed from the launcher (almost nobody played it). You are now on {1}; you can switch in the list on the left.", "{0} salió del launcher (casi nadie lo jugaba). Ahora estás en {1}; puedes cambiarlo en la lista de la izquierda.", "{0} удалён из лаунчера (почти никто не играл). Теперь у вас {1}; сменить можно в списке слева."),
+        ["versão de teste"] = ("test version", "versión de prueba", "тестовая версия"),
         ["a marcada como estável pelo autor"] = ("the one the author marked as stable", "la que el autor marcó como estable", "отмечена автором как стабильная"),
         ["com backup"] = ("backed up", "con copia", "есть копия"),
         ["só no backup (a origem apagou)"] = ("backup only (removed upstream)", "solo en la copia (el original la borró)", "только копия (автор удалил)"),

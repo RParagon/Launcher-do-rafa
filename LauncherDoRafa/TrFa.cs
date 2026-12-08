@@ -765,6 +765,8 @@ public static partial class Tr
         ["Carregando as versões..."] = "در حال بارگذاری نسخه‌ها...",
         ["Não deu para carregar as versões. Confira a internet e tente de novo."] = "نسخه‌ها بارگذاری نشدند. اینترنت خود را بررسی کنید و دوباره امتحان کنید.",
         ["a mais recente"] = "آخرین",
+        ["O {0} saiu do launcher (quase ninguém jogava). Você agora está no {1}; dá para trocar na lista da esquerda."] = "{0} از لانچر حذف شد (تقریباً کسی بازی نمی‌کرد). اکنون روی {1} هستید؛ از فهرست سمت چپ می‌توانید عوض کنید.",
+        ["versão de teste"] = "نسخه‌ی آزمایشی",
         ["a marcada como estável pelo autor"] = "همانی که سازنده پایدار علامت زده",
         ["com backup"] = "پشتیبان‌گیری‌شده",
         ["só no backup (a origem apagou)"] = "فقط پشتیبان (از منبع حذف شده)",
