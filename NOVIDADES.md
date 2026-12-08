@@ -9,6 +9,15 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🩹 Escolheu uma versão anterior em VERSÕES e apareceu "Sem conexão com o GitHub"? Não acontece mais quando o limite de consultas do GitHub estoura: o launcher pergunta ao servidor dele e, se precisar, à página do GitHub. Vale para todos os ports.
+- 🆕 VIctory AMD (jaxe) voltou a receber versões novas: o autor saiu do GitHub e o launcher agora acompanha ele no GTA HUB (já chegou a v2026.12.08.4).
+- 🆕 mandy: o launcher volta a compilar as versões novas, agora pela cópia no GTA HUB (o repositório saiu do GitHub).
+- 🏷️ VERSÕES: as versões de teste aparecem como "versão de teste", e "a mais recente" é a estável, a que o launcher instala sozinho. "A origem apagou" só aparece quando o repositório saiu do ar de verdade.
+- ✅ larp saiu de EM TESTE e não mostra mais "AGORA: LARP".
+- ✨ Donnie: o nome voltou a aparecer no banner (DONNIE AMD no Donnie AMD).
+- 🗂️ Lista da esquerda mais limpa: os ports quase sem jogadores foram para ANTIGOS, recolhido no fim. Continuam funcionando, e o botão direito > Desarquivar traz de volta.
+- 👋 SandBar, jaxe NVIDIA e Belobug saíram do launcher (quase ninguém jogava). Quem usava um deles vai para o larp (ou o larp AMD), com um aviso.
+
 ## v3.1.21 · 08/12/2026
 
 - 🩹 O launcher não fica mais preso em "Conferindo se há um Launcher do Rafa mais novo...": se o GitHub não responder, ele segue com a versão que você tem. Um download que para no meio também avisa, e continua de onde estava.
