@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.22 · 08/12/2026
+
 - 🩹 Escolheu uma versão anterior em VERSÕES e apareceu "Sem conexão com o GitHub"? Não acontece mais quando o limite de consultas do GitHub estoura: o launcher pergunta ao servidor dele e, se precisar, à página do GitHub. Vale para todos os ports.
 - 🆕 VIctory AMD (jaxe) voltou a receber versões novas: o autor saiu do GitHub e o launcher agora acompanha ele no GTA HUB (já chegou a v2026.12.08.4).
 - 🆕 mandy: o launcher volta a compilar as versões novas, agora pela cópia no GTA HUB (o repositório saiu do GitHub).
