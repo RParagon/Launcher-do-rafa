@@ -281,7 +281,7 @@ public partial class MainWindow
                 new TextBlock { Text = open ? "◂" : "▸", FontSize = 26, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFA45C")) },
                 new TextBlock
                 {
-                    Text = T("ARQUIVADOS"), FontSize = 12, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
+                    Text = T("ANTIGOS"), FontSize = 12, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
                     TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#FF6FA6")),
                 },
                 new TextBlock

@@ -65,6 +65,7 @@ public partial class MainWindow : Window
     public MainWindow(bool autoStart)
     {
         Tr.Init(_settings.Language);
+        GitHub.MirrorBase = _cfg.OnlineUrl; // a API do GitHub no limite por hora: pergunta ao espelho do servidor do launcher
         PortData.Apply(_settings); // pasta de dados do Victory/sixmoon escolhida em PASTAS (VICTORY_HOME / SIXMOON_HOME)
         if (!PreviewMode) _ = FixBadSaveDirsAsync(); // pasta do jogo escolhida como a dos saves: volta à automática
         _settings.MigrateSaveSourceDir(Sixmoon.Home); // pasta dos saves escolhida à mão: agora uma por port
@@ -98,6 +99,14 @@ public partial class MainWindow : Window
         if (!PreviewMode)
             _ = Task.Run(() => ErrorReports.GpuMeshChecked = _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) ? (hasMesh ? "1" : "0") : null);
         if (!PreviewMode && (Xmem.Available ? _settings.Gpu != "xmem" : _settings.Gpu == "xmem")) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
+        // um port que saiu do launcher (RemovedPorts): vai para o do lado, uma vez, e avisa ao abrir
+        if (RemovedPorts.TryGetValue(_settings.Gpu, out var replacement))
+        {
+            _removedNotice = F("O {0} saiu do launcher (quase ninguém jogava). Você agora está no {1}; dá para trocar na lista da esquerda.",
+                InfoOf(_settings.Gpu).Name, InfoOf(replacement).Name);
+            _settings.Gpu = replacement;
+            _settings.Save();
+        }
         if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Larp.Key or Larp.AmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem"))
         {
             // primeira vez: sugere pela placa (dá para trocar no seletor NVIDIA | AMD)
@@ -505,9 +514,13 @@ public partial class MainWindow : Window
             _settings.PendingTipFix = FixAction.None;
             _settings.Save();
         }
+        if (_removedNotice is { } removed) { SetStatus(removed, Yellow); _removedNotice = null; }
         OfferModsIfNew(); // só pergunta; não baixa sozinho
         StartUpdateWatch(); // daqui em diante: só avisa, não troca nada sozinho
     }
+
+    /// <summary>O aviso de que o port escolhido saiu do launcher (RemovedPorts), mostrado depois da checagem ao abrir.</summary>
+    private string? _removedNotice;
 
     private Task CheckAndUpdateAsync() => CheckAndUpdateAsync(installNew: false);
 
@@ -944,13 +957,14 @@ public partial class MainWindow : Window
         HeroTitle.Text = amd ? "RAZDA4A" : six ? "SIXMOON" : don ? "DONNIE" : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : mandy ? "MANDY" : jnv ? "JAXE" : scarlett ? "SCARLETT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : larp ? "LARP" : sand ? "SANDBAR" : mini ? "MINIVI" : turing ? "TURING" : leila ? "LEILA" : whip ? "WHIPLASH" : "VICTORY";
         HeroLogo.Source = mandy ? MandyLogo() : null;
         HeroLogo.IsVisible = mandy && HeroLogo.Source is not null;
-        // o Donnie com a arte dele no banner (o nome já está na arte: o título some e fica só o BETA)
+        // o Donnie com a arte dele no banner; o nome continua embaixo, como nos outros ports (Discord, 08/12: "no donnie não
+        // aparece mais o nome"), com o AMD ao lado no Donnie AMD
         _sceneDefault ??= SceneArt.Source;
         SceneArt.Source = don && DonnieBanner() is { } donnieArt ? donnieArt : _sceneDefault;
-        HeroTitle.IsVisible = !(don && DonnieBanner() is not null);
+        HeroTitle.IsVisible = true;
         HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || sand || whip ? 52 : amd || fox ? 56 : 64;
-        HeroSub.Text = amd ? "XEN" : vamd || belo || IsLarpAmd ? "AMD" : jnv || IsLarp ? "NVIDIA" : don ? "BETA" : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
-        HeroSub.IsVisible = amd || vamd || belo || larp || jnv || (don && DonnieBanner() is null) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
+        HeroSub.Text = amd ? "XEN" : vamd || belo || IsLarpAmd ? "AMD" : jnv || IsLarp ? "NVIDIA" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
+        HeroSub.IsVisible = amd || vamd || belo || larp || jnv || (don && (donAmd || DonnieBanner() is null)) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
         VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : larp ? (IsLarpAmd ? "LARP AMD" : "LARP") : sand ? "SANDBAR" : mini ? "MINIVI" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : "VICTORY";
         SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
@@ -3989,14 +4003,24 @@ public partial class MainWindow : Window
     {
         VersionsList.Children.Clear();
         var installed = Installed?.Tag;
-        var newest = list.FirstOrDefault(v => v.Official)?.Tag ?? list.FirstOrDefault()?.Tag;
+        // a mais recente é a mais nova ESTÁVEL: uma de teste ("-rc", pré-lançamento) no topo com "a mais recente", e o
+        // launcher na de baixo, parecia que ele não atualizava (Discord, 08/12, larp v1.2.6-rc.2 x v1.2.4)
+        var newest = list.FirstOrDefault(v => v.Official && !v.Preview)?.Tag ?? list.FirstOrDefault(v => !v.Preview)?.Tag
+                     ?? list.FirstOrDefault()?.Tag;
         latest ??= newest;
+        // "a origem apagou" só quando o repositório saiu do ar mesmo. Os ports que vêm só dos backups e das compilações do
+        // launcher (o larp, o mandy, o Old Wolf...) nem consultam a origem: todas as versões dele são "do backup"
+        // (Discord, 08/12: "tá dizendo que a origem apagou mas o larp está on")
+        var mirrorOnly = !IsAmd && !IsXmem && PortUpdater is { MirrorOnly: true };
+        var originGone = OnlyBackup(PortKey);
         foreach (var v in list.Take(40))
         {
             var tags = new List<string>();
             if (v.Tag == newest) tags.Add(T("a mais recente"));
             if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
-            if (!v.Official && !IsAmd) tags.Add(T("só no backup (a origem apagou)")); // no XEN, as waves antigas só ficam no backup mesmo
+            if (v.Preview) tags.Add(T("versão de teste"));
+            if (IsAmd || mirrorOnly && !originGone) { } // no XEN, as waves antigas só ficam no backup mesmo
+            else if (!v.Official) tags.Add(T("só no backup (a origem apagou)"));
             else if (v.Backup) tags.Add(T("com backup"));
             var mine = v.Tag == installed;
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };

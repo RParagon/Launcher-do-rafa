@@ -93,8 +93,17 @@ jobs:
           backup_one() {
             tag="$1" pre="$2" name="$3" url="$4" mine="$5" kind="$6" size="$7" mirror_name="$8"
             original_name="$name"
-            if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "Backup $mine já existe."; return 0
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              # A marca de pré-lançamento acompanha a origem: o autor publica como teste e depois promove (a v1.2.5
+              # ficou como teste aqui e o launcher seguiu na v1.2.4, 08/12). Não vale para as "-rc"/"-test": essas o
+              # launcher já trata como teste pelo nome.
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
             fi
             make_bundle
             work=$(mktemp -d)

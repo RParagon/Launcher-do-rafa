@@ -69,6 +69,7 @@ from urllib.parse import parse_qs, urlparse
 
 import boletim
 import doacao
+import espelho
 import extras
 import geo
 import paypal
@@ -194,8 +195,8 @@ def stars_loop():
 WATCH_WORKFLOWS = {
     "backup-victory.yml": 60, "backup-vamd.yml": 60, "backup-xen.yml": 60, "backup-sixmoon.yml": 60,
     "backup-foxhound.yml": 60, "backup-coolfox.yml": 60, "backup-scarlett.yml": 60, "backup-darner.yml": 60,
-    "build-leila.yml": 60, "build-mandy.yml": 60, "build-minivi.yml": 60, "build-oldwolf.yml": 60, "build-belobug.yml": 360, "backup-larp.yml": 60, "build-victory-nvidia.yml": 360,
-    "build-revictory.yml": 60, "build-sandbar.yml": 60, "build-turing.yml": 360, "backup-codigo.yml": 360,
+    "build-leila.yml": 60, "build-mandy.yml": 60, "build-minivi.yml": 60, "build-oldwolf.yml": 60, "backup-larp.yml": 60, "build-victory-nvidia.yml": 360,
+    "build-revictory.yml": 60, "build-turing.yml": 360, "backup-codigo.yml": 360,
 }
 WATCH_EVERY = 10 * 60  # de quanto em quanto tempo o vigia confere
 
@@ -211,7 +212,8 @@ def _gh(url, method="GET", body=None):
         return json.loads(data) if data else None
 
 
-whiplash.configure(_gh, GITHUB_TOKEN, GITHUB_REPO)  # a aba WHIPLASH do painel dispara a compilação pelo mesmo token
+whiplash.configure(_gh, GITHUB_TOKEN, GITHUB_REPO)
+espelho.configure(GITHUB_TOKEN, os.environ.get("GITHUB_ESPELHO_EXTRA", ""))  # GET /github/...: a API do GitHub com cache, para todos  # a aba WHIPLASH do painel dispara a compilação pelo mesmo token
 
 
 def watch_loop():
@@ -364,6 +366,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, counts())
         elif url.path == "/stream":
             self.stream(parse_qs(url.query).get("id", [""])[0])
+        elif url.path.startswith("/github/"):
+            code, data = espelho.get(url.path[len("/github/"):], parse_qs(url.query))
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Espelho", "1")  # o launcher só acredita num 404 que tenha isso (não um servidor antigo)
+            self.end_headers()
+            self.wfile.write(data)
         elif url.path == "/compat":
             self.reply(200, relatorios.compat(parse_qs(url.query).get("gpu", [""])[0][:200]))
         elif url.path == "/problemas":

@@ -229,6 +229,9 @@ public sealed class Settings
     /// </summary>
     public List<string> SidebarUnpinned { get; set; } = new();
 
+    /// <summary>Ports que o launcher põe em ANTIGOS (MainWindow.OldPorts) e que a pessoa trouxe de volta para PRINCIPAIS.</summary>
+    public List<string> SidebarKept { get; set; } = new();
+
     /// <summary>
     /// O launcher já fixou o foxhound na v0.8.2 por falta do perfil do título (uma vez só: se a pessoa voltar a atualizar
     /// sozinho em VERSÕES ou escolher outra versão, fica a escolha dela).

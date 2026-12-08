@@ -46,7 +46,7 @@ public partial class MainWindow
             T("Fork do VIctory feito para placas antigas sem mesh shaders, como a AMD RX 580 8 GB: 10 a 18 fps, com cortes de qualidade e sombras ajustáveis. Pede 32 GB de RAM. Compilado pelo launcher a partir do código dele."), "#C0C8D8"),
         Belobug.Key => new(Belobug.Key, "Belobug", _cfg.BelobugOwner, _cfg.BelobugRepo, "GPL-3.0", ["AMD RX 7000+", "FSR 4K", "Ray tracing", T("EM TESTE")],
             T("Fork do VIctory feito numa RX 7900 XTX, que muda o renderizador do jogo para funcionar como um jogo de PC: uns 22 fps na rua. Pede 64 GB de RAM por enquanto. Saiu do GitHub: o launcher compila a partir da cópia guardada do código dele."), "#E5484D"),
-        Larp.Key => new(Larp.Key, "larp", _cfg.LarpOwner, _cfg.LarpRepo, "GPL-3.0-or-later", ["NVIDIA", "DLSS", "Frame Gen", T("EM TESTE")],
+        Larp.Key => new(Larp.Key, "larp", _cfg.LarpOwner, _cfg.LarpRepo, "GPL-3.0-or-later", ["NVIDIA", "DLSS", "Frame Gen"], // fora de teste (08/12)
             T("O larp da CNF na versão da comunidade (Community Enhanced Fork): roda o jogo no D3D12 do PC, com DLSS, geração de quadros, Reflex e o menu F10 dele. Placas de 6 a 12 GB vão melhor no Series S. O launcher instala do backup guardado aqui de cada versão deles."), "#4FB0FF"),
         Larp.AmdKey => new(Larp.AmdKey, "larp AMD", _cfg.LarpOwner, _cfg.LarpRepo, "GPL-3.0-or-later", ["AMD", "FSR", "Frame Gen", T("EM TESTE")],
             T("O mesmo larp da comunidade, compilado para placas Radeon, com FSR e geração de quadros no menu F10 (os próprios autores ainda marcam como teste). Com 16 GB de vídeo ou mais, Series X; com 8 a 12, Series S. O launcher instala do backup guardado aqui."), "#FF8A3D"),
@@ -72,7 +72,19 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+
+    /// <summary>
+    /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
+    /// SandBar 175/0, jaxe NVIDIA 91/0, Belobug 47/0. Não aparecem mais; quem estava num deles vai para o port do lado
+    /// (o valor), uma vez, com um aviso. O código deles ainda está no launcher, parado, e as versões continuam nos backups.
+    /// </summary>
+    internal static readonly Dictionary<string, string> RemovedPorts = new()
+    {
+        [SandBar.Key] = Larp.Key,
+        [JaxeNvidia.Key] = Larp.Key,
+        [Belobug.Key] = Larp.AmdKey,
+    };
 
     /// <summary>Os ports deste sistema: no Linux, só o VIctory xmem; no Windows, todos os outros.</summary>
     internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem"] : WindowsPorts;
@@ -351,18 +363,41 @@ public partial class MainWindow
     /// </summary>
     private HashSet<string> MainPorts()
     {
-        var archived = _settings.SidebarUnpinned.ToHashSet();
-        return [Donnie.Key, Donnie.AmdKey, .. AllPorts.Where(p => !IsDonnieKey(p) && !archived.Contains(p))];
+        return [Donnie.Key, Donnie.AmdKey, .. AllPorts.Where(p => !IsDonnieKey(p) && !IsArchived(p))];
     }
 
-    /// <summary>O port está em ARQUIVADOS (o Donnie nunca).</summary>
-    private bool IsArchived(string port) => !IsDonnieKey(port) && _settings.SidebarUnpinned.Contains(port);
+    /// <summary>
+    /// Os ports quase sem ninguém jogando: começam em ANTIGOS (recolhido), e não em PRINCIPAIS. Continuam instaláveis
+    /// e jogáveis; quem quiser traz de volta (botão direito > Desarquivar). Pedido do Rafa, 08/12, pelos números do
+    /// servidor: partidas nos últimos 14 dias / com o port aberto agora (de 731 online). Os que ficaram em PRINCIPAIS:
+    /// larp 16298/395, Victory NVIDIA 16332/37, sixmoon 13871/32, VIctory AMD 12843/34, Donnie 11025/30, larp AMD
+    /// 6552/138, XEN 4979/15, Donnie AMD 4815/17, Darner 4385/5, Old Wolf 1542/23.
+    /// </summary>
+    internal static readonly HashSet<string> OldPorts =
+    [
+        "foxhound",          // 3341 / 1
+        "coolfox",           // 2032 / 0
+        Whiplash.NvidiaKey,  // 1797 / 1
+        "mandy",             // 1444 / 0 (saiu do GitHub; compilado da cópia do GTA HUB)
+        Leila.Key,           // 1397 / 0
+        Whiplash.AmdKey,     // 1097 / 0
+        "scarlett",          //  872 / 1
+        "revictory",         //  547 / 0
+        Turing.Key,          //  496 / 0
+        MiniVi.Key,          //  416 / 0
+    ];
 
-    /// <summary>Arquiva o port (vai para ARQUIVADOS, recolhido) ou o devolve para PRINCIPAIS.</summary>
+    /// <summary>O port está em ANTIGOS: a pessoa arquivou, ou o launcher pôs lá e ela não trouxe de volta (o Donnie nunca).</summary>
+    private bool IsArchived(string port) => !IsDonnieKey(port)
+        && (_settings.SidebarUnpinned.Contains(port) || (OldPorts.Contains(port) && !_settings.SidebarKept.Contains(port)));
+
+    /// <summary>Arquiva o port (vai para ANTIGOS, recolhido) ou o devolve para PRINCIPAIS.</summary>
     private void SetArchived(string port, bool archived)
     {
         _settings.SidebarUnpinned.Remove(port);
+        _settings.SidebarKept.Remove(port);
         if (archived) _settings.SidebarUnpinned.Add(port);
+        else if (OldPorts.Contains(port)) _settings.SidebarKept.Add(port); // um dos ANTIGOS do launcher: fica em PRINCIPAIS
         _settings.Save();
         RefreshSidebarPlaces();
     }
@@ -380,7 +415,7 @@ public partial class MainWindow
     private void AddSidebarPlaceItems(StackPanel box, string port, Flyout fly)
     {
         if (IsDonnieKey(port)) return;
-        var archived = _settings.SidebarUnpinned.Contains(port);
+        var archived = IsArchived(port);
         box.Children.Add(archived
             ? MenuItem(T("📤 Desarquivar (voltar para PRINCIPAIS)"), () => { fly.Hide(); SetArchived(port, false); })
             : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }));
@@ -409,7 +444,7 @@ public partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
             Content = _moreHeaderText,
         };
-        ToolTip.SetTip(more, T("Os ports que você arquivou (botão direito > Arquivar). Clique para mostrar ou esconder."));
+        ToolTip.SetTip(more, T("Os ports pouco jogados e os que você arquivou (botão direito > Arquivar). Clique para mostrar ou esconder."));
         more.Click += (_, _) => ToggleMorePorts();
         _moreHeader = new Border { Classes = { "navlabel" }, Margin = new Thickness(8, 10, 4, 2), Child = more };
     }
@@ -470,7 +505,7 @@ public partial class MainWindow
         }
         if (_moreHeaderText is not null && _moreHeader is not null)
         {
-            _moreHeaderText.Text = (open ? "▾ " : "▸ ") + T("ARQUIVADOS") + $" · {more}";
+            _moreHeaderText.Text = (open ? "▾ " : "▸ ") + T("ANTIGOS") + $" · {more}";
             _moreHeader.IsVisible = more > 0;
         }
         SidebarVendorText.Text = want switch { "nvidia" => "NVIDIA ▾", "amd" => "AMD ▾", _ => T("TODOS ▾") };
@@ -500,10 +535,17 @@ public partial class MainWindow
     /// <summary>O repositório oficial do port saiu do ar (apagado, privado ou bloqueado): ele só vem do backup do launcher.</summary>
     private bool OnlyBackup(string port) => _origins.TryGetValue(port, out var o) && o.State is GitHub.RepoState.Gone or GitHub.RepoState.Blocked;
 
-    /// <summary>O nome novo de um port que mudou de nome (o VIctory AMD virou jaxe), para a etiqueta. null = o mesmo.</summary>
-    private string? NewNameOf(string port) =>
-        port == "vamd" ? "jaxe"
-        : _origins.TryGetValue(port, out var o) && o is { State: GitHub.RepoState.Renamed, NewName: { } n } ? n[(n.IndexOf('/') + 1)..] : null;
+    /// <summary>
+    /// O nome novo de um port que mudou de nome (o VIctory AMD virou jaxe), para a etiqueta. null = o mesmo. Só o dono
+    /// mudou (o repositório foi para outra conta com o mesmo nome): não é nome novo (o larp aparecia "AGORA: LARP", 08/12).
+    /// </summary>
+    private string? NewNameOf(string port)
+    {
+        if (port == "vamd") return "jaxe";
+        if (!_origins.TryGetValue(port, out var o) || o is not { State: GitHub.RepoState.Renamed, NewName: { } n }) return null;
+        var name = n[(n.IndexOf('/') + 1)..];
+        return name.Equals(InfoOf(port).Repo, StringComparison.OrdinalIgnoreCase) || name.Equals(InfoOf(port).Name, StringComparison.OrdinalIgnoreCase) ? null : name;
+    }
 
     /// <summary>A explicação do "SÓ BACKUP" (dica da etiqueta e do cartão).</summary>
     private string OnlyBackupTip(string port) =>
