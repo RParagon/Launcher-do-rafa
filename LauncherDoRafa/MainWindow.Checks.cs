@@ -402,7 +402,9 @@ public partial class MainWindow
                 // 98% e 92% sem cair; o XEN tinha muitos "não abriu" e o cool_fox cai em quase metade das partidas)
                 // pela placa do PC, não pela marca do port: no Whiplash AMD numa placa AMD (sem RAM, Windows 10) o botão
                 // "TROCAR PARA AMD" ia para o Victory NVIDIA, porque o port já era "de AMD"
-                await SwitchVendorAsync(ChangePortTarget());
+                var changeTo = ChangePortTarget();
+                if (Larp.IsAlpha(changeTo)) { _settings.DonnieAlphaFlavor = changeTo == Larp.AlphaAmdKey ? "amd" : "nvidia"; _settings.Save(); } // o botão DONNIE ALPHA lembra a troca
+                await SwitchVendorAsync(changeTo);
                 break;
         }
         StatusActionBtn.IsVisible = false;

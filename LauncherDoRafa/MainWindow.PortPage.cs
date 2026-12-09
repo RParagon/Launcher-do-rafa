@@ -148,7 +148,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorAlphaBtn, Larp.AlphaKey), (VendorAlphaAmdBtn, Larp.AlphaAmdKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
         };
         foreach (var (b, port) in buttons)
         {
@@ -169,7 +169,7 @@ public partial class MainWindow
                 RenderOptions.SetBitmapInterpolationMode(logoImg, BitmapInterpolationMode.HighQuality);
                 thumb.Child = new Grid { Children = { cover, new Border { Background = new SolidColorBrush(Color.Parse("#8C0B0912")) }, logoImg } };
             }
-            else if (port == Donnie.Key && DonnieIcon() is { } icon)
+            else if (port is Donnie.Key or Larp.AlphaKey && DonnieIcon() is { } icon)
             {
                 // o Donnie com o ícone dele (a marca), no lugar da capa do jogo
                 cover.Source = icon;
@@ -191,6 +191,13 @@ public partial class MainWindow
                 name.Inlines = [new Avalonia.Controls.Documents.Run(info.Name),
                     new Avalonia.Controls.Documents.Run("  BETA") { FontSize = 9, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#24D6C5")) }]; // verde-água da marca
             }
+            else if (port == Larp.AlphaKey)
+            {
+                // o Donnie Alpha: o mesmo jeito do beta, com a marca ALPHA no rosa do Donnie (um botão para NVIDIA e AMD)
+                name.Text = null;
+                name.Inlines = [new Avalonia.Controls.Documents.Run("Donnie"),
+                    new Avalonia.Controls.Documents.Run("  ALPHA") { FontSize = 9, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#FF2F93")) }];
+            }
             Grid.SetColumn(name, 1);
             grid.Children.Add(name);
             var dot = new Ellipse { Width = 7, Height = 7, Fill = new SolidColorBrush(Color.Parse("#40FFFFFF")), VerticalAlignment = VerticalAlignment.Center, Classes = { "navlabel" } };
@@ -204,7 +211,7 @@ public partial class MainWindow
             b.ContextRequested += (_, e) =>
             {
                 e.Handled = true;
-                var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort; // o Donnie AMD divide o botão
+                var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort == Larp.AlphaKey && IsAlphaAmd ? Larp.AlphaAmdKey : menuPort; // o AMD (beta e Alpha) divide o botão
                 var fly = new Avalonia.Controls.Flyout { Placement = Avalonia.Controls.PlacementMode.RightEdgeAlignedTop };
                 fly.Content = CardMenu(target, fly);
                 fly.ShowAt(b);
@@ -508,7 +515,7 @@ public partial class MainWindow
     private void ApplySidebarVendor()
     {
         var want = _settings.SidebarVendor;
-        bool ByCard(string port) => want is not ("nvidia" or "amd") || port is Donnie.Key or Donnie.AmdKey || port == PortKey || VendorOf(port) is "both" || VendorOf(port) == want;
+        bool ByCard(string port) => want is not ("nvidia" or "amd") || IsTopKey(port) || port == PortKey || VendorOf(port) is "both" || VendorOf(port) == want;
         var open = _settings.SidebarMoreOpen;
         var more = 0;
         foreach (var (port, card) in _cards)

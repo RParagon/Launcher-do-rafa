@@ -145,8 +145,7 @@ public partial class MainWindow : Window
         VendorBogdyBtn.Click += async (_, _) => await SwitchVendorAsync(Bogdy.Key);
         VendorLarpBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.Key);
         VendorLarpAmdBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.AmdKey);
-        VendorAlphaBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.AlphaKey);
-        VendorAlphaAmdBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.AlphaAmdKey);
+        VendorAlphaBtn.Click += async (_, _) => await SwitchVendorAsync(AlphaTarget()); // o NVIDIA ou o AMD (a troca da página dele)
         VendorLarpIceBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.IceKey);
         VendorSandBarBtn.Click += async (_, _) => await SwitchVendorAsync(SandBar.Key);
         VendorMiniViBtn.Click += async (_, _) => await SwitchVendorAsync(MiniVi.Key);
@@ -974,8 +973,7 @@ public partial class MainWindow : Window
         VendorLarpBtn.Classes.Set("selected", IsLarp);
         VendorLarpAmdBtn.Classes.Set("selected", IsLarpAmd);
         VendorLarpIceBtn.Classes.Set("selected", IsLarpIce);
-        VendorAlphaBtn.Classes.Set("selected", IsAlpha && !IsAlphaAmd);
-        VendorAlphaAmdBtn.Classes.Set("selected", IsAlphaAmd);
+        VendorAlphaBtn.Classes.Set("selected", IsAlpha);
         VendorSandBarBtn.Classes.Set("selected", sand);
         VendorMiniViBtn.Classes.Set("selected", mini);
         VendorTuringBtn.Classes.Set("selected", turing);
