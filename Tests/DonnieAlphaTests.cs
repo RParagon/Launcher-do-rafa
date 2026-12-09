@@ -15,6 +15,15 @@ static class DonnieAlphaTests
         check(folders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == folders.Length, "Alpha: its own folders (" + string.Join(", ", folders) + ")");
         check(Larp.AlphaPort.ExeFile == "donnie-alpha.exe" && Larp.NvidiaPort.ExeFile == Larp.ExeName, "Alpha: donnie-alpha.exe, larp keeps larp.exe");
 
+        // o shader heap no padrão do driver, lido do começo do log do larp (report #76: o ajuste tinha sumido)
+        check(LarpPort.HeapAtDriverDefaultText("larp           build v1.3.0\nnvidia         shader heap: 512 MiB, the driver's default (`larp nv-profile` raises it)\n"), "Heap: 512 at the driver's default is seen");
+        check(!LarpPort.HeapAtDriverDefaultText("nvidia         shader heap: 1024 MiB, from the driver profile\n"), "Heap: a saved profile is not flagged");
+        check(!LarpPort.HeapAtDriverDefaultText("[advisor] shader heap: 512 MiB, the driver's default\n") && !LarpPort.HeapAtDriverDefault(null), "Heap: only the header line, and no log means no");
+        Directory.CreateDirectory(root);
+        var heapLog = Path.Combine(root, "heap-log.txt");
+        File.WriteAllText(heapLog, "larp           build v1.3.0\nnvidia         shader heap: 512 MiB, the driver's default\n");
+        check(LarpPort.HeapAtDriverDefault(heapLog), "Heap: read from the log file");
+
         // o exe dentro do pacote (bin\donnie-alpha.exe), e o larp.exe de outra pasta nunca serve
         var game = Path.Combine(root, "game");
         var bin = Path.Combine(game, Larp.AlphaPort.Folder, "bin");

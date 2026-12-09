@@ -2905,7 +2905,7 @@ public partial class MainWindow : Window
                 fresh = GameLogFile(port);
             }
             var known = ErrorReports.Classify(crash, fresh);
-            known = LarpAdvice(port, known);
+            known = LarpAdvice(port, known, fresh);
             _settings.LogCheckedUntil[port] = DateTime.Now;
             _settings.PortUsedAt[port] = DateTime.Now; // jogou: vai para o começo da biblioteca
             _settings.Save();
@@ -2981,7 +2981,7 @@ public partial class MainWindow : Window
                 var rec = _settings.InstalledFor(_settings.GamePath, port);
                 var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
                 var portName = rec?.Tag is { Length: > 0 } t ? $"{name} {t}" : name;
-                var known = LarpAdvice(port, ErrorReports.Classify(crash, log));
+                var known = LarpAdvice(port, ErrorReports.Classify(crash, log), log);
                 var session = new SessionReport("caiu", port, rec?.Tag ?? "", 0, null, null, known?.Code);
                 _ = ErrorReports.SendSessionAsync(_settings, _cfg, session); // conta como partida que caiu
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -3321,9 +3321,26 @@ public partial class MainWindow : Window
     /// - larp AMD numa Radeon RX 6000 (RDNA 2) com a placa recusando um comando ou caindo: o larp AMD ainda não entra no
     ///   mundo nessas placas (issue #4 do larp, aberta na v1.1.2).
     /// </summary>
-    private KnownProblem? LarpAdvice(string port, KnownProblem? known)
+    private KnownProblem? LarpAdvice(string port, KnownProblem? known, string? log = null)
     {
         if (known is null) return null;
+        // a placa parou e o log diz que o shader heap do driver está no padrão (512 MB): o ajuste que evita essa queda não
+        // está gravado. Acontece quando a pessoa disse Não ao pedido do Windows (o launcher não perguntava mais) ou quando
+        // uma atualização do driver da NVIDIA apagou o perfil (report #76, 09/12). Pergunta de novo no próximo JOGAR.
+        if (port is Larp.Key or Larp.IceKey or Larp.AlphaKey && known.Code is "comando_invalido" or "driver_caiu"
+            && Larp.Of(port).HeapWanted(Larp.Of(port).Current(_settings)) is { } heapMb && LarpPort.HeapAtDriverDefault(log))
+        {
+            if (Larp.IsAlpha(port)) { _settings.DonnieAlphaHeapApplied = 0; _settings.DonnieAlphaHeapDeclined = 0; }
+            else { _settings.LarpHeapApplied = 0; _settings.LarpHeapDeclined = 0; }
+            _settings.Save();
+            return known with
+            {
+                Code = "larp_heap_padrao",
+                Advice = F("A placa de vídeo parou, e o ajuste do driver da NVIDIA que evita essa queda (shader heap) não está gravado: o driver está no padrão de 512 MB (uma atualização do driver apaga o ajuste). No próximo JOGAR, o Windows vai pedir permissão de administrador para gravar {0} MB: clique em Sim.", heapMb),
+                Fix = FixAction.None,
+                FixLabel = "",
+            };
+        }
         // o Donnie Alpha de NVIDIA numa placa AMD: o Donnie Alpha AMD é a base AMD do larp, com as correções dela
         if (port == Larp.AlphaKey && known.Code is "comando_invalido" or "driver_caiu" or "driver_amd_shader"
             && GpuInfo.Current.Contains("Radeon", StringComparison.OrdinalIgnoreCase) && !GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
