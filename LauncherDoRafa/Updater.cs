@@ -713,6 +713,19 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource LarpIce(Config c) =>
         new(c.LarpIceOwner, c.LarpIceRepo, c.LarpIceAssetName, LauncherDoRafa.Larp.ExeName, c.LarpIceMirrorTagPrefix, LauncherDoRafa.Larp.IcePort.Folder) { MirrorOnly = true };
 
+    /// <summary>
+    /// O Donnie Alpha fica em &lt;pasta do jogo&gt;\donnie-alpha (NVIDIA) ou \donnie-alpha-amd (AMD); o zip traz
+    /// bin\donnie-alpha.exe. As releases ficam no repositório do Donnie, com tags "donniealpha-v&lt;versão&gt;" e um zip
+    /// por placa; só o zip da placa serve (o outro nunca vai para a pasta errada).
+    /// </summary>
+    public static PortSource DonnieAlpha(Config c) =>
+        new(c.DonnieOwner, c.DonnieRepo, c.DonnieAlphaAssetName, LauncherDoRafa.Larp.AlphaExeName, c.DonnieAlphaMirrorTagPrefix, LauncherDoRafa.Larp.AlphaPort.Folder)
+        { AssetFile = "donnie-alpha-{version}-windows-nvidia.zip", UpstreamTagPrefix = c.DonnieAlphaTagPrefix, RequireAsset = true };
+
+    public static PortSource DonnieAlphaAmd(Config c) =>
+        new(c.DonnieOwner, c.DonnieRepo, c.DonnieAlphaAmdAssetName, LauncherDoRafa.Larp.AlphaExeName, c.DonnieAlphaMirrorTagPrefix, LauncherDoRafa.Larp.AlphaAmdPort.Folder)
+        { AssetFile = "donnie-alpha-{version}-windows-amd.zip", UpstreamTagPrefix = c.DonnieAlphaTagPrefix, RequireAsset = true };
+
     /// <summary>O SandBar fica em &lt;pasta do jogo&gt;\sandbar (o victory.exe compilado pelo launcher, D3D12 e fidelityfx).</summary>
     public static PortSource SandBar(Config c) =>
         new(c.SandBarOwner, c.SandBarRepo, c.SandBarAssetName, LauncherDoRafa.SandBar.ExeName, c.SandBarMirrorTagPrefix, LauncherDoRafa.SandBar.Folder) { MirrorOnly = true };

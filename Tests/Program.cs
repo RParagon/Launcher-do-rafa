@@ -106,6 +106,7 @@ try
     }
     await PortwatchTests.Run(root, Check);
     BogdyTests.Run(Path.Combine(root, "bogdy"), Check);
+    DonnieAlphaTests.Run(Path.Combine(root, "donnie-alpha"), Check);
     CoopTests.Run(Check);
     await TrueKeysTests.Run(Path.Combine(root, "truekeys"), Check);
     Console.WriteLine($"PASS: {passed} assertions");

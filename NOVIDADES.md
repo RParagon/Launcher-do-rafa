@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 💜 Donnie Alpha, em teste: o Donnie na base do larp v1.3.0, para NVIDIA e AMD, com as correções das quedas mais comuns do larp que o painel mostrou e o visual do Donnie no menu F10. Fica numa pasta só dele: o Donnie beta e o larp não mudam.
+
 ## v3.1.24 · 08/12/2026
 
 - 🤝 Co-op no LDR Menu (em teste): jogue o modo história no mesmo mapa que os amigos, até 4 pessoas. Em Co-op, no menu da esquerda, crie uma sala, copie o link e mande; o amigo abre, clica em ENTRAR e vocês dois clicam em JOGAR. No jogo, F4 > Co-op: ir até o amigo, pegar carona, marcar no mapa, mandar mensagens e chamar uma corrida com contagem e tempo. Os tiros, os pulos e a entrada no carro do amigo também aparecem. A sala roda no PC de quem criou, com ligação direta entre vocês; se a rede não deixar, passa pelo servidor. Dá para ligar o dano entre amigos (os dois precisam ligar) e dividir as estrelas da polícia. Cada um continua com as próprias missões, dinheiro e trânsito.

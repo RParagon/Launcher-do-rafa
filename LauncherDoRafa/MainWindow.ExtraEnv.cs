@@ -30,6 +30,7 @@ public partial class MainWindow
         JaxeNvidia.Key => ["JAXE_", "MIMALLOC_"], // as JAXE_* vão pelo -More do play-nvidia.ps1 (ele apaga as do ambiente)
         "scarlett" => ["SCARLETT_", "MIMALLOC_"],
         Bogdy.Key => ["BOGDY_", "VICTORY_", "MIMALLOC_"], // o motor lê BOGDY_*; a camada dele, VICTORY_*
+        Larp.AlphaKey or Larp.AlphaAmdKey => ["LARP_", "DONNIE_ALPHA_", "MIMALLOC_"], // as chaves das correções do Donnie Alpha
         Larp.Key or Larp.AmdKey or Larp.IceKey or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
         "xmem" => null, // o run.sh dele tira as VICTORY_* que herda: as opções vão pelo CONFIGURAR (VAR=valor)
