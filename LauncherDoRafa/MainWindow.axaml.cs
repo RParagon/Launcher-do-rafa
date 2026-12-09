@@ -7927,6 +7927,9 @@ public partial class MainWindow : Window
         if (_demoWhiplashV2) state = state.Replace("whipamdv2", "whipamd", StringComparison.Ordinal).Replace("whipnvv2", "whipnv", StringComparison.Ordinal);
         ShowPortView();
         _settings.GamePath = "";
+        // "alpha", "alphasettings", "alphaamd"...: as mesmas telas com o Donnie Alpha (NVIDIA ou AMD) escolhido
+        string? alpha = state.StartsWith("alphaamd", StringComparison.Ordinal) ? Larp.AlphaAmdKey : state.StartsWith("alpha", StringComparison.Ordinal) ? Larp.AlphaKey : null;
+        if (alpha is not null) { state = state[(alpha == Larp.AlphaAmdKey ? 8 : 5)..]; if (state.Length == 0) state = "ready"; }
         // "amd", "amdsettings", "amdpreload"...: as mesmas telas com o RAZDA4A XEN escolhido
         var amd = state.StartsWith("amd", StringComparison.Ordinal);
         var six = state.StartsWith("sixmoon", StringComparison.Ordinal); // "sixmoon": a tela com o sixmoon escolhido
@@ -7936,6 +7939,7 @@ public partial class MainWindow : Window
         var dar = state.StartsWith("darner", StringComparison.Ordinal); // "darner": a tela com o Darner escolhido
         var fox = state.StartsWith("coolfox", StringComparison.Ordinal); // "coolfox": a tela com o cool_fox escolhido
         _settings.Gpu = state.StartsWith("whipamd", StringComparison.Ordinal) ? Whiplash.AmdKey : state.StartsWith("whipnv", StringComparison.Ordinal) ? Whiplash.NvidiaKey : amd ? "amd" : six ? "sixmoon" : don ? (donAmd ? Donnie.AmdKey : Donnie.Key) : dar ? Darner.Key : fox ? "coolfox" : state.StartsWith("foxhound", StringComparison.Ordinal) || state == "streamline" ? "foxhound" : state.StartsWith("vamd", StringComparison.Ordinal) ? "vamd" : state.StartsWith("mandy", StringComparison.Ordinal) ? "mandy" : state.StartsWith("jaxenv", StringComparison.Ordinal) ? JaxeNvidia.Key : state.StartsWith("scarlett", StringComparison.Ordinal) ? "scarlett" : state.StartsWith("revictory", StringComparison.Ordinal) ? "revictory" : state.StartsWith("oldwolf", StringComparison.Ordinal) ? OldWolf.Key : state.StartsWith("belobug", StringComparison.Ordinal) ? Belobug.Key : state.StartsWith("bogdy", StringComparison.Ordinal) ? Bogdy.Key : state.StartsWith("larpamd", StringComparison.Ordinal) ? Larp.AmdKey : state.StartsWith("larpice", StringComparison.Ordinal) ? Larp.IceKey : state.StartsWith("larp", StringComparison.Ordinal) ? Larp.Key : state.StartsWith("sandbar", StringComparison.Ordinal) ? SandBar.Key : state.StartsWith("minivi", StringComparison.Ordinal) ? MiniVi.Key : state.StartsWith("turing", StringComparison.Ordinal) ? Turing.Key : state.StartsWith("leila", StringComparison.Ordinal) ? Leila.Key : state.StartsWith("xmem", StringComparison.Ordinal) ? "xmem" : "nvidia";
+        if (alpha is not null) _settings.Gpu = alpha;
         if (state.StartsWith("scarlett", StringComparison.Ordinal)) state = state.Length > 8 ? state[8..] : "scarlett";
         if (state.StartsWith("revictory", StringComparison.Ordinal)) state = state.Length > 9 ? state[9..] : "revictory";
         if (state.StartsWith("oldwolf", StringComparison.Ordinal)) state = state.Length > 7 ? state[7..] : "ready";

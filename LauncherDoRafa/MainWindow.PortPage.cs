@@ -330,7 +330,7 @@ public partial class MainWindow
     private string[] RankedPorts() =>
         DefaultPortOrder.Where(AllPorts.Contains)
             .Select((p, i) => (p, i, h: _portHealth.TryGetValue(p, out var h) && h.Sessions >= 20 ? h.Rate : double.MaxValue))
-            .OrderBy(x => x.p is not (Donnie.Key or Donnie.AmdKey)) // o Donnie (NVIDIA e AMD) fixo no topo
+            .OrderBy(x => !IsTopKey(x.p)) // o Donnie (beta, AMD e Alpha) fixo no topo
             .ThenBy(x => OnlyBackup(x.p)) // os que perderam o repositório oficial (só pelo backup) depois dos que continuam
             .ThenBy(x => x.h).ThenBy(x => x.i).Select(x => x.p).ToArray();
 
@@ -338,6 +338,12 @@ public partial class MainWindow
     private bool NoMeshShaders => !PreviewMode && _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) && !hasMesh;
 
     private static bool IsDonnieKey(string p) => p is Donnie.Key or Donnie.AmdKey;
+
+    /// <summary>
+    /// Os ports fixos no topo da lista, nunca arquivados: o Donnie beta (com o Donnie AMD no mesmo botão) e, logo abaixo,
+    /// o Donnie Alpha (NVIDIA e AMD).
+    /// </summary>
+    private static bool IsTopKey(string p) => IsDonnieKey(p) || Larp.IsAlpha(p);
 
     private int PlayersOf(string p) => _portPlayers.TryGetValue(p, out var n) ? n : 0;
     private int SessionsOf(string p) => _portHealth.TryGetValue(p, out var h) ? h.Sessions : 0;
@@ -349,7 +355,7 @@ public partial class MainWindow
     private List<string> PopularPorts()
     {
         var order = DefaultPortOrder.ToList();
-        return AllPorts.Where(p => !IsDonnieKey(p))
+        return AllPorts.Where(p => !IsTopKey(p))
             .OrderByDescending(PlayersOf).ThenByDescending(SessionsOf).ThenBy(p => order.IndexOf(p)).ToList();
     }
 
@@ -373,7 +379,7 @@ public partial class MainWindow
     /// </summary>
     private HashSet<string> MainPorts()
     {
-        return [Donnie.Key, Donnie.AmdKey, .. AllPorts.Where(p => !IsDonnieKey(p) && !IsArchived(p))];
+        return [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, .. AllPorts.Where(p => !IsTopKey(p) && !IsArchived(p))];
     }
 
     /// <summary>
@@ -398,7 +404,7 @@ public partial class MainWindow
     ];
 
     /// <summary>O port está em ANTIGOS: a pessoa arquivou, ou o launcher pôs lá e ela não trouxe de volta (o Donnie nunca).</summary>
-    private bool IsArchived(string port) => !IsDonnieKey(port)
+    private bool IsArchived(string port) => !IsTopKey(port)
         && (_settings.SidebarUnpinned.Contains(port) || (OldPorts.Contains(port) && !_settings.SidebarKept.Contains(port)));
 
     /// <summary>Arquiva o port (vai para ANTIGOS, recolhido) ou o devolve para PRINCIPAIS.</summary>
@@ -424,7 +430,7 @@ public partial class MainWindow
     /// </summary>
     private void AddSidebarPlaceItems(StackPanel box, string port, Flyout fly)
     {
-        if (IsDonnieKey(port)) return;
+        if (IsTopKey(port)) return;
         var archived = IsArchived(port);
         box.Children.Add(archived
             ? MenuItem(T("📤 Desarquivar (voltar para PRINCIPAIS)"), () => { fly.Hide(); SetArchived(port, false); })
@@ -479,10 +485,11 @@ public partial class MainWindow
         var main = MainPorts();
         var ranked = RankedPorts().Where(_cards.ContainsKey).ToList();
         var wanted = new List<Control>();
-        wanted.AddRange(ranked.Where(p => p is Donnie.Key or Donnie.AmdKey).Select(p => _cards[p].Button));
+        // o Donnie beta primeiro e o Donnie Alpha logo abaixo, sempre nessa ordem
+        wanted.AddRange(ranked.Where(IsTopKey).OrderBy(p => Array.IndexOf(DefaultPortOrder, p)).Select(p => _cards[p].Button));
         wanted.Add(_mainHeader!);
         // PRINCIPAIS na ordem do ranking (jogadores e estabilidade), os fixados junto, cada um no lugar dele
-        wanted.AddRange(MainOrder(main.Where(p => !IsDonnieKey(p) && _cards.ContainsKey(p))).Select(p => _cards[p].Button));
+        wanted.AddRange(MainOrder(main.Where(p => !IsTopKey(p) && _cards.ContainsKey(p))).Select(p => _cards[p].Button));
         wanted.Add(_moreHeader!);
         wanted.AddRange(ranked.Where(IsArchived).Select(p => _cards[p].Button));
         // os botões fora da ordem (o xmem no Windows, escondido) ficam no fim, como estavam
