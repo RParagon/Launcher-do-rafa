@@ -10,6 +10,9 @@
 # branches: main, amd-test, linux-test e stock-original, o larp original da CNF). O larp é GPL-3.0-or-later.
 # Nenhum arquivo do jogo.
 #
+# Depois do backup, o job "leve" põe em cada versão nova o larp-leve.zip (sem as DLLs grandes, que quase nunca mudam) e o
+# larp-leve.json: quem já tem o larp atualiza baixando uns 15 MB em vez de 126.
+#
 # Se o GitHub deles sair do ar, o backup usa o espelho deles no Codeberg (codeberg.org/gamingwithhomie/larp, "mesmo
 # código, branches, tags e zips"). Limpeza: rode à mão com "manter" = quantos backups de cada port guardar.
 name: Backup do larp
@@ -17,7 +20,7 @@ name: Backup do larp
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/backup-larp.yml']
+    paths: ['.github/workflows/backup-larp.yml', '.github/scripts/pacote_leve.py', '.github/scripts/publicar_leve.sh']
   schedule:
     - cron: '29 * * * *'
   workflow_dispatch:
@@ -173,3 +176,17 @@ jobs:
             done
           fi
           exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh larp- windows-nvidia-FULL.zip larpamd- windows-amd-FULL.zip

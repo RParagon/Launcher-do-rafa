@@ -54,7 +54,8 @@ jobs:
           - { port: leila, url: 'https://github.com/tshadofr/Leila' }
           - { port: mandy, url: 'https://github.com/ProjectLeonida/mandy', alt: 'https://git.gtahub.st/github/clearfieldswimming.com--leonida--mandy.git' } # saiu do GitHub em 03/12/2026; a origem agora é clearfieldswimming.com (cópia no gtahub)
           - { port: mandy-leonida, url: 'https://git.gtahub.st/gtahub/git.leonida.now--leonida--mandy.git' } # a origem antiga em git.leonida.now (o gtahub mudou a cópia de "github/" para "gtahub/")
-          - { port: minivi, url: 'https://github.com/Androtim/MiniVI' }
+          - { port: minivi, url: 'https://github.com/Androtim/MiniXS' } # o MiniVI mudou de nome para MiniXS
+          - { port: larp-iceboerg, url: 'https://github.com/iceboerg00/larp-amd' }
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }
           - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory' }
           - { port: sandbar, url: 'https://github.com/SandBar-developer/VIctory-SandBar' }

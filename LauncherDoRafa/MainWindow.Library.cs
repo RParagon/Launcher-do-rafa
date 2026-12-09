@@ -131,7 +131,7 @@ public partial class MainWindow
         LeftColumn.Margin = collapsed ? new Thickness(10, 10, 10, 10) : new Thickness(12, 10, 12, 10);
         SidebarToggleIcon.Data = Geometry.Parse(collapsed ? "M0,0 L6,5 L0,10 M6,0 L12,5 L6,10" : "M6,0 L0,5 L6,10 M12,0 L6,5 L12,10");
         ToolTip.SetTip(SidebarToggleBtn, collapsed ? T("Abrir o menu") : T("Recolher o menu"));
-        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavFoldersBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn })
+        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavExtraModsBtn, NavFoldersBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn })
             b.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         ModsBtn.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         // a seta: recolhida, no meio da coluna (alinhada com os ícones); aberta, no canto direito ao lado da versão
@@ -208,7 +208,7 @@ public partial class MainWindow
     }
 
     /// <summary>De que placa é o port: "nvidia", "amd" ou "both".</summary>
-    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or Whiplash.AmdKey or Belobug.Key or Larp.AmdKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key => "both", _ => "nvidia" };
+    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or Whiplash.AmdKey or Belobug.Key or Larp.AmdKey or Larp.IceKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key => "both", _ => "nvidia" };
 
     /// <summary>O port que a biblioteca destaca para a placa da pessoa: o da marca dela que menos cai (com dados suficientes).</summary>
     private string? RecommendedPort()

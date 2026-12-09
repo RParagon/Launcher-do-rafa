@@ -1,0 +1,220 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using LauncherDoRafa;
+
+/// <summary>larp iceboerg, MiniXS, atualização pequena do larp, missão e porcentagem dos saves e a página MODS.</summary>
+static class PortwatchTests
+{
+    public static async Task Run(string root, Action<bool, string> check)
+    {
+        await Light(Path.Combine(root, "leve"), check);
+        Saves(Path.Combine(root, "saves-prontos"), check);
+        Mods(Path.Combine(root, "mods"), check);
+        Ports(Path.Combine(root, "ports"), check);
+        // com internet, à mão: baixa e instala os mods de verdade (LDR_TESTAR_MODS=1)
+        if (Environment.GetEnvironmentVariable("LDR_TESTAR_MODS") == "1") await RealMods(Path.Combine(root, "mods-reais"), check);
+    }
+
+    private static string Sha(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+
+    private static void Put(string root, string path, string text)
+    {
+        var f = Path.Combine(root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+        File.WriteAllText(f, text);
+    }
+
+    private static string Zip(string path, params (string Name, string Text)[] files)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (File.Exists(path)) File.Delete(path);
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (var (name, text) in files)
+        {
+            using var s = zip.CreateEntry(name).Open();
+            s.Write(Encoding.UTF8.GetBytes(text));
+        }
+        return path;
+    }
+
+    // ---- atualização pequena do larp
+
+    private static async Task Light(string dir, Action<bool, string> check)
+    {
+        static object File_(string path, string text, bool light) => new { caminho = path, tamanho = Encoding.UTF8.GetByteCount(text), sha256 = Sha(Encoding.UTF8.GetBytes(text)), leve = light };
+        string Json(params object[] files) => JsonSerializer.Serialize(new { formato = 1, arquivos = files });
+        var good = LightPackage.Parse(Json(File_("Larp/bin/larp.exe", "novo", true), File_("Larp/bin/dlss/nvngx.dll", "dll", false)));
+        check(good is { Count: 2 }, "Light manifest must parse");
+        check(LightPackage.Parse(Json(File_("../fora.exe", "x", true))) is null, "Light manifest cannot leave the folder");
+        check(LightPackage.Parse("{\"formato\":2,\"arquivos\":[]}") is null && LightPackage.Parse("<html>") is null, "Unknown or broken manifest means the full package");
+        check(!await LightPackage.FitsAsync(good!, dir, default), "A new install needs the full package");
+        Put(dir, "Larp/bin/dlss/nvngx.dll", "dlX");
+        check(!await LightPackage.FitsAsync(good!, dir, default), "A different DLL of the same size needs the full package");
+        Put(dir, "Larp/bin/dlss/nvngx.dll", "dll");
+        check(await LightPackage.FitsAsync(good!, dir, default), "Identical DLLs allow the light package");
+        using (var zip = ZipFile.OpenRead(Zip(Path.Combine(dir, "a.zip"), ("Larp/bin/larp.exe", "novo")))) check(LightPackage.Matches(zip, good!), "Light zip matches its list");
+        using (var zip = ZipFile.OpenRead(Zip(Path.Combine(dir, "b.zip"), ("Larp/bin/larp.exe", "novo"), ("extra.txt", "x")))) check(!LightPackage.Matches(zip, good!), "An extra file is refused");
+
+        Put(dir, "Larp/bin/shader-replace/velho.dxil", "x"); Put(dir, "Larp/bin/shader-replace/novo.dxil", "x"); Put(dir, "Larp/data/save", "x");
+        check(LightPackage.RemoveOldShaders(dir, ["Larp/bin/larp.exe"]) == 0, "A package without shaders removes nothing");
+        check(LightPackage.RemoveOldShaders(dir, ["Larp/bin/larp.exe", "Larp/bin/shader-replace/novo.dxil"]) == 1, "Only the old shader goes");
+        check(File.Exists(Path.Combine(dir, "Larp/bin/shader-replace/novo.dxil")) && File.Exists(Path.Combine(dir, "Larp/data/save")), "Current shader and data stay");
+    }
+
+    // ---- missão e porcentagem (nos saves prontos que vão dentro do launcher)
+
+    private static void Saves(string dir, Action<bool, string> check)
+    {
+        foreach (var ready in ReadySave.All.Where(r => r.Available))
+        {
+            var zip = ready.ExtractToTemp();
+            try
+            {
+                var inZip = SaveProgress.InZip(zip);
+                check(inZip.Count >= 2 && inZip.All(s => s.Percent == 70 && s.Mission.Length > 0), "Ready saves are at 70%: " + ready.Resource);
+                check(inZip.All(s => s.Slot.StartsWith("SARC")), "The profile is not a save slot");
+                check(inZip.All(s => s.When.Year == 2026), "The time comes from the save itself, not from the zip");
+                var folder = Path.Combine(dir, Path.GetFileNameWithoutExtension(ready.Resource));
+                ZipFile.ExtractToDirectory(zip, folder);
+                check(SaveProgress.InFolder(folder).SequenceEqual(inZip), "Folder and zip read the same");
+            }
+            finally { File.Delete(zip); }
+        }
+        var accents = SaveProgress.InFolder(Path.Combine(dir, "historia-70-dinheiro"));
+        check(accents.Any(s => s.Mission == "(Salvamento automático) Carros da companhia"), "Titles keep their accents");
+        var manifest = Directory.GetFiles(Path.Combine(dir, "historia-70"), "manifest", SearchOption.AllDirectories);
+        foreach (var m in manifest) File.WriteAllBytes(m, [255, 255, 255, 127, 1]);
+        check(SaveProgress.InFolder(Path.Combine(dir, "historia-70")).Count == 0, "A broken manifest is skipped, not an error");
+        check(SaveProgress.InFolder(null).Count == 0 && SaveProgress.InZip(Path.Combine(dir, "nada.zip")).Count == 0, "No folder, no saves");
+    }
+
+    // ---- a página MODS
+
+    private static void Mods(string game, Action<bool, string> check)
+    {
+        var bin = Path.Combine(game, Larp.Of(Larp.Key).Folder, "Larp", "bin");
+        check(ExtraMods.FoldersOf(Larp.Key, game) is null, "No larp, no mods");
+        Directory.CreateDirectory(bin); File.WriteAllText(Path.Combine(bin, Larp.ExeName), "larp");
+        var f = ExtraMods.FoldersOf(Larp.Key, game)!;
+        check(f.Bin == bin && f.Mods == Path.Combine(Path.GetDirectoryName(bin)!, "mods"), "larp: mods sits beside bin");
+        check(ExtraMods.FoldersOf(MiniVi.Key, game) is null, "Only larp and Darner");
+
+        var kerosene = ExtraMods.All.Single(m => m.Id == "kerosene");
+        var swap = ExtraMods.All.Single(m => m.Id == "protagonist-swap");
+        var vise = ExtraMods.All.Single(m => m.Id == "vise");
+        string At(string p) => Path.Combine(f.Root, p);
+        string[] Tree() => Directory.GetFiles(f.Root, "*", SearchOption.AllDirectories).Select(p => Path.GetRelativePath(f.Root, p).Replace('\\', '/')).Order().ToArray();
+
+        // um xinput1_4.dll de outra coisa já estava lá
+        Put(f.Root, "bin/xinput1_4.dll", "de outro programa");
+        Put(f.Root, "mods/meu.asi", "da pessoa");
+        var before = Tree();
+        var v1 = Zip(Path.Combine(game, "k1.zip"), ("install.bat", "x"), ("bin/xinput1_4.dll", "carregador"), ("mods/ViceHook.dll", "1"), ("mods/Kerosene.asi", "1"), ("mods/Kerosene/velho.txt", "1"));
+        ExtraMods.Install(kerosene, Larp.Key, f, v1, "v1");
+        check(File.ReadAllText(At("bin/xinput1_4.dll")) == "carregador" && File.Exists(At("mods/Kerosene/velho.txt")) && !File.Exists(At("install.bat")), "Kerosene goes to bin and mods only");
+        check(ExtraMods.Active(Larp.Key, game).Single().Id == "kerosene", "Installed and complete");
+        Put(f.Root, "mods/Kerosene/settings.txt", "do jogo");
+
+        // atualizar: sai o que a versão nova não tem; o arquivo original continua guardado
+        var v2 = Zip(Path.Combine(game, "k2.zip"), ("bin/xinput1_4.dll", "carregador 2"), ("mods/ViceHook.dll", "2"), ("mods/Kerosene.asi", "2"));
+        ExtraMods.Install(kerosene, Larp.Key, f, v2, "v2");
+        check(!File.Exists(At("mods/Kerosene/velho.txt")) && File.ReadAllText(At("mods/ViceHook.dll")) == "2" && ExtraMods.Installed(f)["kerosene"].Version == "v2", "Update replaces the old version");
+        check(File.ReadAllText(At("mods/Kerosene/settings.txt")) == "do jogo", "Update keeps what the mod saved");
+
+        // pacote sem um arquivo essencial: nada muda
+        var now = Tree();
+        Throws(() => ExtraMods.Install(kerosene, Larp.Key, f, Zip(Path.Combine(game, "k3.zip"), ("bin/xinput1_4.dll", "x")), "v3"), check, "An incomplete package is refused");
+        check(Tree().SequenceEqual(now) && File.ReadAllText(At("mods/ViceHook.dll")) == "2", "A refused package changes nothing");
+        Throws(() => ExtraMods.Install(kerosene, Larp.Key, f, Zip(Path.Combine(game, "k4.zip"), ("bin/xinput1_4.dll", "x"), ("mods/ViceHook.dll", "x"), ("mods/Kerosene.asi", "x"), ("mods/../../fora.txt", "x")), "v4"), check, "A path that leaves the folder is refused");
+        check(Tree().SequenceEqual(now) && !File.Exists(Path.Combine(f.Root, "..", "fora.txt")), "Nothing is written outside");
+
+        // dois carregadores no mesmo nome
+        var vz = Zip(Path.Combine(game, "v.zip"), ("VISE-x/xinput1_4.dll", "vise"), ("VISE-x/vise_core.dll", "1"), ("VISE-x/vise.ini", "[vise]"), ("VISE-x/plugins/vise-menu.asi", "1"),
+            ("VISE-x/plugins/vise-mnk.asi", "1"), ("VISE-x/plugins/hello.asi", "1"), ("VISE-x/scripts/lib/a.luau", "1"), ("VISE-x/profiles/p.json", "1"), ("VISE-x/Install-VISE.cmd", "x"));
+        Throws(() => ExtraMods.Install(vise, Larp.Key, f, vz, "v1"), check, "VISE and Kerosene cannot be installed together");
+
+        // o zip do Protagonist Swap vem com barras do Windows
+        ExtraMods.Install(swap, Larp.Key, f, Zip(Path.Combine(game, "s.zip"), ("for-CNF\\winmm.dll", "swap"), ("for-Darner\\protagonist-swap.dll", "d"), ("source\\x.rs", "x")), "alpha-2.0");
+        check(File.ReadAllText(At("bin/winmm.dll")) == "swap" && !File.Exists(At("bin/x.rs")), "Protagonist Swap is one file");
+        ExtraMods.Remove(swap, f);
+        ExtraMods.Remove(kerosene, f);
+        check(Tree().SequenceEqual(before.Append("mods/Kerosene/settings.txt").Order()), "Removing leaves the folder as it was: " + string.Join(", ", Tree()));
+        check(File.ReadAllText(At("bin/xinput1_4.dll")) == "de outro programa", "The replaced file is back");
+
+        ExtraMods.Install(vise, Larp.Key, f, vz, "v1");
+        check(File.Exists(At("bin/scripts/lib/a.luau")) && File.Exists(At("bin/profiles/p.json")) && !File.Exists(At("bin/plugins/vise-mnk.asi")) && !File.Exists(At("bin/plugins/hello.asi")), "VISE without its keyboard plugin and sample");
+        Put(f.Root, "bin/vise.ini", "mexido");
+        ExtraMods.Install(vise, Larp.Key, f, vz, "v2");
+        check(File.ReadAllText(At("bin/vise.ini")) == "mexido", "A changed ini survives the update");
+        File.Delete(At("bin/vise_core.dll"));
+        check(ExtraMods.Active(Larp.Key, game).Count == 0, "A missing DLL is noticed");
+        ExtraMods.Remove(vise, f);
+        check(!Directory.Exists(At("bin/plugins")) && !Directory.Exists(At("bin/scripts")) && File.Exists(At("bin/larp.exe")), "Empty folders go, larp stays");
+    }
+
+    private static async Task RealMods(string game, Action<bool, string> check)
+    {
+        Put(game, Larp.Of(Larp.Key).Folder + "/Larp/bin/larp.exe", "x");
+        Put(game, Darner.Folder + "/" + Darner.ExeName, "x");
+        var home = Environment.GetEnvironmentVariable("DARNER_HOME");
+        Environment.SetEnvironmentVariable("DARNER_HOME", Path.Combine(game, "darner-home"));
+        try
+        {
+            foreach (var port in new[] { Larp.Key, Darner.Key })
+            {
+                var f = ExtraMods.FoldersOf(port, game)!;
+                foreach (var mod in ExtraMods.All)
+                {
+                    var tag = await ExtraMods.DownloadAndInstallAsync(mod, port, f, null, default);
+                    var files = ExtraMods.Installed(f)[mod.Id].Files;
+                    check(ExtraMods.Active(port, game).Any(m => m.Id == mod.Id), $"{mod.Name} {tag} in {port}");
+                    Console.WriteLine($"{port}: {mod.Name} {tag}, {files.Count} files: {string.Join(", ", files.Where(x => x.Path.EndsWith(".dll") || x.Path.EndsWith(".asi")).Select(x => x.Place + "/" + x.Path))}");
+                    ExtraMods.Remove(mod, f);
+                    check(Directory.GetFiles(f.Bin).Length == 1 && (!Directory.Exists(f.Mods) || !Directory.EnumerateFileSystemEntries(f.Mods).Any()), $"{mod.Name} leaves nothing behind in {port}");
+                }
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("DARNER_HOME", home); }
+    }
+
+    private static void Throws(Action a, Action<bool, string> check, string message)
+    {
+        var threw = false;
+        try { a(); } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or IOException) { threw = true; }
+        check(threw, message);
+    }
+
+    // ---- larp iceboerg e MiniXS
+
+    private static void Ports(string game, Action<bool, string> check)
+    {
+        var exe = Path.Combine(game, "larp-iceboerg", "bin", "larp.exe");
+        Put(game, "larp-iceboerg/bin/larp.exe", "x");
+        Environment.SetEnvironmentVariable("LARP_LIXO", "1");
+        var ice = Larp.Of(Larp.IceKey);
+        var plain = ice.PlayInfo(exe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x" });
+        check(plain.ArgumentList[0] == "run" && !plain.ArgumentList.Contains("series-s"), "iceboerg: Series X when chosen");
+        check(!plain.Environment.ContainsKey("LARP_FRAME_RATE") && plain.Environment["LARP_PRELOAD_THREADS"] == "max", "iceboerg: the author's defaults");
+        check(!plain.Environment.ContainsKey("LARP_LIXO"), "iceboerg: no LARP_* from outside");
+        var tuned = ice.PlayInfo(exe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_WAVE"] = "32", ["LP_THREADS"] = "low", ["LP_WAIT"] = "8", ["LP_FGVER"] = "3.1" });
+        check(tuned.ArgumentList.Contains("series-s") && tuned.Environment["LARP_HOST_MAX_WAVE"] == "32" && !tuned.Environment.ContainsKey("LARP_PRELOAD_THREADS")
+              && tuned.Environment["LARP_PIPELINE_WAIT_MS"] == "8" && tuned.Environment["LARP_FSR_FG_VERSION"] == "3.1", "iceboerg: CONFIGURAR reaches the program");
+        LarpPort.IceSeriesSLight(game, "T");
+        var ini = Path.Combine(game, "T", "settings.ini");
+        check(File.ReadAllText(ini).Contains("global_illumination_quality = medium"), "iceboerg: Series S light written once");
+        File.WriteAllText(ini, "[picture]\nglobal_illumination_quality = high\n");
+        LarpPort.IceSeriesSLight(game, "T");
+        check(File.ReadAllText(ini).Contains("= high") && !File.ReadAllText(ini).Contains("medium"), "iceboerg: the player's own choice stays");
+
+        var mx = Path.Combine(game, MiniVi.Folder, MiniVi.ExeName);
+        Put(game, MiniVi.Folder + "/" + MiniVi.ExeName, "x");
+        var x = MiniVi.PlayInfo(mx, game, new Dictionary<string, string> { ["MX_CONSOLE"] = "x", ["MX_RES"] = "1440p", ["MX_DLSS"] = "quality", ["MX_FG"] = "2", ["MX_RT"] = "0" });
+        check(x.ArgumentList[0] == "play" && string.Join(' ', x.ArgumentList.Skip(2)) == "--res 1440p --dlss quality --framegen 2", "MiniXS: arguments: " + string.Join(' ', x.ArgumentList));
+        check(x.Environment["LARP_HW_RT"] == "0" && !x.Environment.ContainsKey("LARP_LIXO"), "MiniXS: environment");
+        var s = MiniVi.PlayInfo(mx, game, new Dictionary<string, string> { ["MX_CONSOLE"] = "s", ["MX_RES"] = "4k", ["MX_DLSS"] = "fsr" });
+        check(s.ArgumentList.Contains("--series-s") && !s.ArgumentList.Contains("--res") && !s.ArgumentList.Contains("--dlss") && s.Environment["LARP_UPSCALER"] == "fsr", "MiniXS: Series S has no resolution choice; FSR is not a --dlss value");
+        Environment.SetEnvironmentVariable("LARP_LIXO", null);
+    }
+}

@@ -15,7 +15,7 @@ NOMES_PORT = {"donnie": "Donnie", "donnieamd": "Donnie AMD", "nvidia": "Victory 
               "darner": "Darner", "foxhound": "Foxhound", "coolfox": "Coolfox", "oldwolf": "Old Wolf", "sixmoon": "Sixmoon",
               "vamd": "VAMD", "sandbar": "SandBar", "revictory": "ReVIctory", "xmem": "VIctory xmem", "jaxenv": "Jaxe NVIDIA",
               "jaxe": "Jaxe", "leila": "Leila", "whipnv": "Whiplash NVIDIA", "whipamd": "Whiplash AMD", "mandy": "Mandy",
-              "minivi": "MiniVI", "scarlett": "Scarlett", "turing": "Turing"}
+              "minivi": "MiniXS", "scarlett": "Scarlett", "turing": "Turing"}
 
 
 def consultar(cfg, gpu=None, port="donnie"):
