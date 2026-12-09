@@ -451,7 +451,11 @@ public static class ModMenu
     private static readonly string[] LrafaPages =
         ["Principal", "Criar veículo", "Jogador", "Veículo", "Armas", "Mundo", "Clima", "Personagem", "Relacionamento",
          "Perfil criminoso", "Roupas", "Parte", "Teleporte", "Apagar lugar", "Procurado", "Configurações", "Idioma",
-         "Lugares prontos"]; // TELEPORT_KNOWN = 17 (mods/zrox/lrafa-menu/src/lib.rs): a lista acompanha os números de lá
+         "Lugares prontos", "Trajes", "Apagar traje", "Dinheiro", "Guarda-costas", "Garagem", "Apagar veículo", "Velocidade do jogo",
+         "Velocidade do relógio", "Chuva", "Neve", "Trânsito", "Marcar no mapa", "Co-op", "Amigo do co-op", "Marcas",
+         "Marca", "Kits de armas", "Apagar kit", "Mensagens do co-op", "Corrida do co-op"];
+    // ^ os números são os das páginas em mods/zrox/lrafa-menu/src (lib.rs 0 a 19, extras.rs 20 a 29, coop.rs 30 e 31, more.rs 32 a 35,
+    //   coop_extra.rs 36 e 37)
 
     /// <summary>O texto de um log desta partida (escrito depois do JOGAR). null = não tem.</summary>
     private static string? ReadFresh(string path, DateTime gameStarted)

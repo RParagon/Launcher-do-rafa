@@ -9,6 +9,14 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🤝 Co-op no LDR Menu (em teste): jogue o modo história no mesmo mapa que os amigos, até 4 pessoas. Em Co-op, no menu da esquerda, crie uma sala, copie o link e mande; o amigo abre, clica em ENTRAR e vocês dois clicam em JOGAR. No jogo, F4 > Co-op: ir até o amigo, pegar carona, marcar no mapa, mandar mensagens e chamar uma corrida com contagem e tempo. Dá para ligar o dano entre amigos (os dois precisam ligar) e dividir as estrelas da polícia. Cada um continua com as próprias missões, dinheiro e trânsito.
+- 💰 LDR Menu: dinheiro no banco e carteira sem o limite de $20.000.
+- ✨ LDR Menu: habilidade especial infinita, marcar o seu veículo no mapa e cenas sem as barras pretas.
+- 👁️ LDR Menu: primeira pessoa (Shift+F6), velocímetro, visão noturna e visão térmica.
+- 🚗 LDR Menu: criar veículo por marca, kits de armas salvos com nome, tirar o rastreador e ligar o neon do veículo.
+- 🩹 LDR Menu: os guarda-costas e o companheiro do F10 são criados já vestidos, e o voo e a câmera livre ficam mais lisos.
+- Os itens do LDR Menu, e o co-op, valem a partir da próxima versão do mod menu (1.2).
+
 ## v3.1.23 · 08/12/2026
 
 - 🗂️ A lista de ports da esquerda já abre organizada em PRINCIPAIS e ANTIGOS, sem precisar clicar em um port ou esperar o servidor responder.

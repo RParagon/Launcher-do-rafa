@@ -131,7 +131,7 @@ public partial class MainWindow
         LeftColumn.Margin = collapsed ? new Thickness(10, 10, 10, 10) : new Thickness(12, 10, 12, 10);
         SidebarToggleIcon.Data = Geometry.Parse(collapsed ? "M0,0 L6,5 L0,10 M6,0 L12,5 L6,10" : "M6,0 L0,5 L6,10 M12,0 L6,5 L12,10");
         ToolTip.SetTip(SidebarToggleBtn, collapsed ? T("Abrir o menu") : T("Recolher o menu"));
-        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavFoldersBtn, NavSettingsBtn, NavReportsBtn })
+        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavFoldersBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn })
             b.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         ModsBtn.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         // a seta: recolhida, no meio da coluna (alinhada com os ícones); aberta, no canto direito ao lado da versão

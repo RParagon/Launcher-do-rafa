@@ -321,6 +321,14 @@ impl Game<'_> {
         Ok(blip)
     }
 
+    /// Moves a point blip (LDR Menu: a friend's place in co-op, also while no ped stands for them).
+    pub fn move_blip(&self, blip: Blip, to: Vec3) -> Result<()> {
+        if !to.is_finite() {
+            return Err(Error::InvalidArgument("non-finite position"));
+        }
+        ui::move_point_blip(blip.0, to).then_some(()).ok_or(Error::EntityGone)
+    }
+
     /// The name the map shows for a blip.
     pub fn set_blip_name(&self, blip: Blip, name: &str) -> Result<()> {
         ui::set_blip_name(blip.0, name).then_some(()).ok_or(Error::EntityGone)

@@ -6,6 +6,199 @@ extern crate alloc;
 #[path = "../../src/i18n.rs"]
 pub mod i18n;
 
+#[path = "../../src/coop_proto.rs"]
+pub mod coop_proto;
+
+#[cfg(test)]
+mod coop_testes {
+    use super::coop_proto::*;
+
+    fn cheio() -> State {
+        let mut s = State {
+            flags: IN_VEHICLE,
+            time: 123_456,
+            pos: [-2352.5, -5522.25, 7.125],
+            vel: [12.0, -3.5, 0.25],
+            heading: 1.5,
+            model: 0x0123_4567_89AB_CDEF,
+            car: 0xFEDC_BA98_7654_3210,
+            weapon: 0xDEAD_BEEF,
+            tint: Some((255, 0, 7)),
+            seat: 2,
+            car_of: 3,
+            hour: 23,
+            minute: 59,
+            weather: 42,
+            n_items: MAX_ITEMS,
+            health: 73,
+            wanted: 6,
+            way: [100.5, -200.25],
+            dealt: [1, 65_535, 300, 0],
+            msg_seq: 9,
+            msg_kind: 3,
+            msg: pack_text("olá, é aqui"),
+            race_id: 7,
+            race_phase: RACE_IN,
+            race_of: 3,
+            race_to: [-5_000.0, 5_000.0],
+            race_ms: 61_234,
+            n_parts: MAX_PARTS,
+            parts: core::array::from_fn(|i| i as u32 * 13 + 1),
+            ..State::default()
+        };
+        for (i, it) in s.items.iter_mut().enumerate() {
+            *it = (i as u32 + 1, i as u32 * 7);
+        }
+        s
+    }
+
+    #[test]
+    fn o_pacote_vai_e_volta() {
+        for s in [cheio(), State::default(), State { tint: None, seat: -1, n_items: 3, items: State::default().items, ..cheio() }] {
+            assert_eq!(State::decode(&s.encode()), Some(s));
+        }
+    }
+
+    #[test]
+    fn pacote_ruim_nao_passa() {
+        let bom = cheio().encode();
+        assert!(State::decode(&bom[..STATE_SIZE - 1]).is_none());
+        assert!(State::decode(&[]).is_none());
+        let com = |at: usize, v: &[u8]| {
+            let mut b = bom;
+            b[at..at + v.len()].copy_from_slice(v);
+            State::decode(&b)
+        };
+        assert!(com(0, &[0]).is_none()); // outra versão
+        for at in [12, 16, 20, 24, 28, 32, 36] {
+            assert!(com(at, &f32::NAN.to_le_bytes()).is_none());
+            assert!(com(at, &f32::INFINITY.to_le_bytes()).is_none());
+        }
+        assert!(com(12, &1e6f32.to_le_bytes()).is_none()); // fora do mapa
+        assert!(com(36, &1e30f32.to_le_bytes()).is_none()); // uma direção que faria `angle` rodar para sempre
+        assert!(com(72, &33u32.to_le_bytes()).is_none()); // itens demais
+        assert!(com(72, &u32::MAX.to_le_bytes()).is_none());
+        assert!(com(64, &[100]).is_none()); // banco
+        assert!(com(65, &[4]).is_none()); // lugar que não existe
+        assert!(com(66, &[24]).is_none());
+        for (at, v) in [(336, 101), (337, 7), (341, 4), (342, 4), (343, 25)] {
+            assert!(com(at, &[v]).is_none(), "{at}");
+        }
+        for at in [344, 348, 352, 356] {
+            assert!(com(at, &f32::NAN.to_le_bytes()).is_none());
+        }
+        assert!(com(67, &[60]).is_none());
+        assert_eq!(com(24, &5000f32.to_le_bytes()).unwrap().vel[0], 200.0); // a velocidade tem teto
+    }
+
+    #[test]
+    fn qualquer_lixo_so_da_none_ou_um_estado_valido() {
+        let mut x = 0x9E37_79B9u32;
+        for _ in 0..20_000 {
+            let mut b = cheio().encode();
+            for _ in 0..4 {
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                b[4 + (x >> 8) as usize % (STATE_SIZE - 4)] = (x >> 24) as u8;
+            }
+            if let Some(s) = State::decode(&b) {
+                assert!(s.pos.iter().chain(&s.vel).all(|v| v.is_finite()));
+                assert!(s.outfit().len() <= MAX_ITEMS);
+            }
+        }
+    }
+
+    #[test]
+    fn a_memoria_dividida_nao_se_sobrepoe() {
+        assert!(AT_CODE + 8 <= AT_MOD_BEAT);
+        assert!(AT_MINE + STATE_SIZE <= AT_FRIENDS);
+        assert!(FRIEND_NAME + FRIEND_NAME_LEN <= FRIEND_STATE);
+        assert!(FRIEND_STATE + STATE_SIZE <= FRIEND_STRIDE);
+        assert!(AT_FRIENDS + MAX_PLAYERS * FRIEND_STRIDE <= SHARED_SIZE);
+    }
+
+    #[test]
+    fn movimento() {
+        assert_eq!(predict([1.0, 0.0, 0.0], [10.0, 0.0, 0.0], 100), [2.0, 0.0, 0.0]);
+        assert_eq!(predict([0.0; 3], [10.0, 0.0, 0.0], 60_000), [4.0, 0.0, 0.0]); // a conexão parou: não sai voando
+        assert_eq!(fix_vehicle([0.0; 3], [50.0, 0.0, 0.0], [0.0; 3], 10.0), Fix::Jump);
+        assert_eq!(fix_vehicle([0.0; 3], [1.0, 0.0, 0.0], [20.0, 0.0, 0.0], 10.0), Fix::Velocity([23.0, 0.0, 0.0]));
+        let meio = turn(3.0, -3.0, 0.5); // pelo lado curto, passando por π
+        assert!((meio - core::f32::consts::PI).abs() < 0.01, "{meio}");
+        // um veículo que segue as correções chega e fica no lugar
+        let (mut p, mut alvo) = ([0.0f32; 3], [5.0f32, 2.0, 0.0]);
+        for _ in 0..90 {
+            alvo[0] += 20.0 / 30.0;
+            if let Fix::Velocity(v) = fix_vehicle(p, alvo, [20.0, 0.0, 0.0], 10.0) {
+                for i in 0..3 {
+                    p[i] += v[i] / 30.0;
+                }
+            } else {
+                panic!("não era para pular");
+            }
+        }
+        assert!((p[0] - alvo[0]).abs() < 0.8 && (p[1] - alvo[1]).abs() < 0.1, "{p:?} {alvo:?}");
+    }
+
+    /// Um carro a 20 m/s por uma internet que atrasa cada pacote de 40 a 160 ms: o lugar calculado não pode ir e voltar.
+    #[test]
+    fn atraso_irregular_nao_faz_o_amigo_tremer() {
+        let mut c = Clock::default();
+        let inicio = u32::MAX - 2_000; // o relógio dele dá a volta no meio
+        let (mut ultimo, mut erro) = (None::<(u32, f32)>, 0f32);
+        let mut fila: alloc::vec::Vec<(u64, u32, f32)> = (0..200u64)
+            .map(|n| (5_000 + n * 80 + 40 + (n * 73) % 120, inicio.wrapping_add((n * 80) as u32), n as f32 * 1.6))
+            .collect();
+        for n in 1..fila.len() {
+            fila[n].0 = fila[n].0.max(fila[n - 1].0); // TCP: em ordem
+        }
+        let mut fila = fila.into_iter().peekable();
+        let (mut antes, mut volta) = (0f32, 0f32);
+        for agora in (5_200..20_000u64).step_by(33) {
+            while let Some(&(chega, mandou, x)) = fila.peek() {
+                if chega > agora {
+                    break;
+                }
+                c.arrived(mandou, agora);
+                ultimo = Some((mandou, x));
+                fila.next();
+            }
+            let Some((mandou, x)) = ultimo else { continue };
+            let lugar = predict([x, 0.0, 0.0], [20.0, 0.0, 0.0], c.age(mandou, agora))[0];
+            if agora > 8_000 {
+                volta = volta.max(antes - lugar);
+                erro = erro.max(((agora - 5_000) as f32 * 0.02 - lugar).abs());
+            }
+            antes = lugar;
+        }
+        assert!(volta < 0.1, "andou {volta} m para trás");
+        assert!(erro < 2.5, "a {erro} m do lugar de verdade");
+    }
+
+    #[test]
+    fn dano_e_texto() {
+        assert_eq!(hit(10, 10), 0);
+        assert_eq!(hit(10, 45), 35);
+        assert_eq!(hit(65_530, 4), 10); // o contador deu a volta
+        assert_eq!(hit(500, 0), 0); // o amigo abriu o jogo de novo
+        assert_eq!(hit(0, 1_900), MAX_HIT);
+        let longo = pack_text("ção".repeat(40).as_str());
+        let fim = longo.iter().position(|&c| c == 0).unwrap_or(MSG_LEN);
+        assert!(core::str::from_utf8(&longo[..fim]).is_ok()); // não corta uma letra no meio
+        assert_eq!(&pack_text("a\nb")[..3], b"ab\0");
+    }
+
+    #[test]
+    fn relogio_que_recomeca_vale_o_novo() {
+        let mut c = Clock::default();
+        c.arrived(500_000, 10_000);
+        assert_eq!(c.age(500_000, 10_050), 50);
+        c.arrived(100, 20_000); // ele abriu o jogo de novo
+        assert_eq!(c.age(100, 20_000), 0);
+        c.arrived(9_000_000, 20_100);
+        assert_eq!(c.age(9_000_000, 20_130), 30);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::i18n::*;

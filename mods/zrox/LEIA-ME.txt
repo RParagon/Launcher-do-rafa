@@ -8,17 +8,26 @@ LDR MENU (lrafa_menu.dll)
     estrelas, até 4 guarda-costas armados (seguem, andam de carro junto e lutam por você), roupas salvas com nome.
   - Teleporte: waypoint, voltar para onde estava, lugares prontos, lugares salvos com nome, marcar um lugar no mapa.
   - Veículo: os últimos criados no topo, Minha garagem (salva modelo, pintura e peças e cria de novo igual), pneus à
-    prova de bala, visual aleatório, entrar no veículo mais perto.
-  - Armas: todas as armas, munição cheia, tirar todas.
-  - Mundo: hora, clima, velocidade do jogo e do relógio, chuva, neve, trânsito, apagar incêndios, câmera livre.
+    prova de bala, visual aleatório, entrar no veículo mais perto, lista por marca, tirar o rastreador, neon (em quem
+    tem) e velocímetro.
+  - Armas: todas as armas, munição cheia, tirar todas, kits salvos com nome.
+  - Mundo: hora, clima, velocidade do jogo e do relógio, chuva, neve, trânsito, apagar incêndios, câmera livre,
+    primeira pessoa, visão noturna e térmica.
+  - Dinheiro também no banco, carteira sem o limite de $20.000, habilidade especial infinita, marcar o veículo no mapa,
+    cenas sem barras pretas.
+  - Co-op (em teste): até 4 amigos no mesmo mapa. A sala é criada no launcher (Co-op, no menu da esquerda), que manda
+    o link e liga o jogo à sala; o mod não usa a internet, só conversa com o launcher neste PC. Cada um vê o
+    personagem, a roupa, a arma e o veículo dos outros. Mensagens, corridas e o marcador do
+    amigo. Estrelas divididas e dano entre amigos são opcionais e vêm desligados. Missões, pedestres e trânsito são de
+    cada um, e os tiros do amigo não aparecem na tela. No jogo: F4 > Co-op.
   - Um erro numa opção aparece na tela.
   Fala português, inglês, espanhol e russo: segue o idioma escolhido no launcher (o launcher grava `idioma` no
   zrox.toml ao lado do .exe do port a cada jogo), e dá para trocar no próprio menu (Configurações > Idioma;
   "Automático" volta a seguir o launcher).
   No launcher: botão MOD MENU > clique no nome embaixo > LDR MENU. No jogo: F4 (ou RB + seta para a esquerda).
   Atalhos com o menu fechado: Shift+F4 vai para o waypoint, Shift+F5 liga e desliga a câmera livre (analógicos ou
-  mouse e WASD; Correr acelera, Pular sobe, Agachar desce).
-  Os lugares, roupas e veículos salvos e o idioma escolhido no jogo ficam no store.txt do mod (pasta
+  mouse e WASD; Correr acelera, Pular sobe, Agachar desce), Shift+F6 a primeira pessoa.
+  Os lugares, roupas, veículos e kits salvos e o idioma escolhido no jogo ficam no store.txt do mod (pasta
   mods\lrafa-menu ao lado do port).
   Logs: zrox\lrafa_menu.log (se ligou, ou por que não), zrox\rafa_loader.log e zrox.log (linhas "lrafa: ...").
   Código-fonte: mods/zrox/lrafa-menu (o mod e o visual do menu) e mods/zrox/rafa (a ligação de dentro do port).
