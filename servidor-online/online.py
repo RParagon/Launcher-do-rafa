@@ -489,6 +489,11 @@ class Handler(BaseHTTPRequestHandler):
         key = q.get("key", [""])[0]
         if key and hmac.compare_digest(key.encode(), relatorios.ADMIN_KEY.encode()):
             return True
+        # a mesma senha num cabeçalho (X-Painel-Key): para quem não pode pôr a senha no link, como uma credencial que
+        # o ambiente injeta nos pedidos (nunca fica em URL nem em log de acesso)
+        header = self.headers.get("X-Painel-Key", "")
+        if header and hmac.compare_digest(header.encode(), relatorios.ADMIN_KEY.encode()):
+            return True
         for part in self.headers.get("Cookie", "").split(";"):
             name, _, value = part.strip().partition("=")
             if name == "painel" and hmac.compare_digest(value.encode(), self.session_token().encode()):
