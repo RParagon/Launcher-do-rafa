@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// Mods de outros autores, instalados com um clique (a página MODS), no larp (os três) e no Darner.
+/// Mods de outros autores, instalados com um clique (a página MODS), no larp (todos) e no Darner.
 ///
 /// O launcher não guarda nem redistribui nenhum: baixa a versão mais nova do GitHub do próprio autor, confere o SHA-256 que
 /// o GitHub publica e põe os arquivos onde as instruções do autor mandam. Tudo que escreve fica anotado em ldr-mods.json; o
@@ -52,6 +52,12 @@ public static class ExtraMods
         [(Place.Bin, "xinput1_4.dll"), (Place.Bin, "vise_core.dll"), (Place.Bin, "plugins/vise-menu.asi")],
         "No jogo: F4 ou Insert (controle: RB + seta esquerda).");
 
+    // Só o dxgi.dll e a pasta dele, como no INSTALL.md do autor: o larp e o Darner carregam o dxgi.dll da própria pasta. A licença
+    // deixa usar as releases oficiais, e não redistribuir: por isso nunca vai para as nossas releases.
+    private static readonly Recipe Menyoo = new(@"^Menyoo-DX12-.+-Windows-x64\.zip$", [new("*/dxgi.dll", Place.Bin), new("*/menyooStuff/", Place.Bin, "menyooStuff")],
+        [(Place.Bin, "dxgi.dll"), (Place.Bin, "menyooStuff/menyooConfig.ini")],
+        "No jogo: F7 (controle: RB + seta para baixo). O co-op fica em Online.");
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -74,6 +80,10 @@ public static class ExtraMods
         new("vise", "VISE", "Letilav", "letilav0", "VISE", "v",
             "Mod menu e carregador de scripts: carros, objetos, roupas, trocar de personagem, armas diferentes, teleportes e câmera livre.", "",
             Vise, Vise, ["kerosene"]),
+        new("menyoo", "Menyoo DX12", "joeplenty", "joeplenty", "menyoo-dx12", "v",
+            "Mod menu com co-op próprio, o plano B se o Co-op do launcher falhar com vocês. Também tem carros, dinheiro, primeira pessoa e editor de objetos.",
+            "Código fechado, do autor: se algo falhar nele, fale com ele na página do mod. Jogue com o MOD MENU do launcher desligado. No co-op, todos precisam do Menyoo, na mesma versão.",
+            Menyoo, Menyoo, []),
     ];
 
     public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Darner.Key];
