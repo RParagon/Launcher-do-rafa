@@ -379,6 +379,9 @@ public partial class MainWindow
             case Belobug.Key: // a saída do victory.exe (vai para jogo-belobug.log) e o crashes.log em %LOCALAPPDATA%\victory-belobug\data
                 dirs.Add((Belobug.DataDir, "crashes.log"));
                 break;
+            case Bogdy.Key: // a saída do victory-amd.exe (vai para jogo-bogdy.log) e o crashes.log em %LOCALAPPDATA%\VIctoryBogdy\data
+                dirs.Add((Bogdy.DataDir, "crashes.log"));
+                break;
             case Larp.Key or Larp.AmdKey or Larp.IceKey: // a saída do larp.exe (vai para jogo-larp.log); os registros dele ficam em data
                 dirs.Add((Larp.Of(port).DataDir, "*.log"));
                 break;

@@ -328,6 +328,7 @@ pub(crate) static TABLE: &[(&str, &str, &str, &str)] = &[
     ("Shoots it forward.", "Dispara o veículo para frente.", "Lo lanza hacia adelante.", "Резко толкает вперёд."),
     ("Shops", "Lojas", "Tiendas", "Магазины"),
     ("Shops and services", "Lojas e serviços", "Tiendas y servicios", "Магазины и услуги"),
+    ("Shortcut with the menu closed: Shift+F9, or the key you picked in the launcher.", "Atalho com o menu fechado: Shift+F9, ou a tecla que você escolheu no launcher.", "Atajo con el menú cerrado: Shift+F9, o la tecla que elegiste en el launcher.", "Горячая клавиша при закрытом меню: Shift+F9 или та, что выбрана в лаунчере."),
     ("Shorts", "Short", "Pantalón corto", "Шорты"),
     ("Skip checkpoint on fail", "Pular checkpoint ao falhar", "Saltar punto de control al fallar", "Пропуск чекпоинта при провале"),
     ("Skip checkpoint on fail: on (waiting for a mission)", "Pular checkpoint ao falhar: ligado (esperando uma missão)", "Saltar punto de control al fallar: activado (esperando una misión)", "Пропуск чекпоинта: вкл (ждёт миссию)"),

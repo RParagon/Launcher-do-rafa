@@ -669,7 +669,7 @@
                   <TextBlock Text="Saves" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavExtraModsBtn" Classes="nav" ToolTip.Tip="Mods para o larp e o Darner, com um clique">
+              <Button x:Name="NavExtraModsBtn" Classes="nav" ToolTip.Tip="Mouse e teclado de verdade em quase todos os ports, e mods para o larp e o Darner">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M6,3 A2,2 0 1 1 10,3 L10,4 L14,4 L14,8 L13,8 A2,2 0 1 0 13,12 L14,12 L14,16 L10,16 L10,15 A2,2 0 1 0 6,15 L6,16 L0,16 L0,10 L1,10 A2,2 0 1 0 1,6 L0,6 L0,4 L6,4 Z"/>
                   <TextBlock Text="Mods" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
@@ -766,6 +766,7 @@
                 <Button x:Name="VendorReVictoryBtn" Classes="vendor portrow" Content="REVICTORY"/>
                 <Button x:Name="VendorOldWolfBtn" Classes="vendor portrow" Content="OLD WOLF"/>
                 <Button x:Name="VendorBelobugBtn" Classes="vendor portrow" Content="BELOBUG"/>
+                <Button x:Name="VendorBogdyBtn" Classes="vendor portrow" Content="VICTORY BOGDY"/>
                 <Button x:Name="VendorLarpBtn" Classes="vendor portrow" Content="LARP"/>
                 <Button x:Name="VendorLarpAmdBtn" Classes="vendor portrow" Content="LARP AMD"/>
                 <Button x:Name="VendorLarpIceBtn" Classes="vendor portrow" Content="LARP ICEBOERG"/>

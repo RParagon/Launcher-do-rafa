@@ -76,6 +76,8 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o Donnie para placas NVIDIA. Com AMD, use o Donnie AMD (a troca NVIDIA / AMD na página do Donnie)."), FixAction.ChangePort, Tr.T("TROCAR PARA AMD")));
         else if (port is Larp.AmdKey or Larp.IceKey && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas AMD. Com NVIDIA, use o larp NVIDIA (com DLSS)."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
+        else if (port == Bogdy.Key && nvCard && !amdCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VIctory Bogdy é feito e testado só em placas AMD. Com NVIDIA, use um port feito para ela."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Larp.Key && amdCard && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas NVIDIA. Com AMD, use o larp AMD (com FSR)."), FixAction.ChangePort, Tr.T("TROCAR PARA AMD")));
         else if (port is "amd" or "vamd" && nvCard && !amdCard)
@@ -129,6 +131,10 @@ public static class PcCheck
                 : owRam < 31
                     ? new PcItem("ow-ram", PcItem.Warn, Tr.T("RAM abaixo do que o Old Wolf pede"), Tr.F("{0} GB de RAM: o Old Wolf pede 32. Deixe a memória virtual ligada num SSD, com 24 GB ou mais (RAM + memória virtual: 40 GB ou mais), e feche o que pesa antes de jogar.", owRam), FixAction.VirtualMemory, Tr.T("AJUSTAR A MEMÓRIA VIRTUAL"))
                     : new PcItem("ow-ram", PcItem.Ok, Tr.T("RAM para o Old Wolf"), Tr.F("{0} GB de RAM (ele pede 32).", owRam)));
+        // o pacote é compilado para x86-64-v3 (AVX2, BMI2 e FMA) desde a V1.4
+        if (port == Bogdy.Key && !(System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Bmi2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported))
+            items.Add(new PcItem("bg-avx2", PcItem.Bad, Tr.T("Processador sem AVX2"),
+                Tr.F("O {0} precisa de um processador com AVX2 (Intel de 4ª geração ou AMD Ryzen em diante). Neste PC ele não abre.", Bogdy.Name)));
         if (port == Belobug.Key) items.AddRange(BelobugNeeds(gpuName, amdCard));
         if (Whiplash.IsWhiplash(port)) items.AddRange(WhiplashNeeds(port, gameDir, dataDir, gpuName, amdCard, nvCard));
         if (port == SandBar.Key) items.AddRange(SandBarNeeds(gpuName, nvCard));

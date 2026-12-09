@@ -28,7 +28,8 @@ LDR MENU (lrafa_menu.dll)
   "Automático" volta a seguir o launcher).
   No launcher: botão MOD MENU > clique no nome embaixo > LDR MENU. No jogo: F4 (ou RB + seta para a esquerda).
   Atalhos com o menu fechado: Shift+F4 vai para o waypoint, Shift+F5 liga e desliga a câmera livre (analógicos ou
-  mouse e WASD; Correr acelera, Pular sobe, Agachar desce), Shift+F6 a primeira pessoa.
+  mouse e WASD; Correr acelera, Pular sobe, Agachar desce), Shift+F6 a primeira pessoa,
+  Shift+F9 a câmera lenta (essa tecla se troca no launcher, no mesmo seletor do MOD MENU).
   Os lugares, roupas, veículos e kits salvos e o idioma escolhido no jogo ficam no store.txt do mod (pasta
   mods\lrafa-menu ao lado do port).
   Logs: zrox\lrafa_menu.log (se ligou, ou por que não), zrox\rafa_loader.log e zrox.log (linhas "lrafa: ...").

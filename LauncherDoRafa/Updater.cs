@@ -705,6 +705,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource LarpAmd(Config c) =>
         new(c.LarpOwner, c.LarpRepo, c.LarpAmdAssetName, LauncherDoRafa.Larp.ExeName, c.LarpAmdMirrorTagPrefix, LauncherDoRafa.Larp.AmdPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O VIctory Bogdy fica em &lt;pasta do jogo&gt;\victory-bogdy (o zip traz o victory-amd.exe na raiz).</summary>
+    public static PortSource Bogdy(Config c) =>
+        new(c.BogdyOwner, c.BogdyRepo, c.BogdyAssetName, LauncherDoRafa.Bogdy.ExeName, c.BogdyMirrorTagPrefix, LauncherDoRafa.Bogdy.Folder) { MirrorOnly = true };
+
     /// <summary>O larp iceboerg fica em &lt;pasta do jogo&gt;\larp-iceboerg (o zip traz bin\larp.exe na raiz).</summary>
     public static PortSource LarpIce(Config c) =>
         new(c.LarpIceOwner, c.LarpIceRepo, c.LarpIceAssetName, LauncherDoRafa.Larp.ExeName, c.LarpIceMirrorTagPrefix, LauncherDoRafa.Larp.IcePort.Folder) { MirrorOnly = true };
@@ -1183,7 +1187,8 @@ public sealed class Updater(Config cfg, PortSource src)
                 var into = src.SubDir.Length > 0 ? Path.Combine(gameDir, src.SubDir) : gameDir;
                 Directory.CreateDirectory(into);
                 ZipFile.ExtractToDirectory(tmp, into, overwriteFiles: true);
-                if (IsLarp) LightPackage.RemoveOldShaders(into, files);
+                // o Bogdy também carrega tudo que acha na shader-replace: os shaders da versão anterior saem
+                if (IsLarp || src.ExeName == LauncherDoRafa.Bogdy.ExeName) LightPackage.RemoveOldShaders(into, files);
                 return mainExe is null ? "" : src.SubDir.Length > 0 ? Path.Combine(src.SubDir, mainExe) : mainExe;
             }
 

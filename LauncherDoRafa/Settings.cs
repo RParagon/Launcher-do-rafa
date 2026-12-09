@@ -93,6 +93,7 @@ public sealed class Settings
     public Dictionary<string, InstallRecord> InstalledReVictory { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledOldWolf { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledBelobug { get; set; } = new();
+    public Dictionary<string, InstallRecord> InstalledBogdy { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledLarp { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledLarpAmd { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledLarpIce { get; set; } = new();
@@ -117,6 +118,7 @@ public sealed class Settings
     /// <summary>Opções do Old Wolf escolhidas na ⚙ (OW_*, viram as VICTORY_* da partida; vazio = o padrão dele).</summary>
     public Dictionary<string, string> OldWolfOptions { get; set; } = new();
     public Dictionary<string, string> BelobugOptions { get; set; } = new();
+    public Dictionary<string, string> BogdyOptions { get; set; } = new();
     public Dictionary<string, string> LarpOptions { get; set; } = new();
     public Dictionary<string, string> LarpAmdOptions { get; set; } = new();
     public Dictionary<string, string> LarpIceOptions { get; set; } = new();
@@ -288,6 +290,14 @@ public sealed class Settings
     /// <summary>A pessoa escolheu o mod menu no seletor. Antes do LDR Menu o padrão gravado era o Menu do Rafa: quem nunca
     /// escolheu passa para o LDR Menu, quem escolheu fica com o que escolheu.</summary>
     public bool ModMenuEngineChosen { get; set; }
+    /// <summary>A tecla da câmera lenta do LDR Menu ("CapsLock", "Shift+F9", "none"). Vazio: nunca escolhida aqui, vale a do menu.</summary>
+    public string LdrSlowKey { get; set; } = "";
+    /// <summary>O truekeys (TrueKeys): vazio = desligado, "auto" = ligado, menos com um controle conectado, "always" = sempre.</summary>
+    public string TrueKeys { get; set; } = "";
+    /// <summary>A versão do truekeys baixada.</summary>
+    public string TrueKeysTag { get; set; } = "";
+    /// <summary>A pasta do jogo em que o launcher pôs o truekeys (só nela ele devolve a DLL do jogo).</summary>
+    public string TrueKeysGame { get; set; } = "";
     /// <summary>O botão que acompanha o PendingTip (FixAction) e o texto dele.</summary>
     public FixAction PendingTipFix { get; set; }
     public string PendingTipFixLabel { get; set; } = "";
@@ -362,7 +372,7 @@ public sealed class Settings
 
     /// <summary>Os instalados de cada port: "amd", "sixmoon" ou o Victory (qualquer outro).</summary>
     private Dictionary<string, InstallRecord> InstalledOf(string port) =>
-        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
+        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
 
     public InstallRecord? InstalledFor(string path, string port) =>
         string.IsNullOrWhiteSpace(path) ? null : InstalledOf(port).GetValueOrDefault(Key(path));

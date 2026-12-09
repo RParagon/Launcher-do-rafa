@@ -105,7 +105,9 @@ try
         Console.WriteLine("Verified compiled package: " + Path.GetFileName(file));
     }
     await PortwatchTests.Run(root, Check);
+    BogdyTests.Run(Path.Combine(root, "bogdy"), Check);
     CoopTests.Run(Check);
+    await TrueKeysTests.Run(Path.Combine(root, "truekeys"), Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

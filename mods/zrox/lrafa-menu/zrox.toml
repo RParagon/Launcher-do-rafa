@@ -25,6 +25,8 @@ teleport_waypoint = "Shift+F4"
 free_camera = "Shift+F5"
 # Liga e desliga a primeira pessoa.
 first_person = "Shift+F6"
+# Liga e desliga a câmera lenta (o launcher grava aqui a tecla escolhida em MOD MENU).
+slow_motion = "Shift+F9"
 
 [mod]
 # pt, en, es ou ru (o launcher troca pelo idioma escolhido nele)

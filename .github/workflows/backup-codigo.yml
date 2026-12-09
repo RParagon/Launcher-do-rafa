@@ -56,6 +56,7 @@ jobs:
           - { port: mandy-leonida, url: 'https://git.gtahub.st/gtahub/git.leonida.now--leonida--mandy.git' } # a origem antiga em git.leonida.now (o gtahub mudou a cópia de "github/" para "gtahub/")
           - { port: minivi, url: 'https://github.com/Androtim/MiniXS' } # o MiniVI mudou de nome para MiniXS
           - { port: larp-iceboerg, url: 'https://github.com/iceboerg00/larp-amd' }
+          - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy' }
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }
           - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory' }
           - { port: sandbar, url: 'https://github.com/SandBar-developer/VIctory-SandBar' }

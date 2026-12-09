@@ -20,7 +20,7 @@ namespace LauncherDoRafa;
 /// Três mod menus no mesmo pacote, escolhidos no launcher (LAUNCHERDORAFA_MODMENU para o carregador):
 ///   lrafa o LDR Menu, o nosso (&lt;jogo&gt;\zrox\lrafa_menu.dll, mods/zrox/lrafa-menu): feito no SDK do Z-ROX, com
 ///         tudo do trainer dele e mais (Modo Deus, teleporte com lugares salvos, procurado...), no idioma do launcher
-///         (o launcher grava `idioma` no zrox.toml do port a cada jogo: WriteLanguage).
+///         (o launcher grava `idioma` no zrox.toml do port a cada jogo: WriteSettings).
 ///   shvi  o Menu do Rafa, pelo ScriptHook VI (&lt;jogo&gt;\shvi\)
 ///   zrox  o Z-ROX (&lt;jogo&gt;\zrox\zrox_rafa.dll, compilada do código dele em mods/zrox): liga de dentro do port,
 ///         sem o Z-ROX.exe que o Windows acusa como cavalo de troia. O menu é desenhado pelo próprio jogo (Scaleform).
@@ -85,7 +85,9 @@ public static class ModMenu
     /// "larp-image-&lt;hash&gt;.dll" pelo LoadLibraryExW. O carregador fica ao lado do larp.exe, em Larp\bin; o launcher só
     /// apaga as LARP_* do ambiente, então a LAUNCHERDORAFA_MODS chega.
     /// larp iceboerg (08/12/2026): o bin\larp.exe da amd-4.6.1 tem as mesmas duas importações e a mesma "-image-".
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey];
+    /// VIctory Bogdy (08/12/2026): o victory-amd.exe da v1.5.0 importa o d3dcompiler_47.dll e carrega o jogo como "...-image-..."
+    /// pelo LoadLibraryExW (conferido no .exe publicado). O Bogdy Menu que vem no zip dele (pasta mods) não é instalado.
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Bogdy.Key];
 
     public static bool Supported(string port) => Ports.Contains(port);
 
@@ -111,6 +113,7 @@ public static class ModMenu
         "revictory" => ExeDir(Path.Combine(game, ReVictory.Folder), ReVictory.ExeName),                  // o victory.exe compilado pelo launcher
         OldWolf.Key => ExeDir(Path.Combine(game, OldWolf.Folder), OldWolf.ExeName),                      // o victory.exe compilado pelo launcher
         Belobug.Key => ExeDir(Path.Combine(game, Belobug.Folder), Belobug.ExeName),                      // o victory.exe compilado pelo launcher
+        Bogdy.Key => ExeDir(Path.Combine(game, Bogdy.Folder), Bogdy.ExeName),                            // o victory-amd.exe do pacote
         Larp.Key or Larp.AmdKey or Larp.IceKey => ExeDir(Path.Combine(game, Larp.Of(port).Folder), Larp.ExeName),       // Larp\bin\larp.exe do pacote
         SandBar.Key => ExeDir(Path.Combine(game, SandBar.Folder), SandBar.ExeName),                      // o victory.exe compilado pelo launcher
         MiniVi.Key => ExeDir(Path.Combine(game, MiniVi.Folder), MiniVi.ExeName),                         // o MiniXS.exe compilado pelo launcher
@@ -543,8 +546,9 @@ public static class ModMenu
     /// O idioma do LDR Menu: a linha `idioma = "pt"` em [mod] do zrox.toml ao lado do .exe do port (o Z-ROX lê esse
     /// arquivo por cima das configurações que vão dentro da DLL). Muda só essa linha: o resto do arquivo (atalhos que a
     /// pessoa trocou, por exemplo) fica como está. Falhar aqui não impede o jogo: o menu fica no idioma de antes.
+    /// A tecla da câmera lenta (`slow_motion` em [keys]) só é gravada se a pessoa escolheu uma no launcher.
     /// </summary>
-    public static void WriteLanguage(string port, string game, string lang)
+    public static void WriteSettings(string port, string game, string lang, string slowKey)
     {
         try
         {
@@ -554,17 +558,23 @@ public static class ModMenu
             var path = Path.Combine(dir, "zrox.toml");
             var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var updated = WithLanguage(text, lang);
+            if (SlowKeys.Contains(slowKey)) updated = WithValue(updated, "keys", "slow_motion", slowKey);
             if (updated != text) File.WriteAllText(path, updated, new UTF8Encoding(false));
         }
         catch { /* sem o arquivo, o menu fica no idioma de antes */ }
     }
 
     /// <summary>O texto de um zrox.toml com `idioma` em [mod] trocado (ou posto) para `lang`.</summary>
-    public static string WithLanguage(string text, string lang)
+    public static string WithLanguage(string text, string lang) =>
+        WithValue(string.IsNullOrWhiteSpace(text) ? "# Launcher do Rafa: o idioma do LDR Menu (o launcher atualiza esta linha a cada jogo).\n[mod]\n" : text, "mod", "idioma", lang);
+
+    /// <summary>As teclas da câmera lenta que o launcher oferece, com os nomes do Z-ROX (keys.rs).</summary>
+    public static readonly string[] SlowKeys = ["Shift+F9", "CapsLock", "Insert", "Delete", "Home", "End", "J", "K", "L", "O", "U", "none"];
+
+    /// <summary>O texto de um zrox.toml com `name = "value"` trocado (ou posto) na seção.</summary>
+    public static string WithValue(string text, string section, string name, string value)
     {
-        var line = $"idioma = \"{lang}\"";
-        if (string.IsNullOrWhiteSpace(text))
-            return "# Launcher do Rafa: o idioma do LDR Menu (o launcher atualiza esta linha a cada jogo).\n[mod]\n" + line + "\n";
+        var line = $"{name} = \"{value}\"";
         var nl = text.Contains("\r\n") ? "\r\n" : "\n";
         var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
         int mod = -1, end = lines.Count;
@@ -574,19 +584,19 @@ public static class ModMenu
             if (l.StartsWith('[') && l.EndsWith(']'))
             {
                 if (mod >= 0) { end = i; break; }
-                if (l.Equals("[mod]", StringComparison.OrdinalIgnoreCase)) mod = i;
+                if (l.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase)) mod = i;
             }
         }
         if (mod < 0)
         {
             while (lines.Count > 0 && lines[^1].Trim() == "") lines.RemoveAt(lines.Count - 1);
-            lines.AddRange(["", "[mod]", line, ""]);
+            lines.AddRange(["", $"[{section}]", line, ""]);
             return string.Join(nl, lines);
         }
         for (var i = mod + 1; i < end; i++)
         {
             var key = lines[i].Split('=')[0].Trim();
-            if (lines[i].Contains('=') && key.Equals("idioma", StringComparison.OrdinalIgnoreCase))
+            if (lines[i].Contains('=') && key.Equals(name, StringComparison.OrdinalIgnoreCase))
             {
                 lines[i] = line;
                 return string.Join(nl, lines);

@@ -65,6 +65,8 @@ public static class GameHashCheck
         foreach (var k in Files)
         {
             if (!present.TryGetValue(k.Name, out var path)) { missing.Add(k.Name); continue; }
+            // com o truekeys no lugar, a DLL do jogo é a guardada ao lado
+            if (k.Name == TrueKeys.Loader && present.TryGetValue(TrueKeys.Original, out var kept) && TrueKeys.InGame(gameDir)) path = kept;
             var info = new FileInfo(path);
             if (info.Length != k.Size) { different.Add(k.Name); continue; }
             var key = $"{Path.GetFullPath(path).ToLowerInvariant()}|{info.Length}|{info.LastWriteTimeUtc.Ticks}";

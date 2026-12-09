@@ -27,7 +27,7 @@
 //! F4 abre o menu; as setas (ou o teclado numérico) andam, Enter escolhe, Backspace ou Esc volta. Os atalhos
 //! do trainer continuam (F5 veículo, F6 armas, F7 limpa procurado, F8 nunca procurado, F9 invencível, F10
 //! companheiro, F11 objeto, F12 inspecionar, Shift+F12 o que está à frente), mais Shift+F4 (waypoint), Shift+F5
-//! (câmera livre) e Shift+F6 (primeira pessoa).
+//! (câmera livre), Shift+F6 (primeira pessoa) e Shift+F9 (câmera lenta; a tecla se troca no launcher).
 //!
 //! Para o relatório do launcher, o zrox.log ganha linhas `lrafa: ...` (o menu rodando e cada opção usada).
 
@@ -134,6 +134,8 @@ fn register(m: &mut Mod) {
         });
         Ok(())
     });
+    // Câmera lenta sem abrir o menu (a tecla se escolhe no launcher, que grava `slow_motion` em [keys]).
+    m.action("slow_motion", zrox::Chord::new(Key::F9).shift(), |g| set_slow(g, g.slow_motion().is_none()));
     let sh = shared.clone();
     m.action("first_person", zrox::Chord::new(Key::F6).shift(), move |g| {
         let on = more::toggle_first_person(g, &sh)?;
@@ -279,6 +281,13 @@ fn register(m: &mut Mod) {
 
     m.action("inspect", Key::F12, inspect);
     m.action("look", zrox::Chord::new(Key::F12).shift(), look);
+}
+
+/// Liga ou desliga a câmera lenta (a opção do menu e o atalho) e diz na tela.
+fn set_slow(g: &Game<'_>, on: bool) -> Result<()> {
+    g.set_slow_motion(on.then_some(SLOW))?;
+    say(g, &alloc::format!("{}: {}", t("Slow motion"), on_off(on)));
+    Ok(())
 }
 
 /// "Ligado" / "desligado", no idioma do menu.
@@ -934,7 +943,8 @@ impl LRafaMenu {
         }
         rows.push(Row::toggle(t("Freeze time"), g.is_clock_frozen()).description(tf("Now {}.", &[&alloc::format!("{h}:{m:02}")])));
         rows.push(Row::submenu(t("Weather")));
-        rows.push(Row::toggle(t("Slow motion"), g.slow_motion().is_some()));
+        rows.push(Row::toggle(t("Slow motion"), g.slow_motion().is_some())
+            .description(t("Shortcut with the menu closed: Shift+F9, or the key you picked in the launcher.")));
         rows.push(Row::action(t("Clear area")).description(t("Removes the traffic and people around you.")));
         rows.push(Row::action(t("Skip mission")).description(t("Passes and skips the current story mission.")));
         rows.push(
@@ -1307,8 +1317,7 @@ impl LRafaMenu {
                 say(g, &alloc::format!("{}: {}", t("Freeze time"), on_off(on)));
             }
             Event::Toggled { page: WORLD, row: WORLD_SLOW, on } => {
-                g.set_slow_motion(on.then_some(SLOW))?;
-                say(g, &alloc::format!("{}: {}", t("Slow motion"), on_off(on)));
+                set_slow(g, on)?;
             }
             Event::Selected { page: WORLD, row: WORLD_CLEAR } => {
                 let (vehicles, people) = g.clear_area(CLEAR_RADIUS)?;

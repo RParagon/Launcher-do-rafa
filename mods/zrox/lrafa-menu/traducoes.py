@@ -187,6 +187,7 @@ T = {
 "Freeze time": ("Congelar a hora", "Congelar la hora", "Остановить время"),
 "Now {}.": ("Agora {}.", "Ahora {}.", "Сейчас {}."),
 "Weather": ("Clima", "Clima", "Погода"),
+"Shortcut with the menu closed: Shift+F9, or the key you picked in the launcher.": ("Atalho com o menu fechado: Shift+F9, ou a tecla que você escolheu no launcher.", "Atajo con el menú cerrado: Shift+F9, o la tecla que elegiste en el launcher.", "Горячая клавиша при закрытом меню: Shift+F9 или та, что выбрана в лаунчере."),
 "Slow motion": ("Câmera lenta", "Cámara lenta", "Замедление"),
 "Clear area": ("Limpar a área", "Despejar la zona", "Очистить район"),
 "Removes the traffic and people around you.": ("Tira o trânsito e as pessoas ao seu redor.", "Quita el tráfico y la gente a tu alrededor.", "Убирает транспорт и людей вокруг."),
