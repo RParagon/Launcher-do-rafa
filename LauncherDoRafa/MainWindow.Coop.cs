@@ -153,6 +153,7 @@ public partial class MainWindow
         {
             CoopPhase.Connecting => T("Entrando na sala..."),
             CoopPhase.Reconnecting => T("A conexão caiu. Reconectando..."),
+            _ when players.Any(p => p.Direct == false) && c.RelayFull => T("A ligação direta não funcionou nesta rede, e o servidor está sem vaga agora. Tente outro anfitrião ou use um Radmin VPN, Hamachi ou ZeroTier entre vocês."),
             _ when me is { InGame: true } => players.Count > 1 ? T("Tudo certo. No jogo: F4 > Co-op.") : T("O seu jogo está na sala. Falta o amigo entrar."),
             _ => T("Agora clique em JOGAR na página do port e carregue o modo história."),
         };
@@ -167,7 +168,7 @@ public partial class MainWindow
             });
             var state = new TextBlock
             {
-                Text = p.InGame ? T("no jogo") : T("fora do jogo"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+                Text = (p.InGame ? T("no jogo") : T("fora do jogo")) + p.Direct switch { true => " · " + T("ligação direta"), false => " · " + T("pelo servidor"), _ => "" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
                 Foreground = p.InGame ? Green : new SolidColorBrush(Color.Parse("#A6FFFFFF")),
             };
             Grid.SetColumn(state, 1);
@@ -178,7 +179,7 @@ public partial class MainWindow
 
     private void DemoCoop(bool room)
     {
-        if (room) _coopDemo = [new(0, "Rafa", true, true, true), new(1, "Juvitando", false, false, true), new(2, "Um nome bem comprido", false, false, false)];
+        if (room) _coopDemo = [new(0, "Rafa", true, true, true), new(1, "Juvitando", false, false, true, true), new(2, "Um nome bem comprido", false, false, false, false)];
         OpenPage(CoopOverlay, OpenCoop);
         if (!room) { CoopCode.Text = "K7M2QX"; CoopSay(F("Convite para a sala {0}: confira o seu nome e clique em ENTRAR.", "K7M2QX"), false); }
     }

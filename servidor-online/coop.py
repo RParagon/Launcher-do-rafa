@@ -1,16 +1,22 @@
-"""O co-op do LDR Menu: as salas, o repasse entre os jogadores e a página do convite.
+"""O co-op do LDR Menu: as salas, a apresentação entre os jogadores e a página do convite.
 
-Cada jogador fala só com este servidor (ninguém vê o IP de ninguém). O launcher abre um WebSocket e manda o estado do
-jogador dele (posição, carro, roupa: um pacote binário de tamanho fixo); o servidor põe na frente o número do lugar de
-quem mandou e repassa aos outros da sala, sem guardar nada.
+A partida roda no PC do anfitrião: cada launcher se liga direto ao dele (LauncherDoRafa/CoopDirect.cs, UDP), que passa o
+estado de cada um aos outros. Este servidor guarda a lista da sala e apresenta o anfitrião e cada amigo: entrega a um os
+endereços do outro e uma chave que só os dois conhecem. Só quem não conseguiu a ligação direta manda o estado por aqui
+(um pacote binário de tamanho fixo, com o destino na frente), e nada é guardado.
 
     POST /coop            → {"codigo": "K7M2QX", "chave": "<32 hex>", "link": "https://.../coop/K7M2QX"}
     GET  /coop/<codigo>   a página do convite (o passo a passo e o botão que abre o launcher)
     GET  /coop/<codigo>/info → {"existe": true, "jogadores": 1, "max": 4}
     GET  /coop/<codigo>/ws   WebSocket. A primeira mensagem é um texto: {"v": 1, "nome": "...", "chave": "...", "id": "<32 hex>"}
          texto do servidor:  {"tipo": "sala", "voce": 0, "anfitriao": 0, "jogadores": [{"lugar": 0, "nome": "..."}]}
+                (com quem se ligar direto vem com "par" (a chave, 64 hex) e "enderecos": o anfitrião para cada amigo, e
+                cada amigo para o anfitrião; dois amigos nunca recebem o endereço um do outro)
                              {"tipo": "erro", "erro": "cheia|nao_existe|versao|lotado"} e fecha
-         binário do launcher: o estado (TAMANHO bytes) · binário do servidor: 1 byte com o lugar + o estado
+                             {"tipo": "sem_repasse"}: o limite do repasse está cheio, o estado não foi
+         texto do launcher:  {"tipo": "enderecos", "lista": ["1.2.3.4:5000", ...]} · {} = só um sinal de vida
+         binário do launcher: 1 byte com os destinos (bit = lugar), 1 com o lugar de quem é o estado, e o estado. Só o
+                anfitrião manda o de outra pessoa · binário do servidor: 1 byte com o lugar de quem é + o estado
 
 Os códigos das salas ficam num arquivo em DATA_DIR: um deploy no meio do jogo derruba as conexões, os launchers
 reconectam e a sala ainda existe. Nada de nome, IP ou posição vai para o disco.
@@ -18,7 +24,9 @@ reconectam e a sala ainda existe. Nada de nome, IP ou posição vai para o disco
 
 import base64
 import hashlib
+import hmac
 import html
+import ipaddress
 import json
 import os
 import re
@@ -29,13 +37,17 @@ import threading
 import time
 
 VERSAO = 1
-TAMANHO = 536           # o pacote de estado (mods/zrox/lrafa-menu/src/coop_proto.rs e LauncherDoRafa/Coop.cs)
+TAMANHO = 576           # o pacote de estado (mods/zrox/lrafa-menu/src/coop_proto.rs e LauncherDoRafa/Coop.cs)
 MAX_JOGADORES = 4
 LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem I, L, O, 0 e 1: o código também é ditado por voz
 CODIGO_RE = re.compile(f"^[{LETRAS}]{{6}}$")
 CHAVE_RE = re.compile(r"^[0-9a-f]{32}$")
 MAX_SALAS = 5000                                             # códigos guardados (uma sala vazia custa umas dezenas de bytes)
-MAX_CONEXOES = int(os.environ.get("COOP_MAX_JOGADORES", "80"))  # cada uma é uma thread; suba olhando a CPU da VPS
+MAX_CONEXOES = int(os.environ.get("COOP_MAX_JOGADORES", "400"))  # cada uma é uma thread quase sempre parada
+MAX_REPASSE = int(os.environ.get("COOP_MAX_REPASSE", "40"))      # quantos mandam estado por aqui ao mesmo tempo (sem ligação direta)
+REPASSE_VALE = 5        # s sem mandar estado: a vaga do repasse fica livre
+MAX_ENDERECOS = 8
+TROCAS_POR_MINUTO = 20  # de endereços, por conexão
 VALE_VAZIA = 24 * 3600  # sala sem ninguém por um dia: o código morre
 SALAS_POR_HORA = 20     # por IP
 ERROS_POR_HORA = 60     # códigos errados por IP: ninguém acha sala no chute
@@ -45,10 +57,14 @@ AVISO = 10              # de quanto em quanto tempo o servidor manda a sala de n
 MAX_PENDENTE = 64 * 1024
 ARQUIVO = os.path.join(os.environ.get("DATA_DIR", os.path.dirname(os.path.abspath(__file__))), "coop-salas.json")
 
+TESTE_LOCAL = False     # só nos testes: 127.0.0.1 vale como endereço de jogador
+
 _lock = threading.Lock()
 _salas = {}             # código -> Sala
 _conexoes = [0]
 _por_ip = {}            # (o quê, ip) -> [hora, quantos]
+_repasse = {}           # Jogador -> quando mandou o último estado por aqui
+_segredo = secrets.token_bytes(32)  # de onde saem as chaves das duplas; muda a cada deploy
 _carregado = [False]
 
 
@@ -219,6 +235,7 @@ class Jogador:
     def __init__(self, sock):
         self.sock = sock
         self.lugar, self.nome, self.dono, self.id, self.entrou = 0, "", False, "", time.time()
+        self.enderecos = []
         self.trava = threading.Lock()
         self.pendente = bytearray()
         self.morto = False
@@ -251,11 +268,52 @@ class Jogador:
         self.manda(quadro(TEXTO, json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode()))
 
 
+def _par(sala, dono, amigo):
+    """A chave da ligação direta entre os dois. Igual enquanto os dois forem os mesmos, mesmo se um reconectar."""
+    return hmac.new(_segredo, f"{sala.codigo}|{dono.id}|{amigo.id}".encode(), hashlib.sha256).hexdigest()
+
+
+def limpa_enderecos(lista):
+    """Só IP:porta que pode ser de um jogador, escrito do jeito padrão."""
+    bons = []
+    for texto in lista[:MAX_ENDERECOS] if isinstance(lista, list) else []:
+        m = re.match(r"^(?:\[([0-9a-fA-F:.]{2,45})\]|([0-9.]{7,15})):([0-9]{4,5})$", texto) if isinstance(texto, str) else None
+        try:
+            ip = ipaddress.ip_address(m[1] or m[2]) if m else None
+        except ValueError:
+            ip = None
+        if ip is None or not 1024 <= int(m[3]) <= 65535 or ip.is_loopback and not TESTE_LOCAL:
+            continue
+        if ip.is_multicast or ip.is_unspecified or ip.is_link_local or ip == ipaddress.ip_address("255.255.255.255"):
+            continue
+        bom = f"[{ip}]:{int(m[3])}" if ip.version == 6 else f"{ip}:{int(m[3])}"
+        if bom not in bons:
+            bons.append(bom)
+    return bons
+
+
 def _retrato(sala, jogador):
     """A mensagem da sala para um jogador. Chamar com o _lock na mão."""
     dono = sala.anfitriao()
-    return {"tipo": "sala", "voce": jogador.lugar, "anfitriao": dono.lugar if dono else 0,
-            "jogadores": [{"lugar": j.lugar, "nome": j.nome} for j in sala.gente()]}
+    gente = []
+    for j in sala.gente():
+        um = {"lugar": j.lugar, "nome": j.nome}
+        if j is not jogador and dono in (j, jogador):
+            um["par"] = _par(sala, dono, jogador if j is dono else j)
+            um["enderecos"] = j.enderecos
+        gente.append(um)
+    return {"tipo": "sala", "voce": jogador.lugar, "anfitriao": dono.lugar if dono else 0, "jogadores": gente}
+
+
+def _cabe_no_repasse(jogador, agora):
+    with _lock:
+        if jogador not in _repasse and len(_repasse) >= MAX_REPASSE:
+            for j in [j for j, visto in _repasse.items() if agora - visto > REPASSE_VALE]:
+                del _repasse[j]
+            if len(_repasse) >= MAX_REPASSE:
+                return False
+        _repasse[jogador] = agora
+        return True
 
 
 def _avisa_sala(sala):
@@ -275,10 +333,10 @@ def _entra(codigo, jogador, ola, ip):
             return None, "nao_existe"
         chave = str(ola.get("chave") or "")
         jogador.dono = bool(CHAVE_RE.match(chave)) and secrets.compare_digest(_hash(chave), sala.chave)
-        jogador.id = str(ola.get("id") or "") if CHAVE_RE.match(str(ola.get("id") or "")) else ""
+        jogador.id = str(ola.get("id") or "") if CHAVE_RE.match(str(ola.get("id") or "")) else secrets.token_hex(16)
         # voltou (a internet caiu e o servidor ainda não viu): a conexão velha sai, e o lugar dela é o primeiro livre
         for j in sala.gente():
-            if (jogador.dono and j.dono) or (jogador.id and j.id == jogador.id):
+            if (jogador.dono and j.dono) or j.id == jogador.id:
                 j.morto = True
                 sala.lugares[j.lugar] = None
         livre = next((i for i, j in enumerate(sala.lugares) if j is None), None)
@@ -338,6 +396,7 @@ def websocket(handler, codigo, ip):
         buf = bytearray()
         inicio = ouvido = avisado = time.monotonic()
         janela, quantos = int(inicio), 0
+        minuto, trocas, avisou_cheio = int(inicio // 60), 0, 0.0
         while not jogador.morto:
             ler, escrever = _pronto(sock, bool(jogador.pendente), 1.0)
             agora = time.monotonic()
@@ -374,15 +433,37 @@ def websocket(handler, codigo, ip):
                         jogador.texto({"tipo": "erro", "erro": erro})
                         jogador.manda(quadro(FECHA, struct.pack("!H", 1000)))
                         return
-                elif tipo == BINARIO and len(dados) == TAMANHO:
+                elif tipo == TEXTO and len(dados) > 2:
+                    m = json.loads(dados)
+                    if int(agora // 60) != minuto:
+                        minuto, trocas = int(agora // 60), 0
+                    if isinstance(m, dict) and m.get("tipo") == "enderecos" and trocas < TROCAS_POR_MINUTO:
+                        trocas += 1
+                        lista = limpa_enderecos(m.get("lista"))
+                        with _lock:
+                            if lista != jogador.enderecos:
+                                jogador.enderecos = lista
+                                _avisa_sala(sala)
+                elif tipo == BINARIO and len(dados) == TAMANHO + 2:
+                    destinos, de = dados[0], dados[1]
+                    with _lock:
+                        anfitriao = sala.anfitriao() is jogador
+                    if de != jogador.lugar and not (anfitriao and de < MAX_JOGADORES):
+                        continue  # cada um fala por si; o anfitrião, também pelos amigos ligados a ele
                     if int(agora) != janela:
                         janela, quantos = int(agora), 0
                     quantos += 1
-                    if quantos <= MAX_POR_SEGUNDO:
-                        pronto = quadro(BINARIO, bytes([jogador.lugar]) + dados)
-                        for outro in list(sala.lugares):
-                            if outro is not None and outro is not jogador:
-                                outro.manda(pronto, descartavel=True)
+                    if quantos > MAX_POR_SEGUNDO * (MAX_JOGADORES if anfitriao else 1):
+                        continue
+                    if not _cabe_no_repasse(jogador, agora):
+                        if agora - avisou_cheio > 5:
+                            avisou_cheio = agora
+                            jogador.texto({"tipo": "sem_repasse"})
+                        continue
+                    pronto = quadro(BINARIO, dados[1:])
+                    for outro in list(sala.lugares):
+                        if outro is not None and outro is not jogador and outro.lugar != de and destinos >> outro.lugar & 1:
+                            outro.manda(pronto, descartavel=True)
     except (OSError, ValueError, RecursionError):
         pass  # caiu, ou mandou o que não devia
     finally:
@@ -390,6 +471,7 @@ def websocket(handler, codigo, ip):
             _sai(sala, jogador)
         with _lock:
             _conexoes[0] -= 1
+            _repasse.pop(jogador, None)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

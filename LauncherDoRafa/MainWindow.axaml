@@ -1858,17 +1858,18 @@
                 </StackPanel>
                 <StackPanel Spacing="8">
                   <TextBlock Text="O que vocês dividem" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Aparece para todos: o personagem, a roupa, a arma na mão, o veículo, o lugar no mapa e, se quiserem, a hora e o clima de quem criou a sala."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Cada um tem o seu: missões, dinheiro, save, pedestres e trânsito. Dividir as estrelas da polícia e o dano entre amigos começam desligados; para o dano valer, os dois precisam ligar. Os tiros do amigo não aparecem na sua tela."/>
+                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Aparece para todos: o personagem, a roupa, a arma, os tiros, os pulos, o veículo, o lugar no mapa e, se quiserem, a hora e o clima de quem criou a sala."/>
+                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Cada um tem o seu: missões, dinheiro, save, pedestres e trânsito. Dividir as estrelas da polícia e o dano entre amigos começam desligados; para o dano valer, os dois precisam ligar."/>
                 </StackPanel>
                 <StackPanel Spacing="8">
                   <TextBlock Text="Se algo não der certo" FontSize="15" FontWeight="Bold" Foreground="White"/>
                   <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="O amigo aparece como &quot;fora do jogo&quot;: ele precisa abrir o jogo por este launcher, num port com o botão MOD MENU, e esperar o personagem aparecer."/>
                   <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não vejo o amigo: o personagem dele só aparece a menos de 150 metros. Use F4, Co-op, Ir até o amigo. Nas cenas da história os amigos somem e voltam quando a cena acaba."/>
                   <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não feche o launcher durante a partida: é ele que liga o seu jogo à sala."/>
+                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Se o Windows perguntar sobre o firewall, clique em Permitir. Cria a sala quem tem a melhor internet; se aparecer &quot;pelo servidor&quot;, dá para jogar do mesmo jeito, com um pouco mais de atraso."/>
                 </StackPanel>
                 <TextBlock FontSize="12" LineHeight="18" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                           Text="O seu nome na sala, as mensagens, a posição e a aparência do personagem passam pelo servidor do launcher só para chegar aos amigos, sem ficar guardados. Ninguém vê o IP de ninguém. Mande o link só para quem você conhece."/>
+                           Text="A sala funciona no PC de quem criou: os jogos se falam direto, com os dados criptografados. Por isso, quem criou a sala e cada amigo podem ver o IP um do outro: mande o link só para quem você conhece. Quando a rede não deixa, os dados passam pelo servidor do launcher, sem ficar guardados."/>
               </StackPanel>
             </ScrollViewer>
           </DockPanel>

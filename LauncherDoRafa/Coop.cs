@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading.Channels;
 
 namespace LauncherDoRafa;
 
@@ -13,11 +14,12 @@ public enum CoopPhase { Off, Connecting, InRoom, Reconnecting, Failed }
 
 /// <param name="Seat">O lugar na sala (0 a 3).</param>
 /// <param name="InGame">O jogo dele está mandando a posição (com o LDR Menu ligado).</param>
-public sealed record CoopPlayer(int Seat, string Name, bool Me, bool Host, bool InGame);
+/// <param name="Direct">Ligado direto a este PC (true) ou pelo servidor (false). null = não se liga a este PC (dois amigos se falam pelo anfitrião).</param>
+public sealed record CoopPlayer(int Seat, string Name, bool Me, bool Host, bool InGame, bool? Direct = null);
 
 /// <summary>
-/// O co-op do LDR Menu, o lado do launcher: cria e entra nas salas (servidor-online/coop.py) e serve de ponte entre o
-/// servidor e o mod. O mod não usa a internet: ele e o launcher dividem 4 KB de memória (mods/zrox/lrafa-menu/src/
+/// O co-op do LDR Menu, o lado do launcher: cria e entra nas salas (servidor-online/coop.py), liga este PC ao do anfitrião
+/// (ou, sendo o anfitrião, aos dos amigos: <see cref="CoopDirect"/>) e serve de ponte entre a sala e o mod. O mod não usa a internet: ele e o launcher dividem 4 KB de memória (mods/zrox/lrafa-menu/src/
 /// coop_proto.rs tem os mesmos números), e o launcher leva o estado do jogador para a sala e traz o dos amigos.
 /// Uma sala por vez, fora da janela (trocar o idioma troca a janela, e a sala continua).
 /// </summary>
@@ -26,7 +28,7 @@ public sealed class Coop
     public static readonly Coop Current = new();
 
     public const int MaxPlayers = 4;
-    private const int StateSize = 536; // coop_proto.rs STATE_SIZE, coop.py TAMANHO
+    private const int StateSize = 576; // coop_proto.rs STATE_SIZE, coop.py TAMANHO
     private const int Protocol = 1;
 
     /// <summary>O estado mudou (pode vir de qualquer thread).</summary>
@@ -43,7 +45,19 @@ public sealed class Coop
     private List<(int Seat, string Name)> _room = [];
     private int _me, _host;
     private readonly long[] _heard = new long[MaxPlayers];
+    private readonly uint[] _times = new uint[MaxPlayers];
     private Shared? _shared;
+    private CoopDirect? _direct;
+    private ChannelWriter<(byte[] Data, WebSocketMessageType Type)>? _out;
+    private byte[]? _addresses;
+    private long _relayFull;
+
+    /// <summary>Só nos testes, com vários launchers num PC: a memória dividida de cada um, e a ligação por 127.0.0.1.</summary>
+    public string MemoryName { get; init; } = @"Local\LauncherDoRafa-coop-1";
+    public static bool Loopback { get; set; }
+
+    /// <summary>O servidor não tem vaga para quem está sem ligação direta (avisou há pouco).</summary>
+    public bool RelayFull => Environment.TickCount64 - Interlocked.Read(ref _relayFull) < 12_000 && Interlocked.Read(ref _relayFull) != 0;
 
     public static bool Supported => OperatingSystem.IsWindows();
 
@@ -153,7 +167,13 @@ public sealed class Coop
             Code = code;
             Error = "";
             Phase = CoopPhase.Connecting;
-            try { _shared ??= new Shared(); }
+            _direct?.Dispose();
+            _addresses = null;
+            _out = null;
+            Interlocked.Exchange(ref _relayFull, 0);
+            try { _direct = new CoopDirect((via, origin, state) => Route(via, origin, state, cts.Token), list => TellAddresses(list, cts.Token), Loopback); }
+            catch (System.Net.Sockets.SocketException) { _direct = null; }
+            try { _shared ??= new Shared(MemoryName); }
             catch { _shared = null; } // sem a memória dividida: a sala funciona, o jogo não aparece (WaitingGame diz)
             _shared?.Leave();
         }
@@ -162,6 +182,7 @@ public sealed class Coop
         var baseUrl = cfg.OnlineUrl.TrimEnd('/');
         var ws = new Uri((baseUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase) ? "wss" : "ws") + baseUrl[baseUrl.IndexOf("://", StringComparison.Ordinal)..] + $"/coop/{code}/ws");
         _ = Task.Run(() => RunAsync(ws, name, key, cts.Token));
+        _ = Task.Run(() => PumpAsync(cts.Token));
     }
 
     public void Leave() => End(CoopPhase.Off, "", null);
@@ -174,6 +195,9 @@ public sealed class Coop
             if (only is { } t && (_cts is null || _cts.Token != t)) return;
             _cts?.Cancel();
             _cts = null;
+            _direct?.Dispose();
+            _direct = null;
+            _out = null;
             _room = [];
             Phase = phase;
             Error = error;
@@ -189,7 +213,8 @@ public sealed class Coop
     {
         lock (_gate)
             return _room.Select(p => new CoopPlayer(p.Seat, p.Name, p.Seat == _me, p.Seat == _host,
-                p.Seat == _me ? GameConnected : _heard[p.Seat] != 0 && Environment.TickCount64 - _heard[p.Seat] < 6000)).ToList();
+                p.Seat == _me ? GameConnected : _heard[p.Seat] != 0 && Environment.TickCount64 - _heard[p.Seat] < 6000,
+                p.Seat != _me && (_me == _host || p.Seat == _host) ? _direct?.Up(p.Seat) ?? false : null)).ToList();
     }
 
     /// <summary>O LDR Menu deste PC está ligado nesta sala (o jogo aberto, com o personagem no mapa).</summary>
@@ -217,7 +242,14 @@ public sealed class Coop
                         await ws.ConnectAsync(url, connect.Token);
                         await ws.SendAsync(hello, WebSocketMessageType.Text, true, connect.Token);
                     }
-                    var send = SendAsync(ws, link.Token);
+                    var queue = Channel.CreateBounded<(byte[], WebSocketMessageType)>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropOldest });
+                    lock (_gate)
+                    {
+                        if (ct.IsCancellationRequested) return;
+                        _out = queue.Writer;
+                        if (_addresses is { } mine) _out.TryWrite((mine, WebSocketMessageType.Text));
+                    }
+                    var send = SendAsync(ws, queue.Reader, link.Token);
                     var receive = ReceiveAsync(ws, () => wait = 1, ct, link.Token);
                     await Task.WhenAny(send, receive);
                     link.Cancel(); // uma das duas acabou: a outra também
@@ -236,6 +268,7 @@ public sealed class Coop
             lock (_gate)
             {
                 if (ct.IsCancellationRequested) return;
+                _out = null;
                 if (Phase == CoopPhase.InRoom) Phase = CoopPhase.Reconnecting;
             }
             Changed?.Invoke();
@@ -244,27 +277,101 @@ public sealed class Coop
         }
     }
 
-    /// <summary>O estado do jogador para a sala, até 12 vezes por segundo, e um sinal a cada 10 s com o jogo fechado.</summary>
-    private async Task SendAsync(ClientWebSocket ws, CancellationToken ct)
+    /// <summary>Um por vez (é a regra do WebSocket), e um sinal a cada 10 s sem nada a dizer.</summary>
+    private static async Task SendAsync(ClientWebSocket ws, ChannelReader<(byte[] Data, WebSocketMessageType Type)> queue, CancellationToken ct)
     {
-        var last = 0u;
-        var sent = Environment.TickCount64;
-        var state = new byte[StateSize];
         while (true)
         {
-            await Task.Delay(70, ct);
-            var now = Environment.TickCount64;
-            if (Phase == CoopPhase.InRoom && _shared is { } s && s.ReadMine(state, ref last))
+            (byte[] Data, WebSocketMessageType Type) m;
+            using (var quiet = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
-                await ws.SendAsync(state, WebSocketMessageType.Binary, true, ct);
-                sent = now;
+                quiet.CancelAfter(10_000);
+                try { m = await queue.ReadAsync(quiet.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { m = ("{}"u8.ToArray(), WebSocketMessageType.Text); }
             }
-            else if (now - sent > 10_000)
+            await ws.SendAsync(m.Data, m.Type, true, ct);
+        }
+    }
+
+    // ---------------------------------------------------------------- quem passa o quê para quem
+
+    /// <summary>O estado do jogador, do mod para a sala. Corre enquanto durar a sala: com o servidor fora do ar, a ligação direta continua.</summary>
+    private async Task PumpAsync(CancellationToken ct)
+    {
+        var last = 0u;
+        var state = new byte[StateSize];
+        try
+        {
+            while (true)
             {
-                await ws.SendAsync("{}"u8.ToArray(), WebSocketMessageType.Text, true, ct);
-                sent = now;
+                await Task.Delay(20, ct);
+                if (Phase is CoopPhase.InRoom or CoopPhase.Reconnecting && _shared is { } s && s.ReadMine(state, ref last)) Route(Mine, _me, state, ct);
             }
         }
+        catch (OperationCanceledException) { }
+    }
+
+    private const int Mine = -1, Server = -2;
+
+    /// <summary>
+    /// A partida roda no PC do anfitrião: cada amigo manda o seu estado só para ele, e ele passa o de cada um aos outros.
+    /// Cada trecho vai pela ligação direta; sem ela, pelo servidor.
+    /// </summary>
+    /// <param name="via">De onde veio: <see cref="Mine"/>, <see cref="Server"/> ou o lugar de quem mandou pela ligação direta.</param>
+    private void Route(int via, int origin, byte[] state, CancellationToken room)
+    {
+        if (origin is < 0 or >= MaxPlayers || state.Length != StateSize) return;
+        lock (_gate)
+        {
+            if (room.IsCancellationRequested || _direct is not { } direct) return;
+            var hosting = _me == _host;
+            if (via != Mine)
+            {
+                // um amigo só fala por si; o anfitrião, por todos
+                if (origin == _me || (via >= 0 && (hosting ? origin != via : via != _host)) || !Deliver(origin, state)) return;
+                if (!hosting) return;
+            }
+            var missing = 0;
+            foreach (var (seat, _) in _room)
+                if (seat != _me && seat != origin && (hosting || seat == _host) && !direct.Send(seat, origin, state)) missing |= 1 << seat;
+            if (missing != 0) _out?.TryWrite(([(byte)missing, (byte)origin, .. state], WebSocketMessageType.Binary));
+        }
+    }
+
+    /// <summary>Entrega ao mod o estado de um amigo. false = velho (na troca de caminho, o mais lento chega depois) ou de quem não está na sala.</summary>
+    private bool Deliver(int seat, byte[] state)
+    {
+        if (!_room.Any(p => p.Seat == seat)) return false;
+        var now = Environment.TickCount64;
+        var time = BitConverter.ToUInt32(state, 8); // coop_proto.rs: o relógio de quem mandou
+        if (_heard[seat] != 0 && now - _heard[seat] < 2000 && (int)(time - _times[seat]) <= 0) return false;
+        (_heard[seat], _times[seat]) = (now, time);
+        _shared?.WriteState(seat, state);
+        return true;
+    }
+
+    private void TellAddresses(string[] list, CancellationToken room)
+    {
+        lock (_gate)
+        {
+            if (room.IsCancellationRequested) return;
+            _addresses = JsonSerializer.SerializeToUtf8Bytes(new { tipo = "enderecos", lista = list });
+            _out?.TryWrite((_addresses, WebSocketMessageType.Text));
+        }
+    }
+
+    /// <summary>Com quem se ligar direto, da mensagem da sala: quem veio com a chave da dupla.</summary>
+    private static List<CoopPeer> ReadPeers(JsonElement players)
+    {
+        var list = new List<CoopPeer>();
+        foreach (var p in players.EnumerateArray())
+        {
+            if (!p.TryGetProperty("par", out var par) || par.GetString() is not { Length: 64 } hex || !hex.All(char.IsAsciiHexDigit)) continue;
+            var at = p.TryGetProperty("enderecos", out var e) && e.ValueKind == JsonValueKind.Array
+                ? e.EnumerateArray().Take(CoopDirect.MaxAddresses).Select(a => CoopDirect.Parse(a.GetString(), Loopback)).OfType<IPEndPoint>().ToArray() : [];
+            list.Add(new CoopPeer(p.GetProperty("lugar").GetInt32(), Convert.FromHexString(hex), at));
+        }
+        return list;
     }
 
     /// <summary>O que vem da sala. Devolve o erro que o servidor deu, ou null se a conexão só fechou.</summary>
@@ -286,31 +393,28 @@ public sealed class Coop
             if (r.MessageType == WebSocketMessageType.Close) return null;
             if (r.MessageType == WebSocketMessageType.Binary)
             {
-                if (n != StateSize + 1 || buf[0] >= MaxPlayers) continue;
-                lock (_gate)
-                {
-                    if (room.IsCancellationRequested) return null;
-                    _heard[buf[0]] = Environment.TickCount64;
-                    _shared?.WriteState(buf[0], buf.AsSpan(1, StateSize));
-                }
+                if (n == StateSize + 1) Route(Server, buf[0], buf[1..n], room);
                 continue;
             }
             using var doc = JsonDocument.Parse(buf.AsMemory(0, n));
             var m = doc.RootElement;
             switch (m.GetProperty("tipo").GetString())
             {
+                case "sem_repasse": Interlocked.Exchange(ref _relayFull, Environment.TickCount64); break;
                 case "erro": return m.GetProperty("erro").GetString() ?? "internet";
                 case "sala":
                     var list = m.GetProperty("jogadores").EnumerateArray()
                         .Select(p => (Seat: p.GetProperty("lugar").GetInt32(), Name: p.GetProperty("nome").GetString() ?? ""))
                         .Where(p => p.Seat is >= 0 and < MaxPlayers).ToList();
                     int me = Math.Clamp(m.GetProperty("voce").GetInt32(), 0, MaxPlayers - 1), host = Math.Clamp(m.GetProperty("anfitriao").GetInt32(), 0, MaxPlayers - 1);
+                    var peers = ReadPeers(m.GetProperty("jogadores"));
                     bool changed;
                     lock (_gate)
                     {
                         if (room.IsCancellationRequested) return null;
                         changed = Phase != CoopPhase.InRoom || me != _me || host != _host || !list.SequenceEqual(_room);
                         (_room, _me, _host, Phase) = (list, me, host, CoopPhase.InRoom);
+                        _direct?.SetPeers(me == host, peers);
                         _shared?.WriteRoom(Code, me, host, list);
                     }
                     joined();
@@ -338,10 +442,10 @@ public sealed class Coop
         private long _modSeen;
         private readonly string[] _names = new string[MaxPlayers];
 
-        public Shared()
+        public Shared(string name)
         {
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-            _file = MemoryMappedFile.CreateOrOpen(@"Local\LauncherDoRafa-coop-1", Size);
+            _file = MemoryMappedFile.CreateOrOpen(name, Size);
             _v = _file.CreateViewAccessor(0, Size);
             _v.Write(AtMagic, Magic);
             _modBeat = _v.ReadUInt32(AtModBeat);

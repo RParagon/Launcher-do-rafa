@@ -39,6 +39,9 @@ class Cliente:
         cab = struct.pack("!BB", 0x80 | tipo, 0x80 | n) if n < 126 else struct.pack("!BBH", 0x80 | tipo, 0x80 | 126, n)
         self.s.sendall(cab + m + bytes(b ^ m[i % 4] for i, b in enumerate(dados)))
 
+    def estado(self, dados, de=0, destinos=15):
+        self.manda(2, bytes([destinos, de]) + dados)
+
     def le(self, espera=5):
         """(tipo, dados) do próximo quadro; None se fechou ou não veio nada."""
         self.s.settimeout(espera)
@@ -116,9 +119,9 @@ class Coop(unittest.TestCase):
         a.sala(2)
         for n in range(20):
             estado = bytes([n]) * coop.TAMANHO
-            a.manda(2, estado)
+            a.estado(estado)
             self.assertEqual(b.le(), (2, b"\0" + estado))
-            b.manda(2, estado)
+            b.estado(estado, 1)
             self.assertEqual(a.le(), (2, b"\1" + estado))
         a.fecha()  # o dono saiu: o outro vira o anfitrião
         self.assertEqual(b.sala(1)["anfitriao"], 1)
@@ -146,7 +149,7 @@ class Coop(unittest.TestCase):
         m = nova.sala()
         self.assertEqual([(j["lugar"], j["nome"]) for j in m["jogadores"]], [(0, "Rafa"), (1, "Ana")])
         velha.fecha()
-        a.manda(2, b"x" * coop.TAMANHO)  # e o fim da velha não leva a nova junto
+        a.estado(b"x" * coop.TAMANHO)  # e o fim da velha não leva a nova junto
         while (q := nova.le()) is not None and q[0] != 2:
             pass
         self.assertEqual(q, (2, b"\0" + b"x" * coop.TAMANHO))
@@ -154,11 +157,74 @@ class Coop(unittest.TestCase):
         self.assertEqual(len(outra.sala()["jogadores"]), 3)
         a.fecha(), nova.fecha(), outra.fecha()
 
+    def test_o_servidor_apresenta_o_anfitriao_e_cada_amigo(self):
+        s = self.cria()
+        a = Cliente(self.porta, s["codigo"], "Rafa", s["chave"], id="a" * 32)
+        b, c = Cliente(self.porta, s["codigo"], "Bia", id="b" * 32), Cliente(self.porta, s["codigo"], "Caio", id="c" * 32)
+        a.sala(3), b.sala(3), c.sala(3)
+        b.manda(1, json.dumps({"tipo": "enderecos", "lista": ["8.8.4.4:5000", "8.8.4.4:5000", "127.0.0.1:5000", "x", 3, "224.0.0.1:5000",
+                                                             "1.1.1.1:80", "[2001:DB8::1]:6000", "[fe80::1]:6000", "999.1.1.1:5000"]}).encode())
+        ma, mb, mc = a.sala(3), b.sala(3), c.sala(3)
+        de = lambda m, lugar: m["jogadores"][lugar]
+        self.assertEqual(de(ma, 1)["enderecos"], ["8.8.4.4:5000", "[2001:db8::1]:6000"])
+        self.assertEqual(de(ma, 1)["par"], de(mb, 0)["par"])
+        self.assertEqual(de(ma, 2)["par"], de(mc, 0)["par"])
+        self.assertNotEqual(de(ma, 1)["par"], de(ma, 2)["par"])
+        self.assertRegex(de(ma, 1)["par"], "^[0-9a-f]{64}$")
+        for m, outro in ((mb, 2), (mc, 1), (ma, 0), (mb, 1)):  # amigo com amigo, e cada um consigo: nada
+            self.assertEqual(set(de(m, outro)), {"lugar", "nome"})
+        a.fecha()  # o anfitrião saiu: a Bia é a nova, com outra chave
+        mb, mc = b.sala(2), c.sala(2)
+        self.assertEqual(mb["anfitriao"], 1)
+        self.assertEqual(mb["jogadores"][1]["par"], mc["jogadores"][0]["par"])
+        self.assertNotEqual(mb["jogadores"][1]["par"], de(ma, 2)["par"])
+        self.assertEqual(mc["jogadores"][0]["enderecos"], ["8.8.4.4:5000", "[2001:db8::1]:6000"])
+        b.fecha(), c.fecha()
+
+    def test_repasse_so_para_quem_precisa(self):
+        s = self.cria()
+        a = Cliente(self.porta, s["codigo"], "Rafa", s["chave"])
+        b, c = Cliente(self.porta, s["codigo"], "Bia"), Cliente(self.porta, s["codigo"], "Caio")
+        a.sala(3), b.sala(3), c.sala(3)
+        x = b"x" * coop.TAMANHO
+        b.estado(x, 1, 1)  # só para o anfitrião
+        self.assertEqual(a.le(), (2, b"\1" + x))
+        a.estado(x, 1, 4)  # o anfitrião passa o da Bia para o Caio
+        self.assertEqual(c.le(), (2, b"\1" + x))
+        b.estado(x, 0)     # a Bia não fala pelo Rafa, nem pelo Caio
+        b.estado(x, 2)
+        self.assertIsNone(c.le(0.4))
+        self.assertIsNone(a.le(0.1))
+        a.fecha(), b.fecha(), c.fecha()
+
+    def test_repasse_cheio_avisa_e_libera(self):
+        s = self.cria()
+        a, b = Cliente(self.porta, s["codigo"], "Rafa", s["chave"]), Cliente(self.porta, s["codigo"], "Bia")
+        a.sala(2), b.sala(2)
+        x = b"x" * coop.TAMANHO
+        antes, coop.MAX_REPASSE = coop.MAX_REPASSE, 1
+        try:
+            with coop._lock:
+                coop._repasse.clear()
+            a.estado(x)
+            self.assertEqual(b.le(), (2, b"\0" + x))
+            b.estado(x, 1)
+            self.assertEqual(b.sala(), {"tipo": "sem_repasse"})
+            a.fecha()
+            b.sala(1)
+            fim = time.monotonic() + 3
+            while coop._repasse and time.monotonic() < fim:
+                time.sleep(0.02)
+            self.assertFalse(coop._repasse)
+        finally:
+            coop.MAX_REPASSE = antes
+        b.fecha()
+
     def test_uma_sala_nao_ouve_a_outra(self):
         s1, s2 = self.cria(), self.cria()
         a, b = Cliente(self.porta, s1["codigo"]), Cliente(self.porta, s2["codigo"])
         a.sala(), b.sala()
-        a.manda(2, b"x" * coop.TAMANHO)
+        a.estado(b"x" * coop.TAMANHO)
         self.assertIsNone(b.le(0.5))
         a.fecha(), b.fecha()
 
@@ -179,7 +245,7 @@ class Coop(unittest.TestCase):
         ruim = Cliente(self.porta, s["codigo"], ola=False)
         ruim.manda(1, b"[" * 900)
         self.assertIsNone(ruim.le(3))
-        outro.manda(2, b"k" * coop.TAMANHO)
+        outro.estado(b"k" * coop.TAMANHO, 1)
         self.assertEqual(bom.le()[0], 2)
         bom.fecha(), outro.fecha()
 
@@ -191,7 +257,7 @@ class Coop(unittest.TestCase):
         try:
             t = time.monotonic()
             for _ in range(4000):  # 1,3 MB: enche o socket de quem não lê
-                a.manda(2, b"z" * coop.TAMANHO)
+                a.estado(b"z" * coop.TAMANHO)
                 self.assertEqual(c.le()[0], 2)
             print(f"\n4000 estados para 2 pessoas em {time.monotonic() - t:.2f} s")
         finally:
@@ -203,9 +269,9 @@ class Coop(unittest.TestCase):
         a, b = Cliente(self.porta, s["codigo"]), Cliente(self.porta, s["codigo"])
         a.sala(2), b.sala(2)
         for _ in range(200):
-            a.manda(2, b"z" * coop.TAMANHO)
+            b.estado(b"z" * coop.TAMANHO, 1)
         n = 0
-        while b.le(0.7):
+        while a.le(0.7):
             n += 1
         self.assertLessEqual(n, 2 * coop.MAX_POR_SEGUNDO)
         a.fecha(), b.fecha()
