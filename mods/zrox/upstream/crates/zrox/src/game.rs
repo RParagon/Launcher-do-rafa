@@ -58,6 +58,7 @@ pub(crate) struct State {
     world: World,
     teleport: Option<Teleport>,
     vehicle_teleport: Option<VehicleTeleport>,
+    vehicle_teleport_end: Option<VehicleTeleportEnd>,
     pub(crate) scheduler: crate::schedule::Scheduler,
     /// The command handlers found in the running game, `(hash, rva)` by hash; built on first use.
     pub(crate) command_index: Option<Vec<(u64, u32)>>,
@@ -121,6 +122,21 @@ struct VehicleTeleport {
     destination: Vec3,
     probe_z: f32,
     since: u64,
+    /// Shows nothing on screen (the mod reports the end itself).
+    quiet: bool,
+}
+
+/// How a queued car teleport ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VehicleTeleportEnd {
+    /// The car is at the destination.
+    Moved,
+    /// The game would not move this kind of vehicle.
+    CannotMove,
+    /// The car was no longer loaded.
+    Gone,
+    /// The ground at the destination did not load in time: the car stayed where it was.
+    Timeout,
 }
 
 #[derive(Debug, PartialEq)]
@@ -482,15 +498,21 @@ impl State {
                 let moved = unsafe { engine::set_entity_position(t.ptr, Vec3::new(t.destination.x, t.destination.y, z), true) };
                 if moved {
                     let _ = unsafe { engine::set_velocity(t.ptr, Vec3::new(0.0, 0.0, 0.0)) };
-                    let _ = engine::show_text("Car teleported to waypoint");
+                    if !t.quiet { let _ = engine::show_text("Car teleported to waypoint"); }
+                    self.vehicle_teleport_end = Some(VehicleTeleportEnd::Moved);
                 } else {
-                    let _ = engine::show_text("Z-ROX cannot move this vehicle type");
+                    if !t.quiet { let _ = engine::show_text("Z-ROX cannot move this vehicle type"); }
+                    self.vehicle_teleport_end = Some(VehicleTeleportEnd::CannotMove);
                 }
             }
-            VehicleLanding::Gone => { let _ = engine::show_text("Car is no longer loaded; teleport cancelled"); }
+            VehicleLanding::Gone => {
+                if !t.quiet { let _ = engine::show_text("Car is no longer loaded; teleport cancelled"); }
+                self.vehicle_teleport_end = Some(VehicleTeleportEnd::Gone);
+            }
             VehicleLanding::Timeout => {
-                let _ = engine::show_text("Destination ground did not load; car was not moved");
+                if !t.quiet { let _ = engine::show_text("Destination ground did not load; car was not moved"); }
                 crate::log!("vehicle teleport timed out without moving the car");
+                self.vehicle_teleport_end = Some(VehicleTeleportEnd::Timeout);
             }
         }
         self.models.clear_focus();
@@ -1002,21 +1024,49 @@ impl Game<'_> {
     /// Queues a vehicle teleport without moving the car until destination collision
     /// is ready. Occupants stay in their seats. Times out after five seconds.
     pub fn teleport_vehicle_to_waypoint(&self, vehicle: &Vehicle<'_>) -> Result<()> {
+        self.queue_vehicle_teleport(vehicle, None, false)
+    }
+
+    /// Like [`teleport_vehicle_to_waypoint`](Self::teleport_vehicle_to_waypoint), to `to` (a place
+    /// known to stand on the ground, such as a saved position; `None`: the map waypoint), but showing
+    /// nothing on screen: the mod reads how it ended with [`take_vehicle_teleport_end`](Self::take_vehicle_teleport_end)
+    /// and says so in its own words. With `to`, the car lands on the floor found from just above
+    /// `to` downwards.
+    pub fn teleport_vehicle_to(&self, vehicle: &Vehicle<'_>, to: Option<Vec3>) -> Result<()> {
+        self.queue_vehicle_teleport(vehicle, to, true)
+    }
+
+    fn queue_vehicle_teleport(&self, vehicle: &Vehicle<'_>, to: Option<Vec3>, quiet: bool) -> Result<()> {
         let ptr = vehicle.live()?;
-        let (x, y) = self.waypoint().ok_or(Error::Refused("mark a waypoint on the map first"))?;
         if self.state.borrow().vehicle_teleport.is_some() {
             return Err(Error::Refused("a car teleport is already waiting for the ground"));
         }
-        let terrain = engine::terrain_height(x, y);
-        let destination = Vec3::new(x, y, terrain.unwrap_or(vehicle.position()?.z));
+        let (destination, probe_z) = match to {
+            Some(to) if !to.is_finite() => return Err(Error::InvalidArgument("position must be finite")),
+            Some(to) => (to, to.z + 3.0),
+            None => {
+                let (x, y) = self.waypoint().ok_or(Error::Refused("mark a waypoint on the map first"))?;
+                let terrain = engine::terrain_height(x, y);
+                (Vec3::new(x, y, terrain.unwrap_or(vehicle.position()?.z)), terrain.map_or(1000.0, |z| z + 100.0))
+            }
+        };
         self.set_streaming_focus(Some(destination), TELEPORT_WAIT_MS)?;
         engine::request_collision_at(destination);
-        self.state.borrow_mut().vehicle_teleport = Some(VehicleTeleport {
-            ptr, slot: vehicle.slot, destination,
-            probe_z: terrain.map_or(1000.0, |z| z + 100.0), since: self.now,
-        });
-        self.state.borrow_mut().teleport = None;
+        let mut state = self.state.borrow_mut();
+        state.vehicle_teleport = Some(VehicleTeleport { ptr, slot: vehicle.slot, destination, probe_z, since: self.now, quiet });
+        state.vehicle_teleport_end = None;
+        state.teleport = None;
         Ok(())
+    }
+
+    /// Whether a car teleport is waiting for the ground.
+    pub fn vehicle_teleport_pending(&self) -> bool {
+        self.state.borrow().vehicle_teleport.is_some()
+    }
+
+    /// How the last car teleport ended, once (then `None` until the next one ends).
+    pub fn take_vehicle_teleport_end(&self) -> Option<VehicleTeleportEnd> {
+        self.state.borrow_mut().vehicle_teleport_end.take()
     }
 
     /// Gives any ped (a companion, a spawned guard) a weapon with `ammo` rounds and has it draw

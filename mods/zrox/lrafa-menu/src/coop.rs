@@ -908,6 +908,10 @@ impl Coop {
         if !matches!(v.driver(), Ok(Some(_))) {
             return;
         }
+        // e o carro montado no mundo: sentar alguém num veículo ainda sem física travava o jogo
+        if !v.is_ready() {
+            return;
+        }
         self.ride = None;
         let seats = v.passenger_seats().unwrap_or(0).min(14) as u8;
         let free = (0..seats).map(Seat::Passenger).find(|&s| v.is_seat_free(s).unwrap_or(false));
@@ -986,7 +990,10 @@ fn sit(f: &mut Friend, p: &Ped<'_>, v: &Vehicle<'_>, seat: i8, now: u64) {
         return;
     }
     f.seat_retry = now + 700;
-    let _ = p.put_in_vehicle(v, seat);
+    // só num veículo já montado no mundo (sentar alguém num veículo sem física travava o jogo)
+    if v.is_ready() {
+        let _ = p.put_in_vehicle(v, seat);
+    }
 }
 
 /// O pulo e a escalada do amigo. `true` = o jogo está levando o boneco: não é hora de mandar andar.
