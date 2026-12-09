@@ -41,6 +41,8 @@ mod coop_proto;
 mod extras;
 mod i18n;
 mod more;
+mod places;
+mod places_table;
 mod util;
 
 use alloc::string::{String, ToString};
@@ -531,6 +533,8 @@ struct LRafaMenu {
     listed: Vec<Model>,
     /// Os da página da marca aberta, na ordem das linhas.
     brand_listed: Vec<Model>,
+    /// O bairro aberto em Lugares prontos.
+    district: usize,
     /// Every weapon the game has, read when the weapons page first opens.
     all_weapons: Vec<WeaponModel>,
     /// The weapons on the weapons page after the fixed rows, in row order.
@@ -955,7 +959,7 @@ impl LRafaMenu {
             Row::action(t("Back to where I was"))
                 .detail(if self.shared.borrow().back.is_some() { "" } else { "—" })
                 .description(t("Goes back to where you were before the last teleport.")),
-            Row::submenu(t("Ready-made places")).description(t("Houses, shops and clothing stores of Key Lento, one click away.")),
+            Row::submenu(t("Ready-made places")).description(t("Houses and shops of Key Lento, and the whole map by neighbourhood.")),
             Row::action(t("Up 3 m")).description(t("To get out of a hole or from inside something.")),
             Row::action(t("Save this place")).description(t("Saves where you are now, with a name, to come back any time.")),
             Row::submenu(t("Delete a saved place")).description(t("Pick one of the saved places to delete it.")),
@@ -973,10 +977,11 @@ impl LRafaMenu {
 
     /// A página dos lugares prontos.
     fn known_page() -> Page {
-        let rows = KNOWN_PLACES
+        let mut rows: Vec<Row> = KNOWN_PLACES
             .iter()
             .map(|&(name, group, _)| Row::action(t(name)).detail(t(group)).description(t("Teleports you here.")))
             .collect();
+        rows.extend(places::rows());
         page(TELEPORT_KNOWN, "Ready-made places", rows)
     }
 
@@ -1139,7 +1144,7 @@ impl MenuHandler for LRafaMenu {
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
         // as linhas e páginas do LDR Menu 1.1 (extras.rs)
-        if self.coop_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.extra(g, menu, &event)? {
+        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.extra(g, menu, &event)? {
             return Ok(());
         }
         match event {

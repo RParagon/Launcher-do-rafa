@@ -6,7 +6,7 @@
 
 /// Pacote de estado, em bytes. O servidor (servidor-online/coop.py, TAMANHO) e o launcher (Coop.cs, StateSize) só o
 /// repassam: mudar aqui é mudar lá, e subir [`MAGIC`].
-pub const STATE_SIZE: usize = 536;
+pub const STATE_SIZE: usize = 576;
 const MAGIC: u32 = 0x314F_434C; // "LCO1"
 pub const MAX_ITEMS: usize = 32;
 pub const MAX_PLAYERS: usize = 4;
@@ -23,6 +23,8 @@ pub const DEAD: u32 = 2;
 pub const PVP: u32 = 4;
 /// `way` tem o marcador do mapa.
 pub const HAS_WAY: u32 = 8;
+pub const JUMPING: u32 = 16;
+pub const CLIMBING: u32 = 32;
 
 /// `race_phase`: quem chamou a corrida espera gente, ou já deu a largada; quem entrou nela.
 pub const RACE_CALL: u8 = 1;
@@ -73,6 +75,9 @@ pub struct State {
     pub race_ms: u32,
     pub n_parts: usize,
     pub parts: [u32; MAX_PARTS],
+    /// Quantos tiros já deu (dá a volta) e onde o último bateu.
+    pub shots: u8,
+    pub aim: V3,
 }
 
 impl Default for State {
@@ -108,6 +113,8 @@ impl Default for State {
             race_ms: 0,
             n_parts: 0,
             parts: [0; MAX_PARTS],
+            shots: 0,
+            aim: [0.0; 3],
         }
     }
 }
@@ -178,6 +185,11 @@ impl State {
         for (i, p) in self.parts[..parts].iter().enumerate() {
             put(&mut b, 436 + i * 4, &p.to_le_bytes());
         }
+        // 533 a 535 e de 548 em diante: livres
+        b[532] = self.shots;
+        for i in 0..3 {
+            put(&mut b, 536 + i * 4, &self.aim[i].to_le_bytes());
+        }
         b
     }
 
@@ -209,6 +221,10 @@ impl State {
         let parts_n = b[343] as usize;
         // NaN também não passa: a comparação com ele é falsa
         if !way.iter().chain(&race_to).all(|v| v.abs() <= MAP_XY) || parts_n > MAX_PARTS || b[336] > 100 || b[337] > 6 || b[341] > RACE_IN || b[342] as usize >= MAX_PLAYERS {
+            return None;
+        }
+        let aim = v3_at(b, 536);
+        if !(aim[0].abs() <= MAP_XY && aim[1].abs() <= MAP_XY && aim[2].abs() <= MAP_Z) {
             return None;
         }
         let mut parts = [0; MAX_PARTS];
@@ -248,6 +264,8 @@ impl State {
             race_ms: u32_at(b, 360),
             n_parts: parts_n,
             parts,
+            shots: b[532],
+            aim,
         })
     }
 
@@ -360,6 +378,45 @@ pub fn hit(before: u16, now: u16) -> u16 {
     }
 }
 pub const MAX_HIT: u16 = 200;
+
+/// Quantos tiros do amigo mostrar agora. Um salto grande é o jogo dele reaberto, ou pacotes que se perderam.
+pub fn new_shots(before: u8, now: u8) -> u8 {
+    match now.wrapping_sub(before) {
+        d if d > 12 => 0,
+        d => d.min(MAX_SHOTS),
+    }
+}
+pub const MAX_SHOTS: u8 = 4;
+
+/// Quantos tiros saíram entre duas leituras do pente da mesma arma. Cair de uma vez é recarregar, e não atirar.
+pub fn fired(before: u32, now: u32) -> u8 {
+    match before.saturating_sub(now) {
+        d if d > MAX_SHOTS as u32 => 0,
+        d => d as u8,
+    }
+}
+
+/// A raiz de um número positivo (este arquivo não usa a libm, para os testes rodarem sem ela): três passos de Newton.
+fn sqrt(x: f32) -> f32 {
+    let mut r = f32::from_bits((x.to_bits() >> 1) + 0x1FBD_1DF5);
+    for _ in 0..3 {
+        r = 0.5 * (r + x / r);
+    }
+    r
+}
+
+/// De onde sai o tiro do boneco em `at`: `out` metros fora do corpo, na altura do peito, na direção do alvo. None = o alvo
+/// está perto demais, ou longe demais para ser de um tiro de verdade.
+pub fn muzzle(at: V3, aim: V3, out: f32) -> Option<V3> {
+    let from = [at[0], at[1], at[2] + 0.6];
+    let d = [aim[0] - from[0], aim[1] - from[1], aim[2] - from[2]];
+    let len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    if len2 <= (out + 0.2) * (out + 0.2) || len2 > 400.0 * 400.0 {
+        return None;
+    }
+    let k = out / sqrt(len2);
+    Some([from[0] + d[0] * k, from[1] + d[1] * k, from[2] + d[2] * k])
+}
 
 /// Põe `text` em bytes, cortado numa letra inteira.
 pub fn pack_text(text: &str) -> [u8; MSG_LEN] {

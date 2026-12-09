@@ -1,5 +1,5 @@
 //! O co-op: os amigos da sala aparecem no seu jogo, cada um com o personagem, a roupa, a arma e o veículo dele, e você no
-//! deles. Cada PC roda o próprio jogo: missões, pedestres, trânsito e o desenho dos tiros não passam de um para o outro.
+//! deles. Cada PC roda o próprio jogo: missões, pedestres e trânsito não passam de um para o outro.
 //!
 //! Por cima disso (coop_extra.rs): mensagens, corridas, o marcador do amigo, estrelas divididas e dano entre amigos.
 //!
@@ -44,6 +44,12 @@ const FAR_M: f32 = 220.0;
 const PED_JUMP_M: f32 = 8.0;
 const PED_SLIDE_M: f32 = 1.5;
 const CAR_JUMP_M: f32 = 12.0;
+/// Longe assim do lugar certo, o pulo é largado e o boneco é corrigido.
+const LEAP_M: f32 = 3.5;
+/// Entrar e sair pela porta: a distância do carro, a velocidade dele (m/s) e quanto espera.
+const DOOR_M: f32 = 6.0;
+const DOOR_SPEED: f32 = 2.0;
+const DOOR_MS: u64 = 2_500;
 const RETRY_MS: u64 = 5_000;
 const PARTS_MS: u64 = 2_000;
 const TRASH_MS: u64 = 15_000;
@@ -65,7 +71,7 @@ pub(crate) struct Friend {
     got_ms: u64,
     clock: Clock,
 
-    ped: Option<ScriptHandle>,
+    pub(crate) ped: Option<ScriptHandle>,
     /// O modelo que o amigo mandou quando o boneco foi criado (o do boneco pode ser outro, se aquele não serve).
     ped_for: u64,
     /// O modelo que o mod pediu ao jogo para manter carregado com a roupa.
@@ -93,6 +99,11 @@ pub(crate) struct Friend {
     /// A última ordem de andar: quando, para onde e em que passo (None = mandado ficar parado).
     walk: Option<(u64, Vec3, u8)>,
     standing: bool,
+    /// Pulando ou escalando: até quando o jogo leva o boneco, e o que o amigo fazia no último passo.
+    leap_until: u64,
+    leap: u32,
+    /// Entrando ou saindo de um veículo com a animação: até quando espera (0 = não começou).
+    door_until: u64,
     blip: Option<Blip>,
 }
 
@@ -109,6 +120,7 @@ pub(crate) struct Coop {
     outfit_at: u64,
     outfit: Vec<Item>,
     my_car: Option<ScriptHandle>,
+    pub(crate) gun: coop_extra::Gun,
     pub(crate) friends: [Friend; MAX_PLAYERS],
     pub(crate) parts: Vec<u32>,
     pub(crate) plus: coop_extra::Plus,
@@ -140,6 +152,7 @@ impl Default for Coop {
             outfit_at: 0,
             outfit: Vec::new(),
             my_car: None,
+            gun: Default::default(),
             friends: Default::default(),
             parts: Vec::new(),
             plus: Default::default(),
@@ -332,6 +345,7 @@ impl Coop {
         let Ok(here) = me.position() else { return };
         self.take_over(g, &me, now);
         self.plus_step(g, &me, here, now);
+        self.watch_shots(g, &me, now);
         if now >= self.sent + SEND_MS {
             self.sent = now;
             if let Ok(mut s) = self.mine(g, &me, now) {
@@ -390,7 +404,17 @@ impl Coop {
         if me.death_state().is_ok_and(DeathState::is_dead) {
             s.flags |= DEAD;
         }
-        if let Some(v) = me.vehicle()? {
+        s.shots = self.gun.shots;
+        s.aim = self.gun.aim;
+        let vehicle = me.vehicle()?;
+        if vehicle.is_none() {
+            for (hash, flag) in [(coop_extra::IS_PED_JUMPING, JUMPING), (coop_extra::IS_PED_CLIMBING, CLIMBING)] {
+                if coop_extra::ask(g, hash, me) {
+                    s.flags |= flag;
+                }
+            }
+        }
+        if let Some(v) = vehicle {
             let h = v.entity().handle()?;
             s.flags |= IN_VEHICLE;
             s.pos = arr(v.position()?);
@@ -449,11 +473,14 @@ impl Coop {
             if let Some(s) = State::decode(&state) {
                 let f = &mut self.friends[i];
                 let old = f.state.replace(s);
-                f.got_ms = now;
+                let quiet = now - core::mem::replace(&mut f.got_ms, now);
                 f.clock.arrived(s.time, now);
                 // o primeiro estado é só o ponto de partida: o que já tinha acontecido não é novidade
                 if let Some(old) = old {
                     self.news(g, i, &old, &s, now);
+                    if quiet < 1_000 {
+                        self.play_shots(g, i, &old, &s, now);
+                    }
                 }
             }
         }
@@ -681,16 +708,28 @@ impl Coop {
         if let Some(v) = car {
             f.walk = None;
             f.standing = false;
-            sit(&p, &v, s.seat, &mut f.seat_retry, now);
+            sit(f, &p, &v, s.seat, now);
         } else if s.in_vehicle() {
             // o veículo ainda não apareceu aqui
         } else if matches!(p.vehicle(), Ok(Some(_))) {
+            f.walk = None;
+            f.standing = false;
             if now >= f.seat_retry {
-                f.seat_retry = now + 700;
-                let _ = p.leave_any_vehicle(0, true);
+                // pela porta, com o carro parado; se não sair a tempo, direto
+                let slow = p.vehicle().ok().flatten().is_some_and(|v| v.entity().speed().is_ok_and(|x| x < DOOR_SPEED));
+                let door = f.door_until == 0 && slow && p.leave_any_vehicle(0, false).is_ok();
+                if door {
+                    f.door_until = now + DOOR_MS;
+                } else {
+                    let _ = p.leave_any_vehicle(0, true);
+                }
+                f.seat_retry = now + if door { DOOR_MS } else { 700 };
             }
         } else {
-            walk(f, &p, &s, want, now);
+            f.door_until = 0;
+            if !leap(g, f, &p, &s, want, now) {
+                walk(f, &p, &s, want, now);
+            }
         }
     }
 
@@ -718,6 +757,8 @@ impl Coop {
                 f.worn.clear();
                 f.walk = None;
                 f.standing = false;
+                f.leap_until = 0;
+                f.door_until = 0;
                 f.open = false;
                 let _ = p.set_relationship_group(RelationshipGroup::PLAYER);
                 let _ = p.set_can_ragdoll(false);
@@ -773,7 +814,7 @@ impl Coop {
         o.release(g);
     }
 
-    /// A arma que o amigo tem na mão (só aparece: os tiros não passam de um jogo para o outro).
+    /// A arma que o amigo tem na mão (os tiros: `play_shots`).
     fn arm(&mut self, g: &Game<'_>, i: usize, p: &Ped<'_>, s: &State) {
         let f = &mut self.friends[i];
         if f.weapon == s.weapon {
@@ -887,15 +928,43 @@ impl Coop {
 }
 
 /// Senta o boneco no banco certo, se estiver livre (num ocupado, o jogo tiraria quem está lá: o próprio jogador, até).
-fn sit(p: &Ped<'_>, v: &Vehicle<'_>, seat: i8, retry: &mut u64, now: u64) {
+/// Com o carro parado e perto, entra pela porta; se demorar ou o carro sair andando, vai direto para o banco.
+fn sit(f: &mut Friend, p: &Ped<'_>, v: &Vehicle<'_>, seat: i8, now: u64) {
     let Some(seat) = Seat::from_script_index(seat as i32) else { return };
-    if now < *retry {
+    if !matches!(v.occupant(seat), Ok(None)) {
+        f.door_until = 0;
         return;
     }
-    if let Ok(None) = v.occupant(seat) {
-        *retry = now + 700;
-        let _ = p.put_in_vehicle(v, seat);
+    let speed = v.entity().speed().unwrap_or(f32::MAX);
+    if f.door_until == 0 {
+        f.door_until = now; // uma tentativa só por entrada
+        let near = p.position().is_ok_and(|a| v.position().is_ok_and(|b| a.distance(b) < DOOR_M));
+        if near && speed < DOOR_SPEED && matches!(p.vehicle(), Ok(None)) && p.enter_vehicle(v, seat, Gait::Run, Some(DOOR_MS as u32)).is_ok() {
+            f.door_until = now + DOOR_MS;
+        }
     }
+    if (now < f.door_until && speed < DOOR_SPEED * 2.0) || now < f.seat_retry {
+        return;
+    }
+    f.seat_retry = now + 700;
+    let _ = p.put_in_vehicle(v, seat);
+}
+
+/// O pulo e a escalada do amigo. `true` = o jogo está levando o boneco: não é hora de mandar andar.
+fn leap(g: &Game<'_>, f: &mut Friend, p: &Ped<'_>, s: &State, want: Vec3, now: u64) -> bool {
+    let doing = s.flags & (JUMPING | CLIMBING);
+    let started = doing & !core::mem::replace(&mut f.leap, doing);
+    let off = p.position().map_or(f32::MAX, |at| at.distance(want));
+    if started != 0 && off < LEAP_M {
+        let (task, ms) = if started & CLIMBING != 0 { (coop_extra::TASK_CLIMB, 1_500) } else { (coop_extra::TASK_JUMP, 900) };
+        let _ = p.set_heading(s.heading);
+        if coop_extra::order(g, task, p) {
+            f.leap_until = now + ms;
+            f.walk = None;
+            f.standing = false;
+        }
+    }
+    now < f.leap_until && off < LEAP_M
 }
 
 /// O boneco a pé: anda pelas tarefas do jogo (com a animação certa) e é corrigido quando se afasta.

@@ -6,7 +6,9 @@ LDR MENU (lrafa_menu.dll)
   mais:
   - Jogador: Modo Deus num clique, dinheiro, coletes, polícia que ignora os crimes, nível de procurado de 0 a 6
     estrelas, até 4 guarda-costas armados (seguem, andam de carro junto e lutam por você), roupas salvas com nome.
-  - Teleporte: waypoint, voltar para onde estava, lugares prontos, lugares salvos com nome, marcar um lugar no mapa.
+  - Teleporte: waypoint, voltar para onde estava, lugares prontos, o mapa inteiro por bairro (1300 lugares),
+    lugares salvos com nome, marcar um lugar no mapa. Posições dos bairros: "GTA VI Landmarks Data", de gtadb.org e
+    colaboradores (https://map.gtadb.org), CC BY 4.0, com mudanças (estão em src/places_table.rs).
   - Veículo: os últimos criados no topo, Minha garagem (salva modelo, pintura e peças e cria de novo igual), pneus à
     prova de bala, visual aleatório, entrar no veículo mais perto, lista por marca, tirar o rastreador, neon (em quem
     tem) e velocímetro.
@@ -17,9 +19,9 @@ LDR MENU (lrafa_menu.dll)
     cenas sem barras pretas.
   - Co-op (em teste): até 4 amigos no mesmo mapa. A sala é criada no launcher (Co-op, no menu da esquerda), que manda
     o link e liga o jogo à sala; o mod não usa a internet, só conversa com o launcher neste PC. Cada um vê o
-    personagem, a roupa, a arma e o veículo dos outros. Mensagens, corridas e o marcador do
+    personagem, a roupa, a arma, os tiros, os pulos e o veículo dos outros. Mensagens, corridas e o marcador do
     amigo. Estrelas divididas e dano entre amigos são opcionais e vêm desligados. Missões, pedestres e trânsito são de
-    cada um, e os tiros do amigo não aparecem na tela. No jogo: F4 > Co-op.
+    cada um. No jogo: F4 > Co-op.
   - Um erro numa opção aparece na tela.
   Fala português, inglês, espanhol e russo: segue o idioma escolhido no launcher (o launcher grava `idioma` no
   zrox.toml ao lado do .exe do port a cada jogo), e dá para trocar no próprio menu (Configurações > Idioma;

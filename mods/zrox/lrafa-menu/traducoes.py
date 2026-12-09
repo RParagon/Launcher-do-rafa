@@ -211,7 +211,22 @@ T = {
 "(no saved places)": ("(nenhum lugar salvo)", "(ningún lugar guardado)", "(нет сохранённых мест)"),
 "Use Save this place to add one.": ("Use Salvar este lugar para adicionar um.", "Usa Guardar este lugar para añadir uno.", "Используйте «Сохранить это место»."),
 "Ready-made places": ("Lugares prontos", "Lugares listos", "Готовые места"),
-"Houses, shops and clothing stores of Key Lento, one click away.": ("Casas, lojas e lojas de roupa de Key Lento, a um clique.", "Casas, tiendas y tiendas de ropa de Key Lento, a un clic.", "Дома, магазины и магазины одежды Key Lento в один клик."),
+"Houses and shops of Key Lento, and the whole map by neighbourhood.": ("Casas e lojas de Key Lento, e o mapa inteiro por bairro.", "Casas y tiendas de Key Lento, y todo el mapa por barrio.", "Дома и магазины Ки-Ленто и вся карта по районам."),
+"Places of the community map (map.gtadb.org, CC BY 4.0). The positions are approximate.": ("Lugares do mapa da comunidade (map.gtadb.org, CC BY 4.0). As posições são aproximadas.", "Lugares del mapa de la comunidad (map.gtadb.org, CC BY 4.0). Las posiciones son aproximadas.", "Места с карты сообщества (map.gtadb.org, CC BY 4.0). Положение приблизительное."),
+"Marks it on your map and takes you there.": ("Marca no mapa e leva você até lá.", "Lo marca en el mapa y te lleva allí.", "Ставит метку на карте и переносит туда."),
+"Other places": ("Outros lugares", "Otros lugares", "Другие места"),
+"Businesses & Other": ("Empresas e outros", "Negocios y otros", "Бизнес и прочее"),
+"Shops": ("Lojas", "Tiendas", "Магазины"),
+"Food & Drink": ("Comida e bebida", "Comida y bebida", "Еда и напитки"),
+"Nature & Landmarks": ("Natureza e pontos famosos", "Naturaleza y lugares famosos", "Природа и достопримечательности"),
+"Homes & Apartments": ("Casas e apartamentos", "Casas y apartamentos", "Дома и квартиры"),
+"Entertainment & Leisure": ("Diversão e lazer", "Ocio", "Развлечения и отдых"),
+"Hotels & Motels": ("Hotéis e motéis", "Hoteles y moteles", "Отели и мотели"),
+"Services": ("Serviços", "Servicios", "Услуги"),
+"Transport": ("Transporte", "Transporte", "Транспорт"),
+"Emergency & Government": ("Emergência e governo", "Emergencias y gobierno", "Экстренные службы и власть"),
+"Industrial & Utilities": ("Indústria e energia", "Industria y energía", "Промышленность"),
+"Gas Stations": ("Postos de gasolina", "Gasolineras", "Заправки"),
 "Up 3 m": ("Subir 3 m", "Subir 3 m", "Подняться на 3 м"),
 "To get out of a hole or from inside something.": ("Para sair de um buraco ou de dentro de algo.", "Para salir de un agujero o de dentro de algo.", "Чтобы выбраться из ямы или изнутри чего-то."),
 "Key Lento": ("Key Lento", "Key Lento", "Key Lento"),
@@ -520,7 +535,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def code_keys():
     keys = set()
-    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs"):
+    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs", "places.rs"):
         s = open(os.path.join(here, "src", f), encoding="utf-8").read()
         # as listas de escolhas do Mundo em extras.rs: ("Nome", valor)
         for m in re.finditer(r'\("((?:[^"\\]|\\.)*)", (?:Some\(|None\)|zrox::world::|1000\))', s):

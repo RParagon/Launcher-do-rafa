@@ -44,6 +44,8 @@ mod coop_testes {
             race_ms: 61_234,
             n_parts: MAX_PARTS,
             parts: core::array::from_fn(|i| i as u32 * 13 + 1),
+            shots: 250,
+            aim: [-2300.5, -5500.0, 9.25],
             ..State::default()
         };
         for (i, it) in s.items.iter_mut().enumerate() {
@@ -84,7 +86,7 @@ mod coop_testes {
         for (at, v) in [(336, 101), (337, 7), (341, 4), (342, 4), (343, 25)] {
             assert!(com(at, &[v]).is_none(), "{at}");
         }
-        for at in [344, 348, 352, 356] {
+        for at in [344, 348, 352, 356, 536, 540, 544] {
             assert!(com(at, &f32::NAN.to_le_bytes()).is_none());
         }
         assert!(com(67, &[60]).is_none());
@@ -103,6 +105,7 @@ mod coop_testes {
             if let Some(s) = State::decode(&b) {
                 assert!(s.pos.iter().chain(&s.vel).all(|v| v.is_finite()));
                 assert!(s.outfit().len() <= MAX_ITEMS);
+                assert!(s.aim.iter().all(|v| v.is_finite()));
             }
         }
     }
@@ -114,6 +117,21 @@ mod coop_testes {
         assert!(FRIEND_NAME + FRIEND_NAME_LEN <= FRIEND_STATE);
         assert!(FRIEND_STATE + STATE_SIZE <= FRIEND_STRIDE);
         assert!(AT_FRIENDS + MAX_PLAYERS * FRIEND_STRIDE <= SHARED_SIZE);
+    }
+
+    #[test]
+    fn tiros() {
+        assert_eq!(new_shots(5, 5), 0);
+        assert_eq!(new_shots(255, 1), 2); // o contador deu a volta
+        assert_eq!(new_shots(0, 9), MAX_SHOTS);
+        assert_eq!(new_shots(200, 0), 0); // o jogo dele reabriu
+        assert_eq!(fired(12, 11), 1);
+        assert_eq!(fired(3, 30), 0); // recarregou
+        assert_eq!(fired(30, 0), 0);
+        let m = muzzle([0.0; 3], [10.0, 0.0, 0.6], 0.8).unwrap();
+        assert!((m[0] - 0.8).abs() < 1e-4 && m[1] == 0.0 && (m[2] - 0.6).abs() < 1e-4, "{m:?}");
+        assert!(muzzle([0.0; 3], [0.0, 0.0, 0.6], 0.8).is_none());
+        assert!(muzzle([0.0; 3], [5_000.0, 0.0, 0.0], 0.8).is_none());
     }
 
     #[test]

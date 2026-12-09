@@ -1,4 +1,4 @@
-//! O que os amigos do co-op fazem juntos além de se verem: mensagens, corridas, estrelas divididas e dano entre amigos.
+//! O que os amigos do co-op fazem juntos além de se verem: tiros, mensagens, corridas, estrelas divididas e dano entre amigos.
 //!
 //! Vai tudo no estado que cada um já manda (coop_proto.rs), sem pedido nem resposta: um número que muda diz "aconteceu de
 //! novo", e quem recebe compara com o estado anterior do amigo ([`Coop::news`]).
@@ -6,9 +6,11 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use zrox::commands::Args;
 use zrox::controls;
 use zrox::menu::{Menu, Page, Row};
-use zrox::{Ped, Player, Vec3};
+use zrox::query::Hits;
+use zrox::{look_direction, Ped, Player, ScriptHandle, Vec3};
 
 use crate::coop::{clean_text, Coop, CoopRef};
 use crate::coop_proto::*;
@@ -30,6 +32,49 @@ const TARGET_HP: i32 = 1_000;
 const PEAK_MS: u64 = 5_000;
 const COUNTDOWN_MS: u64 = 3_000;
 const ARRIVE_M: f32 = 25.0;
+
+// Comandos do jogo que o SDK não tem. Os argumentos de cada um são os que o código do jogo 1.0.2.1 lê (github.com/letilav0/VISE,
+// docs/re-shards, MIT).
+pub(crate) const IS_PED_JUMPING: u64 = 0xFF5F_4068_3125_43A6;
+pub(crate) const IS_PED_CLIMBING: u64 = 0xB740_19DC_AC17_34B0;
+const IS_PED_SHOOTING: u64 = 0x32F8_0E5E_CB9E_97D7;
+pub(crate) const TASK_JUMP: u64 = 0xFB1F_984E_F51B_F79E;
+pub(crate) const TASK_CLIMB: u64 = 0xBCAE_ED0E_7626_033D;
+const SHOOT_SINGLE_BULLET: u64 = 0x389F_90D3_7989_AB34;
+
+/// As armas que dão tiro de bala. As de explosivo e as de jogar ficam de fora: o estouro delas machucaria quem está perto.
+const GUNS: [&str; 7] = ["Pistol", "Revolver", "SMG", "Assault rifle", "Shotgun", "Sniper rifle", "Machine gun"];
+const SHOT_GAP_MS: u64 = 90;
+const SHOT_M: f32 = 150.0;
+
+/// Uma pergunta de sim ou não sobre `p` (só os comandos IS_PED_* daqui).
+pub(crate) fn ask(g: &Game<'_>, hash: u64, p: &Ped<'_>) -> bool {
+    let Ok(h) = p.entity().handle() else { return false };
+    let mut a = Args::new();
+    a.handle(h);
+    // SAFETY: os três IS_PED_* recebem (Handle) e devolvem bool.
+    unsafe { g.call_by_hash(hash, &a, 1) }.is_some_and(|r| r.bool())
+}
+
+/// Manda `p` pular ou escalar ([`TASK_JUMP`], [`TASK_CLIMB`]). `false` = este jogo não tem o comando.
+pub(crate) fn order(g: &Game<'_>, hash: u64, p: &Ped<'_>) -> bool {
+    let Ok(h) = p.entity().handle() else { return false };
+    let mut a = Args::new();
+    a.handle(h).bool(false);
+    // SAFETY: os dois TASK_* recebem (Handle, um valor que o jogo não lê) e não devolvem nada.
+    unsafe { g.call_by_hash(hash, &a, 0) }.is_some()
+}
+
+/// Os tiros do jogador, para os amigos, e as armas de bala deste jogo.
+#[derive(Default)]
+pub(crate) struct Gun {
+    pub shots: u8,
+    pub aim: [f32; 3],
+    /// A arma na mão e as balas no pente, na última olhada.
+    clip: Option<(u32, u32)>,
+    at: u64,
+    guns: Vec<u32>,
+}
 
 #[derive(Clone, Copy)]
 pub(crate) struct Race {
@@ -168,6 +213,75 @@ impl Coop {
         let damage = hit(old.dealt[self.seat], s.dealt[self.seat]);
         if damage > 0 && self.plus.pvp && s.flags & PVP != 0 {
             let _ = me.damage(damage as i32);
+        }
+    }
+
+    // ---- tiros
+
+    /// O jogador atirou? Pelo pente (nenhum tiro se perde entre duas olhadas) ou, com munição infinita, pelo aviso do jogo.
+    pub(crate) fn watch_shots(&mut self, g: &Game<'_>, me: &Player<'_>, now: u64) {
+        let Ok(Some(w)) = me.weapon_in_hand() else {
+            self.gun.clip = None;
+            return;
+        };
+        let clip = me.clip_in_hand().unwrap_or(0);
+        let before = self.gun.clip.replace((w.hash(), clip));
+        let shooting = ask(g, IS_PED_SHOOTING, me);
+        let mut n = match before {
+            Some((old, had)) if old == w.hash() && (shooting || controls::pressed(g, controls::ATTACK)) => fired(had, clip),
+            _ => 0,
+        };
+        if n == 0 && shooting && now >= self.gun.at + SHOT_GAP_MS {
+            n = 1;
+        }
+        if n == 0 {
+            return;
+        }
+        // onde a mira bate: da câmera para a frente, a partir da altura do jogador (o que está entre os dois não conta)
+        let (cam, Ok(here)) = (g.rendered_camera(), me.position()) else { return };
+        let dir = look_direction(cam.rotation);
+        let from = cam.position + dir * cam.position.distance(here);
+        let to = from + dir * SHOT_M;
+        let vehicle = me.vehicle().ok().flatten();
+        let skip = vehicle.as_ref().map_or(me.entity(), |v| v.entity());
+        let hit = g.raycast(from, to, Hits::EVERYTHING, Some(skip)).ok().flatten().map_or(to, |h| h.position);
+        // um número fora do mapa faria o amigo recusar o estado inteiro
+        if !hit.is_finite() || hit.x.abs() > MAP_XY || hit.y.abs() > MAP_XY || hit.z.abs() > 5_000.0 {
+            return;
+        }
+        self.gun.at = now;
+        self.gun.aim = [hit.x, hit.y, hit.z];
+        self.gun.shots = self.gun.shots.wrapping_add(n);
+    }
+
+    /// Os tiros novos do amigo `i`: só o som, o clarão e a marca. Não causam dano (esse é o "dano entre amigos").
+    pub(crate) fn play_shots(&mut self, g: &Game<'_>, i: usize, old: &State, s: &State, now: u64) {
+        let n = new_shots(old.shots, s.shots);
+        if n == 0 || s.weapon == 0 || now < self.scene_until || g.cutscene_active() {
+            return;
+        }
+        let Some(p) = self.friends[i].ped.and_then(|h| g.ped_from_handle(h)) else { return };
+        // a arma na mão do boneco: o jogo já a carregou
+        if !p.weapon_in_hand().ok().flatten().is_some_and(|w| w.hash() == s.weapon) {
+            return;
+        }
+        if self.gun.guns.is_empty() {
+            self.gun.guns = g.weapons().iter().filter(|w| GUNS.contains(&w.group.as_str())).map(|w| w.weapon.hash()).collect();
+        }
+        if !self.gun.guns.contains(&s.weapon) {
+            return;
+        }
+        let Ok(at) = p.position() else { return };
+        // de dentro do carro, sai já fora dele
+        let out = if s.in_vehicle() { 2.0 } else { 0.8 };
+        let Some(from) = muzzle([at.x, at.y, at.z], s.aim, out) else { return };
+        let mut a = Args::new();
+        a.vec3(Vec3::new(from[0], from[1], from[2])).vec3(Vec3::new(s.aim[0], s.aim[1], s.aim[2]));
+        // dano 0 e sem dono: o jogo não dispara a bala que tem o boneco como dono
+        a.i32(0).bool(true).u32(s.weapon).handle(ScriptHandle::NONE).bool(true).f32(-1.0).bool(false);
+        for _ in 0..n {
+            // SAFETY: (Vec3, Vec3, i32, bool, u32, Handle, bool, f32, bool), sem resultado; a arma existe e está carregada.
+            let _ = unsafe { g.call_by_hash(SHOOT_SINGLE_BULLET, &a, 0) };
         }
     }
 
