@@ -16,7 +16,8 @@ namespace LauncherDoRafa;
 /// VÍDEOS DA COMUNIDADE na página do port (embaixo dos cartões, como nas lojas de jogos): vídeos de quem joga (com o áudio do jogo e o launcher aparecendo), com as especificações
 /// do PC de quem gravou, aprovados no painel (servidor-online/videos.py). Assistir: no próprio launcher (VideoPlayerHost),
 /// ou no navegador sem o WebView2. Mandar: um por PC por port, até 300 MB (MP4), com um Pix de R$ 1 (contra spam); o dono
-/// troca quando quiser (o novo passa por aprovação; o servidor pode pôr uma espera, VIDEO_REPLACE_DAYS). Com 3 aprovados o port fecha e o launcher manda para o canal de specs e prints do Discord.
+/// troca quando quiser (o novo passa por aprovação; o servidor pode pôr uma espera, VIDEO_REPLACE_DAYS). Sem limite de vídeos por port (o servidor manda "max": 0);
+/// se o servidor puser um teto (VIDEO_MAX_APPROVED), com ele cheio o launcher manda para o canal de specs e prints do Discord.
 /// O Pix só é pedido depois de o servidor dizer que o envio vai ser aceito.
 /// </summary>
 public partial class MainWindow
@@ -283,7 +284,7 @@ public partial class MainWindow
         var open = info.GetProperty("aberto").GetBoolean();
         var code = info.TryGetProperty("codigo", out var c) ? c.GetString() ?? "" : "";
         var mine = info.TryGetProperty("meu", out var m) && m.ValueKind == JsonValueKind.Object ? m : (JsonElement?)null;
-        var max = info.TryGetProperty("max", out var mx) ? mx.GetInt32() : 3;
+        var max = info.TryGetProperty("max", out var mx) ? mx.GetInt32() : 0; // 0 = sem limite
         // o vídeo desta pessoa no ar: o botão de copiar o link dele (para mandar no Discord)
         _myVideoId = mine is { } myv && myv.GetProperty("status").GetString() == "aprovado" ? myv.GetProperty("id").GetInt64() : null;
         VideosShareBtn.IsVisible = _myVideoId is not null;
@@ -300,7 +301,7 @@ public partial class MainWindow
         }
         foreach (var it in items) VideosList.Children.Add(VideoTile(it));
         // vaga livre: um cartão para mandar o seu (no lugar do vídeo que falta)
-        if (items.Count < max && (open || code is "pendente" or "espera"))
+        if ((max <= 0 || items.Count < max) && (open || code is "pendente" or "espera"))
             VideosList.Children.Add(VideoInviteTile(open, code));
         while (VideosList.Children.Count < 3) VideosList.Children.Add(new Panel()); // a grade fica com 3 colunas do mesmo tamanho
         VideosBtnText.Text = items.Count > 0 ? F("VÍDEOS ({0})", items.Count) : T("VÍDEOS");
@@ -857,7 +858,7 @@ public partial class MainWindow
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         if (empty)
         {
-            _videosInfo = JsonDocument.Parse("""{"videos":[],"aberto":true,"motivo":"","codigo":"","meu":null,"pix":true,"preco":1.0,"max_mb":300,"max":3,"troca_dias":0.0}""").RootElement.Clone();
+            _videosInfo = JsonDocument.Parse("""{"videos":[],"aberto":true,"motivo":"","codigo":"","meu":null,"pix":true,"preco":1.0,"max_mb":300,"max":0,"troca_dias":0.0}""").RootElement.Clone();
             _videosPort = PortKey;
             ShowVideos();
             VideosSendPanel.IsVisible = false;
@@ -867,7 +868,7 @@ public partial class MainWindow
         var json = """
         {"videos":[{"id":1,"nick":"Juvitando","ts":T1,"mb":212.4,"specs":{"Placa":"NVIDIA GeForce RTX 4070","Processador":"AMD Ryzen 7 5700X3D","RAM":"32 GB","Windows":"11","Port":"Victory NVIDIA v2026.11.30.02","FPS médio":31.4}},
                      {"id":2,"nick":"Kaique","ts":T2,"mb":148.0,"specs":{"Placa":"NVIDIA GeForce RTX 3060","Processador":"Intel Core i5-12400F","RAM":"16 GB","Windows":"10","Port":"Victory NVIDIA v2026.11.29.05","FPS médio":24.8}}],
-         "aberto":true,"motivo":"","codigo":"","meu":null,"pix":true,"preco":1.0,"max_mb":300,"max":3,"troca_dias":0.0}
+         "aberto":true,"motivo":"","codigo":"","meu":null,"pix":true,"preco":1.0,"max_mb":300,"max":0,"troca_dias":0.0}
         """.Replace("T1", (now - 3600).ToString()).Replace("T2", (now - 90000).ToString());
         _videosInfo = JsonDocument.Parse(json).RootElement.Clone();
         _videosPort = PortKey;
