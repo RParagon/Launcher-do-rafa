@@ -223,6 +223,7 @@ function render() {
   const mm = d.modmenu || { groups: [], faults: [] };
   const mmGroups = mm.groups.filter(inPort), mmFaults = mm.faults.filter(inPort);
   const mmExtra = { stages: (mm.stages || []).filter(inPort), notes: (mm.notes || []).filter(inPort), samePc: (mm.same_pc || []).filter(inPort),
+                    before: (mm.before || []).filter(inPort), coop: (mm.coop || []).filter(inPort),
                     pcs: state.port === "all" ? mm.pcs : mm.pcs_port?.[state.port] };
   document.getElementById("c-modmenu").textContent = mmGroups.reduce((a, g) => a + g.sessions, 0) || "";
 
@@ -1029,7 +1030,8 @@ function viewModMenu(groups, faults, extra) {
     `só a versão mais nova do menu${latest ? ` (${latest.replace(/^modmenu-/, "")})` : ""}`);
   if (onlyLatest) {
     faults = faults.filter(f => f.tag === latest);
-    extra = { ...extra, stages: extra.stages.filter(x => x.tag === latest) };
+    extra = { ...extra, stages: extra.stages.filter(x => x.tag === latest), before: (extra.before || []).filter(x => x.tag === latest),
+              coop: (extra.coop || []).filter(x => x.tag === latest) };
   }
   const t = groups.reduce((a, g) => ({ sessions: a.sessions + g.sessions, started: a.started + g.started, opened: a.opened + g.opened,
     crashed: a.crashed + g.crashed, diag: a.diag + g.diag, long: a.long + (g.long || 0), startedLong: a.startedLong + (g.started_long || 0) }),
@@ -1116,7 +1118,45 @@ function viewModMenu(groups, faults, extra) {
         { key: "count", title: "PARTIDAS", num: true },
       ], extra.notes, { key: "count", dir: "desc" }));
   }
-  return [kpis, top, viewMenuSamePc(extra.samePc || []), why, bad];
+  return [kpis, top, viewMenuSamePc(extra.samePc || []), why, bad, viewMenuBefore(extra.before || [], latestToggle), viewMenuCoop(extra.coop || [])];
+}
+
+// LDR Menu: a última opção (ou atalho) usada até 2 min antes do fim da partida. Com o jogo caindo logo depois muitas vezes,
+// em PCs diferentes, é a suspeita (o "criar carro crasha" aparece aqui, coisa que as falhas de cima não pegam).
+function viewMenuBefore(rows, latestToggle) {
+  const card = el("div", { class: "card" }, el("h2", { text: "O QUE VEIO ANTES DA QUEDA (LDR MENU)" }),
+    el("p", { class: "sub", text: "A última opção do menu ou atalho usada até 2 minutos antes do fim da partida. PARTIDAS: quantas terminaram logo depois dela; CAIU: em quantas o jogo caiu. Uma opção com muitas quedas em vários PCs é a primeira a olhar." }), latestToggle());
+  if (!rows.length) { card.append(el("div", { class: "empty", text: "Ainda sem esse dado (chega com o launcher e o menu novos)." })); return card; }
+  card.append(sortTable("modmenubefore", [
+    { key: "port", title: "PORT", cell: r => portCell(r.port) },
+    { key: "tag", title: "VERSÃO DO MENU", cell: r => el("span", { class: "gpu", text: String(r.tag || "?").replace(/^modmenu-/, "") }) },
+    { key: "option", title: "ÚLTIMA OPÇÃO", cell: r => el("span", { class: "gpu", text: r.option }) },
+    { key: "sessions", title: "PARTIDAS", num: true },
+    { key: "crashed", title: "CAIU", num: true, cell: r => el("span", { class: r.crashed ? "rate-bad" : "muted", text: fmt(r.crashed) }) },
+    { key: "rate", title: "% CAIU", num: true, value: r => r.sessions ? r.crashed / r.sessions : 0,
+      cell: r => el("span", { class: r.sessions && r.crashed / r.sessions >= 0.5 ? "rate-bad" : "muted", text: r.sessions ? `${Math.round(100 * r.crashed / r.sessions)}%` : "–" }) },
+    { key: "pcs", title: "PCS QUE CAÍRAM", num: true },
+  ], rows, { key: "crashed", dir: "desc" }));
+  return card;
+}
+
+// O co-op do LDR Menu: bonecos dos amigos criados, roupas que não vieram inteiras (o "amigo pelado") e erros.
+function viewMenuCoop(rows) {
+  const card = el("div", { class: "card" }, el("h2", { text: "CO-OP DO LDR MENU" }),
+    el("p", { class: "sub", text: "Partidas com co-op. BONECOS: amigos que apareceram. ROUPA POR CIMA: a roupa do amigo não coube inteira neste jogo e foi posta sobre a do boneco (antes ele ficava pelado). ERROS: roupa ou veículo do amigo que o jogo recusou." }));
+  if (!rows.length) { card.append(el("div", { class: "empty", text: "Ainda sem partidas de co-op com o launcher novo." })); return card; }
+  card.append(sortTable("modmenucoop", [
+    { key: "port", title: "PORT", cell: r => portCell(r.port) },
+    { key: "tag", title: "VERSÃO DO MENU", cell: r => el("span", { class: "gpu", text: String(r.tag || "?").replace(/^modmenu-/, "") }) },
+    { key: "sessions", title: "PARTIDAS", num: true },
+    { key: "pcs", title: "PCS", num: true },
+    { key: "crashed", title: "CAIU", num: true, cell: r => el("span", { class: r.crashed ? "rate-bad" : "muted", text: fmt(r.crashed) }) },
+    { key: "peds", title: "BONECOS", num: true },
+    { key: "partial", title: "ROUPA POR CIMA", num: true },
+    { key: "dress_err", title: "ERRO DE ROUPA", num: true, cell: r => el("span", { class: r.dress_err ? "rate-warn" : "muted", text: fmt(r.dress_err) }) },
+    { key: "car_err", title: "ERRO DE VEÍCULO", num: true, cell: r => el("span", { class: r.car_err ? "rate-warn" : "muted", text: fmt(r.car_err) }) },
+  ], rows, { key: "sessions", dir: "desc" }));
+  return card;
 }
 
 // O mod menu pesa no jogo? Os mesmos PCs com o menu ligado e sem o menu (mesmo port, mesmo período).
