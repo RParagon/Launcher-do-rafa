@@ -3295,6 +3295,22 @@ public partial class MainWindow : Window
                 SetBusy(F("Não deu para gravar o shader heap ({0}). O jogo abre do mesmo jeito.", ex.Message), true);
             }
         }
+        // o Donnie Alpha tem o mesmo tradutor de shaders do larp v1.3.0: a primeira partida aproveita o que o larp (NVIDIA
+        // ou AMD, o mesmo da base) já montou, em vez de montar tudo de novo (ver CacheSeed)
+        if (lp.Alpha)
+        {
+            var from = (lp.Nvidia ? Larp.NvidiaPort : Larp.AmdPort).CacheDir;
+            try
+            {
+                if (await Task.Run(() => CacheSeed.Wanted(from, lp.CacheDir)))
+                {
+                    SetBusy(T("Aproveitando os shaders que o larp já montou neste PC (só na primeira vez)…"), true);
+                    var r = await Task.Run(() => CacheSeed.Seed(from, lp.CacheDir));
+                    Debug.WriteLine($"Donnie Alpha: cache do larp aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do larp ficou de fora: {ex.Message}"); }
+        }
         var psi = lp.PlayInfo(exe, game, o);
         if (lp.Ice && LarpPort.IceSeriesS(o))
         {
