@@ -2442,17 +2442,29 @@ pub unsafe fn patch_code(rva: u32, from: &[u8], to: &[u8]) -> Option<bool> {
     if now != from || from.len() != to.len() {
         return Some(false);
     }
-    let api = crate::win32::api()?;
+    write_code(at, to).then_some(true)
+}
+
+/// Writes `to` over the code at `at`. `false` when the page could not be made writable.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+unsafe fn write_code(at: usize, to: &[u8]) -> bool {
+    let Some(api) = crate::win32::api() else { return false };
     const PAGE_EXECUTE_READWRITE: u32 = 0x40;
     let mut old = 0u32;
     if (api.virtual_protect)(at as *const core::ffi::c_void, to.len(), PAGE_EXECUTE_READWRITE, &mut old) == 0 {
-        return None;
+        return false;
     }
     core::ptr::copy_nonoverlapping(to.as_ptr(), at as *mut u8, to.len());
     let mut unused = 0u32;
     (api.virtual_protect)(at as *const core::ffi::c_void, to.len(), old, &mut unused);
     (api.flush_instruction_cache)((api.get_current_process)(), at as *const core::ffi::c_void, to.len());
-    Some(true)
+    true
+}
+
+/// The tests also build on other systems, where there is no game to change.
+#[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+unsafe fn write_code(_at: usize, _to: &[u8]) -> bool {
+    false
 }
 
 /// The game's two vision effects: `(function, its first twelve bytes)`. Each is `void f(bool on)`:
