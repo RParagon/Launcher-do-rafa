@@ -250,6 +250,7 @@ public static partial class Tr
         ["Abre a caixinha: depois do Pix dá para deixar o seu recado aqui"] = ("Opens the tip jar: after the Pix you can leave your note here", "Abre la cajita: después del Pix puedes dejar tu mensaje aquí", "Открывает копилку: после Pix можно оставить здесь сообщение"),
         ["{0} recados"] = ("{0} notes", "{0} mensajes", "Сообщений: {0}"),
         ["Ainda não tem recado no mural."] = ("No notes on the wall yet.", "Todavía no hay mensajes en el mural.", "На стене пока нет сообщений."),
+        ["Não deu para carregar o mural. Abra novamente para tentar de novo."] = ("Couldn't load the wall. Reopen it to try again.", "No se pudo cargar el mural. Ábrelo de nuevo para reintentar.", "Не удалось загрузить стену. Откройте её снова, чтобы повторить попытку."),
         ["Tirar a sua reação"] = ("Remove your reaction", "Quitar tu reacción", "Убрать свою реакцию"),
         ["Reagir"] = ("React", "Reaccionar", "Отреагировать"),
         ["TODOS ▾"] = ("ALL ▾", "TODOS ▾", "ВСЕ ▾"),

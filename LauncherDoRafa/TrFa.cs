@@ -119,6 +119,7 @@ public static partial class Tr
         ["Abre a caixinha: depois do Pix dá para deixar o seu recado aqui"] = "صندوق کمک را باز می‌کند: بعد از Pix می‌توانید یادداشتتان را اینجا بگذارید",
         ["{0} recados"] = "{0} یادداشت",
         ["Ainda não tem recado no mural."] = "هنوز یادداشتی روی دیوار نیست.",
+        ["Não deu para carregar o mural. Abra novamente para tentar de novo."] = "دیوار بارگیری نشد. برای تلاش دوباره آن را مجدداً باز کنید.",
         ["Tirar a sua reação"] = "برداشتن واکنش",
         ["Reagir"] = "واکنش",
         ["TODOS ▾"] = "همه ▾",

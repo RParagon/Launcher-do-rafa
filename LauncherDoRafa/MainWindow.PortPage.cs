@@ -205,6 +205,8 @@ public partial class MainWindow
             };
             _cards[port] = new PortCard(b, cover, dot);
         }
+        // A estrutura e o filtro são locais; não precisam esperar a saúde dos ports chegar pela rede.
+        SortSidebarPorts();
     }
 
     /// <summary>

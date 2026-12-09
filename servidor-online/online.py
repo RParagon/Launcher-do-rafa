@@ -106,6 +106,7 @@ streams = {}            # id -> quantas conexões /stream abertas com esse códi
 open_streams = [0]
 peak = {"online": 0, "playing": 0}
 version = [0]           # sobe a cada mudança na conta
+_stream_snapshot = None  # (versão, estrelas, JSON): a mesma resposta para todos os ouvintes
 sent_by_ip = {}         # ip -> [hora, quantos relatórios nessa hora] (só na memória)
 login_tries = {}        # ip -> (janela de 15 min, tentativas de senha)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -167,6 +168,15 @@ def counts():
     if stars[0] is not None:
         out["stars"] = stars[0]
     return out
+
+
+def stream_counts():
+    """JSON compartilhado pelos /stream. Chamar com lock: só recalcula quando a conta muda."""
+    global _stream_snapshot
+    key = (version[0], stars[0])
+    if _stream_snapshot is None or _stream_snapshot[:2] != key:
+        _stream_snapshot = (*key, json.dumps(counts(), separators=(",", ":")))
+    return _stream_snapshot[2]
 
 
 def stars_loop():
@@ -712,15 +722,15 @@ class Handler(BaseHTTPRequestHandler):
             last_write = 0.0
             while not self.peer_closed():
                 with lock:
-                    data = json.dumps(counts(), separators=(",", ":"))
+                    data = stream_counts()
                     if data == last:
                         changed.wait(timeout=1.0)  # acorda na mudança, ou a cada 1 s para ver se a conexão caiu
-                        data = json.dumps(counts(), separators=(",", ":"))
+                        data = stream_counts()
                 now = time.time()
                 if data != last:
                     time.sleep(0.3)  # junta as mudanças que chegam juntas (várias pessoas abrindo ao mesmo tempo)
                     with lock:
-                        data = json.dumps(counts(), separators=(",", ":"))
+                        data = stream_counts()
                     self.wfile.write(f"data: {data}\n\n".encode())
                     self.wfile.flush()
                     last, last_write = data, now

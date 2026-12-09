@@ -9,6 +9,12 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.23 · 08/12/2026
+
+- 🗂️ A lista de ports da esquerda já abre organizada em PRINCIPAIS e ANTIGOS, sem precisar clicar em um port ou esperar o servidor responder.
+- 💜 O MURAL aparece desde a abertura e mostra quando os recados estão carregando. Se o servidor demorar ou falhar, o botão continua disponível e o launcher orienta a tentar novamente.
+- 🩹 As consultas dos recados e do total da caixinha agora têm limite de 10 segundos. Abrir o mural enquanto os recados carregam reaproveita o mesmo pedido.
+
 ## v3.1.22 · 08/12/2026
 
 - 🩹 Escolheu uma versão anterior em VERSÕES e apareceu "Sem conexão com o GitHub"? Não acontece mais quando o limite de consultas do GitHub estoura: o launcher pergunta ao servidor dele e, se precisar, à página do GitHub. Vale para todos os ports.
