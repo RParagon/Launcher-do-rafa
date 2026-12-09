@@ -6,8 +6,9 @@ Regras (para não lotar o servidor):
   - até VIDEO_MAX_MB (300) MB, MP4;
   - um vídeo por PC por port (o código anônimo do launcher, guardado só como hash). O dono pode trocar quando quiser
     (VIDEO_REPLACE_DAYS, 0 = sem espera; o padrão): o novo passa por aprovação de novo, e o antigo continua no ar até lá;
-  - no máximo VIDEO_MAX_APPROVED (3) aprovados por port: com 3, o port fecha para quem ainda não tem vídeo nele
-    (o launcher manda para o canal de specs e prints do Discord);
+  - aprovados por port: sem limite (VIDEO_MAX_APPROVED = 0, o padrão). Com um número, o port fecha para quem ainda não
+    tem vídeo nele ao chegar nele (o launcher manda para o canal de specs e prints do Discord). Era 3 até 09/12: com o
+    larp AMD cheio, quem testou foi mandado para o canal do Discord e caiu no modo lento;
   - no máximo VIDEO_MAX_PENDING (10) esperando aprovação, somando todos os ports;
   - com o Mercado Pago ligado (MP_ACCESS_TOKEN) e VIDEO_PIX diferente de 0: um Pix de R$ 1 pago por envio (o
     servidor confere o pagamento, que é dele e de vídeo, e que não foi usado antes). O launcher só pede o Pix depois
@@ -43,7 +44,7 @@ import relatorios
 
 MAX_MB = int(os.environ.get("VIDEO_MAX_MB", "300"))
 MAX_BYTES = MAX_MB * 1024 * 1024
-MAX_APPROVED = int(os.environ.get("VIDEO_MAX_APPROVED", "3"))
+MAX_APPROVED = int(os.environ.get("VIDEO_MAX_APPROVED", "0"))  # 0 = sem limite
 MAX_PENDING = int(os.environ.get("VIDEO_MAX_PENDING", "10"))
 REPLACE_DAYS = float(os.environ.get("VIDEO_REPLACE_DAYS", "0"))
 PIX_ON = os.environ.get("VIDEO_PIX", "1") != "0"
@@ -143,7 +144,7 @@ def _check(c, port, me):
         return False, f"dá para trocar o seu vídeo a cada {REPLACE_DAYS:g} dias", "espera"
     has_approved = any(r["status"] == "aprovado" for r in mine)
     approved = c.execute("SELECT COUNT(*) FROM videos WHERE port=? AND status='aprovado'", (port,)).fetchone()[0]
-    if approved >= MAX_APPROVED and not has_approved:
+    if 0 < MAX_APPROVED <= approved and not has_approved:
         return False, f"este port já tem {MAX_APPROVED} vídeos", "cheio"
     if c.execute("SELECT COUNT(*) FROM videos WHERE status='pendente'").fetchone()[0] >= MAX_PENDING:
         return False, "a fila de aprovação está cheia agora: tente daqui a alguns dias", "fila"
@@ -485,7 +486,7 @@ def decide(vid, approve):
             old = c.execute("SELECT id FROM videos WHERE port=? AND uid=? AND status='aprovado'", (r["port"], r["uid"])).fetchall()
             others = c.execute("SELECT COUNT(*) FROM videos WHERE port=? AND status='aprovado' AND uid<>?",
                                (r["port"], r["uid"])).fetchone()[0]
-            if others >= MAX_APPROVED:
+            if 0 < MAX_APPROVED <= others:
                 return 409, {"erro": f"o port já tem {MAX_APPROVED} vídeos aprovados de outras pessoas"}
             for o in old:
                 c.execute("UPDATE videos SET status='substituido', decided=? WHERE id=?", (time.time(), o["id"]))
