@@ -93,7 +93,7 @@ if (args.Length > 1 && args[0] == "--modengine")
     mw.DemoState("ready");
     var w = new Avalonia.Controls.Window
     {
-        Width = 400, Height = 420, Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1B1230")),
+        Width = 400, Height = 480, Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1B1230")),
         Content = new Avalonia.Controls.Border { Padding = new Thickness(16), Child = mw.ModEngineCards(() => { }) },
     };
     w.Show();

@@ -95,7 +95,29 @@ public partial class MainWindow
             card.Click += (_, _) => { close(); SetModEngine(engine); };
             list.Children.Add(card);
         }
+        if (ModMenuEngine == ModMenu.EngineLrafa) list.Children.Add(SlowKeyRow());
         return list;
+    }
+
+    /// <summary>A tecla que liga e desliga a câmera lenta do LDR Menu sem abrir o menu (vale no próximo JOGAR).</summary>
+    private Control SlowKeyRow()
+    {
+        var combo = new ComboBox
+        {
+            ItemsSource = ModMenu.SlowKeys.Select(k => k == "none" ? T("Nenhuma") : k).ToList(), MinWidth = 120, FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+            SelectedIndex = Math.Max(0, Array.IndexOf(ModMenu.SlowKeys, _settings.LdrSlowKey)),
+        };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (PreviewMode || combo.SelectedIndex < 0) return;
+            _settings.LdrSlowKey = ModMenu.SlowKeys[combo.SelectedIndex];
+            _settings.Save();
+        };
+        var label = new TextBlock { Text = T("LDR Menu: tecla da câmera lenta"), FontSize = 12, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap,
+                                    VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(2, 0, 10, 0) };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { label, combo }, Margin = new Avalonia.Thickness(0, 4, 0, 0) };
+        Grid.SetColumn(combo, 1);
+        return row;
     }
 
     private void SetModEngine(string engine)

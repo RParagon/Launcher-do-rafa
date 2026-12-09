@@ -290,6 +290,14 @@ public sealed class Settings
     /// <summary>A pessoa escolheu o mod menu no seletor. Antes do LDR Menu o padrão gravado era o Menu do Rafa: quem nunca
     /// escolheu passa para o LDR Menu, quem escolheu fica com o que escolheu.</summary>
     public bool ModMenuEngineChosen { get; set; }
+    /// <summary>A tecla da câmera lenta do LDR Menu ("CapsLock", "Shift+F9", "none"). Vazio: nunca escolhida aqui, vale a do menu.</summary>
+    public string LdrSlowKey { get; set; } = "";
+    /// <summary>O truekeys (TrueKeys): vazio = desligado, "auto" = ligado, menos com um controle conectado, "always" = sempre.</summary>
+    public string TrueKeys { get; set; } = "";
+    /// <summary>A versão do truekeys baixada.</summary>
+    public string TrueKeysTag { get; set; } = "";
+    /// <summary>A pasta do jogo em que o launcher pôs o truekeys (só nela ele devolve a DLL do jogo).</summary>
+    public string TrueKeysGame { get; set; } = "";
     /// <summary>O botão que acompanha o PendingTip (FixAction) e o texto dele.</summary>
     public FixAction PendingTipFix { get; set; }
     public string PendingTipFixLabel { get; set; } = "";

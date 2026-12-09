@@ -18,6 +18,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 🩹 LDR Menu: os guarda-costas e o companheiro do F10 são criados já vestidos, e o voo e a câmera livre ficam mais lisos.
 - Os itens do LDR Menu, e o co-op, valem a partir da próxima versão do mod menu (1.2).
 - 🧩 Página MODS no menu da esquerda: Kerosene, Protagonist Swap e VISE com um clique, no larp e no Darner. O launcher baixa do GitHub de cada autor, guarda o seu save antes e desfaz tudo em REMOVER. Use com o mod menu do launcher desligado.
+- ⌨️ MODS: truekeys, do FiveNine, em teste. Mouse e teclado de verdade, com as teclas nos avisos do jogo, num botão só para quase todos os ports. Com um controle conectado, ele fica de fora sozinho.
+- 🐢 LDR Menu: a câmera lenta ganhou um atalho, Shift+F9. Para trocar a tecla, clique no nome do mod menu, ao lado do JOGAR.
 - 💾 SAVES mostra a missão e a porcentagem de cada save: os do port escolhido, os dos outros ports e os dos backups.
 - 🔴 Port novo, em teste: larp iceboerg, um larp feito para as Radeon RX 6000, 7000 e 9000, com as opções do autor contra quedas e tela preta.
 - 🟡 Port novo, em teste: VIctory Bogdy, para Radeon RX 6000 ou mais nova, com FSR 4, geração de quadros e o menu F1 em português. Quem já jogava pelo launcher dele continua com o mesmo save.

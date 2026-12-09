@@ -92,7 +92,7 @@ public partial class MainWindow
         // o "play" do Darner apaga as DARNER_* do ambiente (menos as de pasta, placa, log e mouse): nele elas vão pelo --set;
         // o do SandBar e o do Turing, as VICTORY_* (menos as de pasta e poucas outras)
         var setPrefix = psi.ArgumentList.FirstOrDefault() != "play" ? null : port == Darner.Key ? "DARNER_" : port is SandBar.Key or Turing.Key ? "VICTORY_" : null;
-        foreach (var (k, v) in ParseExtraEnv(port, ExtraEnvText(port)).Ok)
+        foreach (var (k, v) in TrueKeysEnv(port).Concat(ParseExtraEnv(port, ExtraEnvText(port)).Ok.Select(p => (p.Key, p.Value))))
         {
             if (setPrefix is not null && k.StartsWith(setPrefix, StringComparison.OrdinalIgnoreCase)) { psi.ArgumentList.Add("--set"); psi.ArgumentList.Add($"{k}={v}"); }
             else psi.Environment[k] = v;

@@ -1257,12 +1257,15 @@ public partial class MainWindow : Window
         if (IsSixmoon) ApplySixmoonControllerMnk(Controllers.Scan(), restore: true);
         if (IsDonnie) ApplyDonnieControllerMnk(Controllers.Scan(), restore: true);
         await AutoBackupSavesAsync();
+        // o mouse e teclado do truekeys (página MODS) na pasta do jogo, ou a DLL do jogo de volta
+        var trueKeysNote = await PrepareTrueKeysAsync(play: true);
+        if (trueKeysNote is not null) SetBusy(trueKeysNote, true);
         try
         {
             // o port herda a variável do launcher na hora em que abre: "1" só durante esse Start
             ModMenu.SetForNextLaunch(withMods && ModMenu.Supported(PortKey), ModMenuEngine);
             // o LDR Menu no idioma do launcher (zrox.toml ao lado do .exe do port)
-            if (withMods && ModMenuEngine == ModMenu.EngineLrafa) ModMenu.WriteLanguage(PortKey, _settings.GamePath, Tr.Lang);
+            if (withMods && ModMenuEngine == ModMenu.EngineLrafa) ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey);
             _gameWithMods = withMods && ModMenu.Supported(PortKey);
             _gameModEngine = ModMenuEngine;
             GameSplash.AllowGameToTakeFocus(); // o jogo (aberto sem janela preta) pode ficar na frente, com o controle respondendo
@@ -1303,7 +1306,7 @@ public partial class MainWindow : Window
             if (ModsRunning || _settings.ReturnAfterGame || Online.Enabled(_cfg)) // com o contador: fica para contar "jogando"
             {
                 // não fecha: fica perto do relógio (o download do presente continua) e volta quando o jogo fechar
-                SetBusy(T("Iniciando... bom jogo!"), true);
+                SetBusy(trueKeysNote ?? T("Iniciando... bom jogo!"), true);
                 SetPrimary(T("CARREGANDO..."), PlayIcon, null, enabled: false);
                 await Task.Delay(1200);
                 SetGameRunning(ModsRunning ? "Jogo aberto. O download do Presente de Natal continua aqui perto do relógio."
@@ -5776,6 +5779,7 @@ public partial class MainWindow : Window
         if (IsBogdy || IsLarpAny || IsMiniVi || IsWhipNv && IsWhiplashV2) return; // montagem ao jogar, sem comando separado
         var exe = ResolveLaunchExe();
         if (exe is null || !HasGame) return;
+        await PrepareTrueKeysAsync(play: false); // a pré-compilação roda com a DLL do jogo
         System.Diagnostics.ProcessStartInfo psi;
         System.Diagnostics.ProcessStartInfo[]? steps = null; // ports que preparam em programas (vale o código de saída)
         try

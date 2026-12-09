@@ -29,6 +29,7 @@ public partial class MainWindow
         if (!_extraModsBusy) _extraModsPort = ports.Contains(PortKey) ? PortKey : _extraModsPort is { } p && ports.Contains(p) ? p : ports.FirstOrDefault();
         RefreshExtraMods();
         ExtraModsOverlay.IsVisible = true;
+        _ = CheckTrueKeysAsync();
         if (_extraModsPort is { } port) _ = CheckExtraModsAsync(port);
     }
 
@@ -54,12 +55,13 @@ public partial class MainWindow
     {
         ExtraModsPorts.Children.Clear();
         ExtraModsList.Children.Clear();
+        if (PreviewMode || OperatingSystem.IsWindows()) ExtraModsList.Children.Add(TrueKeysCard()); // vale para quase todos os ports
         var ports = ExtraMods.Ports.Where(p => ExtraModsFolders(p) is not null).ToList();
         if (_extraModsPort is not { } port || ExtraModsFolders(port) is not { } folders)
         {
             ExtraModsList.Children.Add(new TextBlock
             {
-                Text = T("Estes mods funcionam no larp e no Darner. Instale um dos dois na Biblioteca e volte aqui."),
+                Text = T("Os outros mods funcionam no larp e no Darner. Instale um dos dois na Biblioteca e volte aqui."),
                 FontSize = 12.5, Foreground = Yellow, TextWrapping = TextWrapping.Wrap,
             });
             return;
@@ -172,8 +174,16 @@ public partial class MainWindow
     }
 
     /// <summary>O jogo caiu com um destes mods ligado: a primeira coisa a tentar é jogar sem ele.</summary>
-    private string ExtraModsCrashTip(string port) =>
-        ExtraMods.Active(port, _settings.GamePath) is { Count: > 0 } mods
-            ? F("Este port está com mod ({0}). Antes de tudo, remova na página MODS e jogue sem: se parar de cair, era o mod.", string.Join(", ", mods.Select(m => m.Name)))
+    private string ExtraModsCrashTip(string port)
+    {
+        var names = ExtraMods.Active(port, _settings.GamePath).Select(m => m.Name).ToList();
+        try
+        {
+            if (_settings.TrueKeys.Length > 0 && HasFolder && TrueKeys.Supported(port, IsWhiplashV2For(port)) && TrueKeys.InGame(_settings.GamePath)) names.Add("truekeys");
+        }
+        catch (IOException) { /* a DLL ainda presa pelo jogo: fica sem essa dica */ }
+        return names.Count > 0
+            ? F("Este port está com mod ({0}). Antes de tudo, remova na página MODS e jogue sem: se parar de cair, era o mod.", string.Join(", ", names))
             : "";
+    }
 }
