@@ -244,7 +244,7 @@ impl Coop {
         let to = from + dir * SHOT_M;
         let vehicle = me.vehicle().ok().flatten();
         let skip = vehicle.as_ref().map_or(me.entity(), |v| v.entity());
-        let hit = g.raycast(from, to, Hits::EVERYTHING, Some(skip)).ok().flatten().map_or(to, |h| h.position);
+        let hit = g.raycast(from, to, Hits::EVERYTHING, Some(&skip)).ok().flatten().map_or(to, |h| h.position);
         // um número fora do mapa faria o amigo recusar o estado inteiro
         if !hit.is_finite() || hit.x.abs() > MAP_XY || hit.y.abs() > MAP_XY || hit.z.abs() > 5_000.0 {
             return;
