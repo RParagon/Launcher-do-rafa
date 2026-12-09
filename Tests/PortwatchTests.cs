@@ -151,6 +151,14 @@ static class PortwatchTests
         File.Delete(At("bin/vise_core.dll"));
         check(ExtraMods.Active(Larp.Key, game).Count == 0, "A missing DLL is noticed");
         ExtraMods.Remove(vise, f);
+        var menyoo = ExtraMods.All.Single(m => m.Id == "menyoo");
+        var mz = Zip(Path.Combine(game, "m.zip"), ("Menyoo-x/dxgi.dll", "menyoo"), ("Menyoo-x/menyooStuff/menyooConfig.ini", "open_key = 118"), ("Menyoo-x/menyooStuff/languages/pt-BR.json", "{}"),
+            ("Menyoo-x/config/names.json", "x"), ("Menyoo-x/relay/menyoo-relay.exe", "x"), ("Menyoo-x/menyoo-preview.exe", "x"), ("Menyoo-x/Install-Menyoo.cmd", "x"));
+        Put(f.Root, "bin/dxgi.dll", "reshade");
+        ExtraMods.Install(menyoo, Larp.Key, f, mz, "v3");
+        check(File.ReadAllText(At("bin/dxgi.dll")) == "menyoo" && File.Exists(At("bin/menyooStuff/languages/pt-BR.json")) && !Tree().Any(p => p.EndsWith(".exe") && !p.EndsWith("larp.exe")), "Menyoo: only its DLL and folder");
+        ExtraMods.Remove(menyoo, f);
+        check(File.ReadAllText(At("bin/dxgi.dll")) == "reshade" && !Directory.Exists(At("bin/menyooStuff")), "Menyoo leaves, the old dxgi.dll is back");
         check(!Directory.Exists(At("bin/plugins")) && !Directory.Exists(At("bin/scripts")) && File.Exists(At("bin/larp.exe")), "Empty folders go, larp stays");
     }
 

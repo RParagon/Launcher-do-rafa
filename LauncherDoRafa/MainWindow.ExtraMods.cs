@@ -16,6 +16,7 @@ public partial class MainWindow
     private void InitExtraMods()
     {
         NavExtraModsBtn.Click += (_, _) => OpenPage(ExtraModsOverlay, OpenExtraMods);
+        CoopMenyooBtn.Click += (_, _) => OpenPage(ExtraModsOverlay, OpenExtraMods);
         ExtraModsCloseBtn.Click += (_, _) => ExtraModsOverlay.IsVisible = false;
     }
 
