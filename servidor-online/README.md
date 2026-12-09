@@ -120,6 +120,25 @@ No app `online`:
 2. **Mounts** → **Add Volume**: nome `dados`, **Mount Path `/data`**. Sem isso, o banco some a cada deploy.
 3. **Deploy**.
 
+## Co-op do LDR Menu (`coop.py`)
+
+As salas do Co-op do launcher. A partida roda no PC do anfitrião: o servidor guarda a lista da sala e apresenta os
+launchers, que se ligam direto (UDP, criptografado, sem abrir porta no roteador). O anfitrião e cada amigo recebem o IP um
+do outro; dois amigos, não. Em algumas redes a ligação direta não fecha: só essa pessoa manda o estado por aqui (576 bytes,
+umas 14 vezes por segundo). Nada é guardado.
+
+- `POST /coop` (corpo `{}`) cria a sala: `codigo`, `chave` (de quem criou) e `link`.
+- `GET /coop/CODIGO` é a página do convite, com o botão que abre o launcher (`launcherdorafa://coop/CODIGO`).
+- `GET /coop/CODIGO/ws` é o WebSocket do launcher (o Traefik do Easypanel já passa WebSocket, sem configurar nada).
+- Cabem 4 por sala. Uma sala vazia dura 24 horas e sobrevive a um deploy (`DATA_DIR/coop-salas.json`: o código e o hash da chave).
+- `COOP_MAX_JOGADORES` (padrão 400): quantas pessoas ao mesmo tempo, em todas as salas. Com a ligação direta, cada uma
+  gasta só um aviso a cada 10 segundos.
+- `COOP_MAX_REPASSE` (padrão 40): quantas podem mandar o estado pelo servidor ao mesmo tempo. Cada amigo sem ligação direta
+  gasta de 20 a 50 KB/s, somando entrada e saída, conforme o tamanho da sala. `0` desliga o repasse: quem não conseguir a
+  ligação direta não joga junto.
+
+Testes: nesta pasta, `python -m unittest discover -s tests`.
+
 ## Caixinha pelo PayPal (para quem é de fora)
 
 A caixinha de Natal aceita, além do Pix (Mercado Pago, `MP_ACCESS_TOKEN`), doações pelo PayPal, em dólar (`paypal.py`).

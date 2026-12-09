@@ -106,6 +106,7 @@ try
     }
     await PortwatchTests.Run(root, Check);
     BogdyTests.Run(Path.Combine(root, "bogdy"), Check);
+    CoopTests.Run(Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

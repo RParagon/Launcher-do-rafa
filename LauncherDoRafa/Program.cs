@@ -24,6 +24,7 @@ internal static class Program
         // download) avisa a que está rodando para aparecer, e esta sai. Espera um pouco antes de desistir:
         // na auto-atualização, no "abrir como administrador" e na troca de idioma a anterior está fechando.
         // o sinal com nome só existe no Windows: no Linux, a segunda abertura só sai (a primeira continua aberta)
+        Coop.SaveInvite(args); // aberto pelo botão de um convite do co-op: a janela (desta ou da que já roda) pega o código
         using var show = OperatingSystem.IsWindows() ? new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal) : null;
         using var mutex = new Mutex(false, InstanceName);
         var mine = false;
@@ -50,6 +51,7 @@ internal static class Program
             if (MissingPart(e.ExceptionObject as Exception)) ShowBrokenLauncher(); // ex.: MonoTorrent faltando ao abrir o presente
         };
         WarnIfInsideZip();
+        Coop.RegisterLink();
         try { BuildAvaloniaApp().StartWithClassicDesktopLifetime(args); }
         catch (Exception ex) when (MissingPart(ex))
         {

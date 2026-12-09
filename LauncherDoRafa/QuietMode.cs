@@ -22,17 +22,37 @@ public static class QuietMode
     {
         if (Active) return;
         Active = true;
-        SetPriority(ProcessPriorityClass.Idle);
-        SetEfficiency(true);
+        if (!_keepResponsive) Slow(true);
         Trim();
+    }
+
+    private static bool _keepResponsive;
+
+    /// <summary>
+    /// Uma sala do co-op está aberta: o launcher leva a posição do jogador para os amigos 12 vezes por segundo, e com a
+    /// prioridade ociosa isso pararia toda vez que o jogo usasse o processador inteiro. Fica na normal (o gasto é mínimo).
+    /// </summary>
+    public static bool KeepResponsive
+    {
+        set
+        {
+            if (_keepResponsive == value) return;
+            _keepResponsive = value;
+            if (Active) Slow(!value);
+        }
+    }
+
+    private static void Slow(bool on)
+    {
+        SetEfficiency(on);
+        SetPriority(on ? ProcessPriorityClass.Idle : ProcessPriorityClass.Normal);
     }
 
     public static void Leave()
     {
         if (!Active) return;
         Active = false;
-        SetEfficiency(false);
-        SetPriority(ProcessPriorityClass.Normal);
+        Slow(false);
     }
 
     /// <summary>Devolve ao Windows a memória que o launcher não está usando.</summary>

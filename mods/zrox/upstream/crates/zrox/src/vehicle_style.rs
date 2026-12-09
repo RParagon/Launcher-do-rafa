@@ -144,6 +144,42 @@ impl Vehicle<'_> {
         Ok(unsafe { engine::vehicle_installed_custom_items(v) }.contains(&hash))
     }
 
+    /// The customisation item installed in the slot `slot` (a joaat hash); `None`: the slot is empty.
+    pub fn item_in_slot(&self, slot: u32) -> Result<Option<u32>> {
+        let mut a = Args::new();
+        a.handle(self.entity().handle()?).u32(slot);
+        // SAFETY: (Handle, u32) -> i32.
+        match unsafe { raw::call(&g::GET_VEHICLE_ITEM_IN_SLOT, &a, 1) }.i32() {
+            0 => Ok(None),
+            -1 => Err(Error::NotFound),
+            h => Ok(Some(h as u32)),
+        }
+    }
+
+    /// The vehicle's tracker item (one of `TRACKERS`); `None`: it has none.
+    pub fn tracker(&self) -> Result<Option<u32>> {
+        self.item_in_slot(g::TRACKER_SLOT)
+    }
+
+    /// Asks the game to take the vehicle's tracker out, as registering the vehicle at a spray shop
+    /// does; the game does it on a later frame. Returns the item asked to go (`None`: it had none).
+    ///
+    /// The call used is the handler the layout names `ADD_VEHICLE_CUSTOM_ITEM`: read from the code,
+    /// it ends in the game's remove-item routine (0x03D1_E200), the opposite of its name here.
+    pub fn remove_tracker(&self) -> Result<Option<u32>> {
+        let Some(item) = self.tracker()? else { return Ok(None) };
+        let v = self.live()?;
+        // SAFETY: `live` checked the vehicle; the handler dereferences the component unchecked.
+        if !unsafe { engine::has_vehicle_appearance(v) } {
+            return Err(Error::NotFound);
+        }
+        let mut a = Args::new();
+        a.handle(self.entity().handle()?).u32(item);
+        // SAFETY: (Handle, u32).
+        unsafe { raw::call(&g::ADD_VEHICLE_CUSTOM_ITEM, &a, 0) };
+        Ok(Some(item))
+    }
+
     /// Installs an allowed customisation item by hash. Returns [`Error::NotFound`] if the vehicle
     /// has no appearance component. Items not in [`Self::custom_items`] are ignored by the game.
     pub fn add_custom_item(&self, hash: u32) -> Result<()> {
@@ -218,6 +254,16 @@ impl Vehicle<'_> {
         a.handle(self.entity().handle()?).bool(can_burst);
         // SAFETY: (Handle, bool).
         unsafe { raw::call(&g::SET_VEHICLE_TYRES_CAN_BURST, &a, 0) };
+        Ok(())
+    }
+
+    /// Switches the underglow lights of each side on or off (the game's own command; which flag is
+    /// which side is not confirmed). Shows only on a vehicle that has them.
+    pub fn set_neon(&self, a1: bool, a2: bool, a3: bool, a4: bool) -> Result<()> {
+        let mut a = Args::new();
+        a.handle(self.entity().handle()?).bool(a1).bool(a2).bool(a3).bool(a4);
+        // SAFETY: (Handle, bool, bool, bool, bool).
+        unsafe { raw::call(&g::SET_VEHICLE_NEON_SIDES, &a, 0) };
         Ok(())
     }
 }

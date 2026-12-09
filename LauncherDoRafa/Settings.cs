@@ -276,6 +276,8 @@ public sealed class Settings
     public string LauncherChannel { get; set; } = "";
     /// <summary>Código anônimo desta instalação para o contador de online (sorteado; não diz nada sobre a pessoa ou o PC).</summary>
     public string InstallId { get; set; } = "";
+    /// <summary>O nome da pessoa nas salas do co-op (Coop). Vazio = "Amigo".</summary>
+    public string CoopName { get; set; } = "";
     /// <summary>O que fazer sobre o problema da última partida (um erro conhecido), para mostrar ao abrir. Vazio = nada.</summary>
     public string PendingTip { get; set; } = "";
     /// <summary>A release do mod menu instalada (ModMenu): uma mais nova é baixada no próximo JOGAR COM MOD MENU.</summary>

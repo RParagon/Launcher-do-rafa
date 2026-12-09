@@ -199,6 +199,21 @@ impl<'g> Entity<'g> {
         }
     }
 
+    /// Moves the entity like [`Entity::set_position`], but as a move rather than a warp (the game
+    /// does not treat it as placed anew), for small steps every frame.
+    pub fn move_to(&self, to: Vec3) -> Result<()> {
+        if !to.is_finite() {
+            return Err(Error::InvalidArgument("position must be finite"));
+        }
+        let ptr = self.live()?;
+        // SAFETY: `live` checked the entity; the setter is checked against known ones.
+        if unsafe { engine::set_entity_position(ptr, to, false) } {
+            Ok(())
+        } else {
+            Err(Error::Unsupported("moving this kind of entity"))
+        }
+    }
+
     /// Turns the entity to `heading` (radians, 0 = north, counter-clockwise).
     pub fn set_heading(&self, heading: f32) -> Result<()> {
         if !heading.is_finite() {

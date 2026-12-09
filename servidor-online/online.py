@@ -42,6 +42,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
          /api/reportes/lido?id= · /api/reportes/apagar?id= · /api/reportes/bloquear?id=&on=1|0 · /api/reportes/liberar?pc=
          POST /api/reportes/responder (senha)
     GET  /api/whiplash · POST /api/whiplash/compilar {"fonte", "versao", "sha256", "forcar"} (senha)   compilar o Whiplash
+    POST /coop · GET /coop/<codigo>[/info|/ws]   o co-op do LDR Menu: salas, convite e o repasse entre os jogadores (coop.py)
     GET  /problemas?port=<port>&days=7          público: os problemas mais comuns de um port, juntos e anônimos
     GET  /api/logs?key=<ADMIN_KEY>&sig=<tipo>   os logs de exemplo de um tipo de erro
     GET  /api/boletim?key=<ADMIN_KEY>[&enviar=1] o boletim do dia de agora (com enviar=1, manda no Discord)
@@ -68,6 +69,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import boletim
+import coop
 import doacao
 import espelho
 import extras
@@ -441,6 +443,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(404, {"erro": "sem miniatura"})
         elif url.path.startswith("/videos/arquivo/"):
             self.send_video(videos.file_of(url.path.rsplit("/", 1)[-1]))
+        elif url.path.startswith("/coop/"):
+            # o co-op do LDR Menu (coop.py): a página do convite, se a sala existe, e a conexão dos jogadores
+            codigo, _, resto = url.path[len("/coop/"):].partition("/")
+            if resto == "ws":
+                coop.websocket(self, codigo, self.client_ip())
+            elif resto == "info":
+                self.reply(*coop.info(codigo, self.client_ip()))
+            elif resto == "":
+                self.send_page(*coop.pagina(codigo, self.public_base(), self.headers.get("Accept-Language", ""), self.client_ip()))
+            else:
+                self.reply(404, {"erro": "não existe"})
         elif url.path.startswith("/v/"):
             # a página de um vídeo para o Discord (as etiquetas do Discord e o player)
             page = videos.share_page(url.path[3:].strip("/"), self.public_base())
@@ -764,6 +777,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/painel/entrar":
             self.login()
+            return
+        if path == "/coop":
+            if self.read_json(256) is None:
+                self.reply(400, {"erro": "pedido inválido"})
+                return
+            self.reply(*coop.cria(self.client_ip(), self.public_base()))
             return
         if path == "/doar/mensagem":
             data = self.read_json(2048)
