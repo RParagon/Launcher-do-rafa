@@ -281,8 +281,9 @@ public partial class MainWindow
             });
         }
         // o Donnie tem a caixa PLACA DE VÍDEO ao lado do MOD MENU, e a estabilidade não cabe mais ao lado dos botões:
-        // vai para a linha das etiquetas, com a mesma cor e o mesmo texto (no Donnie AMD sem partidas ainda, "NOVO")
-        if (IsDonnieAny)
+        // vai para a linha das etiquetas, com a mesma cor e o mesmo texto (no Donnie AMD sem partidas ainda, "NOVO").
+        // O Donnie Alpha tem a mesma caixa NVIDIA/AMD, então vale o mesmo para ele (09/12)
+        if (IsDonnieAny || IsAlpha)
         {
             PortPageHealthBox.IsVisible = false;
             var known = _portHealth.TryGetValue(PortKey, out var dh) && dh.Sessions > 0;
@@ -320,7 +321,7 @@ public partial class MainWindow
         else PortPageHealthBox.IsVisible = false;
         // no Donnie não: a versão nova precisa de quem teste, e as antigas "caem" menos só por não contarem a queda
         // (ver LoadRecommendAsync)
-        PortPageStats.Text = !IsDonnieAny && _portHealth.TryGetValue(PortKey, out var hb) && hb.Best is { Length: > 0 } best ? F("Mais estável: {0}", best) : "";
+        PortPageStats.Text = !IsDonnieAny && !IsAlpha && _portHealth.TryGetValue(PortKey, out var hb) && hb.Best is { Length: > 0 } best ? F("Mais estável: {0}", best) : "";
         PortPageStats.IsVisible = PortPageStats.Text.Length > 0;
         PortVideosChanged();
         if (LibraryShown) RefreshContinue(); // a saúde chegou com a biblioteca aberta (a grade se refaz quando chegar tudo)
