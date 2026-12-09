@@ -20,7 +20,7 @@ namespace LauncherDoRafa;
 ///   preload "&lt;jogo&gt;" --jobs N                         (PRÉ-COMPILAR: o mesmo do "PRELOAD SHADERS" do F1 dele)
 /// O "play" apaga as VICTORY_* do ambiente (menos as de pasta e poucas outras) e lê as escolhas do victory-settings.txt,
 /// o arquivo do menu F1 dele, que vale mais que a linha de comando (e o --set vale mais que o arquivo). O CONFIGURAR do
-/// launcher edita esse mesmo arquivo: os dois ficam sempre iguais (como no SandBar e no MiniVI).
+/// launcher edita esse mesmo arquivo: os dois ficam sempre iguais (como no SandBar e no MiniXS).
 ///
 /// O que o play.rs NÃO faz e o script deles (scripts\play-nvidia.ps1) faz: num PC de até 24 GB de RAM com placa de até
 /// 6 GB, liga o conjunto ajustado na RTX 2060 (a tabela "What's tuned" do README) e baixa os gráficos do próprio jogo

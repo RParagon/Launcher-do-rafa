@@ -104,6 +104,7 @@ try
         Check(zip.GetEntry("LICENSE") is not null && zip.GetEntry("THIRD-PARTY-NOTICES.txt") is not null, "Real package must carry licenses");
         Console.WriteLine("Verified compiled package: " + Path.GetFileName(file));
     }
+    await PortwatchTests.Run(root, Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

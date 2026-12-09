@@ -149,6 +149,13 @@ public sealed class Config
     public string LarpMirrorTagPrefix { get; set; } = "larp-";
     public string LarpAmdMirrorTagPrefix { get; set; } = "larpamd-";
 
+    // ---- larp iceboerg (iceboerg00/larp-amd, outro fork do larp, feito para Radeon): o backup-larp-ice.yml guarda os pacotes aqui
+    public string LarpIceOwner { get; set; } = "iceboerg00";
+    public string LarpIceRepo { get; set; } = "larp-amd";
+    public string LarpIceAssetName { get; set; } = "larp-iceboerg-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles amd-4.6.1 vira larpice-v4.6.1).</summary>
+    public string LarpIceMirrorTagPrefix { get; set; } = "larpice-";
+
     // ---- SandBar (RTX 30+ com Resizable BAR): o zip deles traz o victory.exe compilado no PC do autor; o build-sandbar.yml compila do código e publica aqui
     public string SandBarOwner { get; set; } = "SandBar-developer";
     public string SandBarRepo { get; set; } = "VIctory-SandBar";
@@ -156,12 +163,12 @@ public sealed class Config
     /// <summary>Prefixo das releases do SandBar compiladas pelo launcher (ex.: sandbar-v0.3.1).</summary>
     public string SandBarMirrorTagPrefix { get; set; } = "sandbar-";
 
-    // ---- MiniVI (placas de 8 GB, NVIDIA e AMD): eles publicam o MiniVI.exe pronto; o build-minivi.yml compila do código e publica aqui
+    // ---- MiniXS (placas de 8 GB, NVIDIA e AMD): eles publicam o MiniXS.exe pronto; o build-minivi.yml compila do código e publica aqui
     public string MiniViOwner { get; set; } = "Androtim";
-    public string MiniViRepo { get; set; } = "MiniVI";
-    public string MiniViAssetName { get; set; } = "minivi-win64.zip";
-    /// <summary>Prefixo das releases do MiniVI compiladas pelo launcher (ex.: minivi-v2026.12.04.10).</summary>
-    public string MiniViMirrorTagPrefix { get; set; } = "minivi-";
+    public string MiniViRepo { get; set; } = "MiniXS";
+    public string MiniViAssetName { get; set; } = "minixs-win64.zip";
+    /// <summary>Prefixo das releases do MiniXS compiladas pelo launcher (ex.: minixs-v2.1.0; as "minivi-" são da versão antiga).</summary>
+    public string MiniViMirrorTagPrefix { get; set; } = "minixs-";
 
     // ---- VIctory-Turing (RTX 20, placas de 6 GB, 16 GB de RAM): não tem tags nem releases; o build-turing.yml compila o commit mais novo e publica aqui
     public string TuringOwner { get; set; } = "AirKyzzZ";

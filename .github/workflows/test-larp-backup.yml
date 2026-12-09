@@ -5,6 +5,8 @@ on:
       - '.github/workflows/backup-larp.yml'
       - '.github/workflows/test-larp-backup.yml'
       - '.github/scripts/test_larp_backup.py'
+      - '.github/scripts/pacote_leve.py'
+      - '.github/scripts/test_pacote_leve.py'
 permissions:
   contents: read
 jobs:
@@ -15,3 +17,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/scripts/test_larp_backup.py
+      - run: python3 .github/scripts/test_pacote_leve.py

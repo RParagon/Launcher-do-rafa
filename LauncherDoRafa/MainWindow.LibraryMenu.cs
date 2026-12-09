@@ -127,7 +127,7 @@ public partial class MainWindow
             "revictory" => System.IO.Path.Combine(game, ReVictory.Folder),
             OldWolf.Key => System.IO.Path.Combine(game, OldWolf.Folder),
             Belobug.Key => System.IO.Path.Combine(game, Belobug.Folder),
-            Larp.Key or Larp.AmdKey => System.IO.Path.Combine(game, Larp.Of(port).Folder),
+            Larp.Key or Larp.AmdKey or Larp.IceKey => System.IO.Path.Combine(game, Larp.Of(port).Folder),
             SandBar.Key => System.IO.Path.Combine(game, SandBar.Folder),
             MiniVi.Key => System.IO.Path.Combine(game, MiniVi.Folder),
             Turing.Key => System.IO.Path.Combine(game, Turing.Folder),
@@ -151,6 +151,9 @@ public partial class MainWindow
         try
         {
             try { ModMenu.Uninstall(port, game); } catch { /* sem mod menu */ }
+            // os mods da página MODS: os do Darner ficam na pasta de dados dele, que não é apagada aqui
+            if (ExtraMods.FoldersOf(port, game) is { } modFolders)
+                foreach (var mod in ExtraMods.All) try { ExtraMods.Remove(mod, modFolders); } catch { /* o resto sai com a pasta */ }
             await Task.Run(() =>
             {
                 if (PortProgramDir(port) is { } dir)
