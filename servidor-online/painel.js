@@ -699,7 +699,7 @@ function viewVideos() {
       } else {
         const ver = el("a", { href: `/videos/arquivo/${v.id}`, target: "_blank", rel: "noopener", class: "small", text: "ASSISTIR" });
         const off = el("button", { type: "button", class: "copybtn", style: "background:#3a3550", text: "TIRAR DO AR" });
-        off.addEventListener("click", () => { if (confirm("Tirar do ar e apagar este vídeo? A vaga do port abre.")) act(`/api/videos/remover?id=${v.id}`); });
+        off.addEventListener("click", () => { if (confirm("Tirar do ar e apagar este vídeo?")) act(`/api/videos/remover?id=${v.id}`); });
         box.append(el("div", { style: "display:flex;gap:12px;align-items:center;margin-top:6px" }, ver, off));
       }
       return box;
