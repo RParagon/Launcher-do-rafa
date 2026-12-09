@@ -21,3 +21,6 @@ __pycache__/
 
 # a pasta do backup das versões (backup-versoes.ps1): só neste PC
 backup.local.txt
+
+# salas do co-op que o servidor (e os testes, sem DATA_DIR) grava na pasta
+servidor-online/coop-salas.json
