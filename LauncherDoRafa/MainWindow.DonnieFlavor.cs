@@ -6,6 +6,8 @@ namespace LauncherDoRafa;
 /// O Donnie é um port só para quem joga, com dois pacotes: o de sempre, para placas NVIDIA (Donnie.Key), e o Donnie AMD
 /// (Donnie.AmdKey), para placas AMD. O botão do Donnie na lista abre o escolhido (DonnieFlavor), ou, sem escolha, o da
 /// placa do PC; na página dele, a caixa PLACA DE VÍDEO ao lado do MOD MENU tem a troca NVIDIA / AMD.
+/// O Donnie Alpha é igual: um botão DONNIE ALPHA na lista (Larp.AlphaKey ou Larp.AlphaAmdKey, pelo DonnieAlphaFlavor) e a
+/// mesma troca na página dele.
 /// </summary>
 public partial class MainWindow
 {
@@ -20,19 +22,29 @@ public partial class MainWindow
         _ => SuggestedGpu() == "amd" ? Donnie.AmdKey : Donnie.Key,
     };
 
+    /// <summary>O pacote do Donnie Alpha que o botão DONNIE ALPHA abre: o escolhido na troca, ou o da placa do PC.</summary>
+    private string AlphaTarget() => _settings.DonnieAlphaFlavor switch
+    {
+        "amd" => Larp.AlphaAmdKey,
+        "nvidia" => Larp.AlphaKey,
+        _ => SuggestedGpu() == "amd" ? Larp.AlphaAmdKey : Larp.AlphaKey,
+    };
+
     private void WireDonnieFlavor()
     {
         DonnieNvidiaBtn.Click += async (_, _) => await ChooseDonnieFlavorAsync("nvidia");
         DonnieAmdBtn.Click += async (_, _) => await ChooseDonnieFlavorAsync("amd");
     }
 
-    /// <summary>A troca da página do Donnie: guarda a escolha e abre aquele pacote.</summary>
+    /// <summary>A troca da página do Donnie (beta ou Alpha): guarda a escolha daquele e abre o pacote dele.</summary>
     private async Task ChooseDonnieFlavorAsync(string flavor)
     {
         if (Progress.IsVisible || _preloadRunning) { WarnWhileBusy(T("Espere terminar o que está rodando para trocar.")); return; }
-        _settings.DonnieFlavor = flavor;
+        var alpha = IsAlpha;
+        if ((alpha ? IsAlphaAmd : IsDonnieAmd) == (flavor == "amd")) return; // já é esse
+        if (alpha) _settings.DonnieAlphaFlavor = flavor; else _settings.DonnieFlavor = flavor;
         _settings.Save();
-        await SwitchVendorAsync(flavor == "amd" ? Donnie.AmdKey : Donnie.Key);
+        await SwitchVendorAsync(alpha ? (flavor == "amd" ? Larp.AlphaAmdKey : Larp.AlphaKey) : flavor == "amd" ? Donnie.AmdKey : Donnie.Key);
         ShowDonnieFlavor();
     }
 
@@ -60,16 +72,23 @@ public partial class MainWindow
     private void ShowDonnieFlavor()
     {
         if (IsDonnie) _ = RefreshDonnieMenuAsync();
-        DonnieFlavorBar.IsVisible = IsDonnieAny;
-        if (!IsDonnieAny) return;
+        DonnieFlavorBar.IsVisible = IsDonnieAny || IsAlpha;
+        if (!IsDonnieAny && !IsAlpha) return;
         DonnieFlavorLabel.Text = T("PLACA DE VÍDEO");
         // o que o launcher sabe da placa: a sugestão embaixo, e um aviso se a escolha não bate com ela
         var suggested = SuggestedGpu();
-        var mine = IsDonnieAmd ? "amd" : "nvidia";
+        var amdOn = IsDonnieAmd || IsAlphaAmd;
+        var mine = amdOn ? "amd" : "nvidia";
         DonnieFlavorHint.Text = suggested is null ? T("a do seu PC") : suggested == mine ? T("✓ a do seu PC") : T("⚠ o seu PC é de outra marca");
         DonnieFlavorHint.Foreground = suggested is not null && suggested != mine ? Yellow : new SolidColorBrush(Color.Parse("#99FFFFFF"));
-        DonnieNvidiaBtn.Background = IsDonnie ? FlavorOn : FlavorOff;
-        DonnieAmdBtn.Background = IsDonnieAmd ? FlavorOn : FlavorOff;
+        DonnieNvidiaBtn.Background = amdOn ? FlavorOff : FlavorOn;
+        DonnieAmdBtn.Background = amdOn ? FlavorOn : FlavorOff;
+        if (IsAlpha)
+        {
+            Avalonia.Controls.ToolTip.SetTip(DonnieNvidiaBtn, T("O Donnie Alpha para placas NVIDIA RTX (DLSS, geração de quadros, menu F10)"));
+            Avalonia.Controls.ToolTip.SetTip(DonnieAmdBtn, T("O Donnie Alpha para placas AMD Radeon (FSR, menu F10)"));
+            return;
+        }
         Avalonia.Controls.ToolTip.SetTip(DonnieNvidiaBtn, T("O Donnie para placas NVIDIA RTX (DLSS, geração de quadros, menu F1)"));
         Avalonia.Controls.ToolTip.SetTip(DonnieAmdBtn, T("O Donnie para placas AMD Radeon RX 6000 ou mais nova (FSR 4, ajuste pela placa)"));
     }

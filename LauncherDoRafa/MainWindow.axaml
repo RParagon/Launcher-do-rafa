@@ -754,7 +754,6 @@
               <StackPanel Spacing="2" Margin="0,0,6,0">
                 <Button x:Name="VendorDonnieBtn" Classes="vendor portrow" Content="DONNIE BETA"/>
                 <Button x:Name="VendorAlphaBtn" Classes="vendor portrow" Content="DONNIE ALPHA"/>
-                <Button x:Name="VendorAlphaAmdBtn" Classes="vendor portrow" Content="DONNIE ALPHA AMD"/>
                 <Button x:Name="VendorNvidiaBtn" Classes="vendor portrow" Content="NVIDIA"/>
                 <Button x:Name="VendorSixmoonBtn" Classes="vendor portrow" Content="SIXMOON"/>
                 <Button x:Name="VendorDarnerBtn" Classes="vendor portrow" Content="DARNER"/>
@@ -1111,7 +1110,7 @@
                     <!-- o Donnie: a placa de vídeo, NVIDIA ou AMD (o pacote que o JOGAR usa), ao lado do MOD MENU (MainWindow.DonnieFlavor) -->
                     <Border x:Name="DonnieFlavorBar" IsVisible="False" Margin="0,0,10,6" Height="50" Padding="12,0,8,0" CornerRadius="12"
                             Background="#1FFFFFFF" BorderBrush="#38FFFFFF" BorderThickness="1"
-                            ToolTip.Tip="O Donnie tem um pacote para cada marca de placa de vídeo: escolha a do seu PC">
+                            ToolTip.Tip="O Donnie (beta e Alpha) tem um pacote para cada marca de placa de vídeo: escolha a do seu PC">
                       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <StackPanel Spacing="1" VerticalAlignment="Center">
                           <TextBlock x:Name="DonnieFlavorLabel" Text="PLACA DE VÍDEO" FontSize="11" FontWeight="Black" Foreground="White"/>

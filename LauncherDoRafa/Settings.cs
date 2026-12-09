@@ -235,6 +235,8 @@ public sealed class Settings
     /// Donnie na lista abre este.
     /// </summary>
     public string DonnieFlavor { get; set; } = "";
+    /// <summary>O mesmo para o Donnie Alpha: "nvidia", "amd", ou "" (pela placa do PC). O botão DONNIE ALPHA abre este.</summary>
+    public string DonnieAlphaFlavor { get; set; } = "";
     /// <summary>Pré-compilação de shaders: pasta do jogo -> com qual versão do Victory foi feita.</summary>
     public Dictionary<string, PreloadRecord> Preloads { get; set; } = new();
     /// <summary>A lista de ports da esquerda: "" todos, "nvidia" ou "amd" (só os dessa placa e os que valem para as duas).</summary>

@@ -9,7 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- 💜 Donnie Alpha, em teste: o Donnie na base do larp v1.3.0, para NVIDIA e AMD, com as correções das quedas mais comuns do larp que o painel mostrou e o visual do Donnie no menu F10. Fica numa pasta só dele: o Donnie beta e o larp não mudam.
+- 💜 Donnie Alpha, em teste: o Donnie na base do larp v1.3.0, para NVIDIA e AMD, com as correções das quedas mais comuns do larp que o painel mostrou e o visual do Donnie no menu F10. Igual ao beta: um botão DONNIE ALPHA na lista e a troca NVIDIA / AMD em PLACA DE VÍDEO. Fica numa pasta só dele: o Donnie beta e o larp não mudam.
 - 🎬 VÍDEOS DA COMUNIDADE sem limite: cada port aceita quantos vídeos vierem (antes eram 3, e quem chegava depois era mandado para o Discord). Cada vídeo continua sendo conferido antes de aparecer.
 
 ## v3.1.24 · 08/12/2026
