@@ -228,6 +228,7 @@ public partial class MainWindow : Window
         InitLibrary();
         InitReportProblem();
         InitPages();
+        InitExtraMods();
         InitAfterGame();
         InitConsole();
         InitDonate();
@@ -338,6 +339,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && InstallOverlay.IsVisible) CloseInstall();
             else if (e.Key == Key.Escape && FoldersOverlay.IsVisible) CloseFolders();
             else if (e.Key == Key.Escape && SavesOverlay.IsVisible) SavesOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && StarsNagOverlay.IsVisible) CloseStarsNag();
             else if (e.Key == Key.Escape && DonateOverlay.IsVisible) DonateOverlay.IsVisible = false;
@@ -2881,7 +2883,9 @@ public partial class MainWindow : Window
                                                Avg = avg, Low = low, Result = result, Known = known?.Code });
                 if (r is not null) Report(r with { PortKey = port, Version = version, Known = known?.Code,
                                                    GameSettings = settingsNow, ModMenuOn = withMods, Minutes = played.TotalMinutes });
-                if (known is not null) ShowKnownProblem(known);
+                var modTip = r is null ? "" : ExtraModsCrashTip(port);
+                if (modTip.Length > 0) ShowKnownProblem(new KnownProblem("mod_extra", known is null ? modTip : modTip + " " + known.Advice, known?.Fix ?? FixAction.None, known?.FixLabel ?? ""));
+                else if (known is not null) ShowKnownProblem(known);
                 // o mod menu ligou (os atalhos F5 a F9 funcionam), mas o menu não apareceu na tela: diz o porquê e o que fazer
                 else if (menuInvisible && r is null)
                     SetStatus(T("Mod menu: ele ligou (F5 a F9 funcionam), mas o menu do F4 não conseguiu aparecer na tela. Desligue a geração de quadros e os overlays (MSI Afterburner / RivaTuner, Discord, Steam, GeForce) e jogue de novo."), Yellow);
@@ -6320,6 +6324,44 @@ public partial class MainWindow : Window
         SavesOverlay.IsVisible = true;
     }
 
+    /// <summary>A missão e a porcentagem do save mais novo, lidas fora da tela (some se não der para ler).</summary>
+    private static TextBlock ProgressLine(Func<List<SaveProgress>> read)
+    {
+        var line = new TextBlock { IsVisible = false, FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#FFB36B")), TextTrimming = TextTrimming.CharacterEllipsis };
+        _ = FillAsync();
+        return line;
+
+        async Task FillAsync()
+        {
+            if ((await Task.Run(read)).FirstOrDefault() is not { } newest) return;
+            line.Text = newest.Text;
+            line.IsVisible = true;
+        }
+    }
+
+    private int _mySavesTurn;
+
+    /// <summary>Os saves do port escolhido, um por linha (o jogo guarda até 16).</summary>
+    private async void ShowMySaves(string? folder)
+    {
+        var turn = ++_mySavesTurn;
+        var list = PreviewMode
+            ? [new("SARC0015", "(Salvamento automático) Carros da companhia", 70, new DateTime(2026, 12, 8, 21, 40, 0)), new("SARC0001", "Carros da companhia", 70, new DateTime(2026, 12, 8, 21, 12, 0))]
+            : await Task.Run(() => SaveProgress.InFolder(folder));
+        if (turn != _mySavesTurn) return; // a tela já foi refeita (trocou a pasta)
+        MySavesList.Children.Clear();
+        MySavesTitle.IsVisible = list.Count > 0;
+        foreach (var s in list)
+        {
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            row.Children.Add(new TextBlock { Text = s.Text, FontSize = 12.5, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            var when = new TextBlock { Text = s.When.ToString("g", Tr.Culture), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(when, 1);
+            row.Children.Add(when);
+            MySavesList.Children.Add(new Border { Child = row, Background = new SolidColorBrush(Color.Parse("#0FFFFFFF")), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6) });
+        }
+    }
+
     private void RefreshSaves()
     {
         var src = SaveSource;
@@ -6334,6 +6376,8 @@ public partial class MainWindow : Window
         ToolTip.SetTip(SavesDestText, SaveDest);
         SavesNowBtn.IsEnabled = !_savesBusy && SaveBackups.HasSomething(src);
 
+        ShowMySaves(src);
+
         // os saves da pessoa nos outros ports
         OtherSavesList.Children.Clear();
         var others = HasFolder ? OtherPortSaves() : [];
@@ -6344,6 +6388,7 @@ public partial class MainWindow : Window
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 1 };
             text.Children.Add(new TextBlock { Text = PortName(ps.Port), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
+            text.Children.Add(ProgressLine(() => SaveProgress.InFolder(ps.Folder)));
             var newer = mineWhen is null || ps.When - mineWhen.Value > TimeSpan.FromMinutes(2);
             text.Children.Add(new TextBlock
             {
@@ -6407,6 +6452,7 @@ public partial class MainWindow : Window
                 Text = b.When.ToString("g", Tr.Culture) + (b.Auto ? "  ·  " + T("automático") : ""),
                 FontSize = 12.5, Foreground = Brushes.White
             });
+            text.Children.Add(ProgressLine(() => SaveProgress.InZip(b.Path)));
             text.Children.Add(new TextBlock { Text = $"{b.Name}.zip  ·  {Size(b.Size)}", FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), TextTrimming = TextTrimming.CharacterEllipsis });
             row.Children.Add(text);
             var armed = _restoreArmed == b.Path;
@@ -6507,7 +6553,7 @@ public partial class MainWindow : Window
     {
         if (_eggBitmap is null || _eggTimer is not null) return;
         // não atrapalha: nem com uma tela aberta por cima, nem durante a introdução
-        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible
+        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible
             || InstallOverlay.IsVisible || NoticeOverlay.IsVisible || WhatsNewOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible || PcCheckOverlay.IsVisible) return;
         EasterEggBox.IsVisible = true;
         _eggStart = DateTime.Now;
@@ -8161,6 +8207,12 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 OpenSaves();
+                break;
+            case "extramods":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                OpenPage(ExtraModsOverlay, OpenExtraMods);
                 break;
             case "keys": // "amdkeys": as teclas fixas do XEN
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

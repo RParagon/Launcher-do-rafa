@@ -1,10 +1,10 @@
 # Compila o MiniXS (github.com/Androtim/MiniXS) para o launcher.
 #
-# O MiniXS é um fork do VIctory NVIDIA (sobre o foxhound e o cool_fox) feito para placas de 8 GB e PCs de 16 a 32 GB de
-# RAM, NVIDIA e AMD. Ele publica o MiniXS.exe pronto a cada tag (umas 10 por dia). Aqui o GitHub compila o MiniXS.exe do
-# código publicado no repositório deles, do jeito que o README e o release.yml deles fazem ("cargo build --release
-# --locked --bin MiniXS"), e publica uma release "minivi-<tag deles>" (não vira a "latest" do launcher). O launcher abre o
-# MiniXS.exe direto ("play"), com as escolhas do victory-settings.txt (o arquivo do F1 dele, que o CONFIGURAR edita).
+# O MiniXS é o antigo MiniVI, refeito sobre o larp: feito para placas de 8 a 16 GB, NVIDIA e AMD. Aqui o GitHub compila o
+# MiniXS.exe do código publicado no repositório deles, do jeito que o README e o release.yml deles fazem ("cargo build
+# --release --locked --bin MiniXS"), e publica uma release "minixs-<tag deles>" (não vira a "latest" do launcher). O
+# launcher abre o MiniXS.exe direto ("play"), com as escolhas do CONFIGURAR na linha de comando e nas variáveis LARP_*.
+# As releases "minivi-..." (a versão antiga, sobre o VIctory) ficam para quem ainda está num launcher antigo.
 #
 # - O pacote tem o MiniXS.exe e, conferidos pelo SHA-256 (os mesmos arquivos e hashes que os scripts deles baixam):
 #   a pasta D3D12 com o D3D12Core.dll do Agility SDK 1.620.2 da Microsoft (o D3D12SDKVersion = 620 do main.rs deles;
@@ -19,8 +19,8 @@
 # Segurança: o código de fora é compilado num job só de leitura (sem permissão de escrever neste repositório); a release
 # é publicada por outro job, a partir do pacote pronto. Assim um commit ruim lá não consegue mexer nas releases daqui.
 #
-# Roda a cada 6 horas e à mão. Automático: só a tag de versão mais nova deles (v2026.12.04.10...), se ainda não virou
-# release aqui (eles soltam umas 10 por dia: as do meio ficam de fora). À mão (com "ref"): compila o que foi pedido.
+# Roda a cada 6 horas e à mão. Automático: só a tag de versão mais nova deles (v2.1.0...; sem as -rc), se ainda não virou
+# release aqui. Num branch que não é a main, só compila (para testar): nada é publicado. À mão (com "ref"): compila o que foi pedido.
 # Limpeza: depois de cada publicação ficam só as 5 versões mais novas; à mão, "manter" = quantas guardar.
 name: Compilar o MiniXS
 
@@ -49,7 +49,7 @@ concurrency:
 env:
   UPSTREAM: Androtim/MiniXS
   PREFIX: minixs-
-  # eles soltam umas 10 versões por dia: ficam só as mais novas
+  # ficam só as mais novas
   KEEP_DEFAULT: '5'
 
 jobs:
@@ -75,7 +75,7 @@ jobs:
             ref=$(git ls-remote --tags --refs "https://github.com/$UPSTREAM.git" | sed 's#.*refs/tags/##' | grep -E '^v[0-9][0-9.]*$' | grep -vE '^v20[0-9][0-9][.]' | sort -V | tail -n 1 || true)
             if [ -z "$ref" ]; then echo "Não achei nenhuma versão do MiniXS."; exit 1; fi
           fi
-          # uma tag de versão deles (v2026.12.04.10) vira o nome da release daqui
+          # uma tag de versão deles (v2.1.0) vira o nome da release daqui
           case "$ref" in v[0-9]*) name="$ref";; esac
           json=$(gh api "repos/$UPSTREAM/commits/$ref")
           sha=$(echo "$json" | jq -r .sha)
@@ -134,7 +134,7 @@ jobs:
           # os shaders substitutos são compilados junto: o dxc da Microsoft com HLSL 2021 (a versão do release.yml deles)
           Invoke-WebRequest "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/dxc_2026_11_26.zip" -OutFile "$env:RUNNER_TEMP\dxc.zip"
           Expand-Archive "$env:RUNNER_TEMP\dxc.zip" -DestinationPath "$env:RUNNER_TEMP\dxc" -Force
-          $env:DXC = (Get-ChildItem "$env:RUNNER_TEMP\dxc" -Filter dxc.exe -Recurse | Where-Object { $_.FullName -match '\x64\' } | Select-Object -First 1).FullName
+          $env:DXC = (Get-ChildItem "$env:RUNNER_TEMP\dxc" -Filter dxc.exe -Recurse | Where-Object { $_.FullName -like '*\x64\*' } | Select-Object -First 1).FullName
           if (-not $env:DXC) { throw "não achei o dxc.exe x64" }
           $env:MINIXS_GIT_SHA = "${{ needs.check.outputs.sha }}".Substring(0, 7)
           cargo build --release --locked --bin MiniXS
@@ -188,6 +188,7 @@ jobs:
   # escreve as releases daqui, sem rodar nada do código de fora
   publish:
     needs: [check, build]
+    if: github.ref == 'refs/heads/main' # num branch de teste, só compila
     runs-on: ubuntu-latest
     permissions:
       contents: write
