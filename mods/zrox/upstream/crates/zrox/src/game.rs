@@ -1541,6 +1541,14 @@ impl<'g> Vehicle<'g> {
         Ok(Model::from_hash(unsafe { engine::model_of(self.live()?) }))
     }
 
+    /// Whether the vehicle is set up in the world: its physics instance is attached. A vehicle from
+    /// [`Game::spawn_vehicle`] is not for a few frames (Z-ROX then adds it to the world and wakes its
+    /// physics); seat no one in it before this is `true`. `false` once the vehicle is gone.
+    pub fn is_ready(&self) -> bool {
+        // SAFETY: `live` checked the vehicle.
+        self.live().is_ok_and(|p| unsafe { engine::has_physics(p) })
+    }
+
     /// Repairs the vehicle fully and cleans it, the way the game's own repair does. The repair
     /// shows on the next frame.
     pub fn repair(&self) -> Result<()> {

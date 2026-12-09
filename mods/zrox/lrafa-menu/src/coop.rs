@@ -558,6 +558,11 @@ impl Coop {
             }
             return;
         };
+        // recém-criado: o jogo ainda não pôs o carro no mundo (sem física). Mexer na posição, na velocidade ou nas peças
+        // antes disso, ou sentar o amigo nele, é o que derrubava o jogo; espera ficar pronto.
+        if !v.is_ready() {
+            return;
+        }
         if s.tint != f.car_tint {
             f.car_tint = s.tint;
             if let Some((r, gr, b)) = s.tint {
@@ -682,7 +687,8 @@ impl Coop {
             k if k as usize == self.seat => self.my_car,
             k => self.friends[k as usize].car,
         }
-        .and_then(|h| g.vehicle_from_handle(h));
+        .and_then(|h| g.vehicle_from_handle(h))
+        .filter(|v| v.is_ready()); // um carro que acabou de ser criado só serve quando o jogo o pôs no mundo
         let f = &self.friends[i];
         let ped = f.ped.and_then(|h| g.ped_from_handle(h));
         let gone = ped.as_ref().is_some_and(|p| {
@@ -792,24 +798,57 @@ impl Coop {
         self.hold(g, i, None);
     }
 
-    /// A roupa do amigo. O que este jogo não aceitar fica de fora; com pouca coisa aceita, fica a roupa do próprio modelo.
+    /// A roupa do amigo.
+    ///
+    /// Com todas as peças aceitas por este jogo, o boneco veste exatamente a roupa do amigo. Quando alguma não é aceita
+    /// (uma roupa comprada que este jogo não tem carregada, a pele e a cabeça do personagem dele), antes ia só o que
+    /// passou, e aplicar uma roupa troca a roupa inteira: o que faltava sumia do boneco, e ele aparecia pelado
+    /// (relatos de 08/12). Agora as peças aceitas vão por cima do que o boneco já veste (o traje do próprio modelo, com
+    /// corpo e cabeça), e o jogo tira sozinho o que bate com uma peça nova; o que não passou fica com a peça do boneco.
     fn dress(&mut self, g: &Game<'_>, i: usize, p: &Ped<'_>, s: &State) {
         let f = &mut self.friends[i];
         if s.n_items == 0 || f.worn == s.outfit() || f.held != Some(Model::from_hash(f.ped_for)) {
             return;
         }
         f.worn = s.outfit().to_vec();
-        let Ok(o) = Outfit::new(g) else { return };
-        let ok = f.worn.iter().filter(|&&(hash, variant)| o.add(g, Item { hash, variant }).is_ok()).count();
-        if ok * 2 > f.worn.len() {
-            let _ = o.apply(g, p, |_, r| {
-                if let Err(e) = r {
-                    zrox::log!("lrafa: co-op: roupa: {e}");
-                }
-                Ok(())
-            });
+        let items: Vec<Item> = f.worn.iter().map(|&(hash, variant)| Item { hash, variant }).collect();
+        // primeiro: a roupa inteira do amigo cabe neste jogo?
+        let Ok(exact) = Outfit::new(g) else { return };
+        let accepted: Vec<Item> = items.iter().copied().filter(|&it| exact.add(g, it).is_ok()).collect();
+        let (o, must, how) = if accepted.len() == items.len() {
+            (exact, None, "inteira")
         } else {
-            zrox::log!("lrafa: co-op: roupa: so {ok} de {} itens", f.worn.len());
+            exact.release(g);
+            // por cima do que o boneco veste agora
+            let Ok(base) = Outfit::of(g, p) else {
+                zrox::log!("lrafa: co-op: roupa: o boneco do lugar {i} nao deu a roupa dele; {} de {} pecas", accepted.len(), items.len());
+                return;
+            };
+            if base.items(g).is_empty() {
+                base.release(g);
+                zrox::log!("lrafa: co-op: roupa: o boneco do lugar {i} nao veste nada; {} de {} pecas", accepted.len(), items.len());
+                return;
+            }
+            let mut on = Vec::new();
+            for &it in &accepted {
+                if base.add(g, it).is_ok() || base.set_variant(g, it).is_ok() {
+                    on.push(it);
+                }
+            }
+            (base, Some(on), "por cima")
+        };
+        zrox::log!("lrafa: co-op: roupa do lugar {i}: {how}, {} de {} pecas", accepted.len(), items.len());
+        if accepted.is_empty() {
+            o.release(g); // nada da roupa dele passou: o boneco fica com o traje do modelo
+            return;
+        }
+        if let Err(e) = o.apply_tagged_until(g, p, &[], must, move |_, r| {
+            if let Err(e) = r {
+                zrox::log!("lrafa: co-op: roupa: {e}");
+            }
+            Ok(())
+        }) {
+            zrox::log!("lrafa: co-op: roupa: {e}");
         }
         o.release(g);
     }

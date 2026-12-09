@@ -79,17 +79,87 @@ pub(crate) fn spawn(g: &Game<'_>, model: Model) -> Result<Option<zrox::ScriptHan
     // Só conta depois de criado: com o modelo ainda carregando, o spawn_vehicle volta ModelStreaming e o Z-ROX chama
     // de novo daqui a pouco; marcado antes, essa nova chamada caía no "pedido repetido" e o carro não saía.
     LAST_SPAWN_MS.store(now, core::sync::atomic::Ordering::Relaxed);
-    // Moto ou bicicleta: sentar direto no banco deixava o personagem preso em pé ao lado dela, sem
-    // conseguir fazer mais nada (relato do Discord, 02/12: a moto Alvino). Nelas ele monta pela animação
-    // do próprio jogo; os outros veículos continuam com o jogador sentado na hora.
-    if car.wheel_count().unwrap_or(4) <= 2 {
-        let _ = me.clear_tasks();
-        me.enter_vehicle(&car, zrox::Seat::Driver, zrox::Gait::Run, Some(8000))?;
-        zrox::log!("lrafa: moto criada, montando pela animação");
-        return Ok(Some(car.handle()?));
+    let h = car.handle()?;
+    zrox::log!("lrafa: veiculo criado {:016x}", model.hash());
+    seat_when_ready(g, h);
+    Ok(Some(h))
+}
+
+/// Até quanto tempo esperar o jogo montar o veículo novo no mundo, antes de desistir de sentar o jogador nele.
+const SEAT_WAIT_MS: u64 = 6000;
+/// Depois de pronto, mais este tempo, para o Z-ROX pôr o veículo no mundo e acordar a física dele.
+const SEAT_SETTLE_MS: u64 = 250;
+
+/// Põe o jogador no veículo recém-criado, mas só quando o jogo terminou de montá-lo no mundo.
+///
+/// Antes o jogador era sentado no mesmo instante em que o veículo era criado. Nesse momento o veículo ainda não tem a
+/// física ligada nem está no mundo (o Z-ROX só o põe lá alguns quadros depois); sentar alguém nele, ou trocar de um
+/// carro para ele, era o "criar carro crasha ou trava o jogo" (relatos de 08/12). Agora espera o veículo ficar pronto;
+/// dentro de outro veículo, o jogador sai dele primeiro e entra no novo um instante depois.
+fn seat_when_ready(g: &Game<'_>, h: zrox::ScriptHandle) {
+    let mut ready_at = 0u64;
+    g.when(
+        SEAT_WAIT_MS,
+        move |g| {
+            let Some(v) = g.vehicle_from_handle(h) else { return true };
+            if !v.is_ready() {
+                return false;
+            }
+            let now = g.now_ms();
+            if ready_at == 0 {
+                ready_at = now;
+            }
+            now.saturating_sub(ready_at) >= SEAT_SETTLE_MS
+        },
+        move |g, ok| {
+            let Some(car) = g.vehicle_from_handle(h) else {
+                zrox::log!("lrafa: veiculo sumiu antes de o jogador entrar");
+                return Ok(());
+            };
+            if !ok {
+                zrox::log!("lrafa: veiculo nao ficou pronto em {} ms: jogador fica fora", SEAT_WAIT_MS);
+                say(g, t("The vehicle is next to you: get in"));
+                return Ok(());
+            }
+            let me = g.player()?;
+            if me.vehicle()?.is_some() {
+                // de um veículo direto para outro, o jogo deixava o personagem preso entre os dois: sai primeiro
+                let _ = me.leave_any_vehicle(0, true);
+                g.after(SEAT_SETTLE_MS, move |g| {
+                    if let Some(car) = g.vehicle_from_handle(h) {
+                        seat_player(g, &car);
+                    }
+                    Ok(())
+                });
+                return Ok(());
+            }
+            seat_player(g, &car);
+            Ok(())
+        },
+    );
+}
+
+/// Senta o jogador no veículo (moto e bicicleta pela animação do jogo); um erro aparece na tela.
+fn seat_player(g: &Game<'_>, car: &zrox::Vehicle<'_>) {
+    let r = (|| -> Result<()> {
+        let me = g.player()?;
+        // Moto ou bicicleta: sentar direto no banco deixava o personagem preso em pé ao lado dela, sem
+        // conseguir fazer mais nada (relato do Discord, 02/12: a moto Alvino). Nelas ele monta pela animação
+        // do próprio jogo; os outros veículos continuam com o jogador sentado na hora.
+        if car.wheel_count().unwrap_or(4) <= 2 {
+            let _ = me.clear_tasks();
+            me.enter_vehicle(car, zrox::Seat::Driver, zrox::Gait::Run, Some(8000))?;
+            zrox::log!("lrafa: moto criada, montando pela animação");
+            return Ok(());
+        }
+        me.enter(car)?;
+        zrox::log!("lrafa: jogador no veiculo novo");
+        Ok(())
+    })();
+    if let Err(e) = r {
+        zrox::log!("lrafa: erro: entrar no veiculo novo: {e}");
+        say(g, &error_text(&e));
     }
-    me.enter(&car)?;
-    Ok(Some(car.handle()?))
 }
 
 
