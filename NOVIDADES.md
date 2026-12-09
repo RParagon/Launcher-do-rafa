@@ -12,6 +12,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## v3.1.26 · 09/12/2026
 
 - 🛠️ larp NVIDIA: se o jogo fechar com "comando recusado" porque o ajuste do driver da NVIDIA sumiu (uma atualização do driver apaga, ou o pedido do Windows foi recusado), o launcher percebe e pede de novo no próximo JOGAR.
+- ⚡ Donnie Alpha: quem já jogou o larp não monta os shaders de novo. Na primeira partida do Alpha, o launcher aproveita os shaders e pipelines que o larp (NVIDIA ou AMD) já montou no PC, sem ocupar espaço a mais.
 
 ## v3.1.25 · 09/12/2026
 

@@ -24,6 +24,35 @@ static class DonnieAlphaTests
         File.WriteAllText(heapLog, "larp           build v1.3.0\nnvidia         shader heap: 512 MiB, the driver's default\n");
         check(LarpPort.HeapAtDriverDefault(heapLog), "Heap: read from the log file");
 
+        // o cache do larp aproveitado no Alpha: entradas (pasta de 2 dígitos hex) viram hardlink, listas são copiadas
+        var larpCache = Path.Combine(root, "seed", "larp", "cache");
+        var alphaCache = Path.Combine(root, "seed", "donnie-alpha", "cache");
+        var entry = Path.Combine(larpCache, "shaders", "ab", "cdef0123");
+        var blob = Path.Combine(larpCache, "pipelines", "nvidia-551.23", "0f", "99aa");
+        var list = Path.Combine(larpCache, "pipelines", "created-pipelines.bin");
+        foreach (var f in new[] { entry, blob, list }) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "larp " + Path.GetFileName(f)); }
+        File.WriteAllText(Path.Combine(larpCache, "shaders", "ab", ".tmp-12-0"), "pela metade");
+        Directory.CreateDirectory(Path.Combine(larpCache, "images"));
+        File.WriteAllText(Path.Combine(larpCache, "images", "x"), "textura");
+        var mine = Path.Combine(alphaCache, "shaders", "ab", "ffff");
+        Directory.CreateDirectory(Path.GetDirectoryName(mine)!);
+        File.WriteAllText(mine, "do alpha");
+        check(CacheSeed.IsEntry(entry) && CacheSeed.IsEntry(blob) && !CacheSeed.IsEntry(list), "Seed: entries are the files in two-hex-digit folders");
+        check(CacheSeed.Wanted(larpCache, alphaCache) && !CacheSeed.Wanted(Path.Combine(root, "seed", "nada"), alphaCache), "Seed: wanted only with larp shaders to reuse");
+        var seeded = CacheSeed.Seed(larpCache, alphaCache);
+        var aEntry = Path.Combine(alphaCache, "shaders", "ab", "cdef0123");
+        var aList = Path.Combine(alphaCache, "pipelines", "created-pipelines.bin");
+        check(seeded.Linked == 2 && seeded.Copied == 1 && File.ReadAllText(aEntry) == "larp cdef0123"
+              && File.Exists(Path.Combine(alphaCache, "pipelines", "nvidia-551.23", "0f", "99aa")), $"Seed: two entries linked, the list copied ({seeded})");
+        check(!File.Exists(Path.Combine(alphaCache, "shaders", "ab", ".tmp-12-0")) && !Directory.Exists(Path.Combine(alphaCache, "images")), "Seed: half-written files and other folders stay out");
+        check(File.ReadAllText(mine) == "do alpha", "Seed: what the Alpha already has stays");
+        File.AppendAllText(aList, " +alpha");
+        check(File.ReadAllText(list) == "larp created-pipelines.bin", "Seed: appending to the Alpha's list leaves larp's alone (a copy, not a link)");
+        // trocar uma entrada (nome temporário e rename, como o larp faz) não mexe na do outro
+        var tmp = aEntry + ".novo"; File.WriteAllText(tmp, "do alpha agora"); File.Move(tmp, aEntry, true);
+        check(File.ReadAllText(entry) == "larp cdef0123", "Seed: replacing a linked entry leaves larp's file");
+        check(!CacheSeed.Wanted(larpCache, alphaCache), "Seed: only once (the marker)");
+
         // o exe dentro do pacote (bin\donnie-alpha.exe), e o larp.exe de outra pasta nunca serve
         var game = Path.Combine(root, "game");
         var bin = Path.Combine(game, Larp.AlphaPort.Folder, "bin");
