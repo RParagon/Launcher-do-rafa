@@ -74,7 +74,7 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o Donnie para placas AMD. Com NVIDIA, use o Donnie NVIDIA (a troca NVIDIA / AMD na página do Donnie)."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Donnie.Key && amdCard && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o Donnie para placas NVIDIA. Com AMD, use o Donnie AMD (a troca NVIDIA / AMD na página do Donnie)."), FixAction.ChangePort, Tr.T("TROCAR PARA AMD")));
-        else if (port is Larp.AmdKey or Larp.IceKey && nvCard && !amdCard)
+        else if (port is Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas AMD. Com NVIDIA, use o larp NVIDIA (com DLSS)."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Bogdy.Key && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VIctory Bogdy é feito e testado só em placas AMD. Com NVIDIA, use um port feito para ela."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));

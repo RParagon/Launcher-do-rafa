@@ -28,6 +28,10 @@ public partial class MainWindow
             T("O port do próprio Launcher do Rafa (em beta): nasceu do sixmoon 1.1.7, para placas NVIDIA RTX, com menu F1 próprio e a pré-tradução dos shaders no launcher."), "#FF2F93"), // o rosa da marca do Donnie
         Donnie.AmdKey => new(Donnie.AmdKey, "Donnie AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0", ["AMD RX 6000+", "FSR 4", "BETA"],
             T("O Donnie para placas AMD Radeon RX 6000 ou mais nova (em beta): a base é o jaxe AMD, o port que mais funciona nas AMD pelos dados do launcher, com a marca do Donnie, FSR 4 e ajuste automático pela placa."), "#FF2F93"),
+        Larp.AlphaKey => new(Larp.AlphaKey, "Donnie Alpha", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["NVIDIA", "DLSS", "Frame Gen", "ALPHA"],
+            T("O Donnie na base do larp v1.3.0, para placas NVIDIA: as correções das quedas mais comuns que o painel do launcher mostrou (memória em streaming, compilador do driver, jogo incompleto), com o visual do Donnie no menu F10. Pasta, saves e cache só dele: não mexe no Donnie beta nem no larp."), "#7A3FFF"), // o violeta da marca do Donnie
+        Larp.AlphaAmdKey => new(Larp.AlphaAmdKey, "Donnie Alpha AMD", _cfg.DonnieOwner, _cfg.DonnieRepo, "GPL-3.0-or-later", ["AMD RX 6000+", "FSR", "Frame Gen", "ALPHA"],
+            T("O Donnie Alpha para placas Radeon: a base AMD do larp v1.3.0, com as mesmas correções do painel e a proteção em volta do compilador do driver AMD. Visual do Donnie no menu F10. Pasta, saves e cache só dele."), "#24D6C5"), // o verde-água da marca do Donnie
         Darner.Key => new(Darner.Key, "Darner", _cfg.DarnerOwner, _cfg.DarnerRepo, "GPL-3.0", ["NVIDIA RTX", "DLSS", "Frame Gen", T("Menu F1"), T("NOVO")],
             T("O VIctory NVIDIA com o nome novo (do mesmo autor), com o trabalho mais recente: para placas NVIDIA RTX, com DLSS, geração de quadros, ray tracing e o menu F1 completo. Fica numa pasta só dele: não mexe nos saves nem no cache do Victory NVIDIA."), "#5CEBFF"), // o ciano da marca do Darner (theme::CYAN no menu dele)
         "coolfox" => new("coolfox", "cool_fox", _cfg.CoolFoxOwner, _cfg.CoolFoxRepo, "GPL-3.0-or-later", ["NVIDIA", "AMD", T("Perfis")],
@@ -76,7 +80,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>
     /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
@@ -144,7 +148,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorAlphaBtn, Larp.AlphaKey), (VendorAlphaAmdBtn, Larp.AlphaAmdKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
         };
         foreach (var (b, port) in buttons)
         {
@@ -316,7 +320,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo

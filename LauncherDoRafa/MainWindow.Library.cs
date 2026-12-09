@@ -208,7 +208,7 @@ public partial class MainWindow
     }
 
     /// <summary>De que placa é o port: "nvidia", "amd" ou "both".</summary>
-    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or Whiplash.AmdKey or Belobug.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key => "both", _ => "nvidia" };
+    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or Whiplash.AmdKey or Belobug.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key => "both", _ => "nvidia" };
 
     /// <summary>O port que a biblioteca destaca para a placa da pessoa: o da marca dela que menos cai (com dados suficientes).</summary>
     private string? RecommendedPort()
@@ -317,7 +317,7 @@ public partial class MainWindow
             BoxShadow = BoxShadows.Parse("0 10 26 0 #8C000000"),
         };
         var layers = new Grid();
-        var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
+        var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
         RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
         layers.Children.Add(img);
         layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } }); // a cor do port, de leve

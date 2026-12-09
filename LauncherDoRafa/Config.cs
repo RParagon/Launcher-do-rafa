@@ -76,6 +76,14 @@ public sealed class Config
     /// <summary>Donnie AMD: as releases "donnieamd-v&lt;versão&gt;" no mesmo repositório (Donnie.AmdKey).</summary>
     public string DonnieAmdTagPrefix { get; set; } = "donnieamd-";
     public string DonnieAmdMirrorTagPrefix { get; set; } = "donnieamd-";
+    /// <summary>
+    /// Donnie Alpha: as releases "donniealpha-v&lt;versão&gt;" no mesmo repositório (alpha/ dele), com um zip por placa:
+    /// donnie-alpha-&lt;versão&gt;-windows-nvidia.zip e donnie-alpha-&lt;versão&gt;-windows-amd.zip (Larp.AlphaKey e AlphaAmdKey).
+    /// </summary>
+    public string DonnieAlphaTagPrefix { get; set; } = "donniealpha-";
+    public string DonnieAlphaMirrorTagPrefix { get; set; } = "donniealpha-";
+    public string DonnieAlphaAssetName { get; set; } = "windows-nvidia.zip";
+    public string DonnieAlphaAmdAssetName { get; set; } = "windows-amd.zip";
 
     // ---- Darner: o VIctory NVIDIA com o nome novo (do trustno1-coder), no espelho do GitHub (a origem é o Codeberg).
     // A release traz um darner.exe só (o launcher aceita também um zip com ele); as tags "-test" ficam de fora.

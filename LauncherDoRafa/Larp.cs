@@ -27,6 +27,14 @@ public sealed class LarpPort
     public required bool Nvidia { get; init; }
     /// <summary>O fork do iceboerg00 (larp-amd): os mesmos comandos, com os padrões do launch.ps1 dele.</summary>
     public bool Ice { get; init; }
+    /// <summary>
+    /// O Donnie Alpha (github.com/RParagon/Donnie, pasta alpha/): o larp v1.3.0 com as correções do painel e a marca do
+    /// Donnie. Os mesmos comandos e opções do larp; o programa é o donnie-alpha.exe, e só abre com LAUNCHERDORAFA_DONNIE=1.
+    /// </summary>
+    public bool Alpha { get; init; }
+
+    /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: %LOCALAPPDATA%\larp ou %LOCALAPPDATA%\larp-amd (só deste port).</summary>
     public string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
@@ -41,7 +49,7 @@ public sealed class LarpPort
         try
         {
             if (!Directory.Exists(root)) return null;
-            return Directory.EnumerateFiles(root, Larp.ExeName, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 })
+            return Directory.EnumerateFiles(root, ExeFile, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 })
                 .OrderBy(f => f.Length).FirstOrDefault();
         }
         catch { return null; }
@@ -56,7 +64,8 @@ public sealed class LarpPort
 
     public VictoryOption[] Options => Ice ? Larp.IceOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
-    public Dictionary<string, string> Store(Settings s) => Ice ? s.LarpIceOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+    public Dictionary<string, string> Store(Settings s) =>
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -141,6 +150,7 @@ public sealed class LarpPort
         try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o larp diz por quê */ }
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
+        if (Alpha) psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
         if (Ice) IceEnvironment(psi, o);
         else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
@@ -344,13 +354,30 @@ public static class Larp
     /// <summary>O fork do iceboerg00 (github.com/iceboerg00/larp-amd), guardado pelo backup-larp-ice.yml.</summary>
     public const string IceKey = "larpice";
     public const string ExeName = "larp.exe";
+    /// <summary>O Donnie Alpha (releases "donniealpha-v&lt;versão&gt;" no repositório do Donnie): NVIDIA e AMD.</summary>
+    public const string AlphaKey = "donniealpha";
+    public const string AlphaAmdKey = "donniealphaamd";
+    public const string AlphaExeName = "donnie-alpha.exe";
+    /// <summary>A variável com que o Donnie (e o Donnie Alpha) sabem que foram abertos pelo launcher.</summary>
+    public const string AlphaLauncherVar = "LAUNCHERDORAFA_DONNIE";
 
     public static readonly LarpPort NvidiaPort = new() { Key = Key, Folder = "larp", Name = "larp", Nvidia = true };
     public static readonly LarpPort AmdPort = new() { Key = AmdKey, Folder = "larp-amd", Name = "larp AMD", Nvidia = false };
     public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
+    public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
+    public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey;
-    public static LarpPort Of(string key) => key == IceKey ? IcePort : key == AmdKey ? AmdPort : NvidiaPort;
+    /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg e Donnie Alpha.</summary>
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or AlphaKey or AlphaAmdKey;
+    public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
+    public static LarpPort Of(string key) => key switch
+    {
+        IceKey => IcePort,
+        AmdKey => AmdPort,
+        AlphaKey => AlphaPort,
+        AlphaAmdKey => AlphaAmdPort,
+        _ => NvidiaPort,
+    };
 
     private static readonly (string, string)[] OffDefault = [("", "Desligado (padrão)"), ("1", "Ligado")];
 
