@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🛠️ larp NVIDIA: se o jogo fechar com "comando recusado" porque o ajuste do driver da NVIDIA sumiu (uma atualização do driver apaga, ou o pedido do Windows foi recusado), o launcher percebe e pede de novo no próximo JOGAR.
+
 ## v3.1.25 · 09/12/2026
 
 - 💜 Donnie Alpha, em teste: o Donnie na base do larp v1.3.0, para NVIDIA e AMD, com as correções das quedas mais comuns do larp que o painel mostrou e o visual do Donnie no menu F10. Igual ao beta: um botão DONNIE ALPHA na lista e a troca NVIDIA / AMD em PLACA DE VÍDEO. Fica numa pasta só dele: o Donnie beta e o larp não mudam.

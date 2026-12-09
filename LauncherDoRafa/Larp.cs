@@ -300,6 +300,27 @@ public sealed class LarpPort
         return dst;
     }
 
+    /// <summary>
+    /// O log do larp diz, no começo, o shader heap que o driver deu: "shader heap: 512 MiB, the driver's default" quando o
+    /// perfil não está gravado (nunca gravou, a pessoa recusou o pedido do Windows, ou uma atualização do driver o apagou).
+    /// </summary>
+    public static bool HeapAtDriverDefault(string? log)
+    {
+        if (log is null) return false;
+        try
+        {
+            using var f = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var buf = new byte[64 * 1024];
+            var n = f.Read(buf, 0, buf.Length);
+            return HeapAtDriverDefaultText(System.Text.Encoding.UTF8.GetString(buf, 0, n));
+        }
+        catch { return false; }
+    }
+
+    public static bool HeapAtDriverDefaultText(string head) =>
+        head.Split('\n').Any(l => l.StartsWith("nvidia", StringComparison.Ordinal) && l.Contains("shader heap: 512 MiB", StringComparison.Ordinal)
+                                  && l.Contains("the driver's default", StringComparison.Ordinal));
+
     public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O mesmo para o MiniXS, que é feito sobre o larp: o valor para a escolha ("" = automático), ou null.</summary>
