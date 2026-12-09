@@ -402,9 +402,15 @@ public static class ModMenu
                 var used = 0;
                 var tries = 0;
                 var padTries = 0;
+                // o que a pessoa fez por último (opção do menu ou atalho), com o tempo do log: numa queda, diz o que veio antes
+                var recent = new List<(double At, string What)>();
+                var stamp = 0.0;
+                int coopPeds = 0, coopPartial = 0, coopDressErr = 0, coopCarErr = 0;
                 foreach (var raw in zlog.Split('\n'))
                 {
                     var line = raw.TrimEnd('\r');
+                    if (StampLine.Match(line) is { Success: true } st) stamp = int.Parse(st.Groups[1].Value) + int.Parse(st.Groups[2].Value) / 1000.0;
+                    if (ActionLine.Match(line) is { Success: true } act) recent.Add((stamp, "atalho " + act.Groups[1].Value));
                     if (line.Contains("Z-ROX ") && line.Contains(" running ")) report["started"] = true;
                     if (line.Contains("menu: on screen")) report["opened"] = true;
                     // as vezes que a pessoa abriu o menu (F4 ou RB + seta esquerda): com "opened" diz se ele aparece
@@ -421,6 +427,24 @@ public static class ModMenu
                         // o LDR Menu escreve "lrafa: ..." (rodando, cada opção usada, erros já traduzidos na tela)
                         if (line.Contains("lrafa: LRafa Menu") && line.Contains(" rodando")) report["started"] = true;
                         if (line.Contains("lrafa: opcao ")) used++;
+                        if (OptionLine.Match(line) is { Success: true } opt)
+                        {
+                            var pg = int.Parse(opt.Groups[1].Value);
+                            recent.Add((stamp, (pg < LrafaPages.Length ? LrafaPages[pg] : "página " + pg) + " " + opt.Groups[2].Value));
+                        }
+                        // o co-op: bonecos criados, roupas que não vieram inteiras, erros de roupa e de veículo do amigo
+                        if (line.Contains("lrafa: co-op: boneco do lugar")) coopPeds++;
+                        else if (line.Contains("lrafa: co-op: roupa do lugar")) coopPartial += line.Contains("por cima") ? 1 : 0;
+                        else if (line.Contains("lrafa: co-op: roupa")) coopDressErr++;
+                        else if (line.Contains("lrafa: co-op: veiculo")) coopCarErr++;
+                        // erro de um passo que roda depois (criar veículo, garagem...): "lrafa: erro: ..." sem a página
+                        if (AsyncErrorLine.Match(line) is { Success: true } aerr && faults.Count < 12)
+                        {
+                            var f = "depois|" + Note(aerr.Groups[1].Value);
+                            if (!faults.Contains(f)) faults.Add(f);
+                        }
+                        if (line.Contains("lrafa: veiculo nao ficou pronto") && faults.Count < 12 && !faults.Contains("Criar veículo|não ficou pronto"))
+                            faults.Add("Criar veículo|não ficou pronto");
                         if (line.Contains("lrafa: dica mostrada")) report["hint"] = true; // o aviso "aperte F4" apareceu
                         if (System.Text.RegularExpressions.Regex.Match(line, @"lrafa: idioma (\w+)") is { Success: true } lang) report["idioma"] = lang.Groups[1].Value;
                         else if (System.Text.RegularExpressions.Regex.Match(line, @"rodando \(idioma (\w+)") is { Success: true } lang0) report["idioma"] = lang0.Groups[1].Value;
@@ -444,11 +468,20 @@ public static class ModMenu
                 report["used"] = used;
                 report["tries"] = Math.Max(tries, padTries);
                 report["faults"] = faults;
+                // as 3 últimas, com quantos segundos antes do fim do log ("Criar veículo 4@12s")
+                report["last"] = recent.TakeLast(3).Select(r => $"{r.What}@{Math.Max(0, (int)Math.Round(stamp - r.At))}s").ToList();
+                if (coopPeds + coopPartial + coopDressErr + coopCarErr > 0)
+                    report["coop"] = new Dictionary<string, object?> { ["peds"] = coopPeds, ["partial"] = coopPartial, ["dress_err"] = coopDressErr, ["car_err"] = coopCarErr };
             }
         }
         catch { /* sem log, vai só o básico */ }
         return report;
     }
+
+    private static readonly System.Text.RegularExpressions.Regex StampLine = new(@"^\[\s*(\d+)\.(\d{3})\]");
+    private static readonly System.Text.RegularExpressions.Regex ActionLine = new(@"action `(\w+)` pressed");
+    private static readonly System.Text.RegularExpressions.Regex OptionLine = new(@"lrafa: opcao (\d+)\.(\d+)");
+    private static readonly System.Text.RegularExpressions.Regex AsyncErrorLine = new(@"lrafa: erro: (.+)$");
 
     /// <summary>As páginas do LDR Menu, pelo número que ele escreve no zrox.log ("lrafa: erro 2.1: ...").</summary>
     private static readonly string[] LrafaPages =
@@ -548,20 +581,126 @@ public static class ModMenu
     /// pessoa trocou, por exemplo) fica como está. Falhar aqui não impede o jogo: o menu fica no idioma de antes.
     /// A tecla da câmera lenta (`slow_motion` em [keys]) só é gravada se a pessoa escolheu uma no launcher.
     /// </summary>
-    public static void WriteSettings(string port, string game, string lang, string slowKey)
+    /// <remarks>
+    /// Também solta os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele (`taken`, de
+    /// <see cref="TakenKeys"/>): veja <see cref="WithFreeKeys"/>. Volta o que avisar (os atalhos desligados nesta partida).
+    /// </remarks>
+    public static List<string> WriteSettings(string port, string game, string lang, string slowKey, IReadOnlyList<(string Key, string Who)>? taken = null)
     {
+        var said = new List<string>();
         try
         {
             var dir = PortDir(port, game);
-            if (dir is null || !Directory.Exists(dir)) return;
+            if (dir is null || !Directory.Exists(dir)) return said;
             lang = lang is "pt" or "en" or "es" or "ru" ? lang : "pt";
             var path = Path.Combine(dir, "zrox.toml");
             var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var updated = WithLanguage(text, lang);
             if (SlowKeys.Contains(slowKey)) updated = WithValue(updated, "keys", "slow_motion", slowKey);
+            updated = WithFreeKeys(updated, taken ?? [], said);
             if (updated != text) File.WriteAllText(path, updated, new UTF8Encoding(false));
         }
         catch { /* sem o arquivo, o menu fica no idioma de antes */ }
+        return said;
+    }
+
+    /// <summary>Os atalhos do LDR Menu que o launcher pode soltar (o nome no zrox.toml e a tecla padrão, a da DLL).</summary>
+    public static readonly (string Name, string Key)[] LdrShortcuts =
+    [
+        ("spawn_vehicle", "F5"), ("give_weapons", "F6"), ("clear_wanted", "F7"), ("never_wanted", "F8"), ("invincible", "F9"),
+        ("spawn_companion", "F10"), ("spawn_prop", "F11"), ("inspect", "F12"), ("look", "Shift+F12"),
+        ("teleport_waypoint", "Shift+F4"), ("free_camera", "Shift+F5"), ("first_person", "Shift+F6"), ("slow_motion", "Shift+F9"),
+    ];
+
+    /// <summary>
+    /// As teclas que o port ou os mods da página MODS instalados nele já usam (a tecla, como o Z-ROX escreve, e quem usa).
+    /// Com o LDR Menu ligado as duas coisas aconteciam no mesmo aperto: o F5 do Kerosene também criava um carro do LDR
+    /// Menu, o F8 da câmera do larp ligava o "nunca procurado", o F9 da telemetria do Whiplash NVIDIA, o invencível.
+    /// </summary>
+    public static List<(string Key, string Who)> TakenKeys(string port, IEnumerable<string> extraMods)
+    {
+        var taken = new List<(string, string)>();
+        // os próprios ports (conferido nos logs e no LEIA-ME de cada um)
+        if (port is Larp.Key or Larp.AmdKey or Larp.IceKey or MiniVi.Key) taken.Add(("F8", "larp (câmera do carro)"));
+        if (port == Whiplash.NvidiaKey) taken.AddRange([("F9", "Whiplash (telemetria)"), ("F10", "Whiplash (configurações)")]);
+        // os mods da página MODS (as teclas da receita de cada um)
+        foreach (var id in extraMods)
+            switch (id)
+            {
+                case "kerosene": taken.Add((port == Darner.Key ? "F6" : "F5", "Kerosene")); break;
+                case "protagonist-swap": taken.Add(("F5", "Protagonist Swap")); break;
+                case "vise": taken.AddRange([("F4", "VISE"), ("Insert", "VISE")]); break;
+                case "menyoo": taken.Add(("F7", "Menyoo DX12")); break;
+            }
+        return taken;
+    }
+
+    /// <summary>A marca dos atalhos que o launcher soltou no zrox.toml (para pôr de volta quando não baterem mais).</summary>
+    public const string FreedMark = "# launcher:";
+
+    /// <summary>
+    /// O zrox.toml com os atalhos do LDR Menu que batem com `taken` desligados (`"none"`, com o motivo num comentário que
+    /// começa com <see cref="FreedMark"/>), e os que o launcher desligou numa partida anterior e já não batem de volta à
+    /// tecla padrão (a linha sai). Um atalho que a pessoa trocou à mão fica como ela deixou. A tecla do menu (F4) nunca
+    /// é solta: sem ela não há menu; o choque dela vai só como aviso. `said` recebe o que avisar.
+    /// </summary>
+    public static string WithFreeKeys(string text, IReadOnlyList<(string Key, string Who)> taken, List<string> said)
+    {
+        string? Who(string key) => taken.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Who;
+        var off = new List<string>();
+        foreach (var (name, def) in LdrShortcuts)
+        {
+            var line = KeyLine(text, name);
+            var mine = line is not null && line.Contains(FreedMark, StringComparison.Ordinal);
+            if (line is not null && !mine)
+            {
+                // a pessoa (ou o seletor da câmera lenta) escolheu a tecla: só solta se ela também bate
+                var value = System.Text.RegularExpressions.Regex.Match(line, "=\\s*\"([^\"]*)\"").Groups[1].Value;
+                if (name != "slow_motion" || Who(value) is not { } w0) continue;
+                text = WithValue(text, "keys", name, "none");
+                text = text.Replace($"{name} = \"none\"", $"{name} = \"none\" {FreedMark} {value} é do {w0}; volta sozinho");
+                off.Add($"{value} ({w0})");
+                continue;
+            }
+            if (Who(def) is { } who)
+            {
+                text = WithValue(text, "keys", name, "none");
+                text = text.Replace($"{name} = \"none\"", $"{name} = \"none\" {FreedMark} {def} é do {who}; volta sozinho");
+                off.Add($"{def} ({who})");
+            }
+            else if (mine) text = WithoutKey(text, name);
+        }
+        if (off.Count > 0) said.Add(Tr.F("LDR Menu: atalhos desligados nesta partida, porque a tecla já é de outro: {0}.", string.Join(", ", off.Distinct())));
+        if (Who("F4") is { } menu) said.Add(Tr.F("O {0} também abre com F4: com o LDR Menu ligado, os dois menus abrem juntos. Use um só de cada vez.", menu));
+        return text;
+    }
+
+    /// <summary>A linha `name = ...` da seção [keys], ou null.</summary>
+    private static string? KeyLine(string text, string name)
+    {
+        var inKeys = false;
+        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            var l = raw.Trim();
+            if (l.StartsWith('[') && l.EndsWith(']')) { inKeys = l.Equals("[keys]", StringComparison.OrdinalIgnoreCase); continue; }
+            if (inKeys && l.Contains('=') && l.Split('=')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase)) return l;
+        }
+        return null;
+    }
+
+    /// <summary>O texto sem a linha `name = ...` da seção [keys] (o atalho volta à tecla padrão da DLL).</summary>
+    private static string WithoutKey(string text, string name)
+    {
+        var nl = text.Contains("\r\n") ? "\r\n" : "\n";
+        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+        var inKeys = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var l = lines[i].Trim();
+            if (l.StartsWith('[') && l.EndsWith(']')) { inKeys = l.Equals("[keys]", StringComparison.OrdinalIgnoreCase); continue; }
+            if (inKeys && l.Contains('=') && l.Split('=')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase)) { lines.RemoveAt(i); break; }
+        }
+        return string.Join(nl, lines);
     }
 
     /// <summary>O texto de um zrox.toml com `idioma` em [mod] trocado (ou posto) para `lang`.</summary>

@@ -311,7 +311,7 @@ fn page(id: u32, title: &str, rows: Vec<Row>) -> Page {
 }
 
 /// O erro de uma opção, numa frase que a pessoa entende, no idioma do menu.
-fn error_text(e: &Error) -> String {
+pub(crate) fn error_text(e: &Error) -> String {
     match e {
         Error::Refused(m) | Error::InvalidArgument(m) | Error::Unsupported(m) | Error::Failed(m) | Error::Io(m) => {
             let m: &'static str = m;
@@ -701,6 +701,14 @@ fn remember_vehicle(g: &Game<'_>, model: Model) {
     list.truncate(RECENT_VEHICLES);
     let text = list.iter().map(|m| alloc::format!("{:x}", m.hash())).collect::<Vec<_>>().join(",");
     let _ = g.store().set("recentes", text);
+}
+
+/// Os climas que este jogo listou e recusou (guardados no store.txt).
+fn refused_weathers(g: &Game<'_>) -> Vec<u32> {
+    g.store()
+        .get("climas_recusados")
+        .map(|v| v.split(',').filter_map(|h| u32::from_str_radix(h.trim(), 16).ok()).collect())
+        .unwrap_or_default()
 }
 
 /// Cria o veículo escolhido na linha `row` da página aberta.
@@ -1382,7 +1390,9 @@ impl LRafaMenu {
             }
             Event::Selected { page: WORLD, row: WORLD_WEATHER } => {
                 // The named types: the rest are the game's regional and scripted variants.
-                let types: Vec<_> = g.weather_types().into_iter().filter(|&(_, name)| !name.is_empty()).collect();
+                // (sem os que este jogo já recusou: o painel mostrava "Clima 13: the game has no such weather" em 28 PCs)
+                let bad = refused_weathers(g);
+                let types: Vec<_> = g.weather_types().into_iter().filter(|&(h, name)| !name.is_empty() && !bad.contains(&h)).collect();
                 let held = g.held_weather();
                 self.weathers = types.iter().map(|&(h, _)| h).collect();
                 let mut rows = alloc::vec![Row::action(t("Natural")).description(t("The weather changes by itself."))];
@@ -1398,7 +1408,15 @@ impl LRafaMenu {
             }
             Event::Selected { page: WEATHER, row } => {
                 if let Some(&h) = self.weathers.get(row - 1) {
-                    g.set_weather(h)?;
+                    if let Err(e) = g.set_weather(h) {
+                        // um clima que o jogo lista mas não aceita: some da lista nas próximas vezes
+                        let mut bad = refused_weathers(g);
+                        bad.push(h);
+                        let _ = g.store().set("climas_recusados", bad.iter().map(|h| alloc::format!("{h:08x}")).collect::<Vec<_>>().join(","));
+                        say(g, t("This weather doesn't work in this game: it leaves the list"));
+                        zrox::log!("lrafa: clima {h:08x} recusado: {e}");
+                        return Ok(());
+                    }
                     let name = menu.page().and_then(|p| p.rows.get(row)).map(|r| r.label.clone()).unwrap_or_default();
                     say(g, &alloc::format!("{}: {name}", t("Weather")));
                 }

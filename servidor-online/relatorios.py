@@ -332,7 +332,14 @@ def _mod_menu_json(v):
              # qual mod menu: shvi (o Menu do Rafa), zrox (o Z-ROX) ou lrafa (o LDR Menu); sem o campo, as antigas: shvi
              "engine": v.get("engine") if v.get("engine") in ("zrox", "lrafa") else "shvi",
              # o idioma em que o LDR Menu rodou (pt, en, es, ru)
-             "idioma": _s(v.get("idioma"), 4)}
+             "idioma": _s(v.get("idioma"), 4),
+             # LDR Menu: as 3 últimas opções ou atalhos, com os segundos até o fim do log ("Criar veículo 4@12s"); numa
+             # queda, o que veio logo antes
+             "last": [_s(x, 60) for x in (v.get("last") if isinstance(v.get("last"), list) else [])[:3] if _s(x, 60)]}
+    coop = v.get("coop") if isinstance(v.get("coop"), dict) else None
+    if coop:
+        # o co-op do LDR Menu na partida: bonecos dos amigos criados, roupas que não vieram inteiras, erros de roupa e de veículo
+        clean["coop"] = {k: int(_f(coop.get(k), 0, 100000) or 0) for k in ("peds", "partial", "dress_err", "car_err")}
     return json.dumps(clean, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -375,6 +382,7 @@ def mod_menu_summary(c, since):
     rows = c.execute("""SELECT pc, port, version, result, minutes, mod_menu FROM sessions
                         WHERE ts>=? AND mod_menu IS NOT NULL""", (since,)).fetchall()
     groups, faults, stages, notes, pcs_port, pcs_all = {}, {}, {}, {}, {}, set()
+    before, coop = {}, {}  # LDR Menu: a última opção antes do fim da partida, e o co-op
     menu_rows = {}  # (port, pc) -> as partidas em que o mod menu ligou
     for r in rows:
         try:
@@ -435,6 +443,30 @@ def mod_menu_summary(c, since):
         g["diag"] += 1 if m.get("diag_ran") else 0
         g["ok" if r["result"] == "ok" else "crashed" if r["result"] == "caiu" else "failed"] += 1
         g["with_faults"] += 1 if m.get("faults") else 0
+        # o que a pessoa fez por último no LDR Menu: a última opção ou atalho, e se ela veio até 2 min antes do fim
+        last = (m.get("last") or [])[-1:]
+        for item in last:
+            what, _, secs = item.rpartition("@")
+            try:
+                close = int(secs.rstrip("s")) <= 120
+            except ValueError:
+                continue
+            if not what or not close:
+                continue
+            x = before.setdefault((r["port"], engine, tag, what), {"port": r["port"], "engine": engine, "tag": tag, "option": what,
+                                                              "sessions": 0, "crashed": 0, "pcs": set()})
+            x["sessions"] += 1
+            if r["result"] == "caiu":
+                x["crashed"] += 1
+                x["pcs"].add(r["pc"])
+        if isinstance(m.get("coop"), dict):
+            x = coop.setdefault((r["port"], engine, tag), {"port": r["port"], "engine": engine, "tag": tag, "sessions": 0, "crashed": 0,
+                                                          "pcs": set(), "peds": 0, "partial": 0, "dress_err": 0, "car_err": 0})
+            x["sessions"] += 1
+            x["crashed"] += 1 if r["result"] == "caiu" else 0
+            x["pcs"].add(r["pc"])
+            for k in ("peds", "partial", "dress_err", "car_err"):
+                x[k] += int(m["coop"].get(k) or 0)
         for f in m.get("faults") or []:
             option, _, native = f.partition("|")
             x = faults.setdefault((r["port"], engine, tag, option, native), {"port": r["port"], "engine": engine, "tag": tag, "option": option, "native": native,
@@ -458,8 +490,19 @@ def mod_menu_summary(c, since):
     for x in faults.values():
         x["pcs"] = len(x["pcs"])
         fl.append(x)
+    bl = []
+    for x in before.values():
+        x["pcs"] = len(x["pcs"])
+        bl.append(x)
+    cl = []
+    for x in coop.values():
+        x["pcs"] = len(x["pcs"])
+        cl.append(x)
     return {"groups": sorted(out, key=lambda g: -g["sessions"]), "faults": sorted(fl, key=lambda x: (-x["pcs"], -x["count"]))[:120],
             "same_pc": _menu_same_pc(c, since, menu_rows),
+            # a última opção do LDR Menu até 2 min antes do fim: em quantas partidas, e em quantas o jogo caiu logo depois
+            "before": sorted(bl, key=lambda x: (-x["crashed"], -x["sessions"]))[:80],
+            "coop": sorted(cl, key=lambda x: -x["sessions"]),
             "stages": sorted(stages.values(), key=lambda x: -x["count"]), "notes": sorted(notes.values(), key=lambda x: -x["count"])[:20],
             # PCs diferentes (somar os grupos contaria duas vezes quem jogou com duas versões do menu)
             "pcs": len(pcs_all), "pcs_port": {p: len(v) for p, v in pcs_port.items()}}

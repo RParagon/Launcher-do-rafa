@@ -413,8 +413,9 @@ fn vehicle_name(g: &Game<'_>, model: Model) -> String {
 fn apply_style(g: &Game<'_>, car: ScriptHandle, tint: Option<(u8, u8, u8)>, items: Vec<u32>, name: String, tries: u32) {
     g.after(STYLE_WAIT_MS, move |g| {
         let Some(v) = g.vehicle_from_handle(car) else { return Ok(()) };
-        let allowed = v.custom_items().unwrap_or_default();
-        if allowed.is_empty() && !items.is_empty() {
+        // só no carro já montado no mundo (recém-criado ele ainda não tem física: trocar peças nele derrubava o jogo)
+        let allowed = if v.is_ready() { v.custom_items().unwrap_or_default() } else { Vec::new() };
+        if (allowed.is_empty() && !items.is_empty()) || !v.is_ready() {
             if tries + 1 < STYLE_TRIES {
                 apply_style(g, car, tint, items.clone(), name.clone(), tries + 1);
             } else {
@@ -724,7 +725,23 @@ impl LRafaMenu {
             }
             Event::Selected { page: MONEY, row } => {
                 let Some(&amount) = CASH.get(row) else { return Ok(true) };
-                g.player()?.give_cash(amount)?;
+                let me = g.player()?;
+                if let Err(e) = me.give_cash(amount) {
+                    // Carteira cheia (o limite do jogo é $20.000): o que não cabe vai para o banco, em vez do erro em inglês
+                    // (o erro mais comum do painel, "the wallet couldn't accept more cash", em ~180 PCs).
+                    let room = if wallet_limited(g) { (WALLET_LIMIT as u64).saturating_sub(me.wallet_cash().unwrap_or(0)) } else { 0 };
+                    let room = room.min(amount as u64) as u32;
+                    if room > 0 && me.give_cash(room).is_err() {
+                        return Err(e);
+                    }
+                    let rest = amount - room;
+                    let bank = me.bank_balance().map_err(|_| e)?;
+                    let got = me.set_bank_balance((bank + rest as u64).min(BANK_MAX.max(bank)))?;
+                    zrox::log!("lrafa: dinheiro: carteira cheia, +{room} na carteira e +{rest} no banco ({bank} -> {got})");
+                    say(g, &tf("Wallet full: {} went to your bank", &[&money(rest)]));
+                    Self::refresh(menu, money_page(g));
+                    return Ok(true);
+                }
                 zrox::log!("lrafa: dinheiro +{amount}");
                 // o jogo põe o dinheiro um pouco depois: o saldo novo aparece em seguida
                 g.after(800, move |g| {
@@ -734,7 +751,12 @@ impl LRafaMenu {
                 });
             }
             Event::Selected { page: PLAYER, row: PLAYER_ARMOUR } => {
-                g.player()?.give_armour(ARMOUR)?;
+                if g.player()?.give_armour(ARMOUR).is_err() {
+                    // no começo da história o personagem não tem a bolsa que guarda coletes (Jogador 17 no painel, 85 PCs)
+                    say(g, t("No room for body armour yet: the game gives you the bag for it later in the story"));
+                    zrox::log!("lrafa: colete: sem lugar no inventario");
+                    return Ok(true);
+                }
                 say(g, &tf("{} body armour in your inventory", &[&ARMOUR]));
             }
             Event::Toggled { page: PLAYER, row: PLAYER_POLICE, on } => {

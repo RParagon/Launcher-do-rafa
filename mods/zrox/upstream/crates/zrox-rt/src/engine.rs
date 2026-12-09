@@ -1932,6 +1932,16 @@ pub fn create_vehicle(model_id: u32, at: Vec3, heading: f32) -> Option<(usize, O
     }
 }
 
+/// Whether the world entity manager has attached the entity's physics instance (`entity + 0x38`): a
+/// vehicle just created by [`create_vehicle`] has none for a few frames, and seating a ped in it, or moving
+/// it, before then works on a vehicle that is not in the world yet.
+///
+/// # Safety
+/// `ent` must be a live entity.
+pub unsafe fn has_physics(ent: usize) -> bool {
+    rd::<usize>(ent + entity::PHYSICS_INST) != 0
+}
+
 /// Inserts a newly registered entity into the world scene and wakes its physics body once the
 /// world entity manager has attached its physics instance (`entity + 0x38`). Returns `false` if
 /// the physics instance isn't ready yet (try again on a later hook call).

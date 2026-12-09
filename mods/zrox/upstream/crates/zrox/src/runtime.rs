@@ -876,6 +876,10 @@ impl Runtime {
     fn run(&mut self, i: usize, since: u64, now: u64) {
         let game = Game::new(&self.state, now);
         let a = &mut self.m.actions[i];
+        // antes de rodar (Launcher do Rafa): se o atalho derrubar o jogo, a última linha do log diz qual foi
+        if since == now && a.name != "menu" {
+            crate::log!("action `{}` pressed", a.name);
+        }
         let from = game.state.borrow().profiler.actions.then(crate::profile::now_us);
         let result = (a.run)(&game);
         if let Some(t) = from {
