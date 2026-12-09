@@ -731,11 +731,11 @@ fn teleport_to(g: &Game<'_>, back: &mut Option<(Vec3, f32)>, to: Vec3, heading: 
     let from = (me.position()?, me.heading()?);
     match me.vehicle()? {
         Some(v) => {
-            v.set_position(to)?;
+            // vai quando o chão de lá carregou (antes ia na hora, e o carro podia cair pelo mapa num lugar longe)
             if let Some(h) = heading {
                 let _ = v.set_heading(h);
             }
-            let _ = v.set_velocity(Vec3::new(0.0, 0.0, 0.0));
+            car_teleport(g, &v, Some(to))?;
         }
         None => {
             me.teleport(to)?;

@@ -92,7 +92,7 @@ pub use particles::{EffectOptions, LoopedEffect, ParticleEffect};
 pub use events::{Args, GameEvent, ModEvent, RemovedEntity, Value, Zone};
 pub use files::{DataFile, DataFileKind};
 pub use fire::Fire;
-pub use game::{Game, Ped, Player, Vehicle};
+pub use game::{Game, Ped, Player, Vehicle, VehicleTeleportEnd};
 pub use hud::{Blip, BlipInfo, BlipType, Subtitle};
 pub use ids::{vehicle, Model, Weapon};
 pub use interior::Interior;

@@ -263,15 +263,25 @@ fn count_text(n: usize) -> String {
 // ---- páginas novas
 
 fn money_page(g: &Game<'_>) -> Page {
+    // carteira cheia: a linha já diz, antes de escolher, que o dinheiro vai para o banco
+    let full = wallet_limited(g) && g.player().and_then(|me| me.wallet_cash()).is_ok_and(|c| c >= WALLET_LIMIT as u64);
     let mut rows: Vec<Row> = CASH
         .iter()
-        .map(|&c| Row::action(alloc::format!("+ {}", money(c))).description(t("Adds cash to your wallet, up to the game's limit of $20,000.")))
+        .map(|&c| {
+            let r = Row::action(alloc::format!("+ {}", money(c)))
+                .description(t("Adds cash to your wallet, up to the game's limit of $20,000; what doesn't fit goes to your bank."));
+            if full { r.detail(t("Wallet full")) } else { r }
+        })
         .collect();
     rows.push(
         Row::toggle(t("No wallet limit"), !wallet_limited(g))
             .description(t("Carry more than $20,000. The game may cut the extra when you load a save: spend it before you close.")),
     );
-    let bank = g.player().and_then(|me| me.bank_balance()).ok().map(|b| money(b.min(u32::MAX as u64) as u32)).unwrap_or_default();
+    let bank = g
+        .player()
+        .and_then(|me| me.bank_balance())
+        .ok()
+        .map_or_else(|| String::from(t("No account")), |b| money(b.min(u32::MAX as u64) as u32));
     for d in DEPOSITS {
         rows.push(Row::action(tf("Bank: + {}", &[&money(d)])).detail(bank.clone()).description(t("Adds to your bank balance. The game may cut what passes your chapter's limit when you load a save.")));
     }
@@ -629,7 +639,7 @@ fn stop_freecam(g: &Game<'_>, sh: &SharedRef, blend: bool) -> Result<()> {
 
 /// Leva o jogador (e o veículo, se estiver num) para o waypoint. Guarda de onde saiu para o "Voltar".
 pub(crate) fn teleport_waypoint(g: &Game<'_>, sh: &SharedRef) -> Result<()> {
-    let Some((x, y)) = g.waypoint() else {
+    if g.waypoint().is_none() {
         say(g, t("Mark a waypoint on the map first"));
         return Ok(());
     };
@@ -638,12 +648,9 @@ pub(crate) fn teleport_waypoint(g: &Game<'_>, sh: &SharedRef) -> Result<()> {
     // Dentro de um veículo o jogo recusava ("get out of the vehicle first": o segundo erro mais comum do menu no
     // painel): o veículo vai junto, pousado no chão do marcador pela altura do terreno.
     if let Some(v) = me.vehicle()? {
-        let Some(h) = g.terrain_height(x, y) else {
-            say(g, t("The ground at the waypoint hasn't loaded yet: get out of the vehicle to go there"));
-            return Ok(());
-        };
-        v.set_position(Vec3::new(x, y, h + 2.0))?;
-        let _ = v.set_velocity(Vec3::new(0.0, 0.0, 0.0));
+        // O veículo só vai quando o chão do marcador carregou (até 5 s; o Z-ROX pede a colisão de lá enquanto
+        // espera). Antes ia na hora pela altura do terreno, ou desistia com "o chão ainda não carregou".
+        car_teleport(g, &v, None)?;
     } else {
         me.teleport_to_waypoint()?;
     }
@@ -651,6 +658,30 @@ pub(crate) fn teleport_waypoint(g: &Game<'_>, sh: &SharedRef) -> Result<()> {
     say(g, t("Teleporting to the waypoint"));
     Ok(())
 }
+
+/// Leva o veículo `v` (com quem está nele) para `to` (`None`: o waypoint) quando o chão de lá tiver carregado, e diz
+/// na tela, em português, como terminou.
+pub(crate) fn car_teleport(g: &Game<'_>, v: &zrox::Vehicle<'_>, to: Option<Vec3>) -> Result<()> {
+    if g.vehicle_teleport_pending() {
+        say(g, t("Still waiting for the ground at the last place: one moment"));
+        return Ok(());
+    }
+    g.teleport_vehicle_to(v, to)?;
+    g.when(CAR_TELEPORT_WAIT_MS, |g| !g.vehicle_teleport_pending(), |g, _| {
+        let msg = match g.take_vehicle_teleport_end() {
+            Some(zrox::VehicleTeleportEnd::Moved) => return Ok(()),
+            Some(zrox::VehicleTeleportEnd::CannotMove) => t("The game can't move this kind of vehicle: get out to go there"),
+            Some(zrox::VehicleTeleportEnd::Timeout) => t("The ground there didn't load in time: the vehicle stayed here, try again"),
+            Some(zrox::VehicleTeleportEnd::Gone) | None => return Ok(()),
+        };
+        say(g, msg);
+        Ok(())
+    });
+    Ok(())
+}
+
+/// Um pouco mais que os 5 s que o Z-ROX espera pelo chão.
+const CAR_TELEPORT_WAIT_MS: u64 = 6500;
 
 // ---------------------------------------------------------------------------------------------------------------
 // O que o menu faz com as linhas e páginas novas. Volta `true` se o evento era de uma delas.
@@ -678,12 +709,16 @@ impl LRafaMenu {
             Event::Selected { page: MONEY, row } if row >= MONEY_BANK => {
                 let Some(&amount) = DEPOSITS.get(row - MONEY_BANK) else { return Ok(true) };
                 let me = g.player()?;
-                let now = me.bank_balance()?;
+                // sem conta no banco (começo da história, ou personagem trocado): avisa, em vez do erro do jogo
+                let Ok(now) = me.bank_balance() else {
+                    say(g, t("This character has no bank account yet"));
+                    return Ok(true);
+                };
                 let want = (now + amount as u64).min(BANK_MAX.max(now));
-                let got = me.set_bank_balance(want).map_err(|e| match e {
-                    Error::NotFound => Error::Refused("this character has no bank account"),
-                    e => e,
-                })?;
+                let Ok(got) = me.set_bank_balance(want) else {
+                    say(g, t("This character has no bank account yet"));
+                    return Ok(true);
+                };
                 zrox::log!("lrafa: banco {now} -> {got}");
                 say(g, &tf("Bank balance: {}", &[&money(got.min(u32::MAX as u64) as u32)]));
                 Self::refresh(menu, money_page(g));
@@ -726,29 +761,47 @@ impl LRafaMenu {
             Event::Selected { page: MONEY, row } => {
                 let Some(&amount) = CASH.get(row) else { return Ok(true) };
                 let me = g.player()?;
-                if let Err(e) = me.give_cash(amount) {
-                    // Carteira cheia (o limite do jogo é $20.000): o que não cabe vai para o banco, em vez do erro em inglês
-                    // (o erro mais comum do painel, "the wallet couldn't accept more cash", em ~180 PCs).
-                    let room = if wallet_limited(g) { (WALLET_LIMIT as u64).saturating_sub(me.wallet_cash().unwrap_or(0)) } else { 0 };
-                    let room = room.min(amount as u64) as u32;
-                    if room > 0 && me.give_cash(room).is_err() {
-                        return Err(e);
-                    }
-                    let rest = amount - room;
-                    let bank = me.bank_balance().map_err(|_| e)?;
-                    let got = me.set_bank_balance((bank + rest as u64).min(BANK_MAX.max(bank)))?;
-                    zrox::log!("lrafa: dinheiro: carteira cheia, +{room} na carteira e +{rest} no banco ({bank} -> {got})");
-                    say(g, &tf("Wallet full: {} went to your bank", &[&money(rest)]));
-                    Self::refresh(menu, money_page(g));
+                // Confere antes quanto cabe na carteira (o limite do jogo é $20.000): pedir mais do que cabe fazia o jogo
+                // recusar, o erro mais comum do painel. O que cabe vai para a carteira e o resto para o banco.
+                let room = if wallet_limited(g) {
+                    (WALLET_LIMIT as u64).saturating_sub(me.wallet_cash().unwrap_or(0)).min(amount as u64) as u32
+                } else {
+                    amount
+                };
+                if room > 0 {
+                    me.give_cash(room)?;
+                }
+                let rest = amount - room;
+                if rest == 0 {
+                    zrox::log!("lrafa: dinheiro +{amount}");
+                    // o jogo põe o dinheiro um pouco depois: o saldo novo aparece em seguida
+                    g.after(800, move |g| {
+                        let now = g.player()?.wallet_cash()?.min(u32::MAX as u64) as u32;
+                        say(g, &tf("In your wallet: {}", &[&money(now)]));
+                        Ok(())
+                    });
                     return Ok(true);
                 }
-                zrox::log!("lrafa: dinheiro +{amount}");
-                // o jogo põe o dinheiro um pouco depois: o saldo novo aparece em seguida
-                g.after(800, move |g| {
-                    let now = g.player()?.wallet_cash()?.min(u32::MAX as u64) as u32;
-                    say(g, &tf("In your wallet: {}", &[&money(now)]));
-                    Ok(())
-                });
+                let Ok(bank) = me.bank_balance() else {
+                    // personagem sem conta no banco (começo da história): avisa, sem erro
+                    zrox::log!("lrafa: dinheiro: carteira cheia e sem conta no banco (+{room})");
+                    say(g, &if room > 0 {
+                        tf("Wallet full after {}: turn on No wallet limit to carry more", &[&money(room)])
+                    } else {
+                        String::from(t("Wallet full: turn on No wallet limit to carry more"))
+                    });
+                    return Ok(true);
+                };
+                let got = match me.set_bank_balance((bank + rest as u64).min(BANK_MAX.max(bank))) {
+                    Ok(got) => got,
+                    Err(_) => {
+                        say(g, t("Wallet full: turn on No wallet limit to carry more"));
+                        return Ok(true);
+                    }
+                };
+                zrox::log!("lrafa: dinheiro: carteira cheia, +{room} na carteira e +{rest} no banco ({bank} -> {got})");
+                say(g, &tf("Wallet full: {} went to your bank", &[&money(rest)]));
+                Self::refresh(menu, money_page(g));
             }
             Event::Selected { page: PLAYER, row: PLAYER_ARMOUR } => {
                 if g.player()?.give_armour(ARMOUR).is_err() {
@@ -847,8 +900,10 @@ impl LRafaMenu {
                     return Ok(true);
                 }
                 let v = g.closest_vehicle(ENTER_RADIUS_M).map_err(|_| Error::Refused("no vehicle within 40 m"))?;
-                // moto ou bicicleta: monta pela animação do jogo (sentar direto deixava o personagem preso em pé)
-                if v.wheel_count().unwrap_or(4) <= 2 {
+                // moto ou bicicleta: monta pela animação do jogo (sentar direto deixava o personagem preso em pé).
+                // Um veículo que o jogo ainda não terminou de montar no mundo (física desligada, longe ou recém-carregado)
+                // também: sentar direto nele travava o jogo, como no Criar veículo antes da 1.2.1.
+                if v.wheel_count().unwrap_or(4) <= 2 || !v.is_ready() {
                     let _ = me.clear_tasks();
                     me.enter_vehicle(&v, zrox::Seat::Driver, zrox::Gait::Run, Some(8000))?;
                 } else {

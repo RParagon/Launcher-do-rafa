@@ -75,14 +75,91 @@ pub(crate) fn spawn(g: &Game<'_>, model: Model) -> Result<Option<zrox::ScriptHan
     if last != 0 && now.saturating_sub(last) < 1500 {
         return Ok(None);
     }
-    let car = g.spawn_vehicle(model, me.ahead(if inside { SPAWN_DISTANCE_M * 2.0 } else { SPAWN_DISTANCE_M })?, me.heading()?)?;
+    // Pool de veículos quase cheio: criar mais um ali era o que mais derrubava o jogo depois de muitos carros
+    // criados ("Criar veículo" é a última opção antes de 25 quedas no painel). Recusa com aviso, sem tentar.
+    if let Some(p) = g.pool_stats().into_iter().find(|p| p.kind == zrox::EntityKind::Vehicle) {
+        if p.capacity > 0 && p.count + POOL_SPARE >= p.capacity {
+            zrox::log!("lrafa: veiculo recusado: pool {}/{}", p.count, p.capacity);
+            say(g, t("Too many vehicles around: drive away a little and try again"));
+            return Ok(None);
+        }
+    }
+    let Some(at) = spawn_spot(g, &me, inside)? else {
+        say(g, t("No room ahead for a vehicle: turn to an open space"));
+        return Ok(None);
+    };
+    // o chão de onde o carro vai nascer precisa estar carregado, senão ele cai pelo mapa
+    let _ = g.request_collision_at(at);
+    let car = g.spawn_vehicle(model, at, me.heading()?)?;
     // Só conta depois de criado: com o modelo ainda carregando, o spawn_vehicle volta ModelStreaming e o Z-ROX chama
     // de novo daqui a pouco; marcado antes, essa nova chamada caía no "pedido repetido" e o carro não saía.
     LAST_SPAWN_MS.store(now, core::sync::atomic::Ordering::Relaxed);
     let h = car.handle()?;
     zrox::log!("lrafa: veiculo criado {:016x}", model.hash());
+    forget_old_cars(g, h);
     seat_when_ready(g, h);
     Ok(Some(h))
+}
+
+/// Vagas que ficam livres no pool de veículos: com menos que isso, o menu não cria outro.
+const POOL_SPARE: usize = 8;
+/// Quantos veículos criados pelo menu ficam no mundo; o mais antigo sai quando passa disso.
+const KEEP_SPAWNED: usize = 3;
+/// Os últimos veículos criados (handle de script, [u64; 2] cada); zero é vaga vazia.
+static SPAWNED: [core::sync::atomic::AtomicU64; KEEP_SPAWNED * 2] = [const { core::sync::atomic::AtomicU64::new(0) }; KEEP_SPAWNED * 2];
+static SPAWNED_NEXT: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// Onde o veículo novo nasce: à frente do jogador (mais longe se ele está num veículo), mas antes da parede ou do
+/// carro que estiver no caminho. Antes ele nascia dentro do que estivesse ali, e o jogo travava ao montar a física.
+/// `None` quando não há espaço (parede colada na frente).
+fn spawn_spot(g: &Game<'_>, me: &zrox::Player<'_>, inside: bool) -> Result<Option<Vec3>> {
+    let want = if inside { SPAWN_DISTANCE_M * 2.0 } else { SPAWN_DISTANCE_M };
+    let up = Vec3::new(0.0, 0.0, 0.8);
+    let from = me.position()? + up;
+    // um pouco além de onde o carro fica, para caber o comprimento dele
+    let to = me.ahead(want + 2.5)? + up;
+    let ignore = match me.vehicle()? {
+        Some(v) => v.entity(),
+        None => me.entity(),
+    };
+    let free = match g.raycast(from, to, zrox::query::Hits::MAP | zrox::query::Hits::VEHICLES | zrox::query::Hits::OBJECTS, Some(&ignore)) {
+        Ok(Some(hit)) => hit.position.distance(from) - 2.5,
+        // sem resultado (colisão ainda não carregada ou nenhuma probe livre): segue como antes
+        _ => want,
+    };
+    if free < MIN_SPAWN_M {
+        zrox::log!("lrafa: veiculo recusado: obstaculo a {:.1} m", free + 2.5);
+        return Ok(None);
+    }
+    me.ahead(free.min(want)).map(Some)
+}
+
+/// Mais perto que isso do jogador o carro novo encostaria nele.
+const MIN_SPAWN_M: f32 = 3.0;
+
+/// Guarda `h` entre os veículos criados e tira do mundo o mais antigo, quando já são mais de [`KEEP_SPAWNED`].
+/// Um veículo com o jogador dentro, ou que o jogo não deixa remover, fica onde está.
+fn forget_old_cars(g: &Game<'_>, h: zrox::ScriptHandle) {
+    use core::sync::atomic::Ordering::Relaxed;
+    let i = SPAWNED_NEXT.fetch_add(1, Relaxed) % KEEP_SPAWNED;
+    let old = zrox::ScriptHandle([SPAWNED[i * 2].load(Relaxed), SPAWNED[i * 2 + 1].load(Relaxed)]);
+    SPAWNED[i * 2].store(h.0[0], Relaxed);
+    SPAWNED[i * 2 + 1].store(h.0[1], Relaxed);
+    if old.0 == [0, 0] || old == h {
+        return;
+    }
+    let Some(car) = g.vehicle_from_handle(old) else { return };
+    let mine = match g.player() {
+        Ok(me) => matches!(me.vehicle(), Ok(Some(v)) if v.entity() == car.entity()),
+        Err(_) => false,
+    };
+    if mine {
+        return;
+    }
+    match car.entity().delete() {
+        Ok(()) => zrox::log!("lrafa: veiculo antigo criado pelo menu removido"),
+        Err(e) => zrox::log!("lrafa: veiculo antigo fica: {e}"),
+    }
 }
 
 /// Até quanto tempo esperar o jogo montar o veículo novo no mundo, antes de desistir de sentar o jogador nele.

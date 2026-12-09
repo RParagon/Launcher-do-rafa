@@ -2,6 +2,17 @@
 # `python3 traducoes.py` gera src/i18n_table.rs e confere se toda frase do código (t("...") e tf("...")) tem
 # tradução aqui, e se os {} batem. Rode depois de mudar um texto do menu.
 T = {
+"Too many vehicles around: drive away a little and try again": ("Veículos demais por perto: afaste-se um pouco e tente de novo", "Demasiados vehículos cerca: aléjate un poco e inténtalo de nuevo", "Слишком много транспорта рядом: отъедьте немного и попробуйте снова"),
+"No room ahead for a vehicle: turn to an open space": ("Sem espaço na frente para um veículo: vire para um lugar aberto", "No hay espacio delante para un vehículo: gira hacia un lugar abierto", "Впереди нет места для транспорта: повернитесь к открытому месту"),
+"Still waiting for the ground at the last place: one moment": ("Ainda esperando o chão do último lugar carregar: um momento", "Aún esperando que cargue el suelo del último lugar: un momento", "Ещё ждём загрузки земли в прошлом месте: секунду"),
+"The game can't move this kind of vehicle: get out to go there": ("O jogo não move este tipo de veículo: saia dele para ir até lá", "El juego no mueve este tipo de vehículo: bájate para ir allí", "Игра не перемещает этот транспорт: выйдите, чтобы попасть туда"),
+"The ground there didn't load in time: the vehicle stayed here, try again": ("O chão de lá não carregou a tempo: o veículo ficou aqui, tente de novo", "El suelo de allí no cargó a tiempo: el vehículo se quedó aquí, inténtalo de nuevo", "Земля там не успела загрузиться: транспорт остался здесь, попробуйте снова"),
+"Wallet full after {}: turn on No wallet limit to carry more": ("Carteira cheia depois de {}: ligue Carteira sem limite para levar mais", "Cartera llena tras {}: activa Cartera sin límite para llevar más", "Кошелёк полон после {}: включите «Кошелёк без предела», чтобы носить больше"),
+"Wallet full: turn on No wallet limit to carry more": ("Carteira cheia: ligue Carteira sem limite para levar mais", "Cartera llena: activa Cartera sin límite para llevar más", "Кошелёк полон: включите «Кошелёк без предела», чтобы носить больше"),
+"This character has no bank account yet": ("Este personagem ainda não tem conta no banco", "Este personaje aún no tiene cuenta bancaria", "У этого персонажа ещё нет банковского счёта"),
+"No account": ("Sem conta", "Sin cuenta", "Нет счёта"),
+"Wallet full": ("Carteira cheia", "Cartera llena", "Кошелёк полон"),
+"Adds cash to your wallet, up to the game's limit of $20,000; what doesn't fit goes to your bank.": ("Põe dinheiro na carteira, até o limite do jogo, de $20.000; o que não couber vai para o banco.", "Añade dinero a tu cartera, hasta el límite del juego, de $20.000; lo que no quepa va al banco.", "Добавляет наличные, до игрового предела в $20 000; что не влезет, уходит в банк."),
 "(no saved kits)": ("(nenhum kit salvo)", "(ningún kit guardado)", "(нет сохранённых наборов)"),
 "3, 2, 1 for everyone who joined.": ("3, 2, 1 para todos que entraram.", "3, 2, 1 para todos los que entraron.", "3, 2, 1 для всех, кто вступил."),
 "By brand": ("Por marca", "Por marca", "По маркам"),
