@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.26 · 09/12/2026
+
 - 🛠️ larp NVIDIA: se o jogo fechar com "comando recusado" porque o ajuste do driver da NVIDIA sumiu (uma atualização do driver apaga, ou o pedido do Windows foi recusado), o launcher percebe e pede de novo no próximo JOGAR.
 
 ## v3.1.25 · 09/12/2026
