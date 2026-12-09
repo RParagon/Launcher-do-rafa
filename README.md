@@ -21,6 +21,7 @@ Launcher open-source que deixa a sua versão do port sempre atualizada, para pla
 | **NVIDIA** (em teste) | [larp](https://github.com/gamingwithhomie/larp) (Community Enhanced Fork do larp da CNF) | backups das releases oficiais (`backup-larp.yml`: o pacote completo, o código-fonte e o repositório inteiro; se o GitHub deles cair, pelo espelho no Codeberg) |
 | **AMD** (em teste) | [larp AMD](https://github.com/gamingwithhomie/larp) | o pacote de AMD das mesmas releases, guardado do mesmo jeito |
 | **AMD RX 6000, 7000 e 9000** (em teste) | [larp iceboerg](https://github.com/iceboerg00/larp-amd) | backups das releases oficiais (`backup-larp-ice.yml`) |
+| **AMD RX 6000 ou mais nova** (em teste) | [VIctory Bogdy](https://github.com/ByBogdy/victory-bogdy) | backups das releases oficiais, da V1 em diante (`backup-bogdy.yml`) |
 | **Placas de 8 a 16 GB, NVIDIA e AMD** (em teste) | [MiniXS](https://github.com/Androtim/MiniXS) (o antigo MiniVI, refeito sobre o larp) | compilado pelo launcher: só o `MiniXS.exe`, do código deles (`build-minivi.yml`, a tag mais nova a cada 6 horas), com o D3D12 Agility SDK e o FSR 3 da AMD |
 | **NVIDIA RTX 20 com 6 GB e 16 GB de RAM** (em teste) | [VIctory-Turing](https://github.com/AirKyzzZ/VIctory-Turing) | compilado pelo launcher: só o `victory.exe`, do commit mais novo deles (`build-turing.yml`, a cada 12 horas: eles não têm releases), com o D3D12 Agility SDK e o FSR 3 da AMD |
 | **Linux, AMD** (em teste) | [VIctory xmem](https://github.com/lobomfz/VIctory-xmem) | branch `main`, preparado no seu PC pelo `setup.sh` dele |

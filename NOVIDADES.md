@@ -12,6 +12,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 🧩 Página MODS no menu da esquerda: Kerosene, Protagonist Swap e VISE com um clique, no larp e no Darner. O launcher baixa do GitHub de cada autor, guarda o seu save antes e desfaz tudo em REMOVER. Use com o mod menu do launcher desligado.
 - 💾 SAVES mostra a missão e a porcentagem de cada save: os do port escolhido, os dos outros ports e os dos backups.
 - 🔴 Port novo, em teste: larp iceboerg, um larp feito para as Radeon RX 6000, 7000 e 9000, com as opções do autor contra quedas e tela preta.
+- 🟡 Port novo, em teste: VIctory Bogdy, para Radeon RX 6000 ou mais nova, com FSR 4, geração de quadros e o menu F1 em português. Quem já jogava pelo launcher dele continua com o mesmo save.
 - 🆕 O MiniVI virou MiniXS: o autor refez sobre o larp, para placas de 8 a 16 GB, com DLSS, FSR e geração de quadros. Os seus saves continuam; as opções voltam ao padrão e a primeira partida monta os shaders de novo.
 - ⚡ Atualizar o larp baixa bem menos: quando as DLLs grandes não mudaram, só vem o que é novo. Os shaders da versão antiga que sobravam na pasta agora são apagados.
 

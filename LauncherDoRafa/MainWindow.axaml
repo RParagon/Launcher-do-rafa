@@ -756,6 +756,7 @@
                 <Button x:Name="VendorReVictoryBtn" Classes="vendor portrow" Content="REVICTORY"/>
                 <Button x:Name="VendorOldWolfBtn" Classes="vendor portrow" Content="OLD WOLF"/>
                 <Button x:Name="VendorBelobugBtn" Classes="vendor portrow" Content="BELOBUG"/>
+                <Button x:Name="VendorBogdyBtn" Classes="vendor portrow" Content="VICTORY BOGDY"/>
                 <Button x:Name="VendorLarpBtn" Classes="vendor portrow" Content="LARP"/>
                 <Button x:Name="VendorLarpAmdBtn" Classes="vendor portrow" Content="LARP AMD"/>
                 <Button x:Name="VendorLarpIceBtn" Classes="vendor portrow" Content="LARP ICEBOERG"/>

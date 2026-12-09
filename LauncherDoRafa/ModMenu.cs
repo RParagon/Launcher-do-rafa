@@ -85,7 +85,9 @@ public static class ModMenu
     /// "larp-image-&lt;hash&gt;.dll" pelo LoadLibraryExW. O carregador fica ao lado do larp.exe, em Larp\bin; o launcher só
     /// apaga as LARP_* do ambiente, então a LAUNCHERDORAFA_MODS chega.
     /// larp iceboerg (08/12/2026): o bin\larp.exe da amd-4.6.1 tem as mesmas duas importações e a mesma "-image-".
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey];
+    /// VIctory Bogdy (08/12/2026): o victory-amd.exe da v1.5.0 importa o d3dcompiler_47.dll e carrega o jogo como "...-image-..."
+    /// pelo LoadLibraryExW (conferido no .exe publicado). O Bogdy Menu que vem no zip dele (pasta mods) não é instalado.
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Bogdy.Key];
 
     public static bool Supported(string port) => Ports.Contains(port);
 
@@ -111,6 +113,7 @@ public static class ModMenu
         "revictory" => ExeDir(Path.Combine(game, ReVictory.Folder), ReVictory.ExeName),                  // o victory.exe compilado pelo launcher
         OldWolf.Key => ExeDir(Path.Combine(game, OldWolf.Folder), OldWolf.ExeName),                      // o victory.exe compilado pelo launcher
         Belobug.Key => ExeDir(Path.Combine(game, Belobug.Folder), Belobug.ExeName),                      // o victory.exe compilado pelo launcher
+        Bogdy.Key => ExeDir(Path.Combine(game, Bogdy.Folder), Bogdy.ExeName),                            // o victory-amd.exe do pacote
         Larp.Key or Larp.AmdKey or Larp.IceKey => ExeDir(Path.Combine(game, Larp.Of(port).Folder), Larp.ExeName),       // Larp\bin\larp.exe do pacote
         SandBar.Key => ExeDir(Path.Combine(game, SandBar.Folder), SandBar.ExeName),                      // o victory.exe compilado pelo launcher
         MiniVi.Key => ExeDir(Path.Combine(game, MiniVi.Folder), MiniVi.ExeName),                         // o MiniXS.exe compilado pelo launcher

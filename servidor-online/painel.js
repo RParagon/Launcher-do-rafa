@@ -22,6 +22,7 @@ const PORTS = [
   { key: "larp", name: "larp", color: "var(--p-larp)" },
   { key: "larpamd", name: "larp AMD", color: "var(--p-larpamd)" },
   { key: "larpice", name: "larp iceboerg", color: "var(--p-larpice)" },
+  { key: "bogdy", name: "VIctory Bogdy", color: "var(--p-bogdy)" },
   { key: "sandbar", name: "SandBar", color: "var(--p-sandbar)" },
   { key: "minivi", name: "MiniXS", color: "var(--p-minivi)" },
   { key: "turing", name: "Turing", color: "var(--p-turing)" },

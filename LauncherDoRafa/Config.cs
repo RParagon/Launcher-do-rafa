@@ -156,6 +156,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles amd-4.6.1 vira larpice-v4.6.1).</summary>
     public string LarpIceMirrorTagPrefix { get; set; } = "larpice-";
 
+    // ---- VIctory Bogdy (Radeon RX 6000+): o backup-bogdy.yml guarda aqui os pacotes das releases dele, da V1 em diante
+    public string BogdyOwner { get; set; } = "ByBogdy";
+    public string BogdyRepo { get; set; } = "victory-bogdy";
+    public string BogdyAssetName { get; set; } = "victory-bogdy-windows.zip";
+    /// <summary>Prefixo dos backups (ex.: bogdy-v1.5.0).</summary>
+    public string BogdyMirrorTagPrefix { get; set; } = "bogdy-";
+
     // ---- SandBar (RTX 30+ com Resizable BAR): o zip deles traz o victory.exe compilado no PC do autor; o build-sandbar.yml compila do código e publica aqui
     public string SandBarOwner { get; set; } = "SandBar-developer";
     public string SandBarRepo { get; set; } = "VIctory-SandBar";
