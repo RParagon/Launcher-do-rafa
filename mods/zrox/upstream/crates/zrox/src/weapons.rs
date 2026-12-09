@@ -55,6 +55,29 @@ fn item_ref(ped: usize, w: Weapon) -> Result<[u32; 4]> {
 }
 
 impl Ped<'_> {
+    /// Takes soot, dirt and rust off the weapon the ped holds (the game's wear values set to 0). Does
+    /// nothing with empty hands.
+    pub fn clean_weapon(&self) -> Result<()> {
+        let h = self.handle()?;
+        for c in [&cmd::SET_WEAPON_SOOT, &cmd::SET_WEAPON_DIRT, &cmd::SET_WEAPON_RUST] {
+            let mut a = Args::new();
+            a.handle(h).f32(0.0);
+            // SAFETY: (Handle, f32); the game resolves a ped handle to the weapon it holds.
+            unsafe { raw::call(c, &a, 0) };
+        }
+        Ok(())
+    }
+
+    /// Sets (or clears) the game's never-wears flag on the weapon the ped holds. What the flag does in
+    /// play is not confirmed.
+    pub fn set_weapon_never_wears(&self, on: bool) -> Result<()> {
+        let mut a = Args::new();
+        a.handle(self.handle()?).bool(on);
+        // SAFETY: (Handle, bool); the game resolves a ped handle to the weapon it holds.
+        unsafe { raw::call(&cmd::SET_WEAPON_NEVER_DEGRADE, &a, 0) };
+        Ok(())
+    }
+
     /// The weapon in the ped's right hand (`None` for empty hands).
     pub fn weapon_in_hand(&self) -> Result<Option<Weapon>> {
         let h = self.handle()?;
@@ -65,6 +88,30 @@ impl Ped<'_> {
         let ok = unsafe { raw::call(&cmd::GET_CURRENT_PED_WEAPON, &a, 1) }.bool();
         // Empty hands report the ped's built-in unarmed item, which doesn't count as armed.
         Ok((ok && out != 0 && out != UNARMED.hash() && out != HANDS.hash() && self.is_armed()?).then(|| Weapon::from_hash(out)))
+    }
+
+    /// What the game answers for the right hand slot (`GET_CURRENT_PED_WEAPON`), without the armed
+    /// check of [`weapon_in_hand`](Self::weapon_in_hand): `(answered, name hash)`. For the log when
+    /// the two disagree.
+    pub fn current_weapon_raw(&self) -> Result<(bool, u32)> {
+        let h = self.handle()?;
+        let mut out = 0u32;
+        let mut a = Args::new();
+        a.handle(h).ptr(&mut out).i32(0).bool(false);
+        // SAFETY: (Handle, u32*, i32 slot, bool) -> bool; `out` outlives the call.
+        let ok = unsafe { raw::call(&cmd::GET_CURRENT_PED_WEAPON, &a, 1) }.bool();
+        Ok((ok, out))
+    }
+
+    /// Puts `weapon` (one the ped has) in the right hand at once: the game's set-current-weapon
+    /// with "instant" and "force". Untested in the game.
+    pub fn force_weapon_in_hand(&self, weapon: Weapon) -> Result<()> {
+        let h = self.handle()?;
+        let mut a = Args::new();
+        a.handle(h).u32(weapon.hash()).bool(false).i32(0).bool(true).bool(true).i32(0);
+        // SAFETY: (Handle ped, u32 weapon, bool, i32 slot, bool instant, bool force, i32 mode).
+        unsafe { raw::call(&cmd::SET_CURRENT_PED_WEAPON, &a, 0) };
+        Ok(())
     }
 
     /// Whether the ped holds a weapon (anything but empty hands).

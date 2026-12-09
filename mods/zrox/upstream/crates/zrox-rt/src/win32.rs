@@ -156,6 +156,48 @@ mod imp {
         None
     }
 
+    /// Every module in the process's loader list: (base, `SizeOfImage`, `BaseDllName` in ASCII,
+    /// other characters as `?`).
+    ///
+    /// # Safety
+    /// Must only be called in a Windows x64 process.
+    pub unsafe fn loaded_modules() -> alloc::vec::Vec<(usize, usize, String)> {
+        let mut out = alloc::vec::Vec::new();
+        let peb = peb_ptr();
+        if peb.is_null() {
+            return out;
+        }
+        let ldr = *(peb.add(0x18) as *const *const u8);
+        if ldr.is_null() {
+            return out;
+        }
+        let head = ldr.add(0x20);
+        let mut cur = *(head as *const *const u8);
+        for _ in 0..4096 {
+            if cur.is_null() || cur == head {
+                break;
+            }
+            // Relative to InMemoryOrderLinks (+0x10): DllBase +0x20, SizeOfImage +0x30, BaseDllName +0x48.
+            let base = *(cur.add(0x20) as *const usize);
+            let size = *(cur.add(0x30) as *const u32) as usize;
+            let len = *(cur.add(0x48) as *const u16) as usize / 2;
+            let buf = *(cur.add(0x50) as *const *const u16);
+            let name: String = if buf.is_null() {
+                String::new()
+            } else {
+                core::slice::from_raw_parts(buf, len.min(260))
+                    .iter()
+                    .map(|&c| if (0x20..0x7F).contains(&c) { c as u8 as char } else { '?' })
+                    .collect()
+            };
+            if base != 0 && size != 0 {
+                out.push((base, size, name));
+            }
+            cur = *(cur as *const *const u8);
+        }
+        out
+    }
+
     unsafe fn cstr_eq(ptr: *const u8, target: &[u8]) -> bool {
         for (i, &b) in target.iter().enumerate() {
             if *ptr.add(i) != b {
@@ -431,6 +473,10 @@ mod imp {
         None
     }
 
+    pub unsafe fn loaded_modules() -> alloc::vec::Vec<(usize, usize, String)> {
+        alloc::vec::Vec::new()
+    }
+
     pub unsafe fn find_export(_module_base: *const u8, _name: &str) -> Option<*const c_void> {
         None
     }
@@ -478,5 +524,5 @@ mod imp {
 pub use imp::api;
 pub use imp::{
     async_key_down, call_window_proc, current_process_id, env_var, find_export, find_module,
-    focused_window, get_window_long_ptr, resolve_proc, set_window_long_ptr,
+    focused_window, get_window_long_ptr, loaded_modules, resolve_proc, set_window_long_ptr,
 };

@@ -29,7 +29,8 @@ pub fn show_text_for(text: &str, ms: u32) -> bool {
         return false;
     }
     let s = c_text(text, 250);
-    game_fn!(g::UI_SHOW_TEXT_TIMED, fn(usize, f32, *const u8))(queue, ms as f32, s.as_ptr());
+    // The game takes seconds.
+    game_fn!(g::UI_SHOW_TEXT_TIMED, fn(usize, f32, *const u8))(queue, ms as f32 / 1000.0, s.as_ptr());
     true
 }
 
@@ -132,6 +133,10 @@ pub fn show_subtitle(text: &str, ms: u32) -> Option<u32> {
         0,
         subtitle::STYLE,
     );
+    // A line with no speaker and no position: drawn only in mode 1 with both flags (see the
+    // layout's `subtitle` notes).
+    rec.put::<u32>(subtitle::MODE, subtitle::MODE_SHOWN);
+    rec.put::<u32>(subtitle::FLAGS, subtitle::FLAG_NO_SPEAKER | subtitle::FLAG_NO_POSITION);
     // The manager copies the record and frees the record's own string.
     Some(game_fn!(g::SUBTITLE_ADD, fn(usize, *mut u8, u8) -> u32)(mgr, rec.ptr(), 0))
 }

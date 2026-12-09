@@ -234,6 +234,7 @@ public partial class MainWindow : Window
         InitDonate();
         InitDonateNudge();
         InitMural();
+        InitCoop();
         InitVideos();
         ShowLibrary(); // a primeira tela é a biblioteca
         ReportsCloseBtn.Click += (_, _) => ReportsOverlay.IsVisible = false;
@@ -341,6 +342,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && SavesOverlay.IsVisible) SavesOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && StarsNagOverlay.IsVisible) CloseStarsNag();
             else if (e.Key == Key.Escape && DonateOverlay.IsVisible) DonateOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PreloadOverlay.IsVisible) PreloadOverlay.IsVisible = false;
@@ -6553,7 +6555,7 @@ public partial class MainWindow : Window
     {
         if (_eggBitmap is null || _eggTimer is not null) return;
         // não atrapalha: nem com uma tela aberta por cima, nem durante a introdução
-        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible
+        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || CoopOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible
             || InstallOverlay.IsVisible || NoticeOverlay.IsVisible || WhatsNewOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible || PcCheckOverlay.IsVisible) return;
         EasterEggBox.IsVisible = true;
         _eggStart = DateTime.Now;
@@ -7158,6 +7160,7 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
         HideTray();
+        TakeCoopInvite(); // abriram o launcher de novo pelo link de um convite
     }
 
     private void ShowTray()
@@ -8291,6 +8294,13 @@ public partial class MainWindow : Window
                 DemoVideos();
                 // depois de a página rolar até os vídeos
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => DemoVideoPlayer(state == "videoplayer" ? 1 : 0.3), Avalonia.Threading.DispatcherPriority.Background);
+                break;
+            case "coop":
+            case "coopsala":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoCoop(state == "coopsala");
                 break;
             case "mural":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

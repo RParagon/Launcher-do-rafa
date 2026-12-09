@@ -13,7 +13,7 @@ use core::cell::RefCell;
 
 use zrox::controls;
 use zrox::menu::{Event, Menu, Page, Row};
-use zrox::{Camera, CameraView, Flow, Formation, Gait, RelationshipGroup, ScriptHandle, TaskId, Vec3};
+use zrox::{Blip, BlipType, Camera, CameraView, Flow, Formation, Gait, RelationshipGroup, ScriptHandle, TaskId, Vec3};
 
 use crate::*;
 
@@ -36,6 +36,12 @@ pub(crate) struct Shared {
     pub cam: Option<FreeCam>,
     pub guards: Vec<ScriptHandle>,
     pub squad: Option<TaskId>,
+    /// A habilidade especial infinita ligada.
+    pub focus: Option<TaskId>,
+    /// O marcador do veículo do jogador no mapa.
+    pub car_blip: Option<Blip>,
+    /// O que é de more.rs.
+    pub more: more::More,
 }
 
 pub(crate) type SharedRef = Rc<RefCell<Shared>>;
@@ -48,6 +54,16 @@ pub(crate) fn unload(g: &Game<'_>, sh: &SharedRef) {
     let _ = g.set_snow_level(None);
     g.reset_minute_length();
     let _ = g.set_slow_motion(None);
+    if let Some(id) = sh.borrow_mut().focus.take() {
+        g.cancel(id);
+    }
+    if let Some(b) = sh.borrow_mut().car_blip.take() {
+        let _ = g.remove_blip(b);
+    }
+    set_wallet_limit(g, true);
+    if g.black_bars_hidden() {
+        let _ = g.set_black_bars_hidden(false);
+    }
     if let Ok(me) = g.player() {
         let _ = me.set_ignored_by_police(false);
     }
@@ -72,12 +88,14 @@ pub(crate) const PLAYER_MONEY: usize = 16;
 pub(crate) const PLAYER_ARMOUR: usize = 17;
 pub(crate) const PLAYER_POLICE: usize = 18;
 pub(crate) const PLAYER_GUARDS: usize = 19;
+pub(crate) const PLAYER_FOCUS: usize = 20;
 
 // Veículo.
 pub(crate) const VEHICLE_TYRES: usize = 6;
 pub(crate) const VEHICLE_LOOK: usize = 7;
 pub(crate) const VEHICLE_ENTER: usize = 8;
 pub(crate) const VEHICLE_GARAGE: usize = 9;
+pub(crate) const VEHICLE_MARK: usize = 10;
 
 // Mundo.
 pub(crate) const WORLD_SPEED: usize = 14;
@@ -87,9 +105,19 @@ pub(crate) const WORLD_SNOW: usize = 17;
 pub(crate) const WORLD_TRAFFIC: usize = 18;
 pub(crate) const WORLD_FIRES: usize = 19;
 pub(crate) const WORLD_FREECAM: usize = 20;
+pub(crate) const WORLD_BARS: usize = 21;
 
 /// As quantias de Dinheiro.
 const CASH: [u32; 4] = [1_000, 10_000, 100_000, 1_000_000];
+/// Depois delas: a chave do limite da carteira e os depósitos no banco.
+const MONEY_LIMIT: usize = CASH.len();
+const MONEY_BANK: usize = MONEY_LIMIT + 1;
+const DEPOSITS: [u32; 3] = [100_000, 1_000_000, 100_000_000];
+/// O teto do banco aqui (o número do jogo é bem maior; isto é só para não passar do que cabe na tela).
+const BANK_MAX: u64 = 2_000_000_000;
+/// Quanto o jogo deixa levar na carteira, e o limite com a chave ligada.
+const WALLET_LIMIT: i64 = 20_000;
+const WALLET_NO_LIMIT: i64 = 99_999_999;
 /// Coletes dados de uma vez (vão para o inventário; a pessoa veste por lá).
 const ARMOUR: u32 = 5;
 
@@ -180,7 +208,7 @@ fn money(n: u32) -> String {
 // ---- linhas que as páginas de antes ganham
 
 pub(crate) fn player_rows(g: &Game<'_>, sh: &SharedRef) -> Vec<Row> {
-    let cash = g.player().and_then(|me| me.cash()).ok();
+    let cash = g.player().and_then(|me| me.wallet_cash()).ok().map(|c| c.min(u32::MAX as u64) as u32);
     let ignored = g.player().and_then(|me| me.ignored_by_police()).unwrap_or(false);
     let guards = live_guards(g, sh);
     alloc::vec![
@@ -191,16 +219,20 @@ pub(crate) fn player_rows(g: &Game<'_>, sh: &SharedRef) -> Vec<Row> {
         Row::submenu(t("Bodyguards"))
             .detail(if guards > 0 { alloc::format!("{guards}/{MAX_GUARDS}") } else { String::new() })
             .description(t("Armed people who follow you, ride with you and fight for you.")),
+        Row::toggle(t("Infinite special ability"), sh.borrow().focus.is_some())
+            .description(t("The focus bar stays full.")),
     ]
 }
 
-pub(crate) fn vehicle_rows(g: &Game<'_>) -> Vec<Row> {
+pub(crate) fn vehicle_rows(g: &Game<'_>, sh: &SharedRef) -> Vec<Row> {
     let bulletproof = with_vehicle(g, |v| v.tyres_can_burst()).map(|b| !b).unwrap_or(false);
     alloc::vec![
         Row::toggle(t("Bulletproof tyres"), bulletproof).description(t("The tyres of the vehicle you're in don't burst.")),
         Row::action(t("Random look")).description(t("Swaps the vehicle's parts and paint for random ones the game allows.")),
         Row::action(t("Get in the nearest vehicle")).description(t("Puts you at the wheel of the closest vehicle (up to 40 m).")),
         Row::submenu(t("My garage")).detail(count_text(saved_cars(g).len())).description(t("Save vehicles with their look and spawn them again any time.")),
+        Row::toggle(t("Mark my vehicle on the map"), sh.borrow().car_blip.is_some_and(|b| g.blip_exists(b)))
+            .description(t("A mark on the map that follows this vehicle, so you find it again.")),
     ]
 }
 
@@ -216,6 +248,7 @@ pub(crate) fn world_rows(g: &Game<'_>, w: &WorldChoices, sh: &SharedRef) -> Vec<
         Row::action(t("Put out fires")).description(t("Puts out every fire around you.")),
         Row::toggle(t("Free camera"), sh.borrow().cam.is_some())
             .description(t("Fly the camera around (sticks or mouse and WASD; Sprint faster, Jump up, Crouch down). Shift+F5 too.")),
+        Row::toggle(t("No black bars"), g.black_bars_hidden()).description(t("Takes the black bars off the cutscenes.")),
     ]
 }
 
@@ -229,9 +262,30 @@ fn count_text(n: usize) -> String {
 
 // ---- páginas novas
 
-fn money_page() -> Page {
-    let rows = CASH.iter().map(|&c| Row::action(alloc::format!("+ {}", money(c))).description(t("Adds cash to your wallet."))).collect();
+fn money_page(g: &Game<'_>) -> Page {
+    let mut rows: Vec<Row> = CASH
+        .iter()
+        .map(|&c| Row::action(alloc::format!("+ {}", money(c))).description(t("Adds cash to your wallet, up to the game's limit of $20,000.")))
+        .collect();
+    rows.push(
+        Row::toggle(t("No wallet limit"), !wallet_limited(g))
+            .description(t("Carry more than $20,000. The game may cut the extra when you load a save: spend it before you close.")),
+    );
+    let bank = g.player().and_then(|me| me.bank_balance()).ok().map(|b| money(b.min(u32::MAX as u64) as u32)).unwrap_or_default();
+    for d in DEPOSITS {
+        rows.push(Row::action(tf("Bank: + {}", &[&money(d)])).detail(bank.clone()).description(t("Adds to your bank balance. The game may cut what passes your chapter's limit when you load a save.")));
+    }
     page(MONEY, "Money", rows)
+}
+
+fn wallet_limited(g: &Game<'_>) -> bool {
+    !g.item_limits(zrox::Item::CURRENCY_CASH).iter().any(|l| l.limit == WALLET_NO_LIMIT)
+}
+
+/// Põe ou tira o limite da carteira. Volta quantos limites mudou (0 = já estava, ou o jogo é outro).
+fn set_wallet_limit(g: &Game<'_>, on: bool) -> usize {
+    let (from, to) = if on { (WALLET_NO_LIMIT, WALLET_LIMIT) } else { (WALLET_LIMIT, WALLET_NO_LIMIT) };
+    g.replace_item_limit(zrox::Item::CURRENCY_CASH, from, to)
 }
 
 /// Um passo de timer que mostra na tela o erro que der (o Z-ROX só o escreveria no zrox.log). O modelo ainda
@@ -369,17 +423,7 @@ fn apply_style(g: &Game<'_>, car: ScriptHandle, tint: Option<(u8, u8, u8)>, item
             }
             return Ok(());
         }
-        let mut changed = 0;
-        for it in &allowed {
-            let want = items.contains(&it.hash);
-            if it.installed && !want {
-                if v.remove_custom_item(it.hash).is_ok() {
-                    changed += 1;
-                }
-            } else if !it.installed && want && v.add_custom_item(it.hash).is_ok() {
-                changed += 1;
-            }
-        }
+        let changed = more::fit_parts(g, &v, &items);
         if let Some((r, gr, b)) = tint {
             let _ = v.set_tint(r, gr, b);
         }
@@ -444,7 +488,8 @@ fn call_guard(g: &Game<'_>, sh: &SharedRef) -> Result<()> {
         None => me.model()?,
     };
     // Z-ROX tenta de novo enquanto o modelo carrega (o erro ModelStreaming volta para o g.after de quem chamou).
-    let guard = g.spawn_ped(model, me.ahead(2.5)?, me.heading()?)?;
+    // Vestido: o spawn_ped simples cria a pessoa sem roupa e sem cabeça.
+    let guard = g.spawn_ped_dressed(model, me.ahead(2.5)?, me.heading()?, None)?;
     guard.set_relationship_group(RelationshipGroup::PLAYER)?;
     if let Some(w) = guard_weapon(g) {
         let _ = g.give_weapon(&guard, w, GUARD_AMMO);
@@ -508,6 +553,7 @@ pub(crate) fn toggle_freecam(g: &Game<'_>, sh: &SharedRef) -> Result<bool> {
     let shared = sh.clone();
     let mut last = g.now_ms();
     let task = g.every(CAM_TICK_MS, move |g| {
+        g.want_frequent_steps(1_000); // sem isto a câmera podia andar aos trancos, uma vez por segundo
         let now = g.now_ms();
         let dt = (now.saturating_sub(last) as f32 / 1000.0).min(0.1);
         last = now;
@@ -620,15 +666,70 @@ impl LRafaMenu {
         let sh = self.shared.clone();
         match *event {
             // ---- jogador
-            Event::Selected { page: PLAYER, row: PLAYER_MONEY } => menu.push(money_page()),
+            Event::Selected { page: PLAYER, row: PLAYER_MONEY } => menu.push(money_page(g)),
+            Event::Toggled { page: MONEY, row: MONEY_LIMIT, on } => {
+                if set_wallet_limit(g, !on) == 0 {
+                    Self::refresh(menu, money_page(g));
+                    return Err(Error::Refused("the wallet limit isn't where this game version has it"));
+                }
+                say(g, &alloc::format!("{}: {}", t("No wallet limit"), on_off(on)));
+            }
+            Event::Selected { page: MONEY, row } if row >= MONEY_BANK => {
+                let Some(&amount) = DEPOSITS.get(row - MONEY_BANK) else { return Ok(true) };
+                let me = g.player()?;
+                let now = me.bank_balance()?;
+                let want = (now + amount as u64).min(BANK_MAX.max(now));
+                let got = me.set_bank_balance(want).map_err(|e| match e {
+                    Error::NotFound => Error::Refused("this character has no bank account"),
+                    e => e,
+                })?;
+                zrox::log!("lrafa: banco {now} -> {got}");
+                say(g, &tf("Bank balance: {}", &[&money(got.min(u32::MAX as u64) as u32)]));
+                Self::refresh(menu, money_page(g));
+            }
+            Event::Toggled { page: PLAYER, row: PLAYER_FOCUS, on } => {
+                if let Some(id) = sh.borrow_mut().focus.take() {
+                    g.cancel(id);
+                }
+                if on {
+                    if g.player()?.focus()?.is_none() {
+                        return Err(Error::Refused("this character has no special ability"));
+                    }
+                    sh.borrow_mut().focus = Some(g.every(100, |g| {
+                        if let Ok(me) = g.player() {
+                            if let Ok(Some((now, max))) = me.focus() {
+                                if now < max {
+                                    let _ = me.set_focus(max);
+                                }
+                            }
+                        }
+                        Ok(Flow::Continue)
+                    }));
+                }
+                say(g, &alloc::format!("{}: {}", t("Infinite special ability"), on_off(on)));
+            }
+            Event::Toggled { page: VEHICLE, row: VEHICLE_MARK, on } => {
+                if let Some(b) = sh.borrow_mut().car_blip.take() {
+                    let _ = g.remove_blip(b);
+                }
+                if on {
+                    let b = with_vehicle(g, |v| g.add_blip_on_vehicle(BlipType::CAR, v))?;
+                    sh.borrow_mut().car_blip = Some(b);
+                }
+                say(g, &alloc::format!("{}: {}", t("Mark my vehicle on the map"), on_off(on)));
+            }
+            Event::Toggled { page: WORLD, row: WORLD_BARS, on } => {
+                g.set_black_bars_hidden(on)?;
+                say(g, &alloc::format!("{}: {}", t("No black bars"), on_off(on)));
+            }
             Event::Selected { page: MONEY, row } => {
                 let Some(&amount) = CASH.get(row) else { return Ok(true) };
                 g.player()?.give_cash(amount)?;
                 zrox::log!("lrafa: dinheiro +{amount}");
                 // o jogo põe o dinheiro um pouco depois: o saldo novo aparece em seguida
                 g.after(800, move |g| {
-                    let now = g.player()?.cash()?;
-                    say(g, &tf("{} added (you have {})", &[&money(amount), &money(now)]));
+                    let now = g.player()?.wallet_cash()?.min(u32::MAX as u64) as u32;
+                    say(g, &tf("In your wallet: {}", &[&money(now)]));
                     Ok(())
                 });
             }
@@ -694,6 +795,7 @@ impl LRafaMenu {
                     let mut slots: Vec<u32> = items.iter().map(|i| i.slot).collect();
                     slots.sort_unstable();
                     slots.dedup();
+                    let mut want: Vec<u32> = items.iter().filter(|i| i.installed).map(|i| i.hash).collect();
                     let mut changed = 0;
                     for slot in slots {
                         let group: Vec<_> = items.iter().filter(|i| i.slot == slot).collect();
@@ -704,13 +806,11 @@ impl LRafaMenu {
                         if pick.installed {
                             continue;
                         }
-                        for i in group.iter().filter(|i| i.installed) {
-                            let _ = v.remove_custom_item(i.hash);
-                        }
-                        if v.add_custom_item(pick.hash).is_ok() {
-                            changed += 1;
-                        }
+                        want.retain(|h| !group.iter().any(|i| i.hash == *h));
+                        want.push(pick.hash);
+                        changed += 1;
                     }
+                    more::fit_parts(g, v, &want);
                     let c = random(&mut seed);
                     let _ = v.set_tint(c as u8, (c >> 8) as u8, (c >> 16) as u8);
                     Ok(changed)

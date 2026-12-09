@@ -18,6 +18,7 @@
 
 #![cfg_attr(not(test), no_std)]
 
+pub mod alive;
 pub mod game;
 
 /// `"VIPRLNK1"`, the first eight bytes of the [`Link`] block.
@@ -612,6 +613,16 @@ mod tests {
     }
 
     #[test]
+    fn skip_to_opening_readers_read_the_switch() {
+        for site in [&game::SKIP_TO_OPENING_READ_1, &game::SKIP_TO_OPENING_READ_2] {
+            // `cmp byte [rip+disp32], 1`: 7 bytes, the displacement at +2.
+            assert_eq!(&site.bytes[..2], &[0x80, 0x3d], "{}", site.name);
+            let d = i32::from_le_bytes(site.bytes[2..6].try_into().unwrap());
+            assert_eq!((site.rva as i64 + 7 + d as i64) as u32, game::SKIP_TO_OPENING, "{}", site.name);
+        }
+    }
+
+    #[test]
     fn script_context_globals_match_their_sites() {
         assert_eq!(lea_target(&game::SCRIPT_LOCK_READ, 0), game::SCRIPT_LOCK);
         let c = game::CURRENT_SCRIPT_READ.bytes;
@@ -623,5 +634,27 @@ mod tests {
         let b = game::START_FIRE.bytes;
         assert_eq!(&b[14..17], &[0x48, 0x8d, 0x05]);
         assert_eq!(lea_target(&game::START_FIRE, 14), game::FIRE_POOL);
+    }
+
+    #[test]
+    fn money_offsets_match_their_sites() {
+        let u32_at = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+        // `mov edx, CURRENCY_CASH; mov r8d, group` in the HUD's money snapshot.
+        for (site, group) in [
+            (&game::HUD_MONEY_WALLET_READ, game::CASH_GROUP_WALLET),
+            (&game::HUD_MONEY_BANK_READ, game::CASH_GROUP_BANK),
+            (&game::HUD_MONEY_BANK_EXTRA_READ, game::CASH_GROUP_BANK_EXTRA),
+        ] {
+            assert_eq!(u32_at(site.bytes, 1), 0x7C40_7083, "{}", site.name);
+            assert_eq!(u32_at(site.bytes, 7), group, "{}", site.name);
+        }
+        let k = game::ITEMDEF_DEFAULT_GROUP_KEY_READ.bytes;
+        assert_eq!(k[3] as usize, game::ITEMDEF_PROPS_COUNT);
+        assert_eq!(k[12] as usize, game::ITEMDEF_PROPS_LIST);
+        assert_eq!(u32_at(k, 18), game::ITEMDEF_PROP_DEFAULT_GROUP);
+        let l = game::ITEM_LIMIT_READ.bytes;
+        assert_eq!(l[3] as usize, game::ITEMDEF_REC_LIMIT_COUNT);
+        assert_eq!(l[12] as usize, game::ITEMDEF_REC_LIMITS);
+        assert_eq!(u32_at(l, 20), game::ITEMDEF_LIMIT_DEFAULT_KEY);
     }
 }

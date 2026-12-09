@@ -9,6 +9,14 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🤝 Co-op no LDR Menu (em teste): jogue o modo história no mesmo mapa que os amigos, até 4 pessoas. Em Co-op, no menu da esquerda, crie uma sala, copie o link e mande; o amigo abre, clica em ENTRAR e vocês dois clicam em JOGAR. No jogo, F4 > Co-op: ir até o amigo, pegar carona, marcar no mapa, mandar mensagens e chamar uma corrida com contagem e tempo. Os tiros, os pulos e a entrada no carro do amigo também aparecem. A sala roda no PC de quem criou, com ligação direta entre vocês; se a rede não deixar, passa pelo servidor. Dá para ligar o dano entre amigos (os dois precisam ligar) e dividir as estrelas da polícia. Cada um continua com as próprias missões, dinheiro e trânsito.
+- 💰 LDR Menu: dinheiro no banco e carteira sem o limite de $20.000.
+- ✨ LDR Menu: habilidade especial infinita, marcar o seu veículo no mapa e cenas sem as barras pretas.
+- 🗺️ LDR Menu: 1300 lugares do mapa, por bairro, em Teleporte > Lugares prontos (posições de map.gtadb.org, CC BY 4.0).
+- 👁️ LDR Menu: primeira pessoa (Shift+F6), velocímetro, visão noturna e visão térmica.
+- 🚗 LDR Menu: criar veículo por marca, kits de armas salvos com nome, tirar o rastreador e ligar o neon do veículo.
+- 🩹 LDR Menu: os guarda-costas e o companheiro do F10 são criados já vestidos, e o voo e a câmera livre ficam mais lisos.
+- Os itens do LDR Menu, e o co-op, valem a partir da próxima versão do mod menu (1.2).
 - 🧩 Página MODS no menu da esquerda: Kerosene, Protagonist Swap e VISE com um clique, no larp e no Darner. O launcher baixa do GitHub de cada autor, guarda o seu save antes e desfaz tudo em REMOVER. Use com o mod menu do launcher desligado.
 - 💾 SAVES mostra a missão e a porcentagem de cada save: os do port escolhido, os dos outros ports e os dos backups.
 - 🔴 Port novo, em teste: larp iceboerg, um larp feito para as Radeon RX 6000, 7000 e 9000, com as opções do autor contra quedas e tela preta.

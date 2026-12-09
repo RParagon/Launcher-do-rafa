@@ -20,12 +20,14 @@
 //!   bala, visual aleatório e entrar no veículo mais perto.
 //! * **Mundo**: velocidade do jogo e do relógio, chuva, neve, trânsito, apagar incêndios e câmera livre (Shift+F5).
 //! * **Teleporte**: marcar no mapa um lugar pronto ou salvo, e Shift+F4 vai para o waypoint com o menu fechado.
+//! * **1.2** (more.rs): veículos por marca, kits de armas, primeira pessoa (Shift+F6), velocímetro, visão noturna e
+//!   térmica, rastreador e neon.
 //! * Um erro numa opção aparece na tela, traduzido (o Z-ROX só escreveria no zrox.log).
 //!
 //! F4 abre o menu; as setas (ou o teclado numérico) andam, Enter escolhe, Backspace ou Esc volta. Os atalhos
 //! do trainer continuam (F5 veículo, F6 armas, F7 limpa procurado, F8 nunca procurado, F9 invencível, F10
-//! companheiro, F11 objeto, F12 inspecionar, Shift+F12 o que está à frente), mais Shift+F4 (waypoint) e Shift+F5
-//! (câmera livre).
+//! companheiro, F11 objeto, F12 inspecionar, Shift+F12 o que está à frente), mais Shift+F4 (waypoint), Shift+F5
+//! (câmera livre) e Shift+F6 (primeira pessoa).
 //!
 //! Para o relatório do launcher, o zrox.log ganha linhas `lrafa: ...` (o menu rodando e cada opção usada).
 
@@ -33,8 +35,14 @@
 
 extern crate alloc;
 
+mod coop;
+mod coop_extra;
+mod coop_proto;
 mod extras;
 mod i18n;
+mod more;
+mod places;
+mod places_table;
 mod util;
 
 use alloc::string::{String, ToString};
@@ -127,10 +135,21 @@ fn register(m: &mut Mod) {
         Ok(())
     });
     let sh = shared.clone();
-    m.menu(Key::F4, LRafaMenu { shared, ..LRafaMenu::default() });
+    m.action("first_person", zrox::Chord::new(Key::F6).shift(), move |g| {
+        let on = more::toggle_first_person(g, &sh)?;
+        say(g, &alloc::format!("{}: {}", t("First person"), on_off(on)));
+        Ok(())
+    });
+    let sh = shared.clone();
+    let sh_start = shared.clone();
+    let coop = coop::CoopRef::default();
+    let (coop_start, coop_unload) = (coop.clone(), coop.clone());
+    m.menu(Key::F4, LRafaMenu { shared, coop, ..LRafaMenu::default() });
     // Desligar (a opção do menu): desfaz o que o menu mudou; o Z-ROX para os timers e fecha o menu.
     m.on_unload(move |g| {
+        coop::unload(g, &coop_unload);
         extras::unload(g, &sh);
+        more::unload(g, &sh);
         let _ = g.set_traffic_density(None);
         let _ = g.set_parked_vehicle_density(None);
         if g.player_model_changed() {
@@ -155,6 +174,8 @@ fn register(m: &mut Mod) {
     m.on_start(move |g| {
         i18n::apply_override(g.store().get("idioma_menu").as_deref());
         zrox::log!("lrafa: LRafa Menu {VERSION} rodando (idioma {}, launcher {})", i18n::code(), i18n::launcher_code());
+        coop::start(g, &coop_start);
+        more::start(g, &sh_start);
         let _ = learn_outfits(g);
         g.every(5000, |g| {
             let _ = learn_outfits(g);
@@ -199,7 +220,7 @@ fn register(m: &mut Mod) {
             },
         };
         // Facing the player.
-        g.spawn_ped(model, at, me.heading()? + core::f32::consts::PI)?;
+        g.spawn_ped_dressed(model, at, me.heading()? + core::f32::consts::PI, None)?;
         g.notify(t("Companion spawned"))
     });
 
@@ -339,8 +360,9 @@ const MAIN_SPAWN: usize = 3;
 const MAIN_VEHICLE: usize = 4;
 const MAIN_WEAPONS: usize = 5;
 const MAIN_WORLD: usize = 6;
-const MAIN_SETTINGS: usize = 7;
-const MAIN_UNLOAD: usize = 8;
+pub(crate) const MAIN_COOP: usize = 7;
+const MAIN_SETTINGS: usize = 8;
+const MAIN_UNLOAD: usize = 9;
 
 /// Whether noclip is on (for the unload hook, which can't reach the menu's state).
 static NOCLIP_ON: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
@@ -473,7 +495,8 @@ const MAX_SAVED: usize = 30;
 const WEAPONS_ALL: usize = 0;
 const WEAPONS_FILL: usize = 1;
 const WEAPONS_REMOVE: usize = 2;
-const WEAPONS_FIRST: usize = 3;
+const WEAPONS_KITS: usize = 3;
+const WEAPONS_FIRST: usize = 4;
 
 // Configurações.
 const SETTINGS_LANGUAGE: usize = 0;
@@ -508,6 +531,10 @@ struct LRafaMenu {
     vehicles: Vec<VehicleModel>,
     /// The models on the picker page, in row order.
     listed: Vec<Model>,
+    /// Os da página da marca aberta, na ordem das linhas.
+    brand_listed: Vec<Model>,
+    /// O bairro aberto em Lugares prontos.
+    district: usize,
     /// Every weapon the game has, read when the weapons page first opens.
     all_weapons: Vec<WeaponModel>,
     /// The weapons on the weapons page after the fixed rows, in row order.
@@ -548,6 +575,8 @@ struct LRafaMenu {
     god_task: Option<TaskId>,
     /// O que o menu divide com os atalhos e o Desligar (o "Voltar" do teleporte, a câmera livre, os guarda-costas).
     shared: SharedRef,
+    /// A sala do co-op (coop.rs), dividida com o timer que move os amigos.
+    coop: coop::CoopRef,
     /// As escolhas do Mundo (velocidade do relógio, chuva, neve, trânsito).
     world: WorldChoices,
 }
@@ -665,6 +694,20 @@ fn remember_vehicle(g: &Game<'_>, model: Model) {
     let _ = g.store().set("recentes", text);
 }
 
+/// Cria o veículo escolhido na linha `row` da página aberta.
+fn spawn_picked(g: &Game<'_>, menu: &Menu, row: usize, model: Model) {
+    let name = menu.page().and_then(|p| p.rows.get(row)).map(|r| r.label.clone()).unwrap_or_default();
+    remember_vehicle(g, model);
+    zrox::log!("lrafa: veiculo {:016x}", model.hash());
+    // A timer step: if the model has to stream in first, it runs again until it is.
+    g.after(0, move |g| {
+        if spawn(g, model)?.is_some() {
+            say(g, &tf("{} spawned", &[&name]));
+        }
+        Ok(())
+    });
+}
+
 /// Leva o jogador (ou o veículo em que ele está) para `to`, guardando de onde saiu para o "Voltar".
 fn teleport_to(g: &Game<'_>, back: &mut Option<(Vec3, f32)>, to: Vec3, heading: Option<f32>) -> Result<()> {
     let me = g.player()?;
@@ -703,6 +746,9 @@ impl LRafaMenu {
                 Row::submenu(t("Vehicle")).description(t("Repair, flip, boost, invincibility.")),
                 Row::submenu(t("Weapons")).description(t("Every weapon, full ammo, or pick one to carry.")),
                 Row::submenu(t("World")).description(t("Time, weather, slow motion, missions and cutscenes.")),
+                Row::submenu(t("Co-op"))
+                    .detail(self.coop.borrow().summary())
+                    .description(t("Play with friends: the room is created in the Launcher do Rafa.")),
                 Row::submenu(t("Settings")).detail(i18n::name()).description(t("Menu language (follows the Launcher do Rafa).")),
                 Row::action(t("Turn off LDR Menu"))
                     .description(t("Switches everything off and stops the menu until the game is opened again.")),
@@ -715,6 +761,9 @@ impl LRafaMenu {
         let mut rows = Vec::new();
         self.listed.clear();
         if query.trim().is_empty() {
+            // o modelo zero marca a linha que abre as marcas (more.rs)
+            rows.push(Row::submenu(t("By brand")).description(t("Every vehicle, grouped by who makes it.")));
+            self.listed.push(Model::from_hash(0));
             for m in recent_vehicles(g) {
                 if let Some(v) = self.vehicles.iter().find(|v| v.model == m) {
                     let name = if v.name.is_empty() { v.label() } else { v.name.clone() };
@@ -738,6 +787,7 @@ impl LRafaMenu {
             Row::action(t("All weapons")).description(t("Gives every weapon you can carry, with ammo.")),
             Row::action(t("Full ammo")).description(t("Fills the ammo of every weapon you have.")),
             Row::action(t("Remove all weapons")).description(t("Takes away every weapon you carry.")),
+            Row::submenu(t("Weapon kits")).description(t("Save the weapons you carry and get them all back in one click.")),
         ];
         self.weapons.clear();
         for w in catalog::search_weapons(&self.all_weapons, query) {
@@ -817,7 +867,7 @@ impl LRafaMenu {
     }
 
     /// The vehicle page, showing what is on now.
-    fn vehicle_page(g: &Game<'_>) -> Page {
+    fn vehicle_page(g: &Game<'_>, sh: &SharedRef) -> Page {
         let invincible = with_vehicle(g, |v| v.is_invincible()).unwrap_or(false);
         let engine = with_vehicle(g, |v| v.is_engine_on()).unwrap_or(false);
         let power = with_vehicle(g, |v| v.power_percent()).unwrap_or(0.0) > 0.0;
@@ -833,7 +883,8 @@ impl LRafaMenu {
                 Row::toggle(t("More power"), power).description(t("Half again the top speed and pull.")),
             ]
             .into_iter()
-            .chain(vehicle_rows(g))
+            .chain(vehicle_rows(g, sh))
+            .chain(more::vehicle_rows(g, sh))
             .collect(),
         )
     }
@@ -897,6 +948,7 @@ impl LRafaMenu {
         );
         rows.push(Row::action(t("Lightning")).description(t("A lightning flash in the sky.")));
         rows.extend(world_rows(g, &self.world, &self.shared));
+        rows.extend(more::world_rows(&self.shared));
         page(WORLD, "World", rows)
     }
 
@@ -907,7 +959,7 @@ impl LRafaMenu {
             Row::action(t("Back to where I was"))
                 .detail(if self.shared.borrow().back.is_some() { "" } else { "—" })
                 .description(t("Goes back to where you were before the last teleport.")),
-            Row::submenu(t("Ready-made places")).description(t("Houses, shops and clothing stores of Key Lento, one click away.")),
+            Row::submenu(t("Ready-made places")).description(t("Houses and shops of Key Lento, and the whole map by neighbourhood.")),
             Row::action(t("Up 3 m")).description(t("To get out of a hole or from inside something.")),
             Row::action(t("Save this place")).description(t("Saves where you are now, with a name, to come back any time.")),
             Row::submenu(t("Delete a saved place")).description(t("Pick one of the saved places to delete it.")),
@@ -925,10 +977,11 @@ impl LRafaMenu {
 
     /// A página dos lugares prontos.
     fn known_page() -> Page {
-        let rows = KNOWN_PLACES
+        let mut rows: Vec<Row> = KNOWN_PLACES
             .iter()
             .map(|&(name, group, _)| Row::action(t(name)).detail(t(group)).description(t("Teleports you here.")))
             .collect();
+        rows.extend(places::rows());
         page(TELEPORT_KNOWN, "Ready-made places", rows)
     }
 
@@ -1073,7 +1126,7 @@ impl MenuHandler for LRafaMenu {
                 if p.id == page_id {
                     let fresh = match page_id {
                         PLAYER => self.player_page(g).ok(),
-                        VEHICLE => Some(Self::vehicle_page(g)),
+                        VEHICLE => Some(Self::vehicle_page(g, &self.shared)),
                         WORLD => Some(self.world_page(g)),
                         MAIN => Some(self.main_page()),
                         _ => None,
@@ -1091,7 +1144,7 @@ impl MenuHandler for LRafaMenu {
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
         // as linhas e páginas do LDR Menu 1.1 (extras.rs)
-        if self.extra(g, menu, &event)? {
+        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.extra(g, menu, &event)? {
             return Ok(());
         }
         match event {
@@ -1126,7 +1179,7 @@ impl LRafaMenu {
                 let rows = self.list(g, "");
                 menu.push(page(SPAWN, "Spawn vehicle", rows).with_search());
             }
-            Event::Selected { page: MAIN, row: MAIN_VEHICLE } => menu.push(Self::vehicle_page(g)),
+            Event::Selected { page: MAIN, row: MAIN_VEHICLE } => menu.push(Self::vehicle_page(g, &self.shared)),
             Event::Selected { page: MAIN, row: MAIN_WEAPONS } => {
                 if self.all_weapons.is_empty() {
                     self.all_weapons = g.weapons();
@@ -1423,16 +1476,7 @@ impl LRafaMenu {
             }
             Event::Selected { page: SPAWN, row } => {
                 if let Some(&model) = self.listed.get(row) {
-                    let name = menu.page().and_then(|p| p.rows.get(row)).map(|r| r.label.clone()).unwrap_or_default();
-                    remember_vehicle(g, model);
-                    zrox::log!("lrafa: veiculo {:016x}", model.hash());
-                    // A timer step: if the model has to stream in first, it runs again until it is.
-                    g.after(0, move |g| {
-                        if spawn(g, model)?.is_some() {
-                            say(g, &tf("{} spawned", &[&name]));
-                        }
-                        Ok(())
-                    });
+                    spawn_picked(g, menu, row, model);
                 }
             }
 
@@ -1776,6 +1820,7 @@ impl LRafaMenu {
                     NOCLIP_ON.store(true, core::sync::atomic::Ordering::Relaxed);
                     let mut last = g.now_ms();
                     self.noclip_task = Some(g.every(1, move |g| {
+                        g.want_frequent_steps(1_000); // voo liso: sem isto, às vezes só um passo por segundo
                         let _ = noclip_step(g, &mut last);
                         Ok(Flow::Continue)
                     }));

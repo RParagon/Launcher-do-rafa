@@ -97,6 +97,13 @@ pub fn find_local() -> Option<PathBuf> {
     None
 }
 
+/// The supported game executable in `dir` itself (not its subfolders), if it is there.
+pub fn find_in(dir: &Path) -> Option<PathBuf> {
+    let mut found = Vec::new();
+    candidates(dir, 0, &mut found);
+    found.into_iter().find(|p| check(p).is_ok())
+}
+
 /// Validates a user-chosen file as the supported game executable.
 pub fn validate_game(p: &Path) -> Result<(), String> {
     if !is_exe(p) {
@@ -111,11 +118,15 @@ pub fn game() -> Result<PathBuf, String> {
         return Ok(p);
     }
     let roots = roots();
-    println!("not found here; pick the game executable.");
+    println!("not found here. A window opens: pick {} in the folder of your game files.", SUPPORTED.name);
     let mut start = roots.first().cloned();
     loop {
         let Some(p) = pick(start.as_deref()) else {
-            return Err(format!("no game executable chosen (the patcher supports {} only)", SUPPORTED.name));
+            return Err(format!(
+                "no game file was chosen. Z-ROX needs to read {} (the game's own program file, in the folder of your game \
+                 files). Run Z-ROX again and pick that file, or copy Z-ROX.exe into that folder and start it there.",
+                SUPPORTED.name
+            ));
         };
         if !is_exe(&p) {
             alert(&format!("{} is not an .exe file. Pick the game executable.", p.display()));

@@ -17,6 +17,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use zrox_rt::engine;
 use zrox_rt::engine::gameui as ui;
 use zrox_rt::math::Vec3;
 
@@ -104,6 +105,56 @@ pub struct BlipInfo {
     pub applied: bool,
     /// Marked for removal.
     pub removing: bool,
+}
+
+/// The cinematic bars (letterbox): the instruction that computes their height, and its neighbours.
+/// From DriveLab's source (MIT), checked against the game file: `vmulps xmm0, xmm2, xmm0` at
+/// 0x1914942 between two instructions that read the bars' constants.
+mod bars {
+    pub const SITE: u32 = 0x0191_4942;
+    pub const GAME: [u8; 4] = [0xc5, 0xe8, 0x59, 0xc0];
+    /// `vxorps xmm0, xmm2, xmm2`: height 0.
+    pub const NONE: [u8; 4] = [0xc5, 0xe8, 0x57, 0xc2];
+    pub const BEFORE: (u32, [u8; 8]) = (0x0191_4932, [0xc5, 0xfb, 0x10, 0x15, 0x92, 0xcd, 0xfa, 0x07]);
+    pub const AFTER: (u32, [u8; 8]) = (0x0191_4946, [0xc5, 0xf8, 0x13, 0x05, 0x8a, 0xcd, 0xfa, 0x07]);
+}
+/// The bars' instruction and its stock bytes, for the self-check.
+pub(crate) const BARS_SITE: u32 = bars::SITE;
+pub(crate) const BARS_GAME: [u8; 4] = bars::GAME;
+
+impl Game<'_> {
+    /// Takes the cinematic black bars off the picture (`true`) or gives them back: one instruction
+    /// of the game's code, changed only where the code there is exactly the supported game's.
+    /// `Error::Unsupported` when it is not (nothing is changed then).
+    pub fn set_black_bars_hidden(&self, hidden: bool) -> Result<()> {
+        // SAFETY: both addresses are inside the game image's code.
+        let around = unsafe { engine::image_bytes::<8>(bars::BEFORE.0) == bars::BEFORE.1 && engine::image_bytes::<8>(bars::AFTER.0) == bars::AFTER.1 };
+        let (from, to) = if hidden { (bars::GAME, bars::NONE) } else { (bars::NONE, bars::GAME) };
+        // SAFETY: two whole instructions of four bytes; every mix of their bytes a thread could see
+        // while two bytes change is one of them or `vxorps xmm0, xmm2, xmm0`, valid as well.
+        match around.then(|| unsafe { engine::patch_code(bars::SITE, &from, &to) }).flatten() {
+            Some(true) => Ok(()),
+            _ => Err(Error::Unsupported("the black bars' code is not where this game version has it")),
+        }
+    }
+
+    /// Switches the game's own night vision on or off. `Error::Unsupported` on another game version.
+    pub fn set_night_vision(&self, on: bool) -> Result<()> {
+        // SAFETY: mods run on the game's thread.
+        if unsafe { engine::set_vision(0, on) } { Ok(()) } else { Err(Error::Unsupported("night vision")) }
+    }
+
+    /// Switches the game's own thermal view on or off. `Error::Unsupported` on another game version.
+    pub fn set_thermal_view(&self, on: bool) -> Result<()> {
+        // SAFETY: mods run on the game's thread.
+        if unsafe { engine::set_vision(1, on) } { Ok(()) } else { Err(Error::Unsupported("thermal view")) }
+    }
+
+    /// Whether [`Game::set_black_bars_hidden`] has the bars off now.
+    pub fn black_bars_hidden(&self) -> bool {
+        // SAFETY: inside the game image's code.
+        unsafe { engine::image_bytes::<4>(bars::SITE) == bars::NONE }
+    }
 }
 
 impl Game<'_> {
@@ -268,6 +319,14 @@ impl Game<'_> {
             pool: Pool::Peds,
         });
         Ok(blip)
+    }
+
+    /// Moves a point blip (LDR Menu: a friend's place in co-op, also while no ped stands for them).
+    pub fn move_blip(&self, blip: Blip, to: Vec3) -> Result<()> {
+        if !to.is_finite() {
+            return Err(Error::InvalidArgument("non-finite position"));
+        }
+        ui::move_point_blip(blip.0, to).then_some(()).ok_or(Error::EntityGone)
     }
 
     /// The name the map shows for a blip.

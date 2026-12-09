@@ -13,7 +13,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::{RefCell, UnsafeCell};
-use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 use zrox_rt::config::{Config, Settings};
 use zrox_rt::keys::{self, Hotkeys, Key, KeyPresses, KeyState};
@@ -43,6 +43,8 @@ pub const QUEUED_PRESS_MAX_AGE_MS: u64 = 2000;
 const HOME_MOVES_LOGGED: u32 = 5;
 /// If the home thread hasn't called for this long, the next thread to call becomes home.
 pub const HOME_STALE_MS: u64 = 500;
+/// Interactive input should wait at most one 30 Hz hook interval for a worker (Z-ROX 1.17.12).
+const INPUT_HOME_STALE_MS: u64 = 33;
 /// How many distinct foreign thread ids get a log line.
 const FOREIGN_THREADS_LOGGED: usize = 8;
 
@@ -79,9 +81,14 @@ impl ThreadGate {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn admit(&mut self, thread: u32, now: u64, fired: Vec<usize>) -> (Admit, usize) {
+        self.admit_with_timeout(thread, now, fired, HOME_STALE_MS)
+    }
+
+    fn admit_with_timeout(&mut self, thread: u32, now: u64, fired: Vec<usize>, timeout: u64) -> (Admit, usize) {
         let mut dropped = 0;
-        if thread != self.home && now.saturating_sub(self.home_seen) > HOME_STALE_MS {
+        if thread != self.home && now.saturating_sub(self.home_seen) > timeout {
             // The game stopped running the handler on the home thread (it schedules the job on any
             // worker): this thread takes over, so presses don't wait.
             self.home = thread;
@@ -267,6 +274,37 @@ pub fn queue_action(name: &[u8]) -> i32 {
     NAMED.lock().push(name.into());
     NAMED_ANY.store(true, Ordering::Release);
     0
+}
+
+// Frequent steps, from Z-ROX 1.17.12 (the rest of its runtime is not taken: Launcher do Rafa keeps its own menu and input).
+/// Until when (ms) a mod asked for frequent steps ([`want_frequent_steps`]).
+static FREQUENT_UNTIL: AtomicU64 = AtomicU64::new(0);
+/// Hook calls that reached the mod's step, and those that ran its timers (for the log).
+static STEP_CALLS: AtomicU64 = AtomicU64::new(0);
+static STEP_RUNS: AtomicU64 = AtomicU64::new(0);
+/// Whether the mod's drawn menu was open at the last step (`Game::menu_is_open`).
+static MENU_OPEN: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn menu_open_now() -> bool {
+    MENU_OPEN.load(Ordering::Relaxed)
+}
+
+/// For the next `ms`, the mod's steps also run on the game thread that calls the hook when the home
+/// thread has been quiet for one 30 Hz interval (as while the menu is open), instead of waiting for
+/// the home thread (which may come by only about once a second when the game spreads the hook's job
+/// over many threads).
+pub(crate) fn want_frequent_steps(now: u64, ms: u64) {
+    FREQUENT_UNTIL.fetch_max(now.saturating_add(ms.min(10_000)), Ordering::Relaxed);
+}
+
+/// `(hook calls that reached the step, steps that ran the mod's timers)` so far.
+pub(crate) fn step_counts() -> (u64, u64) {
+    (STEP_CALLS.load(Ordering::Relaxed), STEP_RUNS.load(Ordering::Relaxed))
+}
+
+/// Whether a step is interactive (the home thread may move after [`INPUT_HOME_STALE_MS`]).
+pub(crate) fn moves_promptly(input: bool, menu_open: bool, frequent_until: u64, now: u64) -> bool {
+    input || menu_open || now < frequent_until
 }
 
 /// Set by [`request_unload`]: [`dispatch`] stops the mod once the current hook call is done.
@@ -489,6 +527,9 @@ impl Runtime {
                 crate::log!("unload hook failed: {e}");
             }
         }
+        // Ped models held with an outfit, and prop models still held, are the game's again (Z-ROX 1.17.12).
+        self.state.borrow_mut().models.release_all_wears();
+        self.state.borrow_mut().models.release_all_props();
         if let Some(mr) = &mut self.menu {
             if mr.prompt.take().is_some() {
                 self.state.borrow_mut().prompt_open = false;
@@ -508,6 +549,10 @@ impl Runtime {
     }
 
     fn step(&mut self, now: u64) {
+        STEP_CALLS.fetch_add(1, Ordering::Relaxed);
+        // The memo of answered memory runs trusts nothing from an earlier step.
+        sys::memo_new_step();
+        MENU_OPEN.store(self.menu.as_ref().is_some_and(|mr| mr.menu.is_open()), Ordering::Relaxed);
         if let Some(b) = &self.state.borrow().events.bus {
             b.beat(now);
         }
@@ -571,7 +616,16 @@ impl Runtime {
         }
         let thread = sys::thread_id();
         let moves = self.gate.moves;
-        let (admit, dropped) = self.gate.admit(thread, now, fired);
+        // BUSY already serializes hook execution. Keep a home worker, but let interactive work move
+        // promptly when that worker is not being scheduled.
+        let interactive = moves_promptly(
+            !fired.is_empty() || !self.gate.queued.is_empty(),
+            self.menu.as_ref().is_some_and(|mr| mr.menu.is_open()),
+            FREQUENT_UNTIL.load(Ordering::Relaxed),
+            now,
+        );
+        let wait = if interactive { INPUT_HOME_STALE_MS } else { HOME_STALE_MS };
+        let (admit, dropped) = self.gate.admit_with_timeout(thread, now, fired, wait);
         if self.gate.moves != moves && self.gate.moves <= HOME_MOVES_LOGGED {
             crate::log!("actions now run on thread {thread} (the previous one stopped calling)");
         }
@@ -588,6 +642,7 @@ impl Runtime {
             Admit::Run(run) => run,
         };
 
+        STEP_RUNS.fetch_add(1, Ordering::Relaxed);
         self.state.borrow_mut().service(now);
         if !self.on_start.is_empty() && zrox_rt::engine::local_ped() != 0 {
             let game = Game::new(&self.state, now);

@@ -50,6 +50,7 @@ mod error;
 pub mod events;
 pub mod files;
 pub mod fire;
+mod focus;
 mod game;
 mod groups;
 pub mod hot;

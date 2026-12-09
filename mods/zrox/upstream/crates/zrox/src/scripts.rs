@@ -84,6 +84,39 @@ impl Script<'_> {
     pub fn write_f32(&self, offset: usize, v: f32) -> bool {
         raw::write(&self.t, offset, v)
     }
+
+    /// Whether the script's program is the module `hash` or imports it directly (reads only).
+    pub fn uses_module(&self, hash: u32) -> bool {
+        raw::uses_module(&self.t, hash)
+    }
+
+    /// Whether this script is (or uses) the mission-flow controller: the running story mission.
+    pub fn is_mission(&self) -> bool {
+        raw::uses_module(&self.t, raw::MISSION_CONTROLLER)
+    }
+
+    /// The hash of the script's own program (module); `None` once the thread is gone. Reads only.
+    pub fn program_hash(&self) -> Option<u32> {
+        raw::program_and_state(&self.t).map(|(h, _)| h)
+    }
+
+    /// The thread's state byte (1 to 3 while it runs); `None` once the thread is gone. Reads only.
+    pub fn state(&self) -> Option<u8> {
+        raw::program_and_state(&self.t).map(|(_, s)| s)
+    }
+
+    /// Whether the script imports the mission-flow controller (uses it without being it). Reads only.
+    pub fn imports_mission(&self) -> bool {
+        self.is_mission() && self.program_hash() != Some(raw::MISSION_CONTROLLER)
+    }
+}
+
+impl Game<'_> {
+    /// Whether the mission-flow controller module is loaded: a story mission runs now (the module
+    /// Skip mission works on). Reads only.
+    pub fn mission_controller_loaded(&self) -> bool {
+        raw::module_loaded(raw::MISSION_CONTROLLER)
+    }
 }
 
 impl Game<'_> {
