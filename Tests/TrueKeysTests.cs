@@ -97,5 +97,20 @@ static class TrueKeysTests
         var mine = "[keys]\r\nmenu = \"F3\"\r\nslow_motion = \"K\"\r\n\r\n[mod]\r\nammo = 10\r\n";
         check(ModMenu.WithValue(mine, "keys", "slow_motion", "J") == mine.Replace("\"K\"", "\"J\""), "The person's other keys stay");
         check(ModMenu.WithValue("[mod]\nslow_motion = \"x\"\n", "keys", "slow_motion", "J").StartsWith("[mod]\nslow_motion = \"x\"\n"), "The same name in another section is not touched");
+
+        // os atalhos do LDR Menu que batem com o port ou com os mods da página MODS: soltos nesta partida, e de volta depois
+        var said = new List<string>();
+        var taken = ModMenu.TakenKeys(Larp.Key, ["kerosene", "menyoo"]);
+        var freed = ModMenu.WithFreeKeys(fresh, taken, said);
+        check(freed.Contains("spawn_vehicle = \"none\" " + ModMenu.FreedMark) && freed.Contains("clear_wanted = \"none\"") && freed.Contains("never_wanted = \"none\"")
+              && !freed.Contains("give_weapons") && said.Count == 1, "F5 (Kerosene), F7 (Menyoo) and F8 (larp camera) are freed");
+        check(ModMenu.WithFreeKeys(freed, taken, new List<string>()) == freed, "Freeing twice changes nothing");
+        var back = ModMenu.WithFreeKeys(freed, ModMenu.TakenKeys(Larp.Key, []), new List<string>());
+        check(back.Contains("never_wanted = \"none\"") && !back.Contains("spawn_vehicle") && !back.Contains("clear_wanted"), "Without the mods, their keys come back");
+        var hand = ModMenu.WithValue(fresh, "keys", "spawn_vehicle", "none");
+        check(!ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains(ModMenu.FreedMark) && ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains("spawn_vehicle = \"none\""),
+              "A key the person turned off stays off");
+        var slow = ModMenu.WithFreeKeys(ModMenu.WithValue(fresh, "keys", "slow_motion", "Insert"), ModMenu.TakenKeys(Darner.Key, ["vise"]), said = new List<string>());
+        check(slow.Contains("slow_motion = \"none\"") && said.Count == 2, "The slow motion key on Insert gives way to VISE, and the F4 clash is told");
     }
 }

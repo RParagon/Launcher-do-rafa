@@ -1265,7 +1265,13 @@ public partial class MainWindow : Window
             // o port herda a variável do launcher na hora em que abre: "1" só durante esse Start
             ModMenu.SetForNextLaunch(withMods && ModMenu.Supported(PortKey), ModMenuEngine);
             // o LDR Menu no idioma do launcher (zrox.toml ao lado do .exe do port)
-            if (withMods && ModMenuEngine == ModMenu.EngineLrafa) ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey);
+            // e sem os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele
+            if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
+            {
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra));
+                if (keysNote.Count > 0) SetBusy(string.Join(" ", keysNote), true);
+            }
             _gameWithMods = withMods && ModMenu.Supported(PortKey);
             _gameModEngine = ModMenuEngine;
             GameSplash.AllowGameToTakeFocus(); // o jogo (aberto sem janela preta) pode ficar na frente, com o controle respondendo
