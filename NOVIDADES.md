@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.27 · 10/12/2026
+
 - 🔥 Port novo, em teste: larp DILIH, o larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade. Feito para NVIDIA, com geração de quadros (DLSS nas RTX 40 e 50, FSR nas outras), HDR e controle. Pede 32 GB de RAM; nas AMD funciona só em parte.
 - 🍸 Port novo, em teste: VODKA, um fork do larp do skuza feito para tirar mais quadros, com DLSS, geração de quadros e ultrawide. Só para NVIDIA RTX (nas AMD e Intel o driver cai). O launcher instala já com os runtimes (D3D12, DLSS, FSR e Streamline) e grava sozinho o ajuste do driver da NVIDIA que evita o travamento 0x887A0005; o Windows pede permissão uma vez.
 
