@@ -771,6 +771,8 @@
                 <Button x:Name="VendorLarpBtn" Classes="vendor portrow" Content="LARP"/>
                 <Button x:Name="VendorLarpAmdBtn" Classes="vendor portrow" Content="LARP AMD"/>
                 <Button x:Name="VendorLarpIceBtn" Classes="vendor portrow" Content="LARP ICEBOERG"/>
+                <Button x:Name="VendorLarpDilihBtn" Classes="vendor portrow" Content="LARP DILIH"/>
+                <Button x:Name="VendorVodkaBtn" Classes="vendor portrow" Content="VODKA"/>
                 <Button x:Name="VendorSandBarBtn" Classes="vendor portrow" Content="SANDBAR"/>
                 <Button x:Name="VendorMiniViBtn" Classes="vendor portrow" Content="MINIXS"/>
                 <Button x:Name="VendorTuringBtn" Classes="vendor portrow" Content="TURING"/>

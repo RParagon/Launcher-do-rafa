@@ -22,6 +22,8 @@ const PORTS = [
   { key: "larp", name: "larp", color: "var(--p-larp)" },
   { key: "larpamd", name: "larp AMD", color: "var(--p-larpamd)" },
   { key: "larpice", name: "larp iceboerg", color: "var(--p-larpice)" },
+  { key: "larpdilih", name: "larp DILIH", color: "var(--p-larpdilih)" },
+  { key: "vodka", name: "VODKA", color: "var(--p-vodka)" },
   { key: "donniealpha", name: "Donnie Alpha", color: "var(--p-donniealpha)" },
   { key: "donniealphaamd", name: "Donnie Alpha AMD", color: "var(--p-donniealphaamd)" },
   { key: "bogdy", name: "VIctory Bogdy", color: "var(--p-bogdy)" },

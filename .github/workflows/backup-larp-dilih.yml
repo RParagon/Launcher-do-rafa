@@ -1,0 +1,140 @@
+# Backup do larp DILIH (github.com/RicerBoy/DropItLikeItsHot, o larp da CNF com o trabalho do DropItLikeItsHot e
+# correções da comunidade): confere as últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que
+# ainda não tem:
+#   tag v1.2.4.3, Larp-dilih-1.2.4.3.zip  ->  release "larpdilih-v1.2.4.3", larp-dilih-windows.zip
+# Só as versões estáveis ("v<números>"): as de teste ("v1.3-playtest-rc2") e as marcadas como pré-lançamento ficam de fora.
+# O zip deles traz o layout da CNF (bin\larp.exe, configure.cmd, series-x.cmd); se vier dentro de uma pasta só, ela sai,
+# para o bin\larp.exe ficar na raiz como nos outros backups do larp.
+#
+# Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no backup-codigo.yml). É
+# GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar.
+name: Backup do larp DILIH
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-larp-dilih.yml']
+  schedule:
+    - cron: '53 * * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: RicerBoy/DropItLikeItsHot
+  PREFIX: larpdilih-
+  PACKAGE: larp-dilih-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do DropItLikeItsHot não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          # o pacote: o zip "larp-dilih..." que não é o do código-fonte
+          jq -r '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | test("^v[0-9]+([.][0-9]+)*$")) | . as $r
+            | [.assets[] | select(.name | test("^larp-dilih.*[.]zip$"; "i")) | select(.name | test("source"; "i") | not)][0] | select(. != null)
+            | [$r.tag_name, .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" name="$2" size="$3" sha="$4" mine="$PREFIX$1"
+            if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Backup $mine já existe."
+              return 0
+            fi
+            work=$(mktemp -d)
+            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
+            unzip -tq "$work/$name" >/dev/null
+            # bin/larp.exe na raiz; se o zip tem tudo dentro de uma pasta só, refaz sem ela
+            python3 -I - "$work/$name" "$work/$PACKAGE" <<'PY'
+          import shutil, sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(src) as z:
+              names = [i.filename for i in z.infolist()]
+              if "bin/larp.exe" in names:
+                  shutil.copyfile(src, dst)
+                  sys.exit(0)
+              tops = {n.split("/", 1)[0] for n in names}
+              if len(tops) != 1 or f"{next(iter(tops))}/bin/larp.exe" not in names:
+                  sys.exit("O pacote não tem o bin/larp.exe (nem numa pasta só).")
+              top = next(iter(tops)) + "/"
+              with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
+                  for i in z.infolist():
+                      rest = i.filename[len(top):]
+                      if not rest or i.is_dir():
+                          continue
+                      if "\\" in rest or rest.startswith("/") or ".." in rest.split("/"):
+                          sys.exit(f"caminho estranho no pacote: {i.filename}")
+                      out.writestr(zipfile.ZipInfo(rest, i.date_time), z.read(i), zipfile.ZIP_DEFLATED, 9)
+              print(f"Pacote refeito sem a pasta {top}")
+          PY
+            unzip -Z1 "$work/$PACKAGE" | grep -qx 'bin/larp.exe' || { echo "O $PACKAGE não tem o bin/larp.exe."; return 1; }
+            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [DropItLikeItsHot](https://github.com/$UPSTREAM) (larp-dilih), feito pelo Launcher do Rafa. O pacote é o"
+              echo "> \`$name\` deles, com outro nome (e sem a pasta de cima, se tinha). É software livre sob a GPL-3.0-or-later;"
+              echo "> o código-fonte desta versão está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "larp DILIH ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag name size sha; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh larpdilih- larp-dilih-windows.zip

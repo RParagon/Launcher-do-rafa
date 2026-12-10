@@ -30,9 +30,9 @@ DISCORD_ALERTS_WEBHOOK = os.environ.get("DISCORD_ALERTS_WEBHOOK", "")
 LOGS_PER_ERROR = 5                                   # logs de exemplo guardados por tipo de erro (os mais novos)
 MAX_LOG = 600_000                                    # bytes de log aceitos por relatório
 KEEP_DAYS = 120                                      # depois disso, o detalhe sai (a conta do tipo de erro fica)
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "larpdilih", "vodka", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"}
 PORT_NAMES = {"nvidia": "Victory NVIDIA", "amd": "RAZDA4A XEN", "sixmoon": "sixmoon", "donnie": "Donnie", "donnieamd": "Donnie AMD", "darner": "Darner", "coolfox": "cool_fox", "foxhound": "foxhound",
-              "vamd": "VIctory AMD", "mandy": "mandy", "jaxenv": "jaxe NVIDIA", "scarlett": "ScarlettPort", "revictory": "ReVIctory", "oldwolf": "Old Wolf", "belobug": "Belobug", "larp": "larp", "larpamd": "larp AMD", "larpice": "larp iceboerg", "donniealpha": "Donnie Alpha", "donniealphaamd": "Donnie Alpha AMD", "bogdy": "VIctory Bogdy", "sandbar": "SandBar", "minivi": "MiniXS", "turing": "Turing", "leila": "Leila", "whipamd": "Whiplash AMD", "whipnv": "Whiplash NVIDIA", "xmem": "VIctory xmem"}
+              "vamd": "VIctory AMD", "mandy": "mandy", "jaxenv": "jaxe NVIDIA", "scarlett": "ScarlettPort", "revictory": "ReVIctory", "oldwolf": "Old Wolf", "belobug": "Belobug", "larp": "larp", "larpamd": "larp AMD", "larpice": "larp iceboerg", "larpdilih": "larp DILIH", "vodka": "VODKA", "donniealpha": "Donnie Alpha", "donniealphaamd": "Donnie Alpha AMD", "bogdy": "VIctory Bogdy", "sandbar": "SandBar", "minivi": "MiniXS", "turing": "Turing", "leila": "Leila", "whipamd": "Whiplash AMD", "whipnv": "Whiplash NVIDIA", "xmem": "VIctory xmem"}
 RESULTS = {"ok", "caiu", "nao_abriu"}
 # O FPS só conta de partidas com pelo menos 45 leituras "em jogo" (3 minutos jogando de verdade: janela do jogo na
 # frente, a pessoa mexendo, o mundo na tela). Menos que isso, a partida ainda pegava menu e compilação de shaders.
@@ -544,6 +544,8 @@ MAIN_SETTINGS = {
     "larpamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
     "bogdy": [("BG_PICTURE", "imagem"), ("BG_FPS", "fps"), ("BG_FG", "geração de quadros"), ("BG_BUDGET", "texturas"), ("BG_HDR", "HDR")],
     "larpice": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
+    "larpdilih": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
+    "vodka": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
     "donniealpha": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap")],
     "donniealphaamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
     "belobug": [("BB_CONSOLE", "console"), ("BB_FSR", "FSR 4K"), ("BB_RT", "ray tracing"), ("BB_PORTS", "patches"), ("BB_FPS", "acima de 30"), ("BB_SAFE", "seguro"), ("BB_KBM", "teclado e mouse")],

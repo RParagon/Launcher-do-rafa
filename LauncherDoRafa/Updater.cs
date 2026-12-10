@@ -713,6 +713,14 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource LarpIce(Config c) =>
         new(c.LarpIceOwner, c.LarpIceRepo, c.LarpIceAssetName, LauncherDoRafa.Larp.ExeName, c.LarpIceMirrorTagPrefix, LauncherDoRafa.Larp.IcePort.Folder) { MirrorOnly = true };
 
+    /// <summary>O larp DILIH fica em &lt;pasta do jogo&gt;\larp-dilih (o pacote da CNF: bin\larp.exe).</summary>
+    public static PortSource LarpDilih(Config c) =>
+        new(c.LarpDilihOwner, c.LarpDilihRepo, c.LarpDilihAssetName, LauncherDoRafa.Larp.ExeName, c.LarpDilihMirrorTagPrefix, LauncherDoRafa.Larp.DilihPort.Folder) { MirrorOnly = true };
+
+    /// <summary>O VODKA fica em &lt;pasta do jogo&gt;\vodka (o zip traz o vodka.exe na raiz, com os runtimes ao lado).</summary>
+    public static PortSource Vodka(Config c) =>
+        new(c.VodkaOwner, c.VodkaRepo, c.VodkaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaPort.Folder) { MirrorOnly = true };
+
     /// <summary>
     /// O Donnie Alpha fica em &lt;pasta do jogo&gt;\donnie-alpha (NVIDIA) ou \donnie-alpha-amd (AMD); o zip traz
     /// bin\donnie-alpha.exe. As releases ficam no repositório do Donnie, com tags "donniealpha-v&lt;versão&gt;" e um zip
@@ -1118,7 +1126,7 @@ public sealed class Updater(Config cfg, PortSource src)
         };
     }
 
-    private bool IsLarp => src.ExeName == LauncherDoRafa.Larp.ExeName;
+    private bool IsLarp => src.ExeName is LauncherDoRafa.Larp.ExeName or LauncherDoRafa.Larp.VodkaExeName;
 
     /// <summary>
     /// A atualização pequena (LightPackage): o .exe principal, ou null quando não serve (instalação nova, uma DLL grande
