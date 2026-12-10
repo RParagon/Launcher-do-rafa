@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- ⚠️ larp e Donnie Alpha: quando o launcher desliga o frame gen por causa do mod menu numa placa de até 10 GB, o aviso agora fica na tela com o jogo aberto e depois que ele fecha, em vez de sumir na hora.
 - 🔗 larp e larp AMD: o launcher agora segue a fonte oficial nova do larp (git.larpcity.xyz/larpcity/larp) e o espelho dela no GitHub (larpcity/larp), no lugar do endereço antigo (gamingwithhomie/larp).
 
 ## v3.1.30 · 10/12/2026
