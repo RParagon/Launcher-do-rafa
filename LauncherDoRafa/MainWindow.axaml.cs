@@ -1288,6 +1288,7 @@ public partial class MainWindow : Window
         if (IsDonnie) ApplyDonnieControllerMnk(Controllers.Scan(), restore: true);
         await AutoBackupSavesAsync();
         // o mouse e teclado do truekeys (página MODS) na pasta do jogo, ou a DLL do jogo de volta
+        _launchNote = null;
         var trueKeysNote = await PrepareTrueKeysAsync(play: true);
         if (trueKeysNote is not null) SetBusy(trueKeysNote, true);
         try
@@ -2229,10 +2230,22 @@ public partial class MainWindow : Window
     /// O jogo está abrindo ou aberto: o botão vira CARREGANDO... (até o programa do jogo aparecer) e depois
     /// JOGO ABERTO, sem clique. Quando o jogo fecha, volta o JOGAR.
     /// </summary>
+    /// <summary>
+    /// Um aviso desta partida que não pode sumir (o frame gen que o launcher desligou por causa do mod menu): fica na linha
+    /// de status com o jogo aberto e depois do "Jogo fechado", até o próximo JOGAR. Report #92 (10/12): o aviso passava
+    /// rápido e a pessoa achou que o frame gen estava quebrado.
+    /// </summary>
+    private string? _launchNote;
+
     private void SetGameRunning(string? text = null)
     {
         var loading = _gameWatch is not null && !_gameSeen;
-        SetStatus(text ?? (loading ? T("Abrindo o jogo...")
+        if (!loading && _launchNote is not null)
+        {
+            SetStatus("⚠ " + _launchNote, Yellow);
+            text = "";
+        }
+        if (text is not { Length: 0 }) SetStatus(text ?? (loading ? T("Abrindo o jogo...")
             : IsLarpAny ? T("O jogo está aberto. As configurações do larp ficam no jogo: aperte F10. Para abrir de novo, feche o jogo primeiro.")
             : T("O jogo está aberto. Para abrir de novo, feche o jogo primeiro.")), Green);
         Progress.IsVisible = loading;
@@ -2448,6 +2461,7 @@ public partial class MainWindow : Window
             var busy = _launching || Progress.IsVisible && PrimaryText.Text != T("CARREGANDO..."); // outra coisa rodando: ela cuida da tela
             if (!busy && _memoryGuardTripped)
                 SetReady(F("O launcher fechou o jogo: a memória livre do PC caiu abaixo de {0} GB, e o Windows ia travar. Feche o navegador, o Discord e outros programas, deixe a memória virtual ligada, ou use o perfil Series S em CONFIGURAR.", MemoryGuardGb.ToString("0.0", Tr.Culture)), warn: true);
+            else if (!busy && _gameSeen && _launchNote is not null) SetReady(T("Jogo fechado. Pronto para jogar de novo.") + " ⚠ " + _launchNote, warn: true);
             else if (!busy) SetReady(_gameSeen ? T("Jogo fechado. Pronto para jogar de novo.") : T("O jogo não abriu. Tente de novo."), warn: !_gameSeen);
             if (_inBackground)
             {
@@ -3366,7 +3380,8 @@ public partial class MainWindow : Window
             && await Task.Run(() => LarpPort.FrameGenOn(lp.DataDir)))
         {
             psi.Environment["LARP_FRAME_GENERATION"] = "off";
-            SetBusy(T("Mod menu ligado numa placa de até 10 GB: a geração de quadros do F10 fica desligada nesta partida, porque as duas coisas juntas enchem a memória da placa e o jogo fecha. Dá para mudar em CONFIGURAR."), true);
+            _launchNote = T("Mod menu ligado numa placa de até 10 GB: a geração de quadros do F10 fica desligada nesta partida, porque as duas coisas juntas enchem a memória da placa e o jogo fecha. Dá para mudar em CONFIGURAR.");
+            SetBusy(_launchNote, true);
         }
         if (lp.Ice && LarpPort.IceSeriesS(o))
         {
