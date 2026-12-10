@@ -31,6 +31,12 @@ public partial class MainWindow
             var pad = on && _settings.TrueKeys != TrueKeys.Always && Controllers.Scan().Any;
             if (on && !pad)
             {
+                if (!TrueKeys.Downloaded())
+                {
+                    // ligado por padrão e ainda não baixado: baixa agora, do GitHub do autor (com o SHA-256 conferido)
+                    SetStatus(F("Baixando o {0}...", "truekeys"), Yellow);
+                    _settings.TrueKeysTag = _trueKeysLatest = await TrueKeys.DownloadAsync(_cts.Token);
+                }
                 _settings.TrueKeysGame = game; // antes de mexer: se parar no meio, o launcher sabe que pode desfazer
                 _settings.Save();
                 await Task.Run(() => TrueKeys.PutAsync(game));
@@ -74,9 +80,9 @@ public partial class MainWindow
         text.Children.Add(new TextBlock { Text = "truekeys", FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
         text.Children.Add(Line(F("por {0}", TrueKeys.Owner) + (version is { Length: > 0 } ? "  ·  " + version : ""), soft, 10.5));
         text.Children.Add(Line(T("Mouse e teclado de verdade: cada tecla faz a ação do próprio jogo, o mouse gira a câmera direto e os avisos mostram as teclas."), Brushes.White, 12));
-        text.Children.Add(Line(F("Um botão para todos estes ports: {0}. O autor testou no larp e no Whiplash; nos outros está em teste.",
+        text.Children.Add(Line(F("O teclado e mouse padrão do launcher nestes ports: {0}. O autor testou no larp e no Whiplash; nos outros está em teste.",
             string.Join(", ", TrueKeys.Ports.Where(AllPorts.Contains).Select(PortName))), soft));
-        text.Children.Add(Line(T("Enquanto está ligado, o controle não funciona no jogo."), Yellow));
+        text.Children.Add(Line(T("Controle ou teclado: com um controle conectado no JOGAR, o jogo usa o controle; sem controle, o truekeys."), soft));
         if (on)
         {
             text.Children.Add(newer ? Line(F("✓ Ligado. Saiu a {0}.", _trueKeysLatest!), Green)

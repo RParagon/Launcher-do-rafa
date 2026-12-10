@@ -42,7 +42,8 @@ public static class TrueKeys
 
     /// <summary>Os ports que carregam a DLL da pasta do jogo e entregam o mouse (conferido no código de cada um).</summary>
     public static readonly string[] Ports =
-        [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.AlphaKey, Larp.AlphaAmdKey, MiniVi.Key, Bogdy.Key, Whiplash.NvidiaKey, Whiplash.AmdKey, "nvidia", "sixmoon", Donnie.Key, Darner.Key, Turing.Key, Leila.Key];
+        [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.AlphaKey, Larp.AlphaAmdKey, MiniVi.Key, Bogdy.Key, Whiplash.NvidiaKey, Whiplash.AmdKey, "nvidia", "sixmoon", Donnie.Key, Darner.Key, Turing.Key, Leila.Key,
+         Larp.VodkaKey, "vamd", JaxeNvidia.Key, SandBar.Key, OldWolf.Key, "xmem", "foxhound", "revictory"];
 
     /// <summary>O Whiplash só na v2 (a que o autor testou).</summary>
     public static bool Supported(string port, bool whiplashV2) => Ports.Contains(port) && (!Whiplash.IsWhiplash(port) || whiplashV2);
@@ -51,6 +52,9 @@ public static class TrueKeys
     public static (string Name, string Value)[] Env(string port) => port switch
     {
         Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.AlphaKey or Larp.AlphaAmdKey or MiniVi.Key => [("LARP_CONTROLS", "mnk"), ("LARP_PROMPTS", "xbox")],
+        Larp.VodkaKey => [("LARP_CONTROLS", "mnk"), ("LARP_MNK", "1"), ("LARP_PROMPTS", "xbox")], // o VODKA lê o LARP_MNK
+        "vamd" or JaxeNvidia.Key => [("JAXE_CONTROLS", "mnk"), ("JAXE_MNK", "1"), ("JAXE_PROMPTS", "xbox")],
+        SandBar.Key or OldWolf.Key or "xmem" or "foxhound" or "revictory" => [("VICTORY_MNK", "1"), ("VICTORY_PROMPTS", "xbox")],
         Bogdy.Key => [("BOGDY_CONTROLS", "mnk"), ("BOGDY_PROMPTS", "xbox")],
         "nvidia" or Turing.Key => [("VICTORY_MNK", "1"), ("VICTORY_PROMPTS", "xbox")],
         "sixmoon" => [("SIXMOON_MNK", "1"), ("SIXMOON_PROMPTS", "xbox")],
