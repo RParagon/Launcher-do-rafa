@@ -10,6 +10,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - 🌙 Novo port em teste: **sixmoon 3**, a terceira geração do sixmoon (do srmoon), refeita sobre o motor do larp e bem mais leve que o sixmoon 1. Só NVIDIA, com 10 GB de vídeo ou mais. Na primeira partida, o próprio sixmoon baixa o DLSS da NVIDIA e o D3D12 da Microsoft.
+- 🌙 O backup do sixmoon 3 guarda todas as versões dele (antes só a 3.1.0 entrava), então a troca de versão já mostra a mais nova, a 3.4.0.
 - 🎉 O Launcher do Rafa foi aceito no PortWatch! Um aviso no canto leva para a página dele lá, para quem quiser deixar uma curtida (aparece uma vez só).
 ## v3.1.32 · 10/12/2026
 
