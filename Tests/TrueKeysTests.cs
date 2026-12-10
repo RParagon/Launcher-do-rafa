@@ -133,7 +133,7 @@ static class TrueKeysTests
               && ModMenu.ChordOf(Avalonia.Input.Key.D7, Avalonia.Input.KeyModifiers.Alt) == "Alt+7"
               && ModMenu.ChordOf(Avalonia.Input.Key.F13, Avalonia.Input.KeyModifiers.None) is null, "Pressed keys become Z-ROX chords");
         var larpTaken = ModMenu.TakenKeys(Larp.Key, []);
-        check(ModMenu.TakenBy("Ctrl+F10", larpTaken) == "menu do port (F10)" && ModMenu.TakenBy("Home", larpTaken) is null && ModMenu.TakenBy("none", larpTaken) is null,
+        check(ModMenu.TakenBy("Ctrl+F10", larpTaken) == "larp (menu do port)" && ModMenu.TakenBy("Home", larpTaken) is null && ModMenu.TakenBy("none", larpTaken) is null,
               "A port key is taken with or without modifiers");
         var picks = ModMenu.Chosen(new Dictionary<string, string> { ["spawn_companion"] = "Home", ["menu"] = "none", ["bogus"] = "F1", ["inspect"] = "Mouse4" }, "Insert");
         check(picks.Count == 2 && picks["spawn_companion"] == "Home" && picks["slow_motion"] == "Insert", "Bad choices are dropped and the old slow motion key is kept");

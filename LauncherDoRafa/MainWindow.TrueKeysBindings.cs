@@ -186,17 +186,7 @@ public partial class MainWindow
         if (SensitivityRow.Parent is Panel home && home != BindingsList) home.Children.Remove(SensitivityRow);
 
         // as situações (como as abas do mapa do truekeys) e a legenda das cores
-        var tabs = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-        foreach (var st in TrueKeysMap.States)
-        {
-            var id = st.Id;
-            var b = new Button { Content = T(st.Name), FontSize = 11, Padding = new Thickness(13, 5), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 6, 6) };
-            b.Classes.Add("ghost");
-            if (_tkTab == id) { b.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); b.BorderBrush = Pink; }
-            b.Click += (_, _) => { _tkTab = id; _capture = null; BindingsNote.Text = ""; BuildTrueKeysList(); };
-            tabs.Children.Add(b);
-        }
-        BindingsList.Children.Add(tabs);
+        BindingsList.Children.Add(TkTabs());
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 4) };
         head.Children.Add(new TextBlock
         {
@@ -248,6 +238,42 @@ public partial class MainWindow
         BindingsList.Children.Add(cards);
         SensitivityRow.Margin = new Thickness(0, 4, 0, 6);
         BindingsList.Children.Add(SensitivityRow);
+    }
+
+    /// <summary>
+    /// As abas: as situações do mapa do truekeys (com o truekeys ligado neste port) e, onde o mod menu funciona, MOD MENU,
+    /// que mostra no mesmo teclado desenhado os atalhos do LDR Menu e as teclas fixas do port (MainWindow.LdrKeys.cs).
+    /// </summary>
+    private WrapPanel TkTabs()
+    {
+        var tabs = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        Button Tab(string text, bool on, Action click)
+        {
+            var b = new Button { Content = text, FontSize = 11, Padding = new Thickness(13, 5), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 6, 6) };
+            b.Classes.Add("ghost");
+            if (on) { b.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); b.BorderBrush = Pink; }
+            b.Click += (_, _) => click();
+            tabs.Children.Add(b);
+            return b;
+        }
+        if (TrueKeysKeysHere)
+            foreach (var st in TrueKeysMap.States)
+            {
+                var id = st.Id;
+                Tab(T(st.Name), !_ldrMode && _tkTab == id, () =>
+                {
+                    _tkTab = id;
+                    _capture = null;
+                    BindingsNote.Text = "";
+                    if (_ldrMode) OpenBindings(); else BuildTrueKeysList();
+                });
+            }
+        if (ModMenu.Supported(PortKey))
+        {
+            var mod = Tab(T("MOD MENU"), _ldrMode, () => { if (!_ldrMode) OpenLdrKeys(); });
+            ToolTip.SetTip(mod, T("Escolher as teclas do LDR Menu (o mod menu) e ver as teclas fixas do port"));
+        }
+        return tabs;
     }
 
     private Control BuildKeyboard()

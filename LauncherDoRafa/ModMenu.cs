@@ -629,7 +629,7 @@ public static class ModMenu
         // F6 solta/prende o mouse, F8 é a câmera do carro e F9 o painel de desempenho (mouse.rs e overlay/perf.rs).
         // Sem isso, abrir o F10 também criava um acompanhante do LDR Menu, e o F9 do painel ligava o invencível.
         if (Larp.Is(port) || port == MiniVi.Key)
-            taken.AddRange([("F10", "menu do port (F10)"), ("F5", "larp (modo a pé)"), ("F6", "larp (mouse)"),
+            taken.AddRange([("F10", "larp (menu do port)"), ("F5", "larp (modo a pé)"), ("F6", "larp (mouse)"),
                 ("F8", "larp (câmera do carro)"), ("F9", "larp (painel de desempenho)")]);
         if (port == Whiplash.NvidiaKey) taken.AddRange([("F9", "Whiplash (telemetria)"), ("F10", "Whiplash (configurações)")]);
         // os mods da página MODS (as teclas da receita de cada um)
@@ -728,6 +728,11 @@ public static class ModMenu
         var at = mods.Select(m => Array.IndexOf(order, m)).ToArray();
         return ZroxKeys.Contains(parts[^1]) && at.All(i => i >= 0) && at.Zip(at.Skip(1)).All(p => p.First < p.Second);
     }
+
+    /// <summary>O nome do Z-ROX de uma tecla do teclado desenhado da tela de teclas (os nomes do truekeys), ou null se ele não lê.</summary>
+    public static string? ZroxKeyOf(string tkKey) =>
+        tkKey.StartsWith("Num", StringComparison.Ordinal) && tkKey.Length > 3 && !tkKey.StartsWith("Numpad", StringComparison.Ordinal) ? (ZroxKeys.Contains("Numpad" + tkKey[3..]) ? "Numpad" + tkKey[3..] : null)
+        : ZroxKeys.Contains(tkKey) ? ZroxKeys.First(k => k.Equals(tkKey, StringComparison.OrdinalIgnoreCase)) : null;
 
     /// <summary>A tecla sem os modificadores ("Shift+F5" → "F5").</summary>
     public static string BaseKey(string chord) => chord.Split('+')[^1];

@@ -9,7 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- 🎹 TECLAS DO MOD MENU: escolha a tecla que abre o LDR Menu e a de cada atalho (veículo, armas, procurado, invencível, acompanhante, câmera lenta, câmera livre, primeira pessoa...). Fica em TECLAS E MOUSE e no seletor do MOD MENU. Clique e aperte a nova, com Ctrl, Shift ou Alt junto se quiser; ✕ tira o atalho e ↺ volta ao padrão. A tela mostra as teclas fixas do port e não deixa escolher uma delas, e avisa quando um atalho com Shift cai numa tecla que o port também usa.
+- 🎹 MOD MENU na tela de teclas: uma aba nova, junto de "A pé", "Carro e moto" e as outras, mostra no mesmo teclado desenhado a tecla que abre o LDR Menu e cada atalho (veículo, armas, procurado, invencível, acompanhante, câmera lenta, câmera livre, primeira pessoa...), e em azul as teclas fixas do port. Clique num atalho e aperte a tecla nova, com Ctrl, Shift ou Alt se quiser, ou clique numa tecla livre e escolha o atalho que vai nela. ✕ tira o atalho e ↺ volta ao padrão. Uma tecla do port não pode ir para o mod menu, e o choque aparece em amarelo.
 
 - ⌨️ LDR Menu nos ports do larp (larp, larp AMD, iceboerg, DILIH, VODKA, Donnie Alpha e MiniVi): o F10 abria o menu do port e, junto, criava um acompanhante do mod menu. Agora os atalhos do LDR Menu que usam as teclas do próprio port (F10 menu, F5 modo a pé, F6 mouse, F8 câmera do carro e F9 painel de desempenho) ficam desligados nesses ports. As mesmas opções continuam no menu do F4, e quem trocou um atalho à mão fica como deixou.
 
