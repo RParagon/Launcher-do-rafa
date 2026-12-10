@@ -101,8 +101,9 @@ jobs:
           PY
             [ -f "$work/pkg/scripts/get-runtimes.ps1" ] || { echo "O pacote não tem o scripts/get-runtimes.ps1."; return 1; }
             # os runtimes, pelo script deles (SHA-256 fixado e assinatura de cada DLL)
-            pwsh -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$work/pkg/scripts/get-runtimes.ps1")" \
-              -Destination "$(cygpath -w "$work/pkg")" -Components "$RUNTIMES"
+            # -Command, e não -File: com -File a lista chega como um texto só ("D3D12,DLSS,...") e o script recusa
+            pwsh -NoProfile -ExecutionPolicy Bypass -Command \
+              "& '$(cygpath -w "$work/pkg/scripts/get-runtimes.ps1")' -Destination '$(cygpath -w "$work/pkg")' -Components $RUNTIMES"
             for f in D3D12/D3D12Core.dll dlss/nvngx_dlss.dll fsr/amd_fidelityfx_loader_dx12.dll streamline/sl.interposer.dll SDL3.dll; do
               [ -f "$work/pkg/$f" ] || { echo "Faltou o runtime $f."; return 1; }
             done
