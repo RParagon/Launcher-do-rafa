@@ -209,6 +209,7 @@ WATCH_WORKFLOWS = {
     "backup-foxhound.yml": 60, "backup-coolfox.yml": 60, "backup-scarlett.yml": 60, "backup-darner.yml": 60,
     "build-leila.yml": 60, "build-mandy.yml": 60, "build-minivi.yml": 60, "build-oldwolf.yml": 60, "backup-larp.yml": 60, "backup-bogdy.yml": 60, "build-victory-nvidia.yml": 360,
     "build-revictory.yml": 60, "build-turing.yml": 360, "backup-codigo.yml": 360,
+    "backup-vodka.yml": 60, "backup-larp-dilih.yml": 60, "backup-larp-ice.yml": 60,
 }
 WATCH_EVERY = 10 * 60  # de quanto em quanto tempo o vigia confere
 
