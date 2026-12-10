@@ -90,6 +90,9 @@ public partial class MainWindow
     private void ApplyExtraEnv(ProcessStartInfo psi, string port)
     {
         if (port is "foxhound" or "vamd" or Donnie.AmdKey || psi.UseShellExecute) return;
+        // o ReVIctory só carrega os mods da pasta dele com VICTORY_MODS=1: com um mod da página MODS instalado
+        if (port == "revictory" && HasFolder && ExtraMods.FoldersOf(port, _settings.GamePath) is { } modFolders && ExtraMods.Installed(modFolders).Count > 0)
+            psi.Environment["VICTORY_MODS"] = "1";
         // o "play" do Darner apaga as DARNER_* do ambiente (menos as de pasta, placa, log e mouse): nele elas vão pelo --set;
         // o do SandBar e o do Turing, as VICTORY_* (menos as de pasta e poucas outras)
         var setPrefix = psi.ArgumentList.FirstOrDefault() != "play" ? null : port == Darner.Key ? "DARNER_" : port is SandBar.Key or Turing.Key ? "VICTORY_" : null;

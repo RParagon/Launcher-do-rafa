@@ -313,6 +313,20 @@ public sealed class Settings
     public string LdrSlowKey { get; set; } = "";
     /// <summary>O truekeys (TrueKeys): vazio = desligado, "auto" = ligado, menos com um controle conectado, "always" = sempre.</summary>
     public string TrueKeys { get; set; } = "";
+    /// <summary>O truekeys já foi ligado como padrão uma vez (ApplyTrueKeysDefault): quem desligar depois continua desligado.</summary>
+    public bool TrueKeysDefaultApplied { get; set; }
+
+    /// <summary>
+    /// O truekeys é o padrão de teclado e mouse: liga uma vez para todo mundo ("auto", que fica de fora com um controle
+    /// conectado). Quem desligar na página MODS não volta a ter ele ligado.
+    /// </summary>
+    public bool ApplyTrueKeysDefault()
+    {
+        if (TrueKeysDefaultApplied) return false;
+        TrueKeysDefaultApplied = true;
+        if (TrueKeys.Length == 0) TrueKeys = LauncherDoRafa.TrueKeys.Auto;
+        return true;
+    }
     /// <summary>A versão do truekeys baixada.</summary>
     public string TrueKeysTag { get; set; } = "";
     /// <summary>A pasta do jogo em que o launcher pôs o truekeys (só nela ele devolve a DLL do jogo).</summary>

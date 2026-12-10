@@ -99,7 +99,27 @@ static class PortwatchTests
         Directory.CreateDirectory(bin); File.WriteAllText(Path.Combine(bin, Larp.ExeName), "larp");
         var f = ExtraMods.FoldersOf(Larp.Key, game)!;
         check(f.Bin == bin && f.Mods == Path.Combine(Path.GetDirectoryName(bin)!, "mods"), "larp: mods sits beside bin");
-        check(ExtraMods.FoldersOf(MiniVi.Key, game) is null, "Only larp and Darner");
+        check(ExtraMods.FoldersOf(MiniVi.Key, game) is null, "Only the ports with their own mod loader");
+        {
+            var all = ExtraMods.All.ToDictionary(m => m.Id);
+            var vodka = Path.Combine(game, "vodka");
+            Directory.CreateDirectory(vodka); File.WriteAllText(Path.Combine(vodka, Larp.VodkaExeName), "x");
+            var fv = ExtraMods.FoldersOf(Larp.VodkaKey, game);
+            check(fv is not null && fv.Bin == vodka && fv.Mods == Path.Combine(vodka, "mods") && fv.Root == vodka, "VODKA: mods beside vodka.exe");
+            var diag = Path.Combine(game, JaxeNvidia.Folder, "target", "diag");
+            Directory.CreateDirectory(diag); File.WriteAllText(Path.Combine(diag, JaxeNvidia.ExeName), "x");
+            var fj = ExtraMods.FoldersOf(JaxeNvidia.Key, game);
+            check(fj is not null && fj.Bin == diag && fj.Mods == Path.Combine(diag, "mods"), "jaxe NVIDIA: mods beside jaxe.exe");
+            var rv = Path.Combine(game, ReVictory.Folder);
+            Directory.CreateDirectory(rv); File.WriteAllText(Path.Combine(rv, ReVictory.ExeName), "x");
+            var fr = ExtraMods.FoldersOf("revictory", game);
+            check(fr is not null && fr.Mods == Path.Combine(ReVictory.Home, "mods") && fr.Root == rv, "ReVIctory: its LOCALAPPDATA mods folder");
+            check(!all["kerosene"].On(Larp.VodkaKey) && !all["spotify-radio"].On(JaxeNvidia.Key) && all["vise"].On(Larp.VodkaKey) && all["vimenu"].On("revictory"),
+                  "The new ports have everything but Kerosene and its addons");
+            check(all["vise"].For(Larp.VodkaKey) == all["vise"].Larp && all["vise"].For("vamd") == all["vise"].Darner && !all["larpfpv"].On("revictory"),
+                  "VODKA takes the larp recipe, jaxe and ReVIctory the Darner one");
+            Directory.Delete(vodka, true); Directory.Delete(Path.Combine(game, JaxeNvidia.Folder), true); Directory.Delete(rv, true);
+        }
 
         var kerosene = ExtraMods.All.Single(m => m.Id == "kerosene");
         var swap = ExtraMods.All.Single(m => m.Id == "protagonist-swap");
