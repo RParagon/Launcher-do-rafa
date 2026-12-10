@@ -98,7 +98,7 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 # (resumo, reports com prints e logs, logs de erro). Não responde, não apaga, não publica nem dispara nada. Serve para
 # um assistente (ou outra ferramenta) ler os reports sem a senha do painel. Vazio = desligada.
 READ_KEY = os.environ.get("PAINEL_LEITURA_KEY", "")
-READ_ONLY_PATHS = {"/api/resumo", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/mapa"}  # opcional: com ele, 5000 consultas por hora em vez de 60
+READ_ONLY_PATHS = {"/api/resumo", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/opcoes", "/api/mapa"}  # opcional: com ele, 5000 consultas por hora em vez de 60
 STARS_EVERY = 120
 
 lock = threading.Lock()
@@ -467,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, reportes.mine(parse_qs(url.query).get("uid", [""])[0]))
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
-        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar",
+        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
                           "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover",
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
@@ -625,6 +625,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"mensagens": doacao.mural(admin=True), **doacao.totals()})
         elif path == "/api/comparar":
             self.reply(200, relatorios.compare_versions(q.get("port", [""])[0][:20], q.get("a", [""])[0][:60], q.get("b", [""])[0][:60]))
+        elif path == "/api/opcoes":
+            try:
+                dias = max(1, min(60, int(q.get("dias", ["14"])[0])))
+            except ValueError:
+                dias = 14
+            self.reply(200, relatorios.settings_impact(q.get("port", [""])[0][:20], dias))
         elif path == "/api/doacoes":
             self.reply(200, doacao.receipts())
         elif path == "/api/mural/ocultar":

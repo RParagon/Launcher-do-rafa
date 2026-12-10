@@ -232,7 +232,7 @@ function render() {
   document.getElementById("c-modmenu").textContent = mmGroups.reduce((a, g) => a + g.sessions, 0) || "";
 
   const views = { geral: () => viewGeral(d, versions, errors), compat: () => viewCompat(compat), configs: () => viewConfigs(configs),
-                  versoes: () => [viewVersions(versions), viewCompare(versions)], erros: () => viewErrors(errors),
+                  versoes: () => [viewVersions(versions), viewCompare(versions), viewOptions(versions)], erros: () => viewErrors(errors),
                   modmenu: () => viewModMenu(mmGroups, mmFaults, mmExtra), mural: () => [viewReceipts(), viewMural()], videos: () => viewVideos(), extras: () => viewExtras(),
                   reports: () => viewReports(), whiplash: () => viewWhiplash(), mapa: () => viewMapa() };
   document.getElementById("main").replaceChildren(...[].concat((views[state.tab] || views.geral)()));
@@ -1002,6 +1002,62 @@ function viewCompare(rows) {
     } catch { out.replaceChildren(el("p", { class: "small muted", text: "Não deu para comparar agora." })); }
   });
   card.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px" }, portSel, aSel, el("span", { class: "muted", text: "contra" }), bSel, go), out);
+  return card;
+}
+
+/**
+ * Cada opção de um port pesa nas quedas? (/api/opcoes) Por valor: quedas, quedas por hora jogada, partidas curtas e de
+ * 10 min ou mais, e nos MESMOS PCs (quem jogou com e sem aquele valor). Entram também o mod menu, a memória da placa e
+ * cada opção principal cruzada com o mod menu. Para responder "cai por causa da geração de quadros / do mod menu?".
+ */
+function viewOptions(rows) {
+  const card = el("section", { class: "card" }, el("h2", { text: "O QUE PESA NAS QUEDAS: CADA OPÇÃO" }),
+    el("p", { class: "sub", text: "Por opção e valor. \"Mesmos PCs\" compara só quem jogou com aquele valor e com outro: tira a diferença de PC. Quedas por hora não pune quem joga mais tempo." }));
+  const ports = [...new Set(rows.map(r => r.port))];
+  if (!ports.length) { card.append(el("div", { class: "empty", text: "Sem versões nesse filtro." })); return card; }
+  const portSel = el("select", { class: "search", style: "max-width:200px" }, ports.map(p => el("option", { value: p, text: PORT[p]?.name || p })));
+  if (state.port && state.port !== "all" && ports.includes(state.port)) portSel.value = state.port;
+  const daysSel = el("select", { class: "search", style: "max-width:140px" }, [7, 14, 30].map(d => el("option", { value: d, text: `${d} dias` })));
+  daysSel.value = "14";
+  const mainOnly = el("input", { type: "checkbox", checked: true });
+  const out = el("div", {});
+  const p100 = v => v == null ? "–" : `${Math.round(v * 1000) / 10}%`;
+  const known = k => (k || []).map(([c, n]) => `${c} (${n})`).join(", ") || "–";
+  let data = null;
+  const draw = () => {
+    if (!data) return;
+    const opts = data.options.filter(o => !mainOnly.checked || o.main);
+    if (!opts.length) { out.replaceChildren(el("p", { class: "small muted", text: "Poucas partidas para comparar as opções desse port." })); return; }
+    out.replaceChildren(el("p", { class: "small", text: `${fmt(data.sessions)} partidas com as configurações nos últimos ${data.days} dias.` }),
+      ...opts.map(o => el("div", { style: "margin:14px 0" },
+        el("h3", { style: "margin:4px 0", text: `${o.name}` + (o.name !== o.key ? ` · ${o.key}` : "") + ` · diferença de quedas ${p100(o.spread)}` }),
+        el("div", { class: "tablewrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ...["VALOR", "PARTIDAS", "PCS", "CAIU", "QUEDAS/HORA", "CURTAS", "10 MIN+", "MIN", "MESMOS PCS: CAIU COM × SEM", "QUEDAS MAIS COMUNS"]
+            .map((t, i) => el("th", { class: i > 0 && i < 8 ? "n" : "", text: t })))),
+          el("tbody", {}, ...o.values.map(v => {
+            const sp = v.same_pc;
+            const worse = sp && sp.with.crashed != null && sp.without.crashed != null && sp.with.crashed - sp.without.crashed >= 0.08;
+            return el("tr", {},
+              el("td", { text: v.value }), el("td", { class: "n", text: fmt(v.sessions) }), el("td", { class: "n", text: fmt(v.pcs) }),
+              el("td", { class: "n", text: p100(v.crashed) }), el("td", { class: "n", text: v.per_hour == null ? "–" : String(v.per_hour).replace(".", ",") }),
+              el("td", { class: "n", text: p100(v.short) }), el("td", { class: "n", text: p100(v.long10) }), el("td", { class: "n", text: fmt(v.minutes) }),
+              el("td", { class: worse ? "n rate-bad" : "n", title: sp ? `${sp.pcs} PCs; com: ${sp.with.sessions} partidas, ${sp.with.per_hour ?? "–"} quedas/hora; sem: ${sp.without.sessions} partidas, ${sp.without.per_hour ?? "–"} quedas/hora` : "Menos de 3 PCs jogaram com e sem esse valor",
+                text: sp ? `${p100(sp.with.crashed)} × ${p100(sp.without.crashed)} (${sp.pcs} PCs)` : "–" }),
+              el("td", { class: "small muted", text: known(v.known) }));
+          })))))));
+  };
+  const go = el("button", { type: "button", class: "copybtn", text: "VER" });
+  go.addEventListener("click", async () => {
+    out.replaceChildren(el("p", { class: "small muted", text: "Carregando…" }));
+    try {
+      const q = new URLSearchParams({ port: portSel.value, dias: daysSel.value });
+      data = await (await fetch(`/api/opcoes?${q}`, { credentials: "same-origin", cache: "no-store" })).json();
+      draw();
+    } catch { data = null; out.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar agora." })); }
+  });
+  mainOnly.addEventListener("change", draw);
+  card.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px" }, portSel, daysSel,
+    el("label", { class: "small" }, mainOnly, " só as principais (presets, mod menu, versões, placa)"), go), out);
   return card;
 }
 

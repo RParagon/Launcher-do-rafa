@@ -258,7 +258,7 @@ public static class ErrorReports
     {
         static bool Pause(string l) =>
             Regex.IsMatch(l, @"^(pressione qualquer tecla|press any key|presione cualquier tecla|appuyez sur une touche|нажмите любую клавишу)", RegexOptions.IgnoreCase);
-        var lines = tail.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !Pause(l)).ToList();
+        var lines = tail.Split('\n').Select(l => ShaderPreload.StripAnsi(l).Trim()).Where(l => l.Length > 0 && !Pause(l)).ToList();
         if (lines.Count == 0) return null;
         // o último "Error: ..." e o que vem no "Caused by:" logo depois (a causa de verdade)
         var e = lines.FindLastIndex(l => l.StartsWith("Error:", StringComparison.Ordinal));

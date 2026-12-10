@@ -540,14 +540,14 @@ MAIN_SETTINGS = {
     "xmem": [("CONSOLE", "console"), ("VICTORY_OUTPUT", "saída"), ("VICTORY_FSR_4K", "FSR 4"), ("VICTORY_BVH_BUILDER", "RT")],
     "revictory": [("REV_FSR", "FSR"), ("REV_FRAMEGEN", "FG"), ("REV_CAP", "FPS"), ("REV_SERIES_S", "Series S")],
     "oldwolf": [("OW_OUTPUT", "janela"), ("OW_SUN", "sombras do sol"), ("OW_CUTS", "cortes"), ("OW_SOUND", "som")],
-    "larp": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap")],
-    "larpamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
+    "larp": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap"), ("LP_GAME_FG", "frame gen do jogo")],
+    "larpamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
     "bogdy": [("BG_PICTURE", "imagem"), ("BG_FPS", "fps"), ("BG_FG", "geração de quadros"), ("BG_BUDGET", "texturas"), ("BG_HDR", "HDR")],
-    "larpice": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
-    "larpdilih": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
-    "vodka": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
-    "donniealpha": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap")],
-    "donniealphaamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
+    "larpice": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
+    "larpdilih": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_GAME_FG", "frame gen do jogo")],
+    "vodka": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_GAME_FG", "frame gen do jogo")],
+    "donniealpha": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap"), ("LP_GAME_FG", "frame gen do jogo")],
+    "donniealphaamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
     "belobug": [("BB_CONSOLE", "console"), ("BB_FSR", "FSR 4K"), ("BB_RT", "ray tracing"), ("BB_PORTS", "patches"), ("BB_FPS", "acima de 30"), ("BB_SAFE", "seguro"), ("BB_KBM", "teclado e mouse")],
     "sandbar": [("VICTORY_MENU_CONSOLE", "console"), ("VICTORY_MENU_RES", "resolução"), ("VICTORY_MENU_DLSS", "DLSS"), ("VICTORY_MENU_RT", "RT"),
                 ("VICTORY_MENU_FRAMEGEN", "FG"), ("VICTORY_CARD_POOLS", "ReBAR")],
@@ -886,6 +886,111 @@ def compare_versions(port, a, b, days=30):
             **_usage(rs),
         }
     return out
+
+
+def _vram_bucket(v):
+    """A memória da placa em faixas (as que mudam o que cabe: 6, 8, 10 a 12 e 16 GB ou mais)."""
+    if not v:
+        return None
+    return "até 6 GB" if v <= 6.5 else "8 GB" if v <= 8.5 else "10 a 12 GB" if v <= 12.5 else "16 GB ou mais"
+
+
+def settings_impact(port, days=14, min_sessions=8):
+    """
+    Cada opção de um port pesa nas quedas? Por opção e valor: partidas, PCs, quedas, partidas curtas (menos de 3 min),
+    de 10 min ou mais, quedas por hora jogada e as quedas conhecidas mais comuns. E nos MESMOS PCs (os que jogaram esse
+    valor E outro valor da mesma opção no período): quedas com e sem ele, para tirar a diferença de PC (quem liga a
+    geração de quadros costuma ter placa melhor). Também entram como opção o mod menu (ligado ou não) e a memória da
+    placa, e o cruzamento de cada opção com o mod menu ("FG=2 + mod menu"), porque uma queda pode vir dos dois juntos.
+    Só partidas com as configurações (launcher 3.0.80+); "padrão" = a opção sem valor (o padrão do port).
+    """
+    port = port_of(port)
+    since = time.time() - days * 86400
+    with _db_lock:
+        rows = db().execute("""SELECT pc, version, result, minutes, settings, mod_menu, known, vram FROM sessions
+                               WHERE port=? AND ts>=? AND result IN ('ok','caiu') AND settings IS NOT NULL""",
+                            (port, since)).fetchall()
+    parsed = []
+    keys = set()
+    for r in rows:
+        try:
+            cfg = json.loads(r["settings"]) or {}
+        except ValueError:
+            continue
+        if not isinstance(cfg, dict):
+            continue
+        cfg = {k: str(v) for k, v in cfg.items()}
+        cfg["MOD_MENU"] = "ligado" if r["mod_menu"] else "desligado"
+        # a versão do pacote do mod menu (só com ele ligado) e a do port: nos mesmos PCs, separa "foi o menu novo" de
+        # "foi a versão nova do port", que saem nos mesmos dias
+        if r["mod_menu"]:
+            try:
+                cfg["MOD_MENU_VER"] = (json.loads(r["mod_menu"]).get("tag") or "?").replace("modmenu-", "")
+            except ValueError:
+                pass
+        if r["version"]:
+            cfg["PORT_VER"] = r["version"]
+        vb = _vram_bucket(r["vram"])
+        if vb:
+            cfg["VRAM"] = vb
+        keys.update(cfg)
+        parsed.append((r, cfg))
+    names = dict(MAIN_SETTINGS.get(port, []))
+    names.update({"MOD_MENU": "mod menu", "VRAM": "memória da placa", "MOD_MENU_VER": "versão do mod menu",
+                  "PORT_VER": "versão do port"})
+    # o cruzamento com o mod menu: só das opções principais (as dos presets), para a lista não explodir
+    crossed = [k for k, _ in MAIN_SETTINGS.get(port, [])]
+    for _, cfg in parsed:
+        for k in crossed:
+            cfg[k + "+MOD_MENU"] = f"{cfg.get(k, 'padrão')} + mod menu {cfg['MOD_MENU']}"
+    keys.update(k + "+MOD_MENU" for k in crossed)
+
+    def stats(rs):
+        n = len(rs)
+        crashes = sum(1 for r in rs if r["result"] == "caiu")
+        hours = sum(r["minutes"] or 0 for r in rs) / 60
+        known = {}
+        for r in rs:
+            if r["result"] == "caiu":
+                known[r["known"] or "sem causa conhecida"] = known.get(r["known"] or "sem causa conhecida", 0) + 1
+        return {"sessions": n, "pcs": len({r["pc"] for r in rs}),
+                "crashed": round(crashes / n, 3) if n else None,
+                "short": round(sum(1 for r in rs if (r["minutes"] or 0) < 3) / n, 3) if n else None,
+                "long10": round(sum(1 for r in rs if (r["minutes"] or 0) >= 10) / n, 3) if n else None,
+                "minutes": round(hours * 60 / n, 1) if n else None,
+                "per_hour": round(crashes / hours, 2) if hours >= 0.5 else None,
+                "known": sorted(known.items(), key=lambda kv: -kv[1])[:3]}
+
+    out = []
+    for key in keys:
+        missing = "sem mod menu" if key == "MOD_MENU_VER" else "padrão"
+        groups = {}
+        for r, cfg in parsed:
+            groups.setdefault(cfg.get(key, missing), []).append(r)
+        values = {v: rs for v, rs in groups.items() if len(rs) >= min_sessions}
+        if len(values) < 2:
+            continue
+        by_pc = {}
+        for r, cfg in parsed:
+            by_pc.setdefault(r["pc"], {}).setdefault(cfg.get(key, missing), []).append(r)
+        vals = []
+        for v, rs in values.items():
+            st = stats(rs)
+            # nos mesmos PCs: quem jogou esse valor e também outro valor da mesma opção
+            same = [pc for pc, d in by_pc.items() if v in d and len(d) > 1]
+            if len(same) >= 3:
+                st["same_pc"] = {"pcs": len(same),
+                                 "with": stats([r for pc in same for r in by_pc[pc][v]]),
+                                 "without": stats([r for pc in same for w, rs in by_pc[pc].items() if w != v for r in rs])}
+            vals.append({"value": v, **st})
+        vals.sort(key=lambda x: -x["sessions"])
+        rates = [x["crashed"] for x in vals if x["crashed"] is not None]
+        base = key.split("+")[0]
+        out.append({"key": key, "name": names.get(base, base) + (" + mod menu" if key.endswith("+MOD_MENU") else ""),
+                    "main": base in names, "spread": round(max(rates) - min(rates), 3) if rates else 0, "values": vals})
+    # as que mais mudam as quedas primeiro; as principais (presets, mod menu, placa) antes das outras no empate
+    out.sort(key=lambda x: (-x["spread"], not x["main"]))
+    return {"port": port, "days": days, "sessions": len(parsed), "options": out[:60]}
 
 
 def _today_start():

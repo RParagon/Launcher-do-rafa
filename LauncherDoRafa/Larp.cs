@@ -173,6 +173,9 @@ public sealed class LarpPort
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
             if (!Vodka) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
+            // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
+            else psi.Environment["NO_COLOR"] = "1";
             psi.Environment["LARP_PROMPTS"] = "auto";
         }
         psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
@@ -407,9 +410,80 @@ public sealed class LarpPort
         return true;
     }
 
-    /// <summary>As opções principais (para o painel ligar FPS e configuração).</summary>
-    public Dictionary<string, string> MainSettings(Settings s) =>
-        Current(s).ToDictionary(p => p.Key, p => p.Value.Length > 0 ? p.Value : "padrão");
+    /// <summary>
+    /// As opções principais (para o painel ligar FPS e configuração), com as escolhas do menu do próprio jogo que pesam
+    /// (GameMenuChoices): a geração de quadros do larp e do Donnie Alpha fica só no settings.ini, e o painel não sabia
+    /// quem jogava com ela (Discord, 10/12: "o Donnie Alpha fecha toda hora por causa do frame gen").
+    /// </summary>
+    public Dictionary<string, string> MainSettings(Settings s)
+    {
+        var all = Current(s).ToDictionary(p => p.Key, p => p.Value.Length > 0 ? p.Value : "padrão");
+        foreach (var (k, v) in GameMenuChoices(DataDir)) all[k] = v;
+        return all;
+    }
+
+    /// <summary>A geração de quadros está ligada no F10 (o settings.ini mais novo diz 2x a 6x)?</summary>
+    public static bool FrameGenOn(string dataDir) =>
+        GameMenuChoices(dataDir).GetValueOrDefault("LP_GAME_FG", "padrão") is not ("padrão" or "off" or "0");
+
+    /// <summary>
+    /// Placa de até 10 GB: a geração de quadros ocupa 1,5 a 2 GB dela, fixos, sem nada reservado antes (o larp já corta
+    /// as texturas para um terço da placa abaixo de 10 GB). Com o mod menu ou uma queda por memória, é ela que sobra.
+    /// </summary>
+    public static bool SmallCardForFrameGen(ulong videoMemory) => videoMemory > 0 && videoMemory < 11UL << 30;
+
+    /// <summary>
+    /// Desliga a geração de quadros no F10 (frame_generation = off no settings.ini mais novo), para a pessoa ver e poder
+    /// ligar de novo lá. true = estava ligada e foi desligada. Nunca joga erro.
+    /// </summary>
+    public static bool TurnOffFrameGen(string dataDir)
+    {
+        try
+        {
+            if (!FrameGenOn(dataDir)) return false;
+            var ini = Directory.GetFiles(dataDir, "settings.ini", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
+            var text = File.ReadAllText(ini);
+            var off = System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^(\s*frame_generation\s*=\s*)[^\r\n]*", "${1}off");
+            if (off == text) return false;
+            File.WriteAllText(ini, off, new System.Text.UTF8Encoding(false));
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>As chaves do settings.ini do larp que vão para o painel, com o nome que elas têm lá.</summary>
+    internal static readonly (string Ini, string Key)[] GameMenuKeys =
+    [
+        ("frame_generation", "LP_GAME_FG"), ("frame_generator", "LP_GAME_FG_TYPE"),
+        ("upscaler", "LP_GAME_UPSCALER"), ("upscaler_mode", "LP_GAME_UPSCALER_MODE"), ("resolution", "LP_GAME_RES"),
+    ];
+
+    /// <summary>
+    /// O que a pessoa escolheu no menu do jogo (o settings.ini mais novo em data\&lt;título&gt;): geração de quadros, quem
+    /// gera, upscaler, modo e resolução. Sem a linha: "padrão" (o do larp, geração de quadros desligada). Nunca joga erro.
+    /// </summary>
+    public static Dictionary<string, string> GameMenuChoices(string dataDir)
+    {
+        var o = new Dictionary<string, string>();
+        try
+        {
+            var ini = Directory.Exists(dataDir)
+                ? Directory.GetFiles(dataDir, "settings.ini", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+                : null;
+            if (ini is null) return o;
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in File.ReadLines(ini))
+            {
+                var eq = line.IndexOf('=');
+                if (eq <= 0 || line.TrimStart().StartsWith('#') || line.TrimStart().StartsWith(';')) continue;
+                values[line[..eq].Trim()] = line[(eq + 1)..].Trim().Trim('"');
+            }
+            foreach (var (name, key) in GameMenuKeys)
+                o[key] = values.TryGetValue(name, out var v) && v.Length is > 0 and <= 40 ? v : "padrão";
+        }
+        catch { /* sem o arquivo ou aberto pelo jogo: vai sem essas */ }
+        return o;
+    }
 }
 
 public static class Larp
@@ -464,6 +538,8 @@ public static class Larp
             [("", "60 (padrão)"), ("40", "40"), ("30", "30")], Section: "DESEMPENHO"),
         new("LP_BUDGET", "Memória para texturas", "Quanto da memória da placa o jogo usa para texturas e geometria. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber.",
             [("", "A do jogo (padrão)"), ("3000", "3000 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")]),
+        new("LP_FG_MODS", "Geração de quadros com o mod menu", "A geração de quadros (ligada no F10) ocupa 1,5 a 2 GB da placa, e o mod menu e o co-op carregam muito de uma vez (carros, amigos, teleporte). Juntos, nas placas de até 10 GB, a memória acaba e o jogo fecha. No automático, com o mod menu ligado nessas placas, ela fica desligada só naquela partida; sem o mod menu, vale a do F10.",
+            [("", "Automático (desligar nas placas de até 10 GB)"), ("keep", "Deixar como está no F10")]),
         new("LP_INTRO", "Vídeo de abertura", "Mostra o vídeo de abertura do jogo em vez de pular direto para o menu.",
             [("", "Pular (padrão)"), ("1", "Mostrar")]),
         new("LP_MOUSE", "Câmera no mouse 1:1", "A câmera segue o mouse direto, sem a zona morta e a suavização do analógico.",

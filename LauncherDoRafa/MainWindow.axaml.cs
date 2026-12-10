@@ -3345,6 +3345,15 @@ public partial class MainWindow : Window
             catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do larp ficou de fora: {ex.Message}"); }
         }
         var psi = lp.PlayInfo(exe, game, o);
+        // mod menu (e o co-op, que é dele) com a geração de quadros numa placa de até 10 GB: os dois juntos enchem a memória
+        // da placa e o jogo fecha (Discord, 10/12: "o Donnie Alpha fecha toda hora por causa do frame gen e do mod menu, e
+        // assim não dá para testar o online"). Só nesta partida: o F10 não muda, e sem o mod menu volta a valer.
+        if (_gameWithMods && o.GetValueOrDefault("LP_FG_MODS", "") != "keep" && LarpPort.SmallCardForFrameGen(GpuInfo.VideoMemory)
+            && await Task.Run(() => LarpPort.FrameGenOn(lp.DataDir)))
+        {
+            psi.Environment["LARP_FRAME_GENERATION"] = "off";
+            SetBusy(T("Mod menu ligado numa placa de até 10 GB: a geração de quadros do F10 fica desligada nesta partida, porque as duas coisas juntas enchem a memória da placa e o jogo fecha. Dá para mudar em CONFIGURAR."), true);
+        }
         if (lp.Ice && LarpPort.IceSeriesS(o))
         {
             try { LarpPort.IceSeriesSLight(lp.DataDir, SaveBackups.TitleFolderFor(game)); }
@@ -3386,6 +3395,22 @@ public partial class MainWindow : Window
             {
                 Code = "larp_heap_padrao",
                 Advice = F("A placa de vídeo parou, e o ajuste do driver da NVIDIA que evita essa queda (shader heap) não está gravado: o driver está no padrão de 512 MB (uma atualização do driver apaga o ajuste). No próximo JOGAR, o Windows vai pedir permissão de administrador para gravar {0} MB: clique em Sim.", heapMb),
+                Fix = FixAction.None,
+                FixLabel = "",
+            };
+        }
+        // a placa ficou sem memória (ou parou, ou o carregamento travou) com a geração de quadros do F10 ligada numa placa
+        // de até 10 GB: ela ocupa 1,5 a 2 GB fixos, e é o que mais sobra. Desliga no F10 (a pessoa vê e pode ligar de novo)
+        // e diz por quê. A sombra do sem_memoria continua marcada, como antes, para não trocar uma correção pela outra.
+        if (Larp.Is(port) && known.Code is "sem_memoria" or "driver_caiu" or "comando_invalido" or "carregamento_travou"
+            && LarpPort.SmallCardForFrameGen(GpuInfo.VideoMemory) && LarpPort.TurnOffFrameGen(Larp.Of(port).DataDir))
+        {
+            if (known.Code == "sem_memoria" && port is Larp.Key or Larp.AlphaKey) { _settings.LarpShadowOom = true; _settings.Save(); }
+            return known with
+            {
+                Code = "larp_fg",
+                Advice = F("O jogo fechou com a memória da placa no limite, e a geração de quadros do F10 estava ligada: ela ocupa 1,5 a 2 GB numa placa de {0} GB. O launcher já desligou a geração de quadros no F10. Dá para ligar de novo lá, mas o jogo pode voltar a fechar.",
+                    Math.Round(GpuInfo.VideoMemory / (double)(1UL << 30))),
                 Fix = FixAction.None,
                 FixLabel = "",
             };

@@ -238,6 +238,27 @@ static class PortwatchTests
         // VODKA (skuza-oss/vodka): o vodka.exe na raiz do pacote, os mesmos comandos do larp, o nvprofile dele à parte
         var vodka = Larp.Of(Larp.VodkaKey);
         check(Larp.Is(Larp.VodkaKey) && vodka == Larp.VodkaPort && vodka.Vodka && vodka.Nvidia && !vodka.Dilih && vodka.ExeFile == "vodka.exe", "VODKA: its own larp port, vodka.exe");
+        // a geração de quadros do menu do jogo (settings.ini do larp) vai para o painel; sem o arquivo, nada
+        var iniDir = Path.Combine(Path.GetTempPath(), "ldr-ini-" + Guid.NewGuid().ToString("N"));
+        check(LarpPort.GameMenuChoices(iniDir).Count == 0, "larp settings.ini: no data folder, nothing");
+        Directory.CreateDirectory(Path.Combine(iniDir, "7952987A"));
+        File.WriteAllText(Path.Combine(iniDir, "7952987A", "settings.ini"), "[picture]\r\n# comentário = x\r\nframe_generation = 2x\r\nframe_generator = fsr\r\nupscaler_mode=performance\r\n");
+        var menu = LarpPort.GameMenuChoices(iniDir);
+        check(menu["LP_GAME_FG"] == "2x" && menu["LP_GAME_FG_TYPE"] == "fsr" && menu["LP_GAME_UPSCALER_MODE"] == "performance"
+              && menu["LP_GAME_UPSCALER"] == "padrão" && !menu.ContainsKey("# comentário"), "larp settings.ini: frame generation and upscaler read for the panel");
+        // desligar a geração de quadros no F10: só a linha dela muda, e uma segunda vez não faz nada
+        check(LarpPort.FrameGenOn(iniDir) && LarpPort.TurnOffFrameGen(iniDir) && !LarpPort.FrameGenOn(iniDir) && !LarpPort.TurnOffFrameGen(iniDir),
+              "larp settings.ini: frame generation turned off once");
+        var after = File.ReadAllText(Path.Combine(iniDir, "7952987A", "settings.ini"));
+        check(after.Contains("frame_generation = off\r\n") && after.Contains("frame_generator = fsr") && after.Contains("upscaler_mode=performance"),
+              "larp settings.ini: the other lines stay as they were");
+        check(LarpPort.SmallCardForFrameGen(8UL << 30) && LarpPort.SmallCardForFrameGen(10UL << 30) && !LarpPort.SmallCardForFrameGen(12UL << 30)
+              && !LarpPort.SmallCardForFrameGen(0), "frame generation: cards up to 10 GB count as small");
+        check(Larp.AlphaPort.Options.Any(x => x.Var == "LP_FG_MODS") && Larp.Of(Larp.AlphaAmdKey).Options.Any(x => x.Var == "LP_FG_MODS"), "Donnie Alpha: the frame generation with mod menu option is in CONFIGURE");
+        try { Directory.Delete(iniDir, true); } catch { }
+        // o .exe de cada port da família larp é visto como o jogo aberto (sem isso: "não abriu", 0 minutos, sem FPS)
+        foreach (var lp in new[] { Larp.NvidiaPort, Larp.DilihPort, Larp.VodkaPort, Larp.AlphaPort })
+            check(SaveBackups.IsGameProcess(Path.GetFileNameWithoutExtension(lp.ExeFile)), $"{lp.Name}: {lp.ExeFile} is seen as the game running");
         var vFolders = lpFolders.Append(Larp.VodkaPort.Folder).ToArray();
         check(vFolders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == vFolders.Length && !string.Equals(Path.GetFileName(vodka.Home), "larp", StringComparison.OrdinalIgnoreCase),
               "VODKA: its own folder (not %LOCALAPPDATA%\\larp, its own default)");

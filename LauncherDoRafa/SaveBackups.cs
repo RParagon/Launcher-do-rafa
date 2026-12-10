@@ -133,7 +133,12 @@ public static class SaveBackups
     public static bool GameRunning() =>
         GameNames.Any(n => { var ps = Process.GetProcessesByName(n); foreach (var p in ps) p.Dispose(); return ps.Length > 0; });
 
-    private static readonly string[] GameNames = ["game_scarlett_master", "victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "Foxhound", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "whiplash", "whiplash-nvidia", "MiniVI", "MiniXS", "larp", "donnie-alpha", "victory-amd"];
+    /// <summary>O launcher reconhece esse programa (sem o .exe) como o jogo aberto? Sem isso, a partida vira "não abriu".</summary>
+    public static bool IsGameProcess(string name) => GameNames.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    // um port novo com um .exe de outro nome entra aqui (e em GameSplash.GameProcesses): sem ele, o launcher não via o
+    // VODKA (vodka.exe) aberto, e toda partida chegava ao painel como "O jogo não abriu", sem minutos nem FPS (10/12)
+    private static readonly string[] GameNames = ["game_scarlett_master", "victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "Foxhound", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "whiplash", "whiplash-nvidia", "MiniVI", "MiniXS", "larp", "vodka", "donnie-alpha", "victory-amd"];
 
     /// <summary>Os processos do jogo e do port abertos agora (quem chama guarda e confere HasExited, que é barato).</summary>
     public static Process[] GameProcesses() =>
