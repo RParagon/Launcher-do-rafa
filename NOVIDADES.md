@@ -9,6 +9,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🎹 MOD MENU na tela de teclas: uma aba nova, junto de "A pé", "Carro e moto" e as outras, mostra no mesmo teclado desenhado a tecla que abre o LDR Menu e cada atalho (veículo, armas, procurado, invencível, acompanhante, câmera lenta, câmera livre, primeira pessoa...), e em azul as teclas fixas do port. Clique num atalho e aperte a tecla nova, com Ctrl, Shift ou Alt se quiser, ou clique numa tecla livre e escolha o atalho que vai nela. ✕ tira o atalho e ↺ volta ao padrão. Uma tecla do port não pode ir para o mod menu, e o choque aparece em amarelo.
+- 🔀 Atalhos do LDR Menu se adaptam a cada port: se a tecla de um atalho é do port (no larp, Donnie Alpha, DILIH, VODKA, iceboerg, MiniXS, Bogdy e Whiplash NVIDIA), ele vai sozinho para uma tecla livre (Home, End, Insert, PageUp, PageDown, Delete) só nesse port, em vez de ficar desligado. A troca aparece em verde no teclado, e o quadro CONFLITOS NOS PORTS mostra o que muda em cada port. Dá para desligar e voltar ao jeito antigo. O F7 (primeira pessoa) dos ports do larp também entrou na lista: antes ele tirava o procurado junto.
+
+- ⌨️ LDR Menu nos ports do larp (larp, larp AMD, iceboerg, DILIH, VODKA, Donnie Alpha e MiniVi): o F10 abria o menu do port e, junto, criava um acompanhante do mod menu. Agora os atalhos do LDR Menu que usam as teclas do próprio port (F10 menu, F5 modo a pé, F6 mouse, F8 câmera do carro e F9 painel de desempenho) ficam desligados nesses ports. As mesmas opções continuam no menu do F4, e quem trocou um atalho à mão fica como deixou.
+
 ## v3.1.31 · 10/12/2026
 
 - 🗺️ A tela de teclas do truekeys agora é um mapa, como o do próprio truekeys: teclado e mouse desenhados, as cores por tipo de ação e as 11 situações (a pé, mirando, roda de armas, carro e moto, menu do rádio, bicicleta, barco, helicóptero e avião, paraquedas, arrombar, menus e mapa). Clique numa tecla colorida e aperte a nova; a troca aparece em todas as situações.
