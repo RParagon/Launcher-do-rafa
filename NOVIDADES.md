@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.31 · 10/12/2026
+
 - 🗺️ A tela de teclas do truekeys agora é um mapa, como o do próprio truekeys: teclado e mouse desenhados, as cores por tipo de ação e as 11 situações (a pé, mirando, roda de armas, carro e moto, menu do rádio, bicicleta, barco, helicóptero e avião, paraquedas, arrombar, menus e mapa). Clique numa tecla colorida e aperte a nova; a troca aparece em todas as situações.
 - ⌨️ Teclas do truekeys no launcher: com o truekeys ligado, o TECLAS (e o MUDAR TECLAS da página MODS) abre a tela de teclas com as ações em português. Clique, aperte a tecla nova e já vale, até com o jogo aberto. A sensibilidade do mouse também fica ali, e o ARQUIVO COMPLETO abre o truekeys.ini inteiro para quem quiser mexer em tudo.
 - ⚠️ larp e Donnie Alpha: quando o launcher desliga o frame gen por causa do mod menu numa placa de até 10 GB, o aviso agora fica na tela com o jogo aberto e depois que ele fecha, em vez de sumir na hora.
