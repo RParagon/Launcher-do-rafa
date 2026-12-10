@@ -436,7 +436,7 @@ public partial class MainWindow : Window
     private bool IsBelobug => _settings.Gpu == Belobug.Key;
     /// <summary>VIctory Bogdy (ByBogdy/victory-bogdy): o victory-amd.exe do pacote dele aberto direto, como o PLAY_AMD.ps1.</summary>
     private bool IsBogdy => _settings.Gpu == Bogdy.Key;
-    /// <summary>larp (gamingwithhomie/larp): o larp.exe do pacote deles aberto direto, como o launch.ps1. Dois ports: NVIDIA e AMD.</summary>
+    /// <summary>larp (larpcity/larp): o larp.exe do pacote deles aberto direto, como o launch.ps1. Dois ports: NVIDIA e AMD.</summary>
     private bool IsLarp => _settings.Gpu == Larp.Key;
     private bool IsLarpAmd => _settings.Gpu == Larp.AmdKey;
     private bool IsLarpIce => _settings.Gpu == Larp.IceKey;

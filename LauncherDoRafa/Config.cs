@@ -148,8 +148,10 @@ public sealed class Config
     /// <summary>Prefixo das releases do Belobug compiladas pelo launcher (ex.: belobug-v2026.11.26-4eb6cfd).</summary>
     public string BelobugMirrorTagPrefix { get; set; } = "belobug-";
 
-    // ---- larp (gamingwithhomie/larp, o fork da comunidade do larp da CNF): o backup-larp.yml guarda os pacotes completos aqui
-    public string LarpOwner { get; set; } = "gamingwithhomie";
+    // ---- larp (o fork da comunidade do larp da CNF): a fonte oficial é git.larpcity.xyz/larpcity/larp desde 10/12/2026, e
+    // github.com/larpcity/larp (o antigo gamingwithhomie/larp) é o espelho dela, com as mesmas releases: o launcher pergunta
+    // a ele. O backup-larp.yml guarda os pacotes completos aqui
+    public string LarpOwner { get; set; } = "larpcity";
     public string LarpRepo { get; set; } = "larp";
     public string LarpAssetName { get; set; } = "windows-nvidia-FULL.zip";
     public string LarpAmdAssetName { get; set; } = "windows-amd-FULL.zip";

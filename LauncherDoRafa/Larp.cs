@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// larp (github.com/gamingwithhomie/larp, o "Community Enhanced Fork" do larp da CNF): camada de compatibilidade que
+/// larp (git.larpcity.xyz/larpcity/larp, antes github.com/gamingwithhomie/larp; o "Community Enhanced Fork" do larp da CNF): camada de compatibilidade que
 /// roda o jogo de Xbox Series no D3D12 do PC, com DLSS, FSR, geração de quadros e o menu F10 deles. Código aberto
 /// (GPL-3.0-or-later). Dois pacotes, dois ports: "larp" (o de NVIDIA) e "larpamd" (o de AMD, o mesmo programa compilado
 /// para Radeon, ainda marcado como pré-lançamento por eles). O backup-larp.yml guarda cada pacote completo aqui como
