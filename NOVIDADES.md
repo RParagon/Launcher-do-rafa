@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🔗 larp e larp AMD: o launcher agora segue a fonte oficial nova do larp (git.larpcity.xyz/larpcity/larp) e o espelho dela no GitHub (larpcity/larp), no lugar do endereço antigo (gamingwithhomie/larp).
+
 ## v3.1.30 · 10/12/2026
 
 - 🩹 Barra lateral: o nome do Donnie e do Donnie Alpha às vezes sumia em SEUS PORTS. Agora fica sempre lá.

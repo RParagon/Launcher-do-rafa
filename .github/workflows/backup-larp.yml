@@ -1,4 +1,6 @@
-# Backup do larp (github.com/gamingwithhomie/larp, o "Community Enhanced Fork" do larp da CNF): confere as últimas 15
+# Backup do larp (git.larpcity.xyz/larpcity/larp, a fonte oficial desde 10/12/2026; github.com/larpcity/larp, o antigo
+
+# gamingwithhomie/larp, virou o espelho só de leitura dela. O "Community Enhanced Fork" do larp da CNF): confere as últimas 15
 # releases da origem e guarda aqui uma cópia de cada pacote completo que ainda não tem:
 #   larp-v1.1.0-windows-nvidia-FULL.zip  ->  release "larp-<tag>"     (o port "larp", NVIDIA)
 #   larp-v1.2.0-windows-FULL.zip         ->  mesmo port NVIDIA, com nome compatível com launchers já instalados
@@ -13,7 +15,7 @@
 # Depois do backup, o job "leve" põe em cada versão nova o larp-leve.zip (sem as DLLs grandes, que quase nunca mudam) e o
 # larp-leve.json: quem já tem o larp atualiza baixando uns 15 MB em vez de 126.
 #
-# Se o GitHub deles sair do ar, o backup usa o espelho deles no Codeberg (codeberg.org/gamingwithhomie/larp, "mesmo
+# Se o GitHub deles sair do ar, o backup usa a fonte oficial (git.larpcity.xyz/larpcity/larp; antes era o espelho no Codeberg, "mesmo
 # código, branches, tags e zips"). Limpeza: rode à mão com "manter" = quantos backups de cada port guardar.
 name: Backup do larp
 
@@ -40,8 +42,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM: gamingwithhomie/larp
-  CODEBERG: https://codeberg.org/api/v1/repos/gamingwithhomie/larp
+  # o espelho no GitHub (mesmas releases, minutos depois) e a fonte oficial, um Forgejo (a API tem os mesmos campos)
+
+  UPSTREAM: larpcity/larp
+
+  OFICIAL: https://git.larpcity.xyz
+
+  OFICIAL_API: https://git.larpcity.xyz/api/v1/repos/larpcity/larp
 
 jobs:
   backup:
@@ -56,15 +63,19 @@ jobs:
           set -euo pipefail
           root=$PWD
           # As releases da origem, numa lista só: "tag<TAB>pré-lançamento<TAB>nome do arquivo<TAB>endereço<TAB>tamanho".
-          # Primeiro o GitHub; fora do ar, o Codeberg (a API do Forgejo tem os mesmos campos).
+          # Primeiro o espelho do GitHub; fora do ar, a fonte oficial (o Forgejo do LarpCity).
           query='.[] | select(.draft | not) | . as $r | .assets[] | [$r.tag_name, ($r.prerelease|tostring), .name, .browser_download_url, (.size|tostring)] | @tsv'
           if gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
             export SOURCE=github
-          elif curl -fsS -m 60 "$CODEBERG/releases?limit=15" > releases.json; then
-            echo "::notice::O GitHub do larp não respondeu ($(tr -d '\n' < upstream-err.txt)); usando o espelho do Codeberg."
-            export SOURCE=codeberg
+          elif curl -fsS -m 60 "$OFICIAL_API/releases?limit=15" > releases.json; then
+
+            echo "::notice::O GitHub do larp não respondeu ($(tr -d '\n' < upstream-err.txt)); usando a fonte oficial ($OFICIAL)."
+
+            export SOURCE=oficial
+
           else
-            echo "::notice::Nem o GitHub nem o Codeberg do larp responderam. Os backups daqui continuam valendo."
+
+            echo "::notice::Nem o GitHub nem a fonte oficial do larp responderam. Os backups daqui continuam valendo."
             exit 0
           fi
           jq -r "$query" releases.json > assets.tsv
@@ -73,7 +84,7 @@ jobs:
           export root
           make_bundle() {
             [ -f "$root/larp-repositorio.bundle" ] && return 0
-            if [ "$SOURCE" = github ]; then url="https://github.com/$UPSTREAM.git"; else url="https://codeberg.org/$UPSTREAM.git"; fi
+            if [ "$SOURCE" = github ]; then url="https://github.com/$UPSTREAM.git"; else url="$OFICIAL/$UPSTREAM.git"; fi
             git clone -q --mirror "$url" "$root/repo.git"
             git -C "$root/repo.git" bundle create "$root/larp-repositorio.bundle" --all
             git -C "$root/repo.git" bundle verify "$root/larp-repositorio.bundle"
@@ -128,14 +139,14 @@ jobs:
               gh api "repos/$UPSTREAM/releases/tags/$tag" -q .body > "$work/upstream-notes.md" || true
               link="https://github.com/$UPSTREAM/releases/tag/$tag"
             else
-              curl -fsSL -m 600 "https://codeberg.org/$UPSTREAM/archive/$tag.zip" -o "$work/larp-$tag-source.zip"
+              curl -fsSL -m 600 "$OFICIAL/$UPSTREAM/archive/$tag.zip" -o "$work/larp-$tag-source.zip"
               jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body' "$root/releases.json" > "$work/upstream-notes.md" || true
-              link="https://codeberg.org/$UPSTREAM/releases/tag/$tag"
+              link="$OFICIAL/$UPSTREAM/releases/tag/$tag"
             fi
             cp "$root/larp-repositorio.bundle" "$work/"
             (cd "$work" && sha256sum "$name" "larp-$tag-source.zip" larp-repositorio.bundle > SHA256SUMS.txt)
             {
-              echo "> **Backup automático** da release [$tag]($link) do [larp](https://github.com/$UPSTREAM) ($kind),"
+              echo "> **Backup automático** da release [$tag]($link) do [larp]($OFICIAL/$UPSTREAM) ($kind),"
               echo "> feito pelo Launcher do Rafa. O larp é software livre sob a GPL-3.0-or-later; o código-fonte desta versão"
               echo "> (\`larp-$tag-source.zip\`) e o repositório inteiro (\`larp-repositorio.bundle\`) estão anexados."
               echo "> Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
