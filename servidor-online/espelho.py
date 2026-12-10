@@ -21,7 +21,7 @@ REPOS = {
     "rparagon/launcher-do-rafa", "rparagon/donnie", "trustno1-coder/victory-nvidia", "crossducking/razda4a-xen",
     "srmooon/sixmoon", "tyr0nsur/darner", "doubleghosty/cool_fox", "readmet3xt-lab/foxhound", "eikkapine/jaxe",
     "eikkapine/victory-amd", "zigzagboi1/scarlettport", "bymsec/victory-rx580",
-    "gamingwithhomie/larp", "androtim/minivi", "androtim/minixs", "iceboerg00/larp-amd", "ricerboy/dropitlikeitshot", "bybogdy/victory-bogdy", "airkyzzz/victory-turing",
+    "gamingwithhomie/larp", "androtim/minivi", "androtim/minixs", "iceboerg00/larp-amd", "ricerboy/dropitlikeitshot", "skuza-oss/vodka", "bybogdy/victory-bogdy", "airkyzzz/victory-turing",
     "reterrydavis/revictory", "tshadofr/leila", "projectleonida/mandy", "lobomfz/victory-xmem",
 }
 

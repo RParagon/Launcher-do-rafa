@@ -31,7 +31,7 @@ public partial class MainWindow
         "scarlett" => ["SCARLETT_", "MIMALLOC_"],
         Bogdy.Key => ["BOGDY_", "VICTORY_", "MIMALLOC_"], // o motor lê BOGDY_*; a camada dele, VICTORY_*
         Larp.AlphaKey or Larp.AlphaAmdKey => ["LARP_", "DONNIE_ALPHA_", "MIMALLOC_"], // as chaves das correções do Donnie Alpha
-        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
+        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
         "xmem" => null, // o run.sh dele tira as VICTORY_* que herda: as opções vão pelo CONFIGURAR (VAR=valor)
         _ => ["VICTORY_", "MIMALLOC_"], // Victory NVIDIA, XEN, cool_fox, foxhound (no foxhound sem o prefixo também vale)

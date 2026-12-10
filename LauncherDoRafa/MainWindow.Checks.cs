@@ -453,7 +453,7 @@ public partial class MainWindow
         : SuggestedGpu() switch
     {
         // o Donnie e o larp trocam de pacote (NVIDIA <-> AMD), os outros vão para o port da marca que menos cai
-        "amd" => PortKey == Donnie.Key ? Donnie.AmdKey : PortKey is Larp.Key or Larp.DilihKey ? Larp.AmdKey : PortKey == Larp.AlphaKey ? Larp.AlphaAmdKey : PortKey == "vamd" ? "amd" : "vamd",
+        "amd" => PortKey == Donnie.Key ? Donnie.AmdKey : PortKey is Larp.Key or Larp.DilihKey or Larp.VodkaKey ? Larp.AmdKey : PortKey == Larp.AlphaKey ? Larp.AlphaAmdKey : PortKey == "vamd" ? "amd" : "vamd",
         "nvidia" => PortKey == Donnie.AmdKey ? Donnie.Key : PortKey == Larp.AlphaAmdKey ? Larp.AlphaKey : PortKey is Larp.AmdKey or Larp.IceKey ? Larp.Key : PortKey == "nvidia" ? Donnie.Key : "nvidia",
         _ => PortVendor == "amd" ? "nvidia" : "vamd",
     };

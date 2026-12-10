@@ -38,9 +38,16 @@ public sealed class LarpPort
     /// fica sem as opções de DRIVER. O MFG Unlocker (LARP_MFG_UNLOCKER) é de terceiros e fica desligado, como no padrão dele.
     /// </summary>
     public bool Dilih { get; init; }
+    /// <summary>
+    /// O VODKA (github.com/skuza-oss/vodka): outro fork do larp, só para NVIDIA RTX. O programa é o vodka.exe, na raiz do
+    /// pacote (com shader-replace, D3D12, dlss, fsr e streamline ao lado: o backup-vodka.yml junta os runtimes que o
+    /// get-runtimes.ps1 deles baixa). Os mesmos comandos do larp; o shader heap do driver é o "vodka.exe nvprofile", como
+    /// o launcher deles faz a cada JOGAR. O MFG Unlocker (de terceiros) fica de fora.
+    /// </summary>
+    public bool Vodka { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Vodka ? Larp.VodkaExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: %LOCALAPPDATA%\larp ou %LOCALAPPDATA%\larp-amd (só deste port).</summary>
     public string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
@@ -68,10 +75,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -163,7 +170,9 @@ public sealed class LarpPort
         psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr");
         if (!Ice)
         {
-            psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
+            // vibração do PS5 também nos controles de Xbox)
+            if (!Vodka) psi.Environment["LARP_DS_TRIGGERS"] = "1";
             psi.Environment["LARP_PROMPTS"] = "auto";
         }
         psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
@@ -249,7 +258,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -327,7 +336,7 @@ public sealed class LarpPort
         head.Split('\n').Any(l => l.StartsWith("nvidia", StringComparison.Ordinal) && l.Contains("shader heap: 512 MiB", StringComparison.Ordinal)
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
-    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia && !Dilih ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia && !Dilih && !Vodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O mesmo para o MiniXS, que é feito sobre o larp: o valor para a escolha ("" = automático), ou null.</summary>
     public static int? NvidiaHeap(string choice)
@@ -340,6 +349,35 @@ public sealed class LarpPort
             "1024" => 1024,
             _ => GpuInfo.VideoMemory >= 12UL << 30 ? 2048 : 1024,
         };
+    }
+
+    /// <summary>
+    /// "vodka.exe nvprofile": põe o shader heap no perfil do driver da NVIDIA para o vodka.exe. O código de saída dele: 0
+    /// gravado, 1 falhou, 2 precisa de administrador, 3 nada a fazer. Com <paramref name="elevated"/>, o Windows pede a
+    /// permissão (UAC); null = recusou no UAC ou não abriu.
+    /// </summary>
+    public static async Task<int?> VodkaProfileAsync(string exe, bool elevated)
+    {
+        var psi = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = elevated,
+            CreateNoWindow = !elevated,
+            WindowStyle = ProcessWindowStyle.Hidden,
+            WorkingDirectory = PackageDir(exe),
+            Arguments = "nvprofile",
+        };
+        if (elevated) psi.Verb = "runas";
+        else PortEnv.Clean(psi, Larp.VodkaKey);
+        Process? p;
+        try { p = await Task.Run(() => Process.Start(psi)); }
+        catch (Win32Exception) { return null; } // recusou no UAC (1223) ou o Windows não abriu
+        if (p is null) return null;
+        using (p)
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await p.WaitForExitAsync(cts.Token);
+            return p.ExitCode;
+        }
     }
 
     /// <summary>
@@ -387,6 +425,9 @@ public static class Larp
     public const string AlphaKey = "donniealpha";
     public const string AlphaAmdKey = "donniealphaamd";
     public const string AlphaExeName = "donnie-alpha.exe";
+    /// <summary>O VODKA (skuza-oss/vodka), guardado pelo backup-vodka.yml com os runtimes.</summary>
+    public const string VodkaKey = "vodka";
+    public const string VodkaExeName = "vodka.exe";
     /// <summary>A variável com que o Donnie (e o Donnie Alpha) sabem que foram abertos pelo launcher.</summary>
     public const string AlphaLauncherVar = "LAUNCHERDORAFA_DONNIE";
 
@@ -394,16 +435,18 @@ public static class Larp
     public static readonly LarpPort AmdPort = new() { Key = AmdKey, Folder = "larp-amd", Name = "larp AMD", Nvidia = false };
     public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
     public static readonly LarpPort DilihPort = new() { Key = DilihKey, Folder = "larp-dilih", Name = "larp DILIH", Nvidia = true, Dilih = true };
+    public static readonly LarpPort VodkaPort = new() { Key = VodkaKey, Folder = "vodka", Name = "VODKA", Nvidia = true, Vodka = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
-    /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or AlphaKey or AlphaAmdKey;
+    /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
         IceKey => IcePort,
         DilihKey => DilihPort,
+        VodkaKey => VodkaPort,
         AmdKey => AmdPort,
         AlphaKey => AlphaPort,
         AlphaAmdKey => AlphaAmdPort,
@@ -438,8 +481,14 @@ public static class Larp
 
     public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
 
-    /// <summary>As do larp, sem as de DRIVER (o larp.exe do DILIH não grava o shader heap).</summary>
-    public static readonly VictoryOption[] DilihOptions = Common("Automático (pela placa)");
+    /// <summary>
+    /// As do larp, sem as de DRIVER (o larp.exe do DILIH não grava o shader heap) e sem a câmera no mouse 1:1 (o
+    /// LARP_MOUSE_CAMERA não existe nele nem no VODKA).
+    /// </summary>
+    public static readonly VictoryOption[] DilihOptions = Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").ToArray();
+
+    /// <summary>As mesmas do DILIH: o shader heap do VODKA é gravado sozinho no JOGAR (vodka.exe nvprofile).</summary>
+    public static readonly VictoryOption[] VodkaOptions = DilihOptions;
 
     /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
     public static readonly VictoryOption[] IceOptions =

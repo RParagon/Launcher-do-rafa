@@ -235,6 +235,22 @@ static class PortwatchTests
         dset.LarpDilihOptions["LP_FPS"] = "40";
         check(dilih.Current(dset)["LP_FPS"] == "40" && Larp.NvidiaPort.Current(dset)["LP_FPS"] == "", "DILIH: its own settings");
 
+        // VODKA (skuza-oss/vodka): o vodka.exe na raiz do pacote, os mesmos comandos do larp, o nvprofile dele à parte
+        var vodka = Larp.Of(Larp.VodkaKey);
+        check(Larp.Is(Larp.VodkaKey) && vodka == Larp.VodkaPort && vodka.Vodka && vodka.Nvidia && !vodka.Dilih && vodka.ExeFile == "vodka.exe", "VODKA: its own larp port, vodka.exe");
+        var vFolders = lpFolders.Append(Larp.VodkaPort.Folder).ToArray();
+        check(vFolders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == vFolders.Length && !string.Equals(Path.GetFileName(vodka.Home), "larp", StringComparison.OrdinalIgnoreCase),
+              "VODKA: its own folder (not %LOCALAPPDATA%\\larp, its own default)");
+        check(!vodka.Options.Any(o => o.Var is "LP_HEAP" or "LP_SOMBRA" or "LP_MOUSE") && vodka.HeapWanted(new Dictionary<string, string>()) is null, "VODKA: no larp driver options");
+        var vexe = Path.Combine(game, "vodka", "vodka.exe");
+        Put(game, "vodka/vodka.exe", "x");
+        Put(game, "vodka/larp.exe", "x"); // um larp.exe solto na pasta não conta
+        check(vodka.Exe(game, null) == vexe && LarpPort.PackageDir(vexe) == Path.Combine(game, "vodka"), "VODKA: finds vodka.exe at the package root");
+        var vp = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_FPS"] = "40" });
+        check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
+              && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
+              "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));
+
         var mx = Path.Combine(game, MiniVi.Folder, MiniVi.ExeName);
         Put(game, MiniVi.Folder + "/" + MiniVi.ExeName, "x");
         var x = MiniVi.PlayInfo(mx, game, new Dictionary<string, string> { ["MX_CONSOLE"] = "x", ["MX_RES"] = "1440p", ["MX_DLSS"] = "quality", ["MX_FG"] = "2", ["MX_RT"] = "0" });

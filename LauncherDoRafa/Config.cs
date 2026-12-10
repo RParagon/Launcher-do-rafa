@@ -172,6 +172,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v1.2.4.3 vira larpdilih-v1.2.4.3).</summary>
     public string LarpDilihMirrorTagPrefix { get; set; } = "larpdilih-";
 
+    // ---- VODKA (skuza-oss/vodka, fork do larp para NVIDIA RTX): o backup-vodka.yml guarda aqui o pacote com os runtimes
+    public string VodkaOwner { get; set; } = "skuza-oss";
+    public string VodkaRepo { get; set; } = "vodka";
+    public string VodkaAssetName { get; set; } = "vodka-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v0.4.14 vira vodka-v0.4.14).</summary>
+    public string VodkaMirrorTagPrefix { get; set; } = "vodka-";
+
     // ---- VIctory Bogdy (Radeon RX 6000+): o backup-bogdy.yml guarda aqui os pacotes das releases dele, da V1 em diante
     public string BogdyOwner { get; set; } = "ByBogdy";
     public string BogdyRepo { get; set; } = "victory-bogdy";
