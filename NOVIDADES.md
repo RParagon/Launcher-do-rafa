@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.28 · 10/12/2026
+
 - 🛠️ Donnie Alpha e os outros ports do larp: com o mod menu (e o co-op) ligado numa placa de até 10 GB, a geração de quadros do F10 fica desligada naquela partida. As duas coisas juntas enchiam a memória da placa e o jogo fechava. Dá para mudar em CONFIGURAR ("Geração de quadros com o mod menu").
 - 🛠️ Se o jogo fechar por falta de memória da placa com a geração de quadros ligada numa placa de até 10 GB, o launcher desliga a geração de quadros no F10 e explica o porquê. Dá para ligar de novo lá.
 - 🍸 VODKA: o launcher não reconhecia o jogo aberto e mostrava "o jogo não abriu" com o jogo rodando, sem contar os minutos nem o FPS. Agora ele vê o VODKA como nos outros ports, e o log sai sem os códigos de cor que deixavam o motivo de um erro ilegível.
