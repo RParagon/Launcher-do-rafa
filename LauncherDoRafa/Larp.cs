@@ -49,8 +49,9 @@ public sealed class LarpPort
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
     public string ExeFile => Alpha ? Larp.AlphaExeName : Vodka ? Larp.VodkaExeName : Larp.ExeName;
 
-    /// <summary>A pasta dele: %LOCALAPPDATA%\larp ou %LOCALAPPDATA%\larp-amd (só deste port).</summary>
-    public string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
+    /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
+    public string Home => PortData.ChosenOr(Key, DefaultHome);
+    public string DefaultHome => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
     public string DataDir => Path.Combine(Home, "data");
     public string CacheDir => Path.Combine(Home, "cache");
 

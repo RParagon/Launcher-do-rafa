@@ -1477,7 +1477,8 @@ public partial class MainWindow : Window
         else if (IsLarpAny)
         {
             var lp = CurLarp;
-            list.Add(new(F("DADOS DO {0}", lp.Name.ToUpperInvariant()), F("Saves, ajustes do F10 e cache de shaders do {0} (só dele: uma versão nova não apaga).", lp.Name), lp.Home));
+            list.Add(new(F("DADOS DO {0}", lp.Name.ToUpperInvariant()), F("Saves, ajustes do F10 e cache de shaders do {0} (só dele: uma versão nova não apaga).", lp.Name), lp.Home,
+                Actions: MoveDataActions(lp.Key)));
             list.Add(new(T("SAVES"), T("O progresso do jogo."), SaveSource ?? lp.DataDir));
             list.Add(CacheItem(lp.CacheDir, lp.Key));
             list.Add(new(T("PORT INSTALADO"), lp.Name, game is null ? null : System.IO.Path.Combine(game, lp.Folder)));
@@ -1492,7 +1493,8 @@ public partial class MainWindow : Window
         }
         else if (IsMiniVi)
         {
-            list.Add(new(F("DADOS DO {0}", "MINIXS"), T("Saves, cache de shaders, logs, as escolhas do F10 e o Streamline do MiniXS (numa pasta só dele: não mistura com os do Victory)."), MiniVi.Home));
+            list.Add(new(F("DADOS DO {0}", "MINIXS"), T("Saves, cache de shaders, logs, as escolhas do F10 e o Streamline do MiniXS (numa pasta só dele: não mistura com os do Victory)."), MiniVi.Home,
+                Actions: MoveDataActions(MiniVi.Key)));
             list.Add(new(T("SAVES"), T("O progresso do jogo."), SaveSource ?? MiniVi.DataDir));
             list.Add(new(T("LOGS"), T("Mande estes arquivos quando pedir ajuda com um erro."), MiniVi.LogDir));
             list.Add(CacheItem(MiniVi.CacheDir, MiniVi.Key));
@@ -1609,6 +1611,17 @@ public partial class MainWindow : Window
             Actions: [(installed is not null ? T("MUDAR") : T("INSTALAR"), T("Escolher onde fica o Launcher do Rafa"), () => { CloseFolders(); OpenInstall(firstTime: false); return Task.CompletedTask; })]));
         list.Add(new(T("PREFERÊNCIAS DO LAUNCHER"), T("As preferências do launcher (pasta do jogo, idioma, o que já foi baixado)."), Settings.Dir));
         return list;
+    }
+
+    /// <summary>MUDAR (e PADRÃO, depois de mudar) da pasta de dados de um port da família do larp ou do MiniXS.</summary>
+    private (string, string, Func<Task>)[] MoveDataActions(string port)
+    {
+        var list = new List<(string, string, Func<Task>)>
+        {
+            (T("MUDAR"), T("Leva tudo (saves e o cache de shaders) para outra pasta, por exemplo em outro disco"), () => PickPortHomeAsync(port)),
+        };
+        if (_settings.PortHomes.ContainsKey(port)) list.Add((T("PADRÃO"), T("Traz de volta para a pasta padrão, no disco do Windows"), () => MovePortHomeAsync(port, null)));
+        return list.ToArray();
     }
 
     private FolderItem CacheItem(string? dir, string port) =>

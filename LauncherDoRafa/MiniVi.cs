@@ -28,7 +28,10 @@ public static class MiniVi
     public const string ExeName = "MiniXS.exe";
 
     /// <summary>A pasta dele: %LOCALAPPDATA%\victory-minivi (VICTORY_HOME).</summary>
-    public static string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "victory-minivi");
+    public const string HomeFolder = "victory-minivi";
+    /// <summary>A escolhida em PASTAS, ou %LOCALAPPDATA%\victory-minivi.</summary>
+    public static string Home => PortData.ChosenOr(Key, DefaultHome);
+    public static string DefaultHome => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), HomeFolder);
     public static string DataDir => Path.Combine(Home, "data");
     /// <summary>O cache da v2. O da versão antiga (a pasta "cache") não serve nela: o DropOldCache apaga.</summary>
     public static string CacheDir => Path.Combine(Home, "cache-minixs");
