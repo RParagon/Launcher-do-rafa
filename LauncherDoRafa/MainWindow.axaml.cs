@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         PortData.Apply(_settings); // pasta de dados do Victory/sixmoon escolhida em PASTAS (VICTORY_HOME / SIXMOON_HOME)
         if (!PreviewMode) _ = FixBadSaveDirsAsync(); // pasta do jogo escolhida como a dos saves: volta à automática
         _settings.MigrateSaveSourceDir(Sixmoon.Home); // pasta dos saves escolhida à mão: agora uma por port
+        if (!PreviewMode && _settings.ApplyTrueKeysDefault()) _settings.Save(); // truekeys ligado por padrão (uma vez)
         InitializeComponent();
         Tr.Apply(this);
         _updater = new Updater(_cfg, PortSource.Victory(_cfg));
