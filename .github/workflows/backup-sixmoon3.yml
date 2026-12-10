@@ -86,7 +86,7 @@ jobs:
             if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
             unzip -tq "$work/$name" >/dev/null || { echo "O $name não é um zip inteiro."; return 1; }
             # o programa tem que estar na raiz do pacote, onde o launcher procura
-            unzip -l "$work/$name" | awk '{print $4}' | grep -qx 'sixmoon.exe' || { echo "O $name não traz o sixmoon.exe na raiz."; return 1; }
+            unzip -Z1 "$work/$name" | grep -cx 'sixmoon.exe' >/dev/null || { echo "O $name não traz o sixmoon.exe na raiz."; return 1; }
             curl -fsSL -m 600 "$OFICIAL/$REPO/archive/$tag.zip" -o "$work/sixmoon3-$tag-source.zip"
             jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body' "$root/releases.json" > "$work/upstream-notes.md" || true
             cp "$root/sixmoon3-repositorio.bundle" "$work/"
