@@ -85,9 +85,10 @@ public static class ModMenu
     /// "larp-image-&lt;hash&gt;.dll" pelo LoadLibraryExW. O carregador fica ao lado do larp.exe, em Larp\bin; o launcher só
     /// apaga as LARP_* do ambiente, então a LAUNCHERDORAFA_MODS chega.
     /// larp iceboerg (08/12/2026): o bin\larp.exe da amd-4.6.1 tem as mesmas duas importações e a mesma "-image-".
+    /// larp DILIH (10/12/2026): o larp da CNF, com o mesmo larp-loader (crates/larp-loader/src/prepare.rs: "larp-image-&lt;hash&gt;.dll").
     /// VIctory Bogdy (08/12/2026): o victory-amd.exe da v1.5.0 importa o d3dcompiler_47.dll e carrega o jogo como "...-image-..."
     /// pelo LoadLibraryExW (conferido no .exe publicado). O Bogdy Menu que vem no zip dele (pasta mods) não é instalado.
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key];
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key];
 
     public static bool Supported(string port) => Ports.Contains(port);
 

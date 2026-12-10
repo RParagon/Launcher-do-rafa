@@ -78,6 +78,8 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas AMD. Com NVIDIA, use o larp NVIDIA (com DLSS)."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Bogdy.Key && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VIctory Bogdy é feito e testado só em placas AMD. Com NVIDIA, use um port feito para ela."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
+        else if (port == Larp.DilihKey && amdCard && !nvCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O larp DILIH é feito para placas NVIDIA; nas AMD ele funciona só em parte. Com AMD, use o larp AMD (com FSR)."), FixAction.ChangePort, Tr.T("TROCAR PARA AMD")));
         else if (port == Larp.Key && amdCard && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas NVIDIA. Com AMD, use o larp AMD (com FSR)."), FixAction.ChangePort, Tr.T("TROCAR PARA AMD")));
         else if (port is "amd" or "vamd" && nvCard && !amdCard)

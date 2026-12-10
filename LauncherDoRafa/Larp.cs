@@ -32,6 +32,12 @@ public sealed class LarpPort
     /// Donnie. Os mesmos comandos e opções do larp; o programa é o donnie-alpha.exe, e só abre com LAUNCHERDORAFA_DONNIE=1.
     /// </summary>
     public bool Alpha { get; init; }
+    /// <summary>
+    /// O larp DILIH (github.com/RicerBoy/DropItLikeItsHot): o larp da CNF com o trabalho do DropItLikeItsHot. Os mesmos
+    /// comandos do bin\launch.ps1 da CNF; o larp.exe dele não tem o "nv-profile" (nem o shader de sombra do larp), então
+    /// fica sem as opções de DRIVER. O MFG Unlocker (LARP_MFG_UNLOCKER) é de terceiros e fica desligado, como no padrão dele.
+    /// </summary>
+    public bool Dilih { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
     public string ExeFile => Alpha ? Larp.AlphaExeName : Larp.ExeName;
@@ -62,10 +68,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Ice ? Larp.IceOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -243,7 +249,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -321,7 +327,7 @@ public sealed class LarpPort
         head.Split('\n').Any(l => l.StartsWith("nvidia", StringComparison.Ordinal) && l.Contains("shader heap: 512 MiB", StringComparison.Ordinal)
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
-    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia && !Dilih ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O mesmo para o MiniXS, que é feito sobre o larp: o valor para a escolha ("" = automático), ou null.</summary>
     public static int? NvidiaHeap(string choice)
@@ -374,6 +380,8 @@ public static class Larp
     public const string AmdKey = "larpamd";
     /// <summary>O fork do iceboerg00 (github.com/iceboerg00/larp-amd), guardado pelo backup-larp-ice.yml.</summary>
     public const string IceKey = "larpice";
+    /// <summary>O larp-dilih (github.com/RicerBoy/DropItLikeItsHot), guardado pelo backup-larp-dilih.yml.</summary>
+    public const string DilihKey = "larpdilih";
     public const string ExeName = "larp.exe";
     /// <summary>O Donnie Alpha (releases "donniealpha-v&lt;versão&gt;" no repositório do Donnie): NVIDIA e AMD.</summary>
     public const string AlphaKey = "donniealpha";
@@ -385,15 +393,17 @@ public static class Larp
     public static readonly LarpPort NvidiaPort = new() { Key = Key, Folder = "larp", Name = "larp", Nvidia = true };
     public static readonly LarpPort AmdPort = new() { Key = AmdKey, Folder = "larp-amd", Name = "larp AMD", Nvidia = false };
     public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
+    public static readonly LarpPort DilihPort = new() { Key = DilihKey, Folder = "larp-dilih", Name = "larp DILIH", Nvidia = true, Dilih = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
-    /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or AlphaKey or AlphaAmdKey;
+    /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH e Donnie Alpha.</summary>
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
         IceKey => IcePort,
+        DilihKey => DilihPort,
         AmdKey => AmdPort,
         AlphaKey => AlphaPort,
         AlphaAmdKey => AlphaAmdPort,
@@ -427,6 +437,9 @@ public static class Larp
     ];
 
     public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
+
+    /// <summary>As do larp, sem as de DRIVER (o larp.exe do DILIH não grava o shader heap).</summary>
+    public static readonly VictoryOption[] DilihOptions = Common("Automático (pela placa)");
 
     /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
     public static readonly VictoryOption[] IceOptions =

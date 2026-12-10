@@ -713,6 +713,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource LarpIce(Config c) =>
         new(c.LarpIceOwner, c.LarpIceRepo, c.LarpIceAssetName, LauncherDoRafa.Larp.ExeName, c.LarpIceMirrorTagPrefix, LauncherDoRafa.Larp.IcePort.Folder) { MirrorOnly = true };
 
+    /// <summary>O larp DILIH fica em &lt;pasta do jogo&gt;\larp-dilih (o pacote da CNF: bin\larp.exe).</summary>
+    public static PortSource LarpDilih(Config c) =>
+        new(c.LarpDilihOwner, c.LarpDilihRepo, c.LarpDilihAssetName, LauncherDoRafa.Larp.ExeName, c.LarpDilihMirrorTagPrefix, LauncherDoRafa.Larp.DilihPort.Folder) { MirrorOnly = true };
+
     /// <summary>
     /// O Donnie Alpha fica em &lt;pasta do jogo&gt;\donnie-alpha (NVIDIA) ou \donnie-alpha-amd (AMD); o zip traz
     /// bin\donnie-alpha.exe. As releases ficam no repositório do Donnie, com tags "donniealpha-v&lt;versão&gt;" e um zip

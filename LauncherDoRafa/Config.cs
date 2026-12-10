@@ -164,6 +164,14 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles amd-4.6.1 vira larpice-v4.6.1).</summary>
     public string LarpIceMirrorTagPrefix { get; set; } = "larpice-";
 
+    // ---- larp DILIH (RicerBoy/DropItLikeItsHot, o larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade):
+    // o backup-larp-dilih.yml guarda os pacotes aqui
+    public string LarpDilihOwner { get; set; } = "RicerBoy";
+    public string LarpDilihRepo { get; set; } = "DropItLikeItsHot";
+    public string LarpDilihAssetName { get; set; } = "larp-dilih-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v1.2.4.3 vira larpdilih-v1.2.4.3).</summary>
+    public string LarpDilihMirrorTagPrefix { get; set; } = "larpdilih-";
+
     // ---- VIctory Bogdy (Radeon RX 6000+): o backup-bogdy.yml guarda aqui os pacotes das releases dele, da V1 em diante
     public string BogdyOwner { get; set; } = "ByBogdy";
     public string BogdyRepo { get; set; } = "victory-bogdy";

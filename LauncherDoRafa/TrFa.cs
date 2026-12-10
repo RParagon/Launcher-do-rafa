@@ -2355,5 +2355,10 @@ public static partial class Tr
         ["A {0} original do jogo não está guardada: copie esse arquivo de novo do seu dump."] = "فایل اصلی {0} بازی نگه داشته نشده: دوباره از دامپ خودتان کپی کنید.",
         ["LDR Menu: tecla da câmera lenta"] = "LDR Menu: کلید حرکت آهسته",
         ["Nenhuma"] = "هیچ‌کدام",
+        // ---- larp DILIH (RicerBoy/DropItLikeItsHot)
+        ["Configurações dentro do jogo: aperte F10. O larp da CNF com o trabalho do DropItLikeItsHot, para NVIDIA. Pede 32 GB de RAM. A primeira partida demora: ele monta os shaders."] = "تنظیمات داخل بازی: F10 را بزنید. larp گروه CNF با کار DropItLikeItsHot، برای NVIDIA. ۳۲ گیگابایت رم لازم است. اولین اجرا طول می‌کشد: شیدرها ساخته می‌شوند.",
+        ["No larp DILIH, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros) e F9 o painel de desempenho. As teclas ficam no controls.ini, na pasta do port."] = "در larp DILIH کیبورد و ماوس مستقیم کار می‌کنند، همراه با دسته. در بازی: F10 منوی آن (DLSS، FSR، تولید فریم) و F9 پنل کارایی را باز می‌کند. کلیدها در controls.ini، در پوشه پورت هستند.",
+        ["O larp DILIH é feito para placas NVIDIA; nas AMD ele funciona só em parte. Com AMD, use o larp AMD (com FSR)."] = "larp DILIH برای کارت‌های NVIDIA ساخته شده؛ روی AMD فقط تا حدی کار می‌کند. با AMD از larp AMD (با FSR) استفاده کنید.",
+        ["O larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade: geração de quadros (DLSS FG nas RTX 40 e 50, FSR FG nas RTX 20 e 30 e nas GTX), HDR e controle. Feito para NVIDIA; nas AMD funciona só em parte. Pede 32 GB de RAM. O launcher instala do backup guardado aqui de cada versão estável dele."] = "larp گروه CNF با کار DropItLikeItsHot و اصلاحات جامعه: تولید فریم (DLSS FG روی RTX 40 و 50، FSR FG روی RTX 20 و 30 و GTX)، HDR و دسته. برای NVIDIA ساخته شده؛ روی AMD فقط تا حدی کار می‌کند. ۳۲ گیگابایت رم لازم است. لانچر از نسخه پشتیبان هر نسخه پایدار آن که اینجا نگه داشته شده نصب می‌کند.",
     };
 }

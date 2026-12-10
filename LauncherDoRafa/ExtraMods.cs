@@ -86,7 +86,7 @@ public static class ExtraMods
             Menyoo, Menyoo, []),
     ];
 
-    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Darner.Key];
+    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Darner.Key];
     public static bool Supported(string port) => Ports.Contains(port);
 
     // ------------------------------------------------------------------ as pastas
