@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🧩 MODS: mais 11 mods do portwatch com um clique: VImenu, ViceCam, ViceMon, LarpFPV (drone), FP DriveCam, Spotify Radio (com o Kerosene) e, com o VISE, Flying Cars, QuicksilverVI, Prone Firing, Open All Interiors e Lightbar. Quem precisa do VISE ou do Kerosene avisa e só instala depois dele.
+- 📥 MODS: botão IMPORTAR MOD. Escolha o .zip que baixou (ou o .asi, .dll ou .luau) e o launcher põe cada arquivo na pasta certa do port, guarda o save antes e desfaz tudo em REMOVER.
 ## v3.1.29 · 10/12/2026
 
 - 📁 larp, larp AMD, iceboerg, DILIH, VODKA, Donnie Alpha e MiniXS: os saves e o cache de shaders podem ir para outro disco. Em PASTAS > DADOS DO PORT, clique em MUDAR e escolha a pasta; PADRÃO traz de volta. Cada port fica numa pasta só dele.

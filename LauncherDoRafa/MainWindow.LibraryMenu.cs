@@ -154,7 +154,7 @@ public partial class MainWindow
             try { ModMenu.Uninstall(port, game); } catch { /* sem mod menu */ }
             // os mods da página MODS: os do Darner ficam na pasta de dados dele, que não é apagada aqui
             if (ExtraMods.FoldersOf(port, game) is { } modFolders)
-                foreach (var mod in ExtraMods.All) try { ExtraMods.Remove(mod, modFolders); } catch { /* o resto sai com a pasta */ }
+                ExtraMods.RemoveAll(modFolders);
             await Task.Run(() =>
             {
                 if (PortProgramDir(port) is { } dir)

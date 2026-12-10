@@ -458,7 +458,9 @@ public static class GitHub
     public static List<string> TagsWithPrefix(string refs, string prefix) =>
         System.Text.RegularExpressions.Regex.Matches(refs, @"refs/tags/([^\s\0^]+)").Select(m => m.Groups[1].Value)
             .Where(t => t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Distinct()
-            .OrderByDescending(t => t[prefix.Length..], Comparer<string>.Create(CompareVersions)).ToList();
+            // uma tag fora do padrão ("v.1.0.0" ao lado de "v1.1.0") vai para o fim: não tem como saber a ordem dela
+            .OrderBy(t => System.Text.RegularExpressions.Regex.IsMatch(t[prefix.Length..], @"^[vV]?\d") ? 0 : 1)
+            .ThenByDescending(t => t[prefix.Length..], Comparer<string>.Create(CompareVersions)).ToList();
 
     /// <summary>Os arquivos da página de uma release (expanded_assets), com o SHA-256 que ela mostra.</summary>
     public static List<ReleaseAsset> AssetsFromPage(string html)

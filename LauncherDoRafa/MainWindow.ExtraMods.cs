@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 
 namespace LauncherDoRafa;
 
@@ -39,7 +40,7 @@ public partial class MainWindow
     {
         if (PreviewMode) return;
         var found = false;
-        foreach (var mod in ExtraMods.All.Where(m => !_extraModsLatest.ContainsKey(m.Id + "|" + port)))
+        foreach (var mod in ExtraMods.All.Where(m => m.On(port) && !_extraModsLatest.ContainsKey(m.Id + "|" + port)))
         {
             try
             {
@@ -80,7 +81,85 @@ public partial class MainWindow
         else
             try { have = ExtraMods.Installed(folders); }
             catch (Exception ex) { ExtraModsNote.Foreground = Red; ExtraModsNote.Text = ex.Message; return; }
-        foreach (var mod in ExtraMods.All) ExtraModsList.Children.Add(ExtraModCard(mod, port, folders, have));
+        ExtraModsList.Children.Add(ImportCard(port, folders, have));
+        foreach (var mod in ExtraMods.All.Where(m => m.On(port))) ExtraModsList.Children.Add(ExtraModCard(mod, port, folders, have));
+    }
+
+    /// <summary>IMPORTAR MOD: um mod que não está na lista, de um arquivo do PC; e os já importados, com REMOVER.</summary>
+    private Border ImportCard(string port, ExtraMods.Folders folders, Dictionary<string, ExtraMods.ModRecord> have)
+    {
+        var soft = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
+        TextBlock Line(string text, IBrush brush, double size = 11) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
+        var text = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = T("Importar um mod"), FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
+        text.Children.Add(Line(F("Escolha o .zip que você baixou (ou o .asi, .dll ou .luau): o launcher põe cada arquivo na pasta certa do {0} e anota tudo para o REMOVER.", PortName(port)), Brushes.White, 12));
+        text.Children.Add(Line(T("Só importe mods de quem você confia: eles rodam dentro do jogo. Programas e instaladores do mod (.exe, .cmd) ficam de fora."), Yellow));
+        var imported = PreviewMode ? new() { ["import:meu-mod"] = new() { Version = "importado", Name = "Meu-Mod-1.0" } }
+            : have.Where(h => ExtraMods.IsImported(h.Key)).ToDictionary();
+        var buttons = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), MinWidth = 110 };
+        var import = new Button { Content = T("IMPORTAR MOD"), Padding = new Thickness(12, 7), FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Stretch,
+                                  HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = !_extraModsBusy,
+                                  Background = new SolidColorBrush(Color.Parse("#55FF2A6D")), BorderBrush = Pink };
+        import.Classes.Add("ghost");
+        import.Click += (_, _) => _ = ImportExtraModAsync(port);
+        buttons.Children.Add(import);
+        foreach (var (id, record) in imported)
+        {
+            var name = record.Name ?? id;
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 2, 0, 0) };
+            var label = Line("✓ " + name, Green, 11.5);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            var remove = new Button { Content = T("REMOVER"), Padding = new Thickness(10, 4), FontSize = 10, IsEnabled = !_extraModsBusy };
+            remove.Classes.Add("ghost");
+            remove.Click += (_, _) => _ = ChangeExtraModAsync(ExtraMods.Imported(id, record), port, install: false);
+            Grid.SetColumn(remove, 1);
+            row.Children.Add(label);
+            row.Children.Add(remove);
+            text.Children.Add(row);
+        }
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { text, buttons } };
+        Grid.SetColumn(buttons, 1);
+        return new Border
+        {
+            Child = grid, CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12), BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Color.Parse("#0FFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse(imported.Count > 0 ? "#553DDC97" : "#1FFFFFFF")),
+        };
+    }
+
+    private async Task ImportExtraModAsync(string port)
+    {
+        if (_extraModsBusy || PreviewMode) return;
+        void Say(string text, IBrush brush) { ExtraModsNote.Foreground = brush; ExtraModsNote.Text = text; }
+        if (SaveBackups.GameRunning()) { Say(T("Feche o jogo antes."), Yellow); return; }
+        if (UpdateBusy) { Say(T("Espere terminar o que está rodando."), Yellow); return; }
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = T("Escolha o mod (o .zip que você baixou, ou o .asi, .dll ou .luau)"),
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(T("Mods")) { Patterns = ExtraMods.ImportTypes }],
+        });
+        if (files.FirstOrDefault()?.TryGetLocalPath() is not { } file) return;
+        if (ExtraModsFolders(port) is not { } folders) { RefreshExtraMods(); return; }
+        _extraModsBusy = true;
+        RefreshExtraMods();
+        try
+        {
+            if (SaveFolderOf(port) is { } save && await Task.Run(() => SaveBackups.HasSomething(save)))
+            {
+                Say(T("Guardando uma cópia do seu save..."), Yellow);
+                var dest = SaveDest;
+                var label = $"antes do {System.IO.Path.GetFileNameWithoutExtension(file)} ";
+                await Task.Run(() => SaveBackups.Create(save, dest, auto: false, label: label));
+            }
+            var name = await Task.Run(() => ExtraMods.Import(port, folders, file));
+            Say(F("✓ {0} importado no {1}: liga no próximo JOGAR. Se o jogo cair, remova aqui.", name, PortName(port)), Green);
+        }
+        catch (Exception ex) { Say(F("Não deu certo: {0}", ex.Message), Red); }
+        finally
+        {
+            _extraModsBusy = false;
+            RefreshExtraMods();
+        }
     }
 
     private Border ExtraModCard(ExtraMods.Mod mod, string port, ExtraMods.Folders folders, Dictionary<string, ExtraMods.ModRecord> have)
@@ -90,6 +169,7 @@ public partial class MainWindow
         var broken = record is not null && !PreviewMode && !ExtraMods.Complete(mod, port, folders);
         var newer = record is not null && latest is not null && latest != record.Version;
         var blocker = ExtraMods.All.FirstOrDefault(m => mod.Conflicts.Contains(m.Id) && have.ContainsKey(m.Id));
+        var missing = ExtraMods.All.FirstOrDefault(m => mod.Needs.Contains(m.Id) && !have.ContainsKey(m.Id));
 
         var soft = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
         TextBlock Line(string text, IBrush brush, double size = 11) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
@@ -102,6 +182,7 @@ public partial class MainWindow
         if (broken) text.Children.Add(Line(T("⚠ Faltam arquivos deste mod (o antivírus pode ter tirado). Instale de novo ou remova."), Yellow));
         else if (record is not null) text.Children.Add(Line(newer ? F("✓ Instalado. Saiu a {0}.", latest!) : T("✓ Instalado: liga junto com o jogo."), Green));
         else if (blocker is not null) text.Children.Add(Line(F("Não funciona junto com o {0}: remova ele antes.", blocker.Name), Yellow));
+        else if (missing is not null) text.Children.Add(Line(F("Precisa do {0}: instale ele antes, nesta mesma página.", missing.Name), Yellow));
 
         var buttons = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), MinWidth = 110 };
         Button Add(string label, bool main, Action click)
@@ -114,7 +195,7 @@ public partial class MainWindow
             buttons.Children.Add(b);
             return b;
         }
-        if (record is null) Add(T("INSTALAR"), true, () => _ = ChangeExtraModAsync(mod, port, install: true)).IsEnabled = !_extraModsBusy && blocker is null;
+        if (record is null) Add(T("INSTALAR"), true, () => _ = ChangeExtraModAsync(mod, port, install: true)).IsEnabled = !_extraModsBusy && blocker is null && missing is null;
         else
         {
             if (broken || newer) Add(broken ? T("INSTALAR DE NOVO") : T("ATUALIZAR"), true, () => _ = ChangeExtraModAsync(mod, port, install: true));
