@@ -112,10 +112,17 @@ static class TrueKeysTests
         var taken = ModMenu.TakenKeys(Larp.Key, ["kerosene", "menyoo"]);
         var freed = ModMenu.WithFreeKeys(fresh, taken, said);
         check(freed.Contains("spawn_vehicle = \"none\" " + ModMenu.FreedMark) && freed.Contains("clear_wanted = \"none\"") && freed.Contains("never_wanted = \"none\"")
-              && !freed.Contains("give_weapons") && said.Count == 1, "F5 (Kerosene), F7 (Menyoo) and F8 (larp camera) are freed");
+              && freed.Contains("give_weapons = \"none\"") && freed.Contains("invincible = \"none\"") && freed.Contains("spawn_companion = \"none\"")
+              && !freed.Contains("spawn_prop") && said.Count == 1, "F5/F6/F8/F9/F10 (larp), F5 (Kerosene) and F7 (Menyoo) are freed");
         check(ModMenu.WithFreeKeys(freed, taken, new List<string>()) == freed, "Freeing twice changes nothing");
         var back = ModMenu.WithFreeKeys(freed, ModMenu.TakenKeys(Larp.Key, []), new List<string>());
-        check(back.Contains("never_wanted = \"none\"") && !back.Contains("spawn_vehicle") && !back.Contains("clear_wanted"), "Without the mods, their keys come back");
+        check(back.Contains("never_wanted = \"none\"") && back.Contains("spawn_companion = \"none\"") && !back.Contains("clear_wanted"), "Without the mods, their keys come back");
+        // o F10 abre o menu de todos os ports do larp: o acompanhante do LDR Menu não pode vir junto
+        foreach (var p in new[] { Larp.Key, "larpamd", "larpice", "larpdilih", "vodka", "donniealpha", "donniealphaamd", MiniVi.Key })
+            check(ModMenu.TakenKeys(p, []).Any(t => t.Key == "F10") && ModMenu.TakenKeys(p, []).Any(t => t.Key == "F9"), $"F10 and F9 are the port's own on {p}");
+        var alpha = ModMenu.WithFreeKeys(fresh, ModMenu.TakenKeys("donniealpha", []), said = new List<string>());
+        check(alpha.Contains("spawn_companion = \"none\" " + ModMenu.FreedMark) && said.Count == 1 && said[0].Contains("F10"), "Donnie Alpha: F10 no longer spawns a companion, and it is told");
+        check(!ModMenu.TakenKeys(Darner.Key, []).Any(t => t.Key == "F10"), "Other ports keep the F10 shortcut");
         var hand = ModMenu.WithValue(fresh, "keys", "spawn_vehicle", "none");
         check(!ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains(ModMenu.FreedMark) && ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains("spawn_vehicle = \"none\""),
               "A key the person turned off stays off");

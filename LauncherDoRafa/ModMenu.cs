@@ -617,13 +617,19 @@ public static class ModMenu
     /// <summary>
     /// As teclas que o port ou os mods da página MODS instalados nele já usam (a tecla, como o Z-ROX escreve, e quem usa).
     /// Com o LDR Menu ligado as duas coisas aconteciam no mesmo aperto: o F5 do Kerosene também criava um carro do LDR
-    /// Menu, o F8 da câmera do larp ligava o "nunca procurado", o F9 da telemetria do Whiplash NVIDIA, o invencível.
+    /// Menu, o F8 da câmera do larp ligava o "nunca procurado", o F10 do menu do larp criava um acompanhante, o F9 da telemetria
+    /// do Whiplash NVIDIA, o invencível.
     /// </summary>
     public static List<(string Key, string Who)> TakenKeys(string port, IEnumerable<string> extraMods)
     {
         var taken = new List<(string, string)>();
         // os próprios ports (conferido nos logs e no LEIA-ME de cada um)
-        if (Larp.Is(port) || port == MiniVi.Key) taken.Add(("F8", "larp (câmera do carro)"));
+        // larp e os ports feitos dele (Donnie Alpha, DILIH, VODKA, MiniVi): F10 abre o menu do port, F5 liga o "a pé",
+        // F6 solta/prende o mouse, F8 é a câmera do carro e F9 o painel de desempenho (mouse.rs e overlay/perf.rs).
+        // Sem isso, abrir o F10 também criava um acompanhante do LDR Menu, e o F9 do painel ligava o invencível.
+        if (Larp.Is(port) || port == MiniVi.Key)
+            taken.AddRange([("F10", "menu do port (F10)"), ("F5", "larp (modo a pé)"), ("F6", "larp (mouse)"),
+                ("F8", "larp (câmera do carro)"), ("F9", "larp (painel de desempenho)")]);
         if (port == Whiplash.NvidiaKey) taken.AddRange([("F9", "Whiplash (telemetria)"), ("F10", "Whiplash (configurações)")]);
         // os mods da página MODS (as teclas da receita de cada um)
         foreach (var id in extraMods)
