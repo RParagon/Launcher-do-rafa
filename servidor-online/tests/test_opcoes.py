@@ -21,6 +21,10 @@ def partida(pc, fg, caiu, minutos, menu=False, vram=8):
 class Opcoes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # um banco só deste teste: outro teste pode ter importado o relatorios antes, com o banco na pasta do código
+        cls._antes = (relatorios.DB_PATH, relatorios._db)
+        relatorios.DB_PATH = os.path.join(tempfile.mkdtemp(prefix="opcoes-teste-"), "relatorios.db")
+        relatorios._db = None
         # 6 PCs jogam com e sem a geração de quadros: com ela (FG=2) caem quase sempre, sem ela quase nunca
         for i in range(6):
             pc = f"pc{i}"
@@ -31,6 +35,11 @@ class Opcoes(unittest.TestCase):
         # uma partida sem as configurações (launcher antigo): fica de fora
         relatorios.add_session({"pc": "velho", "port": "donnie", "result": "caiu", "minutes": 1})
         cls.r = relatorios.settings_impact("donnie", 14, min_sessions=3)
+
+    @classmethod
+    def tearDownClass(cls):
+        relatorios._db.close()
+        relatorios.DB_PATH, relatorios._db = cls._antes
 
     def opcao(self, key):
         return next(o for o in self.r["options"] if o["key"] == key)
@@ -61,6 +70,13 @@ class Opcoes(unittest.TestCase):
         self.assertIn("padrão + mod menu desligado", cruz)
         # a que mais muda as quedas vem primeiro
         self.assertEqual(self.r["options"][0]["spread"], 1.0)
+
+    def test_versao_do_menu_e_do_port(self):
+        menu = {v["value"]: v for v in self.opcao("MOD_MENU_VER")["values"]}
+        self.assertEqual(set(menu), {"x", "sem mod menu"})
+        self.assertEqual(menu["x"]["sessions"], 18)
+        # uma versão só do port: não há o que comparar
+        self.assertNotIn("PORT_VER", {o["key"] for o in self.r["options"]})
 
     def test_port_sem_partidas(self):
         r = relatorios.settings_impact("larp", 14)

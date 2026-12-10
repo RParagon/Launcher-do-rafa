@@ -540,14 +540,14 @@ MAIN_SETTINGS = {
     "xmem": [("CONSOLE", "console"), ("VICTORY_OUTPUT", "saída"), ("VICTORY_FSR_4K", "FSR 4"), ("VICTORY_BVH_BUILDER", "RT")],
     "revictory": [("REV_FSR", "FSR"), ("REV_FRAMEGEN", "FG"), ("REV_CAP", "FPS"), ("REV_SERIES_S", "Series S")],
     "oldwolf": [("OW_OUTPUT", "janela"), ("OW_SUN", "sombras do sol"), ("OW_CUTS", "cortes"), ("OW_SOUND", "som")],
-    "larp": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap")],
-    "larpamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
+    "larp": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap"), ("LP_GAME_FG", "frame gen do jogo")],
+    "larpamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
     "bogdy": [("BG_PICTURE", "imagem"), ("BG_FPS", "fps"), ("BG_FG", "geração de quadros"), ("BG_BUDGET", "texturas"), ("BG_HDR", "HDR")],
-    "larpice": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
-    "larpdilih": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
-    "vodka": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR")],
-    "donniealpha": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap")],
-    "donniealphaamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1")],
+    "larpice": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
+    "larpdilih": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_GAME_FG", "frame gen do jogo")],
+    "vodka": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_GAME_FG", "frame gen do jogo")],
+    "donniealpha": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_HEAP", "shader heap"), ("LP_GAME_FG", "frame gen do jogo")],
+    "donniealphaamd": [("LP_CONSOLE", "console"), ("LP_FPS", "fps"), ("LP_BUDGET", "texturas"), ("LP_HDR", "HDR"), ("LP_MOUSE", "mouse 1:1"), ("LP_GAME_FG", "frame gen do jogo")],
     "belobug": [("BB_CONSOLE", "console"), ("BB_FSR", "FSR 4K"), ("BB_RT", "ray tracing"), ("BB_PORTS", "patches"), ("BB_FPS", "acima de 30"), ("BB_SAFE", "seguro"), ("BB_KBM", "teclado e mouse")],
     "sandbar": [("VICTORY_MENU_CONSOLE", "console"), ("VICTORY_MENU_RES", "resolução"), ("VICTORY_MENU_DLSS", "DLSS"), ("VICTORY_MENU_RT", "RT"),
                 ("VICTORY_MENU_FRAMEGEN", "FG"), ("VICTORY_CARD_POOLS", "ReBAR")],
@@ -921,13 +921,23 @@ def settings_impact(port, days=14, min_sessions=8):
             continue
         cfg = {k: str(v) for k, v in cfg.items()}
         cfg["MOD_MENU"] = "ligado" if r["mod_menu"] else "desligado"
+        # a versão do pacote do mod menu (só com ele ligado) e a do port: nos mesmos PCs, separa "foi o menu novo" de
+        # "foi a versão nova do port", que saem nos mesmos dias
+        if r["mod_menu"]:
+            try:
+                cfg["MOD_MENU_VER"] = (json.loads(r["mod_menu"]).get("tag") or "?").replace("modmenu-", "")
+            except ValueError:
+                pass
+        if r["version"]:
+            cfg["PORT_VER"] = r["version"]
         vb = _vram_bucket(r["vram"])
         if vb:
             cfg["VRAM"] = vb
         keys.update(cfg)
         parsed.append((r, cfg))
     names = dict(MAIN_SETTINGS.get(port, []))
-    names.update({"MOD_MENU": "mod menu", "VRAM": "memória da placa"})
+    names.update({"MOD_MENU": "mod menu", "VRAM": "memória da placa", "MOD_MENU_VER": "versão do mod menu",
+                  "PORT_VER": "versão do port"})
     # o cruzamento com o mod menu: só das opções principais (as dos presets), para a lista não explodir
     crossed = [k for k, _ in MAIN_SETTINGS.get(port, [])]
     for _, cfg in parsed:
@@ -953,15 +963,16 @@ def settings_impact(port, days=14, min_sessions=8):
 
     out = []
     for key in keys:
+        missing = "sem mod menu" if key == "MOD_MENU_VER" else "padrão"
         groups = {}
         for r, cfg in parsed:
-            groups.setdefault(cfg.get(key, "padrão"), []).append(r)
+            groups.setdefault(cfg.get(key, missing), []).append(r)
         values = {v: rs for v, rs in groups.items() if len(rs) >= min_sessions}
         if len(values) < 2:
             continue
         by_pc = {}
         for r, cfg in parsed:
-            by_pc.setdefault(r["pc"], {}).setdefault(cfg.get(key, "padrão"), []).append(r)
+            by_pc.setdefault(r["pc"], {}).setdefault(cfg.get(key, missing), []).append(r)
         vals = []
         for v, rs in values.items():
             st = stats(rs)

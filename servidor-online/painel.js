@@ -1057,7 +1057,7 @@ function viewOptions(rows) {
   });
   mainOnly.addEventListener("change", draw);
   card.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px" }, portSel, daysSel,
-    el("label", { class: "small" }, mainOnly, " só as principais (presets, mod menu, placa)"), go), out);
+    el("label", { class: "small" }, mainOnly, " só as principais (presets, mod menu, versões, placa)"), go), out);
   return card;
 }
 
