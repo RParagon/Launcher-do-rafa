@@ -99,6 +99,7 @@ public sealed class Settings
     public Dictionary<string, InstallRecord> InstalledLarpIce { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledLarpDilih { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledVodka { get; set; } = new();
+    public Dictionary<string, InstallRecord> InstalledSixmoon3 { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledDonnieAlpha { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledDonnieAlphaAmd { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledSandBar { get; set; } = new();
@@ -128,6 +129,10 @@ public sealed class Settings
     public Dictionary<string, string> LarpIceOptions { get; set; } = new();
     public Dictionary<string, string> LarpDilihOptions { get; set; } = new();
     public Dictionary<string, string> VodkaOptions { get; set; } = new();
+    public Dictionary<string, string> Sixmoon3Options { get; set; } = new();
+    /// <summary>O shader heap gravado (e o recusado) para o sixmoon.exe do sixmoon 3: o perfil do driver é por programa.</summary>
+    public int Sixmoon3HeapApplied { get; set; }
+    public int Sixmoon3HeapDeclined { get; set; }
     /// <summary>O pedido de administrador do "vodka.exe nvprofile" foi recusado: não pergunta de novo a cada JOGAR.</summary>
     public bool VodkaProfileDeclined { get; set; }
     /// <summary>As opções do Donnie Alpha (as do larp), de cada um: NVIDIA e AMD.</summary>
@@ -376,6 +381,8 @@ public sealed class Settings
     /// <summary>O aviso da caixinha (MainWindow.DonateNudge): quando apareceu por último e quantas vezes o launcher abriu.</summary>
     public DateTime? DonateNudgeLast { get; set; }
     public int DonateNudgeOpens { get; set; }
+    /// <summary>O aviso do PortWatch já foi mostrado e fechado (ou clicado): não aparece mais.</summary>
+    public bool PortWatchNudgeDone { get; set; }
     /// <summary>Quantas vezes o alerta já apareceu depois do "JÁ DEI ESTRELA" (os lembretes de agradecimento).</summary>
     public int StarsNagAfterDone { get; set; }
     /// <summary>Depois do "JÁ DEI ESTRELA": quantas vezes o launcher abriu desde o último alerta (volta a cada 5).</summary>
@@ -414,7 +421,7 @@ public sealed class Settings
 
     /// <summary>Os instalados de cada port: "amd", "sixmoon" ou o Victory (qualquer outro).</summary>
     private Dictionary<string, InstallRecord> InstalledOf(string port) =>
-        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
+        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.Sixmoon3Key => InstalledSixmoon3, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
 
     public InstallRecord? InstalledFor(string path, string port) =>
         string.IsNullOrWhiteSpace(path) ? null : InstalledOf(port).GetValueOrDefault(Key(path));

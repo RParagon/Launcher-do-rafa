@@ -45,9 +45,17 @@ public sealed class LarpPort
     /// o launcher deles faz a cada JOGAR. O MFG Unlocker (de terceiros) fica de fora.
     /// </summary>
     public bool Vodka { get; init; }
+    /// <summary>
+    /// O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon, vitrine em github.com/srmooon/sixmoon3): a terceira geração do sixmoon,
+    /// refeita sobre o motor do larp, GPL-3.0-or-later. Os mesmos comandos, com SIXMOON_* no lugar das LARP_* e o "play"
+    /// (o que os launchers dele chamam: prepara os shaders antes) no lugar do "run --execute". O sixmoon.exe fica na raiz
+    /// do pacote; o DLSS e o D3D12 (Agility SDK) não vêm no zip: o próprio sixmoon.exe baixa da NVIDIA e do nuget.org
+    /// ("get-dlss" e "get-d3d12"), e o launcher pede isso antes da primeira partida. Só NVIDIA, 10 GB de vídeo no mínimo.
+    /// </summary>
+    public bool Sixmoon3 { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Vodka ? Larp.VodkaExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -76,10 +84,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -168,7 +176,7 @@ public sealed class LarpPort
         if (Ice) IceEnvironment(psi, o);
         else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
-        psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr");
+        if (!Sixmoon3) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
         if (!Ice)
         {
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
@@ -184,9 +192,10 @@ public sealed class LarpPort
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
 
-        psi.ArgumentList.Add("run");
+        // o sixmoon 3: "play" (prepara os shaders e pipelines antes, quando a versão, o jogo, a placa ou o driver mudam)
+        psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
-        psi.ArgumentList.Add("--execute");
+        if (!Sixmoon3) psi.ArgumentList.Add("--execute");
         if (Ice ? IceSeriesS(o) : SeriesS(o))
         {
             psi.ArgumentList.Add("--console");
@@ -199,8 +208,58 @@ public sealed class LarpPort
         }
         psi.ArgumentList.Add("--");
         if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
+        if (Sixmoon3) ToSixmoonNames(psi);
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log
         return psi;
+    }
+
+    /// <summary>O sixmoon 3 lê as mesmas variáveis do larp com outro nome: SIXMOON_FRAME_RATE no lugar de LARP_FRAME_RATE...</summary>
+    private static void ToSixmoonNames(ProcessStartInfo psi)
+    {
+        foreach (var name in psi.Environment.Keys.Where(k => k.StartsWith("LARP_", StringComparison.Ordinal)).ToList())
+        {
+            psi.Environment["SIXMOON_" + name["LARP_".Length..]] = psi.Environment[name];
+            psi.Environment.Remove(name);
+        }
+    }
+
+    /// <summary>
+    /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
+    /// nvngx_dlssg.dll em dlss\) e "d3d12" (o Agility SDK, D3D12\D3D12Core.dll), os dois ao lado do sixmoon.exe.
+    /// </summary>
+    public static string[] Sixmoon3Missing(string exe)
+    {
+        var bin = Path.GetDirectoryName(exe)!;
+        var missing = new List<string>();
+        if (!File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll")) || !File.Exists(Path.Combine(bin, "dlss", "nvngx_dlssg.dll"))) missing.Add("dlss");
+        if (!File.Exists(Path.Combine(bin, "D3D12", "D3D12Core.dll"))) missing.Add("d3d12");
+        return missing.ToArray();
+    }
+
+    /// <summary>
+    /// "sixmoon.exe get-dlss" ou "get-d3d12": o próprio sixmoon baixa da fonte (o GitHub da NVIDIA, o nuget.org da
+    /// Microsoft), confere a assinatura e põe ao lado dele. true = terminou bem. Sem janela; até 10 minutos.
+    /// </summary>
+    public static async Task<bool> Sixmoon3DownloadAsync(string exe, string which, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo(exe, "get-" + which)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(exe)!,
+        };
+        PortEnv.Clean(psi, Larp.Sixmoon3Key);
+        using var p = Process.Start(psi);
+        if (p is null) return false;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromMinutes(10));
+        try { await p.WaitForExitAsync(cts.Token); }
+        catch (OperationCanceledException)
+        {
+            try { p.Kill(entireProcessTree: true); } catch { /* já saiu */ }
+            throw;
+        }
+        return p.ExitCode == 0;
     }
 
     /// <summary>
@@ -262,7 +321,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && !Sixmoon3 && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -503,6 +562,9 @@ public static class Larp
     /// <summary>O VODKA (skuza-oss/vodka), guardado pelo backup-vodka.yml com os runtimes.</summary>
     public const string VodkaKey = "vodka";
     public const string VodkaExeName = "vodka.exe";
+    /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
+    public const string Sixmoon3Key = "sixmoon3";
+    public const string Sixmoon3ExeName = "sixmoon.exe";
     /// <summary>A variável com que o Donnie (e o Donnie Alpha) sabem que foram abertos pelo launcher.</summary>
     public const string AlphaLauncherVar = "LAUNCHERDORAFA_DONNIE";
 
@@ -511,17 +573,19 @@ public static class Larp
     public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
     public static readonly LarpPort DilihPort = new() { Key = DilihKey, Folder = "larp-dilih", Name = "larp DILIH", Nvidia = true, Dilih = true };
     public static readonly LarpPort VodkaPort = new() { Key = VodkaKey, Folder = "vodka", Name = "VODKA", Nvidia = true, Vodka = true };
+    public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
         IceKey => IcePort,
         DilihKey => DilihPort,
         VodkaKey => VodkaPort,
+        Sixmoon3Key => Sixmoon3Port,
         AmdKey => AmdPort,
         AlphaKey => AlphaPort,
         AlphaAmdKey => AlphaAmdPort,
@@ -566,6 +630,12 @@ public static class Larp
 
     /// <summary>As mesmas do DILIH: o shader heap do VODKA é gravado sozinho no JOGAR (vodka.exe nvprofile).</summary>
     public static readonly VictoryOption[] VodkaOptions = DilihOptions;
+
+    /// <summary>
+    /// As do larp NVIDIA sem o shader de sombra (é do pacote do larp). O shader heap é gravado pelo nv-profile do próprio
+    /// sixmoon.exe (o perfil "sixmoon (shader heap)").
+    /// </summary>
+    public static readonly VictoryOption[] Sixmoon3Options = NvidiaOptions.Where(o => o.Var != "LP_SOMBRA").ToArray();
 
     /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
     public static readonly VictoryOption[] IceOptions =

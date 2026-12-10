@@ -60,6 +60,8 @@ public partial class MainWindow
             T("Outro fork do larp, do iceboerg00, feito para placas Radeon RX 6000, 7000 e 9000, com correções próprias para as quedas dessas placas. FSR e geração de quadros no menu F10. Com 12 GB de vídeo ou mais, Series X; com 8 a 10, Series S. O launcher instala do backup guardado aqui."), "#8AD8FF"),
         Larp.DilihKey => new(Larp.DilihKey, "larp DILIH", _cfg.LarpDilihOwner, _cfg.LarpDilihRepo, "GPL-3.0-or-later", ["NVIDIA", "DLSS", "Frame Gen", "HDR", T("NOVO")],
             T("O larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade: geração de quadros (DLSS FG nas RTX 40 e 50, FSR FG nas RTX 20 e 30 e nas GTX), HDR e controle. Feito para NVIDIA; nas AMD funciona só em parte. Pede 32 GB de RAM. O launcher instala do backup guardado aqui de cada versão estável dele."), "#FF5A36"),
+        Larp.Sixmoon3Key => new(Larp.Sixmoon3Key, "sixmoon 3", _cfg.Sixmoon3Owner, _cfg.Sixmoon3Repo, "GPL-3.0-or-later", ["NVIDIA", "10 GB+", "DLSS", "Frame Gen", T("NOVO")],
+            T("A terceira geração do sixmoon, do srmoon, refeita sobre o motor do larp: bem mais leve que o sixmoon 1 (o autor mediu de 34 para 51 a 55 fps e de 27 para 10 GB de RAM). Só NVIDIA, com 10 GB de vídeo ou mais. Os saves na nuvem, o ranking e a loja de mods ficam no programa do sixmoon; pelo launcher, a partida não entra no ranking. O launcher instala do backup guardado aqui; o DLSS e o D3D12 o próprio sixmoon baixa da fonte."), "#C9B8FF"),
         Larp.VodkaKey => new(Larp.VodkaKey, "VODKA", _cfg.VodkaOwner, _cfg.VodkaRepo, "GPL-3.0-or-later", ["NVIDIA RTX", "DLSS", "Frame Gen", "Ultrawide", T("NOVO")],
             T("Fork do larp do skuza, feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Só para NVIDIA RTX (nas AMD e Intel o driver cai). Sai versão nova quase todo dia. O launcher instala do backup guardado aqui, já com os runtimes (D3D12, DLSS, FSR, Streamline e SDL3)."), "#7FD4FF"),
         SandBar.Key => new(SandBar.Key, "SandBar", _cfg.SandBarOwner, _cfg.SandBarRepo, "GPL-3.0-or-later", ["NVIDIA RTX 30+", "Resizable BAR", "DLSS", T("EM TESTE")],
@@ -84,7 +86,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>
     /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
@@ -152,7 +154,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
         };
         foreach (var (b, port) in buttons)
         {
@@ -338,7 +340,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo

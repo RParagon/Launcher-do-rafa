@@ -78,6 +78,10 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("Este é o larp para placas AMD. Com NVIDIA, use o larp NVIDIA (com DLSS)."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Bogdy.Key && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VIctory Bogdy é feito e testado só em placas AMD. Com NVIDIA, use um port feito para ela."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
+        else if (port == Larp.Sixmoon3Key && !nvCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O sixmoon 3 é feito só para placas NVIDIA: nas AMD e Intel ele não abre. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        else if (port == Larp.Sixmoon3Key && GpuInfo.VideoMemory is > 0 and < 9_500_000_000UL)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Placa abaixo do mínimo do port"), Tr.T("O mínimo do sixmoon 3 é uma placa com 10 GB de vídeo. Com menos, o jogo abre, mas costuma travar ou fechar. Um port para placas de 8 GB, como o MiniXS, deve rodar melhor."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.VodkaKey && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA é feito e testado só em placas NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.DilihKey && amdCard && !nvCard)

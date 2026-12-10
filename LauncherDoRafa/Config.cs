@@ -181,6 +181,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v0.4.14 vira vodka-v0.4.14).</summary>
     public string VodkaMirrorTagPrefix { get; set; } = "vodka-";
 
+    // ---- sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon; vitrine em github.com/srmooon/sixmoon3): o backup-sixmoon3.yml guarda aqui o pacote
+    public string Sixmoon3Owner { get; set; } = "srmooon";
+    public string Sixmoon3Repo { get; set; } = "sixmoon3";
+    public string Sixmoon3AssetName { get; set; } = "-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v3.3.0 vira sixmoon3-v3.3.0).</summary>
+    public string Sixmoon3MirrorTagPrefix { get; set; } = "sixmoon3-";
+
     // ---- VIctory Bogdy (Radeon RX 6000+): o backup-bogdy.yml guarda aqui os pacotes das releases dele, da V1 em diante
     public string BogdyOwner { get; set; } = "ByBogdy";
     public string BogdyRepo { get; set; } = "victory-bogdy";

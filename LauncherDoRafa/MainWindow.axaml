@@ -773,6 +773,7 @@
                 <Button x:Name="VendorLarpIceBtn" Classes="vendor portrow" Content="LARP ICEBOERG"/>
                 <Button x:Name="VendorLarpDilihBtn" Classes="vendor portrow" Content="LARP DILIH"/>
                 <Button x:Name="VendorVodkaBtn" Classes="vendor portrow" Content="VODKA"/>
+                <Button x:Name="VendorSixmoon3Btn" Classes="vendor portrow" Content="sixmoon 3"/>
                 <Button x:Name="VendorSandBarBtn" Classes="vendor portrow" Content="SANDBAR"/>
                 <Button x:Name="VendorMiniViBtn" Classes="vendor portrow" Content="MINIXS"/>
                 <Button x:Name="VendorTuringBtn" Classes="vendor portrow" Content="TURING"/>
@@ -1544,6 +1545,22 @@
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button x:Name="DonateNudgeLaterBtn" Classes="ghost" Content="AGORA NÃO" FontSize="11" Padding="12,5"/>
             <Button x:Name="DonateNudgeGoBtn" Classes="ghost" Content="QUERO AJUDAR" FontSize="11" FontWeight="Bold" Padding="14,5" Background="#FF2F93"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <!-- ===================== PORTWATCH (o launcher foi aceito na lista de mods: um aviso só, com o link para curtir) ===================== -->
+      <Border x:Name="PortWatchNudge" IsVisible="False" ZIndex="25" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,22,22"
+              Width="390" Background="#F50E0620" BorderBrush="#667C5CFF" BorderThickness="1" CornerRadius="14" Padding="16,12,16,14">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="PortWatchNudgeTitle" Text="🎉 Estamos no PortWatch!" FontWeight="Bold" FontSize="13" Foreground="#A99BFF" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" x:Name="PortWatchNudgeCloseBtn" Classes="ghost" Content="✕" FontSize="11" Padding="7,2"/>
+          </Grid>
+          <TextBlock x:Name="PortWatchNudgeText" TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="#E6FFFFFF"
+                     Text="O Launcher do Rafa foi aceito no PortWatch, a lista de mods e ports do jogo. Se o launcher te ajuda, deixe uma curtida lá: assim mais gente acha ele. 💜"/>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button x:Name="PortWatchNudgeLaterBtn" Classes="ghost" Content="AGORA NÃO" FontSize="11" Padding="12,5"/>
+            <Button x:Name="PortWatchNudgeGoBtn" Classes="ghost" Content="CURTIR NO PORTWATCH" FontSize="11" FontWeight="Bold" Padding="14,5" Background="#6D4AFF"/>
           </StackPanel>
         </StackPanel>
       </Border>
