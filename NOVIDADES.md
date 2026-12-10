@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 📁 larp, larp AMD, iceboerg, DILIH, VODKA, Donnie Alpha e MiniXS: os saves e o cache de shaders podem ir para outro disco. Em PASTAS > DADOS DO PORT, clique em MUDAR e escolha a pasta; PADRÃO traz de volta. Cada port fica numa pasta só dele.
+
 ## v3.1.28 · 10/12/2026
 
 - 🛠️ Donnie Alpha e os outros ports do larp: com o mod menu (e o co-op) ligado numa placa de até 10 GB, a geração de quadros do F10 fica desligada naquela partida. As duas coisas juntas enchiam a memória da placa e o jogo fechava. Dá para mudar em CONFIGURAR ("Geração de quadros com o mod menu").
