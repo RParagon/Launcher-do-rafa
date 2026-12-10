@@ -37,7 +37,12 @@ public partial class MainWindow
         _capture = null;
         var text = TrueKeysIniText();
         _tkKeys = TrueKeysKeys.Current(text, _settings.TrueKeysKeys);
-        BindingsIntro.Text = T("Teclas do truekeys, o mouse e teclado padrão do launcher. Clique numa tecla e aperte a nova (ou clique com o mouse). Vale na hora, até com o jogo aberto. Com um controle conectado no JOGAR, o jogo usa o controle.");
+        _tkInfo = TrueKeysKeys.Current(text, new Dictionary<string, string>(), TrueKeysKeys.Info);
+        BindingsIntro.Text = T("Teclas do truekeys, o mouse e teclado padrão do launcher. Escolha a situação, clique numa tecla e aperte a nova: vale na hora, até com o jogo aberto.");
+        // o teclado desenhado pede a janela de teclas mais larga
+        BindingsCard.Width = double.NaN;
+        BindingsCard.MaxWidth = 980;
+        BindingsCard.Margin = new Thickness(20, 52, 20, 24);
         BindingsMnkOff.IsVisible = false;
         BindingsPortBtn.IsVisible = false;
         BindingsFileBtn.IsVisible = true;
@@ -73,51 +78,364 @@ public partial class MainWindow
         SensitivitySlider.LargeChange = 0.025;
         _bindsLoading = false;
         SensitivityHint.Text = T("Quanto a câmera gira por movimento do mouse. Padrão: 0,135.");
+        // a sensibilidade volta para o alto da tela, acima da lista do Victory
+        BindingsList.Children.Remove(SensitivityRow);
+        if (BindingsList.Parent is Panel list && !list.Children.Contains(SensitivityRow))
+        {
+            SensitivityRow.Margin = new Thickness(0, 0, 0, 6);
+            list.Children.Insert(0, SensitivityRow);
+        }
         BindingsFileBtn.IsVisible = false;
         ToolTip.SetTip(BindingsResetBtn, T("Volta as teclas e a sensibilidade para as que vêm com o Victory"));
+        BindingsCard.Width = 600;
+        BindingsCard.MaxWidth = double.PositiveInfinity;
+        BindingsCard.Margin = new Thickness(0, 52, 0, 24);
+    }
+
+    // ------------------------------------------------------------------ o teclado desenhado (como o mapa do truekeys)
+
+    /// <summary>A aba do desenho: uma das situações do TrueKeysMap (a pé, mirando, carro...).</summary>
+    private string _tkTab = "foot";
+    private Dictionary<string, string> _tkInfo = new();
+
+    private TrueKeysMap.State TkState => TrueKeysMap.States.FirstOrDefault(s => s.Id == _tkTab) ?? TrueKeysMap.States[0];
+
+    private static Color KindColor(TrueKeysKeys.Kind k) => Color.Parse(k switch
+    {
+        TrueKeysKeys.Kind.Movement => "#5B9BFF",
+        TrueKeysKeys.Kind.Action => "#F5A524",
+        TrueKeysKeys.Kind.Combat => "#FF5A6E",
+        TrueKeysKeys.Kind.Vehicle => "#3DDC97",
+        TrueKeysKeys.Kind.Camera => "#2EC4D6",
+        _ => "#A98BFF",
+    });
+
+    private static string KindName(TrueKeysKeys.Kind k) => k switch
+    {
+        TrueKeysKeys.Kind.Movement => "Movimento",
+        TrueKeysKeys.Kind.Action => "Ações",
+        TrueKeysKeys.Kind.Combat => "Combate",
+        TrueKeysKeys.Kind.Vehicle => "Veículo",
+        TrueKeysKeys.Kind.Camera => "Câmera e radar",
+        _ => "Menus",
+    };
+
+    /// <summary>
+    /// Teclado de 75% (como o do mapa do truekeys; o numérico fica ao lado do mouse): (tecla do truekeys ou null, legenda,
+    /// coluna, largura), em unidades de tecla, por fileira. A legenda é o que está escrito na tecla de um teclado ABNT.
+    /// </summary>
+    private static readonly (string? Key, string Cap, double X, double W)[][] KeyboardRows =
+    [
+        [("Esc", "Esc", 0, 1), ("F1", "F1", 2, 1), ("F2", "F2", 3, 1), ("F3", "F3", 4, 1), ("F4", "F4", 5, 1),
+         ("F5", "F5", 6.5, 1), ("F6", "F6", 7.5, 1), ("F7", "F7", 8.5, 1), ("F8", "F8", 9.5, 1),
+         ("F9", "F9", 11, 1), ("F10", "F10", 12, 1), ("F11", "F11", 13, 1), ("F12", "F12", 14, 1),
+         ("Insert", "Ins", 15.25, 1), ("Home", "Home", 16.25, 1), ("PageUp", "PgUp", 17.25, 1)],
+        [("Grave", "'", 0, 1), ("1", "1", 1, 1), ("2", "2", 2, 1), ("3", "3", 3, 1), ("4", "4", 4, 1), ("5", "5", 5, 1),
+         ("6", "6", 6, 1), ("7", "7", 7, 1), ("8", "8", 8, 1), ("9", "9", 9, 1), ("0", "0", 10, 1), ("Minus", "-", 11, 1),
+         ("Equals", "=", 12, 1), ("Backspace", "Backspace", 13, 2), ("Delete", "Del", 15.25, 1), ("End", "End", 16.25, 1), ("PageDown", "PgDn", 17.25, 1)],
+        [("Tab", "Tab", 0, 1.5), ("Q", "Q", 1.5, 1), ("W", "W", 2.5, 1), ("E", "E", 3.5, 1), ("R", "R", 4.5, 1), ("T", "T", 5.5, 1),
+         ("Y", "Y", 6.5, 1), ("U", "U", 7.5, 1), ("I", "I", 8.5, 1), ("O", "O", 9.5, 1), ("P", "P", 10.5, 1),
+         ("LBracket", "´", 11.5, 1), ("RBracket", "[", 12.5, 1), ("Backslash", "]", 13.5, 1.5)],
+        [("CapsLock", "Caps", 0, 1.75), ("A", "A", 1.75, 1), ("S", "S", 2.75, 1), ("D", "D", 3.75, 1), ("F", "F", 4.75, 1),
+         ("G", "G", 5.75, 1), ("H", "H", 6.75, 1), ("J", "J", 7.75, 1), ("K", "K", 8.75, 1), ("L", "L", 9.75, 1),
+         ("Semicolon", "Ç", 10.75, 1), ("Quote", "~", 11.75, 1), ("Enter", "Enter", 12.75, 2.25)],
+        [("LShift", "Shift", 0, 2.25), ("Z", "Z", 2.25, 1), ("X", "X", 3.25, 1), ("C", "C", 4.25, 1), ("V", "V", 5.25, 1),
+         ("B", "B", 6.25, 1), ("N", "N", 7.25, 1), ("M", "M", 8.25, 1), ("Comma", ",", 9.25, 1), ("Period", ".", 10.25, 1),
+         ("Slash", ";", 11.25, 1), ("RShift", "Shift", 12.25, 2.75), ("Up", "↑", 16.25, 1)],
+        [("LCtrl", "Ctrl", 0, 1.25), (null, "Win", 1.25, 1.25), ("LAlt", "Alt", 2.5, 1.25), ("Space", "Espaço", 3.75, 6.25),
+         ("RAlt", "Alt Gr", 10, 1.25), (null, "Menu", 11.25, 1.25), ("RCtrl", "Ctrl", 12.5, 1.25 + 1.25),
+         ("Left", "←", 15.25, 1), ("Down", "↓", 16.25, 1), ("Right", "→", 17.25, 1)],
+    ];
+
+    private static readonly (string Key, string Cap, double X, double Y)[] NumPad =
+    [
+        ("Num7", "7", 0, 0), ("Num8", "8", 1, 0), ("Num9", "9", 2, 0), ("Num4", "4", 0, 1), ("Num5", "5", 1, 1), ("Num6", "6", 2, 1),
+        ("Num1", "1", 0, 2), ("Num2", "2", 1, 2), ("Num3", "3", 2, 2), ("Num0", "0", 0, 3), ("NumDecimal", ",", 2, 3),
+    ];
+
+    private const double KeyUnit = 48, KeyGap = 4;
+
+    /// <summary>Uma linha do mapa nesta aba: o que ela faz, a tecla que vale agora, e a ação do launcher que a move (se tem).</summary>
+    private sealed record TkOn(TrueKeysMap.Entry Entry, string Key, TrueKeysAction? Action);
+
+    /// <summary>A tecla que vale agora: a da ação ligada (trocada aqui ou no arquivo), senão a do mapa. A rodinha conta como uma.</summary>
+    private string TkKeyOf(TrueKeysMap.Entry e)
+    {
+        var key = e.Link is null ? e.Key
+            : _tkKeys.TryGetValue(e.Link, out var k) ? k
+            : _tkInfo.TryGetValue(e.Link, out var i) ? i : e.Key;
+        return key.StartsWith("Wheel", StringComparison.OrdinalIgnoreCase) && e.Key == "Wheel" ? "Wheel" : key;
+    }
+
+    private List<TkOn> TkEntries() =>
+        TkState.Entries.Select(e => new TkOn(e, TkKeyOf(e), e.Link is null ? null : TrueKeysKeys.Actions.FirstOrDefault(a => a.Id == e.Link))).ToList();
+
+    private List<TkOn> OnKey(string key) => TkEntries().Where(o => o.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>O pedaço que cabe na tecla: até a primeira barra ou parêntese ("Recarregar / agarrar..." → "Recarregar").</summary>
+    private static string KeyText(string label)
+    {
+        var cut = label.IndexOfAny(['/', '(']);
+        return (cut > 0 ? label[..cut] : label).Trim();
     }
 
     private void BuildTrueKeysList()
     {
         BindingsList.Children.Clear();
-        string? group = null;
-        foreach (var a in TrueKeysKeys.Actions)
+        // a sensibilidade vai para o fim: o teclado desenhado fica logo embaixo das abas
+        if (SensitivityRow.Parent is Panel home && home != BindingsList) home.Children.Remove(SensitivityRow);
+
+        // as situações (como as abas do mapa do truekeys) e a legenda das cores
+        var tabs = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        foreach (var st in TrueKeysMap.States)
         {
-            if (a.Group != group)
-            {
-                group = a.Group;
-                BindingsList.Children.Add(new TextBlock
-                {
-                    Text = T(group).ToUpper(Tr.Culture), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
-                    Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")), Margin = new Thickness(0, 8, 0, 2)
-                });
-            }
-            var waiting = _capture is { } c && c.Action == a.Id;
-            var key = _tkKeys[a.Id];
-            var chip = new Button
-            {
-                Content = waiting ? T("aperte uma tecla…") : TrueKeysKeys.Display(key),
-                MinWidth = 64, FontSize = 12, Padding = new Thickness(12, 6), HorizontalContentAlignment = HorizontalAlignment.Center,
-            };
-            chip.Classes.Add("ghost");
-            if (waiting) { chip.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); chip.BorderBrush = Pink; }
-            else if (!key.Equals(a.Default, StringComparison.OrdinalIgnoreCase)) chip.BorderBrush = new SolidColorBrush(Color.Parse("#99FFD166"));
-            ToolTip.SetTip(chip, waiting ? T("Aperte uma tecla ou clique com o mouse")
-                : F("Padrão: {0} · clique para trocar", TrueKeysKeys.Display(a.Default)));
-            var id = a.Id;
-            chip.Click += (_, _) =>
-            {
-                _capture = (id, 0);
-                BindingsNote.Foreground = Yellow;
-                BindingsNote.Text = T("Aperte a tecla (ou clique com o mouse) para esse botão.");
-                BuildTrueKeysList();
-            };
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            row.Children.Add(new TextBlock { Text = T(a.Label), FontSize = 13, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
-            Grid.SetColumn(chip, 1);
-            row.Children.Add(chip);
-            BindingsList.Children.Add(row);
+            var id = st.Id;
+            var b = new Button { Content = T(st.Name), FontSize = 11, Padding = new Thickness(13, 5), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 6, 6) };
+            b.Classes.Add("ghost");
+            if (_tkTab == id) { b.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); b.BorderBrush = Pink; }
+            b.Click += (_, _) => { _tkTab = id; _capture = null; BindingsNote.Text = ""; BuildTrueKeysList(); };
+            tabs.Children.Add(b);
         }
+        BindingsList.Children.Add(tabs);
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 4) };
+        head.Children.Add(new TextBlock
+        {
+            Text = T(TkState.Note), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")), TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
+        });
+        var legend = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 430 };
+        foreach (var k in Enum.GetValues<TrueKeysKeys.Kind>())
+        {
+            var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(10, 2, 0, 2) };
+            item.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(KindColor(k)), VerticalAlignment = VerticalAlignment.Center });
+            item.Children.Add(new TextBlock { Text = T(KindName(k)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")) });
+            legend.Children.Add(item);
+        }
+        Grid.SetColumn(legend, 1);
+        head.Children.Add(legend);
+        BindingsList.Children.Add(head);
+
+        // o teclado, o mouse e o numérico, lado a lado; encolhem juntos se a janela for estreita
+        var board = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
+        board.Children.Add(BuildKeyboard());
+        board.Children.Add(BuildMouse());
+        BindingsList.Children.Add(new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#14000000")), BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12),
+            Child = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Child = board },
+        });
+
+        // tudo o que vale nesta situação, em texto e por cor (como os quadros do mapa do truekeys)
+        var cards = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        foreach (var group in TkEntries().GroupBy(o => o.Entry.Kind).OrderBy(g => g.Key))
+        {
+            var color = KindColor(group.Key);
+            var list = new StackPanel { Spacing = 4 };
+            list.Children.Add(new TextBlock
+            {
+                Text = T(KindName(group.Key)).ToUpper(Tr.Culture), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
+                Foreground = new SolidColorBrush(color), Margin = new Thickness(0, 0, 0, 2),
+            });
+            foreach (var o in group) list.Children.Add(ListRow(o));
+            cards.Children.Add(new Border
+            {
+                Width = 274, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 10), CornerRadius = new CornerRadius(10),
+                Background = new SolidColorBrush(Color.Parse("#0DFFFFFF")), BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, color.R, color.G, color.B)),
+                BorderThickness = new Thickness(1), Child = list,
+            });
+        }
+        BindingsList.Children.Add(cards);
+        SensitivityRow.Margin = new Thickness(0, 4, 0, 6);
+        BindingsList.Children.Add(SensitivityRow);
+    }
+
+    private Control BuildKeyboard()
+    {
+        var canvas = new Canvas();
+        double y = 0;
+        foreach (var row in KeyboardRows)
+        {
+            var h = row[0].Cap == "Esc" ? 34 : KeyUnit - KeyGap;
+            foreach (var (key, cap, x, w) in row)
+            {
+                var cell = KeyCell(key, cap, w * KeyUnit - KeyGap, h);
+                Canvas.SetLeft(cell, x * KeyUnit);
+                Canvas.SetTop(cell, y);
+                canvas.Children.Add(cell);
+            }
+            y += h + KeyGap + (row[0].Cap == "Esc" ? 6 : 0);
+        }
+        canvas.Width = 18.25 * KeyUnit - KeyGap;
+        canvas.Height = y - KeyGap;
+        return canvas;
+    }
+
+    /// <summary>Uma tecla desenhada: a legenda no alto, com a cor do que ela faz, e o que ela faz embaixo.</summary>
+    private Control KeyCell(string? key, string cap, double width, double height)
+    {
+        var on = key is null ? [] : OnKey(key);
+        var waiting = _capture is { } c && on.Any(o => o.Action?.Id == c.Action);
+        var main = on.FirstOrDefault();
+        var color = main is null ? Color.Parse("#40FFFFFF") : KindColor(main.Entry.Kind);
+        var changed = on.Any(o => o.Action is { } a && !_tkKeys[a.Id].Equals(a.Default, StringComparison.OrdinalIgnoreCase));
+        var panel = new StackPanel { Spacing = 1 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = T(cap), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(main is null ? Color.Parse("#59FFFFFF") : color),
+        });
+        if (on.Count > 0)
+        {
+            var words = waiting ? T("aperte…") : string.Join(" / ", on.Select(o => KeyText(T(o.Entry.Label))).Distinct().Take(2));
+            // quebra só entre as palavras (no meio da palavra fica ilegível): a caixa do texto tem a largura da palavra mais
+            // longa, e o conjunto encolhe para caber na tecla
+            var room = width - 10;
+            var label = new TextBlock
+            {
+                Text = words, FontSize = 8.5, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, LineHeight = 10,
+                TextWrapping = TextWrapping.Wrap, MaxLines = height > 40 ? 2 : 1, TextTrimming = TextTrimming.CharacterEllipsis,
+                Width = Math.Max(room, words.Split(' ').Max(w => w.Length) * 5.1),
+            };
+            panel.Children.Add(new Viewbox
+            {
+                Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Width = room, MaxHeight = height > 40 ? 22 : 11,
+                HorizontalAlignment = HorizontalAlignment.Left, Child = label,
+            });
+        }
+        var b = new Button
+        {
+            Width = width, Height = height, Padding = new Thickness(5, 3), Content = panel, CornerRadius = new CornerRadius(6),
+            HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Top,
+            BorderThickness = new Thickness(main is null ? 1 : 1.5),
+            Background = new SolidColorBrush(waiting ? Color.Parse("#66FF2A6D") : main is null ? Color.Parse("#0AFFFFFF") : Color.FromArgb(0x26, color.R, color.G, color.B)),
+            BorderBrush = new SolidColorBrush(waiting ? Color.Parse("#FF2A6D") : changed ? Color.Parse("#FFD166") : main is null ? Color.Parse("#1FFFFFFF") : color),
+            IsEnabled = key is not null, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+        };
+        b.Classes.Add("tkkey");
+        if (on.Count > 0) ToolTip.SetTip(b, string.Join("\n", on.Select(o => T(o.Entry.Label) + (o.Action is null ? " · " + T("fixa (troca no ARQUIVO COMPLETO)") : ""))));
+        if (key is not null) b.Click += (_, _) => KeyClicked(b, key, on);
+        return b;
+    }
+
+    /// <summary>O mouse desenhado (botões e rodinha na cor do que fazem) e, embaixo, o teclado numérico.</summary>
+    private Control BuildMouse()
+    {
+        var panel = new StackPanel { Width = 150, Spacing = 12 };
+        var body = new Canvas { Width = 104, Height = 150, HorizontalAlignment = HorizontalAlignment.Center };
+        body.Children.Add(new Border
+        {
+            Width = 104, Height = 150, CornerRadius = new CornerRadius(52, 52, 46, 46),
+            Background = new SolidColorBrush(Color.Parse("#0FFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#33FFFFFF")), BorderThickness = new Thickness(1.5),
+        });
+        void Part(string key, double x, double yy, double w, double h, CornerRadius r, string cap)
+        {
+            var on = OnKey(key);
+            var main = on.FirstOrDefault();
+            var color = main is null ? Color.Parse("#33FFFFFF") : KindColor(main.Entry.Kind);
+            var waiting = _capture is { } c && on.Any(o => o.Action?.Id == c.Action);
+            var b = new Button
+            {
+                Width = w, Height = h, CornerRadius = r, Padding = new Thickness(0), BorderThickness = new Thickness(1.5),
+                Content = new TextBlock { Text = cap, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(color) },
+                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(waiting ? Color.Parse("#66FF2A6D") : Color.FromArgb(0x26, color.R, color.G, color.B)),
+                BorderBrush = new SolidColorBrush(waiting ? Color.Parse("#FF2A6D") : color),
+                Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+            };
+            b.Classes.Add("tkkey");
+            if (on.Count > 0) ToolTip.SetTip(b, string.Join("\n", on.Select(o => T(o.Entry.Label))));
+            b.Click += (_, _) => KeyClicked(b, key, on);
+            Canvas.SetLeft(b, x);
+            Canvas.SetTop(b, yy);
+            body.Children.Add(b);
+        }
+        Part("Mouse1", 4, 4, 46, 58, new CornerRadius(48, 4, 4, 4), "E");
+        Part("Mouse2", 54, 4, 46, 58, new CornerRadius(4, 48, 4, 4), "D");
+        Part("Wheel", 44, 14, 16, 36, new CornerRadius(8), "");
+        Part("Mouse3", 44, 52, 16, 8, new CornerRadius(3), "");
+        Part("Mouse4", -6, 76, 12, 20, new CornerRadius(4), "");
+        Part("Mouse5", -6, 100, 12, 20, new CornerRadius(4), "");
+        panel.Children.Add(body);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("TECLADO NUMÉRICO"), FontSize = 9, FontWeight = FontWeight.Bold, LetterSpacing = 1.5, HorizontalAlignment = HorizontalAlignment.Center,
+            Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")), Margin = new Thickness(0, 0, 0, -6),
+        });
+        var pad = new Canvas { Width = 3 * 40 - 4, Height = 4 * 40 - 4, HorizontalAlignment = HorizontalAlignment.Center };
+        foreach (var (key, cap, x, yy) in NumPad)
+        {
+            var cell = KeyCell(key, cap, (key == "Num0" ? 2 : 1) * 40 - 4, 36);
+            Canvas.SetLeft(cell, x * 40);
+            Canvas.SetTop(cell, yy * 40);
+            pad.Children.Add(cell);
+        }
+        panel.Children.Add(pad);
+        return panel;
+    }
+
+    /// <summary>Clicou numa tecla do desenho: uma ação que troca espera a tecla nova; mais de uma, pergunta qual.</summary>
+    private void KeyClicked(Control from, string key, List<TkOn> on)
+    {
+        var editable = on.Where(o => o.Action is not null).Select(o => o.Action!).DistinctBy(a => a.Id).ToList();
+        if (editable.Count == 0)
+        {
+            BindingsNote.Foreground = Yellow;
+            BindingsNote.Text = on.Count == 0
+                ? key is "Wheel" or "Move" ? T("Nada aqui nesta situação.") : F("{0} está livre nesta situação. Para pôr uma ação nela, clique na ação e aperte {0}.", TrueKeysKeys.Display(key))
+                : T("Essa tecla é fixa nesta tela. Para trocar, use o ARQUIVO COMPLETO.");
+            return;
+        }
+        if (editable.Count == 1) { StartTrueKeysCapture(editable[0].Id); return; }
+        var menu = new MenuFlyout();
+        foreach (var a in editable)
+        {
+            var item = new MenuItem { Header = F("Trocar a tecla de: {0}", T(a.Label)) };
+            item.Click += (_, _) => StartTrueKeysCapture(a.Id);
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(from);
+    }
+
+    private void StartTrueKeysCapture(string id)
+    {
+        _capture = (id, 0);
+        BindingsNote.Foreground = Yellow;
+        BindingsNote.Text = F("{0}: aperte a tecla nova (ou clique com o mouse).", T(TrueKeysKeys.Actions.First(a => a.Id == id).Label));
+        BuildTrueKeysList();
+    }
+
+    private static string MouseName(string key) => key switch
+    {
+        "Mouse1" => "Clique esquerdo", "Mouse2" => "Clique direito", "Mouse3" => "Clique do meio", "Mouse4" => "Mouse lateral 1",
+        "Mouse5" => "Mouse lateral 2", "Wheel" => "Rodinha", "Move" => "Mexer o mouse", _ => "",
+    };
+
+    /// <summary>Uma linha dos quadros: o que faz e a tecla (as que trocam, clique para trocar; as fixas, só para ver).</summary>
+    private Control ListRow(TkOn o)
+    {
+        var waiting = _capture is { } c && o.Action?.Id == c.Action;
+        var name = MouseName(o.Key) is { Length: > 0 } m ? T(m) : TrueKeysKeys.Display(o.Key);
+        var chip = new Button
+        {
+            Content = waiting ? T("aperte uma tecla…") : name, MinWidth = 44, FontSize = 10.5, Padding = new Thickness(8, 3),
+            HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = o.Action is not null, VerticalAlignment = VerticalAlignment.Top,
+        };
+        chip.Classes.Add("ghost");
+        if (waiting) { chip.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); chip.BorderBrush = Pink; }
+        else if (o.Action is { } a && !_tkKeys[a.Id].Equals(a.Default, StringComparison.OrdinalIgnoreCase)) chip.BorderBrush = new SolidColorBrush(Color.Parse("#99FFD166"));
+        ToolTip.SetTip(chip, o.Action is { } act ? F("Padrão: {0} · clique para trocar", TrueKeysKeys.Display(act.Default)) : T("fixa (troca no ARQUIVO COMPLETO)"));
+        if (o.Action is { } x) chip.Click += (_, _) => StartTrueKeysCapture(x.Id);
+        var label = new TextBlock
+        {
+            Text = T(o.Entry.Label), FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+            Foreground = new SolidColorBrush(Color.Parse(o.Action is null ? "#B3FFFFFF" : "#FFFFFFFF")),
+        };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(label);
+        Grid.SetColumn(chip, 1);
+        row.Children.Add(chip);
+        return row;
     }
 
     /// <summary>A pé e armas valem juntos; veículo, à parte; o geral vale nos dois.</summary>

@@ -78,6 +78,27 @@ static class TrueKeysKeysTests
         check(TrueKeysKeys.Actions.All(a => TrueKeysKeys.IsKey(a.Default)), "truekeys keys: every default is a key truekeys reads");
         check(TrueKeysKeys.Actions.Select(a => a.Id).Distinct().Count() == TrueKeysKeys.Actions.Length, "truekeys keys: ids are unique");
         check(TrueKeysKeys.Current(null, new Dictionary<string, string> { ["jump"] = "K" })["jump"] == "K", "truekeys keys: without the file, the saved key shows");
+        var all = TrueKeysKeys.Actions.Concat(TrueKeysKeys.Info).ToList();
+        check(all.Select(a => a.Id).Distinct().Count() == all.Count, "truekeys keys: fixed keys have ids of their own");
+        check(all.All(a => TrueKeysKeys.Short(a.Id) != a.Id), "truekeys keys: every action has a short name for the drawn key");
+        check(TrueKeysKeys.Info.All(a => TrueKeysKeys.IsKey(a.Default) || a.Default.StartsWith("Wheel")), "truekeys keys: fixed defaults are keys or the wheel");
+        var info = TrueKeysKeys.Current("[foot]\nX = tap:key:Tab\nY = weapon:1\n", none, TrueKeysKeys.Info);
+        check(info["holster"] == "X" && info["slot1"] == "Y" && info["focus"] == "CapsLock", "truekeys keys: fixed keys are read from the file, else the default");
+        check(TrueKeysKeys.Apply(Ini, new Dictionary<string, string> { ["holster"] = "K" }) == Ini, "truekeys keys: fixed keys are never written");
+
+        // o mapa por situação (as 11 abas, como no mapa do truekeys)
+        var ids = all.ToDictionary(a => a.Id);
+        var entries = TrueKeysMap.States.SelectMany(s => s.Entries).ToList();
+        check(TrueKeysMap.States.Length == 11 && TrueKeysMap.States.Select(s => s.Id).Distinct().Count() == 11, "truekeys map: the 11 situations of the truekeys map");
+        check(entries.All(e => e.Link is null || ids.ContainsKey(e.Link)), "truekeys map: every link is a launcher action");
+        check(entries.All(e => e.Link is null || ids[e.Link].Default == e.Key || e.Key == "Wheel" && ids[e.Link].Default.StartsWith("Wheel")),
+            "truekeys map: a linked entry starts on the action's default key");
+        check(entries.All(e => e.Key is "Wheel" or "Move" || TrueKeysKeys.IsKey(e.Key)), "truekeys map: every key is one truekeys reads");
+        check(TrueKeysKeys.Actions.All(a => entries.Any(e => e.Link == a.Id)), "truekeys map: every action you can change shows in some situation");
+        check(TrueKeysMap.States.All(s => s.Entries.GroupBy(e => e.Key).All(g => g.Count() == 1)), "truekeys map: one entry per key in each situation");
+        var bike = TrueKeysKeys.Apply("[bicycle : vehicle]\nW = VEH_PUSHBIKE_PEDAL VEH_PUSHBIKE_PEDAL_ALT\n[boat : vehicle]\nA = LOCKPICK_LEFT_LR*-1 VEH_BOAT_TURN_LR*-1 VEH_BOAT_TURN_LEFT_ONLY\n",
+            new Dictionary<string, string> { ["accelerate"] = "Up", ["steerleft"] = "J" });
+        check(bike.Contains("Up = VEH_PUSHBIKE_PEDAL") && bike.Contains("J = LOCKPICK_LEFT_LR*-1 VEH_BOAT_TURN"), "truekeys keys: pedal and boat steering move with accelerate and steer");
         check(TrueKeysKeys.Apply(Ini, none) == Ini, "truekeys keys: nothing saved leaves the file as it is");
 
         var saved = new Dictionary<string, string>

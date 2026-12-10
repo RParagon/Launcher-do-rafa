@@ -86,8 +86,10 @@ public static class LayoutCheck
 
     private static Rect? Rect(Visual v, Visual root)
     {
+        // os dois cantos: dentro de um Viewbox que encolhe (o teclado desenhado do truekeys), o tamanho também encolhe
         var p = v.TranslatePoint(new Point(0, 0), root);
-        return p is { } pt ? new Rect(pt, v.Bounds.Size) : null;
+        var q = v.TranslatePoint(new Point(v.Bounds.Width, v.Bounds.Height), root);
+        return p is { } a && q is { } b ? new Rect(a, b) : null;
     }
 
     /// <summary>O espaço que vale para o texto: o cartão (Border com fundo) ou a janela de cima mais perto; senão a janela.</summary>

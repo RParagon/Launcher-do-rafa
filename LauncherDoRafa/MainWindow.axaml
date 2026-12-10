@@ -1443,7 +1443,7 @@
       </Border>
       <!-- ===================== TECLAS E MOUSE (bindings.ini do Victory) ===================== -->
       <Border x:Name="BindingsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border x:Name="BindingsCard" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
