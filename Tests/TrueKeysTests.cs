@@ -88,6 +88,15 @@ static class TrueKeysTests
         check(TrueKeys.Supported(Larp.Key, false) && !TrueKeys.Supported(Whiplash.AmdKey, false) && TrueKeys.Supported(Whiplash.AmdKey, true)
               && !TrueKeys.Supported("amd", false) && !TrueKeys.Supported(Donnie.AmdKey, false), "Only the ports that load the game folder's DLL");
         check(TrueKeys.Env(Larp.Key).Contains(("LARP_CONTROLS", "mnk")) && TrueKeys.Env("nvidia").Contains(("VICTORY_MNK", "1")), "The port delivers the mouse");
+        check(new[] { Larp.VodkaKey, "vamd", JaxeNvidia.Key, SandBar.Key, OldWolf.Key, "xmem", "foxhound", "revictory" }.All(p => TrueKeys.Supported(p, false) && TrueKeys.Env(p).Length > 0)
+              && TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MNK", "1")) && TrueKeys.Env("vamd").Contains(("JAXE_CONTROLS", "mnk")), "VODKA, jaxe and the VIctory ports get truekeys too");
+        var novo = new Settings();
+        var first = novo.ApplyTrueKeysDefault();
+        novo.TrueKeys = "";
+        check(first && !novo.ApplyTrueKeysDefault() && novo.TrueKeys == "", "truekeys is the default once; turned off it stays off");
+        var chosen = new Settings { TrueKeys = TrueKeys.Always };
+        chosen.ApplyTrueKeysDefault();
+        check(chosen.TrueKeys == TrueKeys.Always, "The default keeps an earlier choice");
 
         // a tecla da câmera lenta: só a linha dela muda, e o idioma continua igual a antes
         var fresh = ModMenu.WithLanguage("", "en");
