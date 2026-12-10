@@ -9,6 +9,7 @@ Launcher open-source que deixa a sua versão do port sempre atualizada, para pla
 | **NVIDIA** | [Victory NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) | releases do repositório oficial |
 | **AMD** | [RAZDA4A XEN](https://github.com/crossducking/RAZDA4A-XEN) | branch `main` do repositório oficial (o XEN não tem releases) |
 | **NVIDIA** | [sixmoon](https://github.com/srmooon/sixmoon) | releases do repositório oficial |
+| **NVIDIA com 10 GB ou mais** (em teste) | [sixmoon 3](https://git.sixmoon.org/SrMoon/sixmoon) (vitrine em [srmooon/sixmoon3](https://github.com/srmooon/sixmoon3)) | backups das releases oficiais do git.sixmoon.org (`backup-sixmoon3.yml`: o pacote, o código-fonte e o repositório inteiro); o DLSS e o D3D12 o próprio sixmoon baixa da NVIDIA e do nuget.org |
 | **NVIDIA e AMD** | [cool_fox](https://github.com/DoubleGhosty/cool_fox) | releases do repositório oficial |
 | **NVIDIA** (em teste) | [foxhound](https://github.com/readmet3xt-lab/foxhound) | releases do repositório oficial |
 | **AMD** | [VIctory AMD, hoje jaxe](https://github.com/eikkapine/jaxe) | releases do repositório oficial |

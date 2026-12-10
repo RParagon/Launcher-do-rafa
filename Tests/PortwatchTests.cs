@@ -312,7 +312,7 @@ static class PortwatchTests
         check(Larp.AlphaPort.Options.Any(x => x.Var == "LP_FG_MODS") && Larp.Of(Larp.AlphaAmdKey).Options.Any(x => x.Var == "LP_FG_MODS"), "Donnie Alpha: the frame generation with mod menu option is in CONFIGURE");
         try { Directory.Delete(iniDir, true); } catch { }
         // o .exe de cada port da família larp é visto como o jogo aberto (sem isso: "não abriu", 0 minutos, sem FPS)
-        foreach (var lp in new[] { Larp.NvidiaPort, Larp.DilihPort, Larp.VodkaPort, Larp.AlphaPort })
+        foreach (var lp in new[] { Larp.NvidiaPort, Larp.DilihPort, Larp.VodkaPort, Larp.Sixmoon3Port, Larp.AlphaPort })
             check(SaveBackups.IsGameProcess(Path.GetFileNameWithoutExtension(lp.ExeFile)), $"{lp.Name}: {lp.ExeFile} is seen as the game running");
         var vFolders = lpFolders.Append(Larp.VodkaPort.Folder).ToArray();
         check(vFolders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == vFolders.Length && !string.Equals(Path.GetFileName(vodka.Home), "larp", StringComparison.OrdinalIgnoreCase),
@@ -326,6 +326,32 @@ static class PortwatchTests
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));
+
+        // sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon): o motor do larp com SIXMOON_* e o "play"; o sixmoon.exe na raiz do pacote
+        var sm3 = Larp.Of(Larp.Sixmoon3Key);
+        check(Larp.Is(Larp.Sixmoon3Key) && sm3 == Larp.Sixmoon3Port && sm3.Sixmoon3 && sm3.Nvidia && sm3.ExeFile == "sixmoon.exe"
+              && !string.Equals(sm3.Folder, "sixmoon", StringComparison.OrdinalIgnoreCase), "sixmoon 3: its own larp port and folder (not sixmoon 1's)");
+        check(!sm3.Options.Any(o => o.Var == "LP_SOMBRA") && sm3.Options.Any(o => o.Var == "LP_HEAP") && !sm3.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true),
+              "sixmoon 3: no larp shadow option, its own shader heap");
+        var sexe = Path.Combine(game, "sixmoon3", "sixmoon.exe");
+        Put(game, "sixmoon3/sixmoon.exe", "x");
+        check(sm3.Exe(game, null) == sexe && LarpPort.PackageDir(sexe) == Path.Combine(game, "sixmoon3"), "sixmoon 3: finds sixmoon.exe at the package root");
+        var sp = sm3.PlayInfo(sexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_FPS"] = "40", ["LP_MOUSE"] = "direct" });
+        check(sp.ArgumentList[0] == "play" && sp.ArgumentList[1] == Path.Combine(game, "game_scarlett_master.exe") && !sp.ArgumentList.Contains("--execute")
+              && sp.ArgumentList.Contains("series-s") && sp.ArgumentList.Contains("-skipToIIS"),
+              "sixmoon 3: play arguments: " + string.Join(' ', sp.ArgumentList));
+        check(sp.Environment["SIXMOON_FRAME_RATE"] == "40" && sp.Environment["SIXMOON_DLSS_PATH"] == Path.Combine(game, "sixmoon3", "dlss")
+              && sp.Environment["SIXMOON_MOUSE_CAMERA"] == "direct" && sp.Environment["SIXMOON_DATA_DIR"] == sm3.DataDir
+              && !sp.Environment.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal)) && !sp.Environment.ContainsKey("SIXMOON_FSR_PATH"),
+              "sixmoon 3: SIXMOON_* in place of LARP_*");
+        check(LarpPort.Sixmoon3Missing(sexe).SequenceEqual(new[] { "dlss", "d3d12" }), "sixmoon 3: DLSS and D3D12 missing before the first run");
+        Put(game, "sixmoon3/dlss/nvngx_dlss.dll", "x");
+        Put(game, "sixmoon3/dlss/nvngx_dlssg.dll", "x");
+        Put(game, "sixmoon3/D3D12/D3D12Core.dll", "x");
+        check(LarpPort.Sixmoon3Missing(sexe).Length == 0, "sixmoon 3: nothing to download once they are there");
+        var s3src = PortSource.Sixmoon3(new Config());
+        check(s3src.MirrorOnly && s3src.SubDir == "sixmoon3" && s3src.ExeName == "sixmoon.exe" && s3src.MirrorPrefix == "sixmoon3-"
+              && !s3src.MirrorPrefix.StartsWith(new Config().SixmoonMirrorTagPrefix, StringComparison.Ordinal), "sixmoon 3: backups apart from sixmoon 1's");
 
         var mx = Path.Combine(game, MiniVi.Folder, MiniVi.ExeName);
         Put(game, MiniVi.Folder + "/" + MiniVi.ExeName, "x");

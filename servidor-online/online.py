@@ -89,7 +89,7 @@ MAX_STREAMS = 5_000     # teto de conexões abertas no /stream (cada uma é uma 
 MAX_BODY = 1024
 MAX_REPORT = 700_000    # um relatório de erro, com o fim do log
 REPORTS_PER_HOUR = 30   # por IP (relatórios de erro + partidas): ninguém enche o banco
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "larpdilih", "vodka", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "larpdilih", "vodka", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem"}
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "RParagon/Launcher-do-rafa")  # de onde vêm as estrelas
@@ -209,7 +209,7 @@ WATCH_WORKFLOWS = {
     "backup-foxhound.yml": 60, "backup-coolfox.yml": 60, "backup-scarlett.yml": 60, "backup-darner.yml": 60,
     "build-leila.yml": 60, "build-mandy.yml": 60, "build-minivi.yml": 60, "build-oldwolf.yml": 60, "backup-larp.yml": 60, "backup-bogdy.yml": 60, "build-victory-nvidia.yml": 360,
     "build-revictory.yml": 60, "build-turing.yml": 360, "backup-codigo.yml": 360,
-    "backup-vodka.yml": 60, "backup-larp-dilih.yml": 60, "backup-larp-ice.yml": 60,
+    "backup-vodka.yml": 60, "backup-sixmoon3.yml": 60, "backup-larp-dilih.yml": 60, "backup-larp-ice.yml": 60,
 }
 WATCH_EVERY = 10 * 60  # de quanto em quanto tempo o vigia confere
 

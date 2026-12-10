@@ -1,0 +1,131 @@
+# Backup do sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon, a fonte oficial: o código e as releases; github.com/srmooon/sixmoon3
+# é só a vitrine, com o sixmoon-setup.exe): confere as últimas 10 releases da origem e guarda aqui uma cópia de cada
+# pacote que ainda não tem:
+#   sixmoon-3.3.0-windows.zip  ->  release "sixmoon3-v3.3.0"  (o port "sixmoon 3", NVIDIA)
+# Só o zip (o sixmoon.exe com os shaders trocados); o sixmoon-setup.exe é o instalador deles e fica de fora. O DLSS e o
+# D3D12 não vêm no zip e não são guardados aqui: o próprio sixmoon.exe baixa da NVIDIA e do nuget.org na primeira partida.
+#
+# Cada backup leva o pacote, o código-fonte daquela tag e um "git bundle" com o repositório inteiro. O sixmoon é
+# GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar.
+name: Backup do sixmoon 3
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-sixmoon3.yml']
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag específica do sixmoon 3 (vazio = as mais recentes)'
+        required: false
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  OFICIAL: https://git.sixmoon.org
+  REPO: SrMoon/sixmoon
+  API: https://git.sixmoon.org/api/v1/repos/SrMoon/sixmoon
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_IN: ${{ inputs.tag }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          root=$PWD
+          # As releases da origem (um Forgejo, a API tem os mesmos campos do GitHub):
+          # "tag<TAB>pré-lançamento<TAB>nome do arquivo<TAB>endereço<TAB>tamanho"
+          if ! curl -fsS -m 60 "$API/releases?limit=10" > releases.json; then
+            echo "::notice::O git.sixmoon.org não respondeu. Os backups daqui continuam valendo."
+            exit 0
+          fi
+          jq -r '.[] | select(.draft | not) | . as $r | .assets[] | [$r.tag_name, ($r.prerelease|tostring), .name, .browser_download_url, (.size|tostring)] | @tsv' \
+            releases.json > assets.tsv
+
+          export root
+          make_bundle() {
+            [ -f "$root/sixmoon3-repositorio.bundle" ] && return 0
+            git clone -q --mirror "$OFICIAL/$REPO.git" "$root/repo.git"
+            git -C "$root/repo.git" bundle create "$root/sixmoon3-repositorio.bundle" --all
+            git -C "$root/repo.git" bundle verify "$root/sixmoon3-repositorio.bundle"
+          }
+
+          # Um backup: o zip "$3" (endereço "$4", "$5" bytes) da tag "$1" vira a release "sixmoon3-<tag>" aqui.
+          backup_one() {
+            tag="$1" pre="$2" name="$3" url="$4" size="$5"
+            mine="sixmoon3-$tag"
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              # a marca de pré-lançamento acompanha a origem (o autor publica como teste e depois promove)
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
+            fi
+            make_bundle
+            work=$(mktemp -d)
+            curl -fsSL -m 1800 "$url" -o "$work/$name"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            unzip -tq "$work/$name" >/dev/null || { echo "O $name não é um zip inteiro."; return 1; }
+            # o programa tem que estar na raiz do pacote, onde o launcher procura
+            unzip -l "$work/$name" | awk '{print $4}' | grep -qx 'sixmoon.exe' || { echo "O $name não traz o sixmoon.exe na raiz."; return 1; }
+            curl -fsSL -m 600 "$OFICIAL/$REPO/archive/$tag.zip" -o "$work/sixmoon3-$tag-source.zip"
+            jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body' "$root/releases.json" > "$work/upstream-notes.md" || true
+            cp "$root/sixmoon3-repositorio.bundle" "$work/"
+            (cd "$work" && sha256sum "$name" "sixmoon3-$tag-source.zip" sixmoon3-repositorio.bundle > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag]($OFICIAL/$REPO/releases/tag/$tag) do [sixmoon 3]($OFICIAL/$REPO),"
+              echo "> feito pelo Launcher do Rafa. O sixmoon é software livre sob a GPL-3.0-or-later; o código-fonte desta versão"
+              echo "> (\`sixmoon3-$tag-source.zip\`) e o repositório inteiro (\`sixmoon3-repositorio.bundle\`) estão anexados."
+              echo "> Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump. O DLSS e o D3D12 não estão aqui:"
+              echo "> o sixmoon.exe baixa da NVIDIA e do nuget.org."
+              echo
+              echo "---"
+              echo
+              head -c 20000 "$work/upstream-notes.md"
+            } > "$work/notes.md"
+            extra=()
+            if [ "$pre" = true ]; then extra+=(--prerelease); fi
+            gh release create "$mine" "$work/$name" "$work/sixmoon3-$tag-source.zip" "$work/sixmoon3-repositorio.bundle" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" "${extra[@]}" --title "sixmoon 3 ${tag} (backup)" --notes-file "$work/notes.md" --latest=false
+          }
+
+          export -f make_bundle backup_one
+          failed=0
+          while IFS=$'\t' read -r tag pre name url size; do
+            [ -n "${TAG_IN:-}" ] && [ "$tag" != "$TAG_IN" ] && continue
+            case "$tag" in *[!A-Za-z0-9._-]*) echo "tag estranha: $tag"; continue;; esac
+            case "$name" in sixmoon-*-windows.zip) ;; *) continue;; esac
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$url" "$size" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q '.[] | select(.tagName | startswith("sixmoon3-")) | .tagName' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed

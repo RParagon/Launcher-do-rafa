@@ -382,7 +382,7 @@ public partial class MainWindow
             case Bogdy.Key: // a saída do victory-amd.exe (vai para jogo-bogdy.log) e o crashes.log em %LOCALAPPDATA%\VIctoryBogdy\data
                 dirs.Add((Bogdy.DataDir, "crashes.log"));
                 break;
-            case Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.AlphaKey or Larp.AlphaAmdKey: // a saída do larp.exe (vai para jogo-larp.log); os registros dele ficam em data
+            case Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey: // a saída do larp.exe (vai para jogo-larp.log); os registros dele ficam em data
                 dirs.Add((Larp.Of(port).DataDir, "*.log"));
                 break;
             case SandBar.Key: // o play grava o log da partida (e o crashes.log) em %LOCALAPPDATA%\victory-sandbar\logs

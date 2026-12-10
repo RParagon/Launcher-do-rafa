@@ -723,6 +723,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Vodka(Config c) =>
         new(c.VodkaOwner, c.VodkaRepo, c.VodkaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O sixmoon 3 fica em &lt;pasta do jogo&gt;\sixmoon3 (o zip traz o sixmoon.exe na raiz; o DLSS e o D3D12 ele baixa ao lado).</summary>
+    public static PortSource Sixmoon3(Config c) =>
+        new(c.Sixmoon3Owner, c.Sixmoon3Repo, c.Sixmoon3AssetName, LauncherDoRafa.Larp.Sixmoon3ExeName, c.Sixmoon3MirrorTagPrefix, LauncherDoRafa.Larp.Sixmoon3Port.Folder) { MirrorOnly = true };
+
     /// <summary>
     /// O Donnie Alpha fica em &lt;pasta do jogo&gt;\donnie-alpha (NVIDIA) ou \donnie-alpha-amd (AMD); o zip traz
     /// bin\donnie-alpha.exe. As releases ficam no repositório do Donnie, com tags "donniealpha-v&lt;versão&gt;" e um zip

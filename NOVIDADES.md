@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🌙 Novo port em teste: **sixmoon 3**, a terceira geração do sixmoon (do srmoon), refeita sobre o motor do larp e bem mais leve que o sixmoon 1. Só NVIDIA, com 10 GB de vídeo ou mais. Na primeira partida, o próprio sixmoon baixa o DLSS da NVIDIA e o D3D12 da Microsoft.
+- 🎉 O Launcher do Rafa foi aceito no PortWatch! Um aviso no canto leva para a página dele lá, para quem quiser deixar uma curtida (aparece uma vez só).
 ## v3.1.32 · 10/12/2026
 
 - 🎹 MOD MENU na tela de teclas: uma aba nova, junto de "A pé", "Carro e moto" e as outras, mostra no mesmo teclado desenhado a tecla que abre o LDR Menu e cada atalho (veículo, armas, procurado, invencível, acompanhante, câmera lenta, câmera livre, primeira pessoa...), e em azul as teclas fixas do port. Clique num atalho e aperte a tecla nova, com Ctrl, Shift ou Alt se quiser, ou clique numa tecla livre e escolha o atalho que vai nela. ✕ tira o atalho e ↺ volta ao padrão. Uma tecla do port não pode ir para o mod menu, e o choque aparece em amarelo.
