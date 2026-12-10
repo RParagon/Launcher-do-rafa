@@ -91,8 +91,25 @@ public partial class MainWindow
     private static readonly Color LdrMenuColor = Color.Parse("#A98BFF"); // a tecla que abre o menu
     private static readonly Color PortColor = Color.Parse("#5B9BFF");    // tecla fixa do port
     private static readonly Color ClashColor = Color.Parse("#FFD166");   // as duas coisas na mesma tecla
+    private static readonly Color MovedColor = Color.Parse("#3DDC97");   // o atalho que mudou sozinho de tecla neste port
 
+    /// <summary>A tecla de cada atalho como a pessoa deixou (escolhida, à mão ou a padrão).</summary>
+    private Dictionary<string, string> _ldrWanted = new();
+    /// <summary>A tecla de cada atalho neste port, depois de adaptar (o que o JOGAR grava no zrox.toml).</summary>
     private Dictionary<string, string> _ldrNow = new();
+    private List<ModMenu.Move> _ldrMoves = [];
+
+    /// <summary>Quais atalhos o launcher pode mudar de tecla: não o escrito à mão no zrox.toml (a câmera lenta sim, como no JOGAR).</summary>
+    private bool LdrMovable(string name, Dictionary<string, string> chosen) =>
+        name == "slow_motion" || chosen.ContainsKey(name) || !_ldrHand.ContainsKey(name);
+
+    /// <summary>O que muda num port: com "adaptar sozinho", as trocas de tecla; sem, os atalhos que ficam desligados.</summary>
+    private List<ModMenu.Move> LdrMovesFor(IReadOnlyList<(string Key, string Who)> taken, Dictionary<string, string> chosen) =>
+        _settings.LdrKeysAdapt
+            ? ModMenu.Adapt(_ldrWanted, taken, n => LdrMovable(n, chosen))
+            : ModMenu.LdrKeyRows.Where(r => r.Name != "menu" && LdrMovable(r.Name, chosen) && _ldrWanted[r.Name] != "none"
+                                            && taken.Any(t => t.Key.Equals(_ldrWanted[r.Name], StringComparison.OrdinalIgnoreCase)))
+                .Select(r => new ModMenu.Move(r.Name, _ldrWanted[r.Name], "none", ModMenu.TakenBy(_ldrWanted[r.Name], taken)!)).ToList();
     private List<(string Key, string Who)> _ldrTakenNow = [];
 
     /// <summary>Os atalhos que caem nesta tecla do desenho (com ou sem Ctrl, Shift ou Alt).</summary>
@@ -108,9 +125,27 @@ public partial class MainWindow
         BindingsList.Children.Clear();
         var chosen = LdrChosen();
         _ldrTakenNow = LdrTaken();
-        _ldrNow = ModMenu.LdrKeyRows.ToDictionary(r => r.Name, r => LdrKeyOf(r.Name, chosen));
+        _ldrWanted = ModMenu.LdrKeyRows.ToDictionary(r => r.Name, r => LdrKeyOf(r.Name, chosen));
+        _ldrMoves = LdrMovesFor(_ldrTakenNow, chosen);
+        _ldrNow = _ldrWanted.ToDictionary(kv => kv.Key, kv => _ldrMoves.FirstOrDefault(m => m.Name == kv.Key)?.To ?? kv.Value);
 
         BindingsList.Children.Add(TkTabs());
+        // adaptar sozinho: o atalho que bate com uma tecla do port vai para uma livre só nesse port
+        var adapt = new CheckBox
+        {
+            IsChecked = _settings.LdrKeysAdapt, FontSize = 12, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 4),
+            Content = T("Adaptar sozinho a cada port: o atalho que bate com uma tecla do port vai para uma tecla livre (Home, End, Insert...) só nesse port"),
+        };
+        ToolTip.SetTip(adapt, T("Desligado, o atalho que bate com uma tecla do port fica sem tecla nesse port (a opção continua no menu do F4)."));
+        adapt.IsCheckedChanged += (_, _) =>
+        {
+            _settings.LdrKeysAdapt = adapt.IsChecked == true;
+            if (!PreviewMode) _settings.Save();
+            BindingsNote.Foreground = Green;
+            BindingsNote.Text = T("✓ Salvo. Vale no próximo JOGAR COM MOD MENU.");
+            BuildLdrKeysList();
+        };
+        BindingsList.Children.Add(adapt);
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 4) };
         head.Children.Add(new TextBlock
         {
@@ -119,7 +154,7 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
         });
         var legend = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 430 };
-        foreach (var (color, name) in new[] { (LdrMenuColor, "Abre o menu"), (LdrColor, "Atalho do LDR Menu"), (PortColor, "Tecla do port (fixa)"), (ClashColor, "Choque") })
+        foreach (var (color, name) in new[] { (LdrMenuColor, "Abre o menu"), (LdrColor, "Atalho do LDR Menu"), (MovedColor, "Mudou sozinho neste port"), (PortColor, "Tecla do port (fixa)"), (ClashColor, "Choque") })
         {
             var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(10, 2, 0, 2) };
             item.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center });
@@ -163,6 +198,7 @@ public partial class MainWindow
         cards.Children.Add(LdrCard(T("CRIAR E IR"), LdrColor, rows.Where(r => r.Name is "spawn_vehicle" or "spawn_companion" or "spawn_prop" or "teleport_waypoint"), chosen));
         cards.Children.Add(LdrCard(T("CÂMERA E OLHAR"), LdrColor, rows.Where(r => r.Name is "free_camera" or "first_person" or "look" or "inspect"), chosen));
         cards.Children.Add(LdrPortCard());
+        cards.Children.Add(LdrConflictsCard(chosen));
         BindingsList.Children.Add(cards);
     }
 
@@ -216,7 +252,8 @@ public partial class MainWindow
         var port = zrox is null ? [] : PortOn(zrox);
         var waiting = _ldrCapture is { } c && ldr.Any(o => o.Name == c);
         var clash = ldr.Count > 0 && port.Count > 0;
-        var color = clash ? ClashColor : ldr.Any(o => o.Name == "menu") ? LdrMenuColor : ldr.Count > 0 ? LdrColor : port.Count > 0 ? PortColor : Color.Parse("#40FFFFFF");
+        var moved = ldr.Count > 0 && ldr.All(o => _ldrMoves.Any(m => m.Name == o.Name));
+        var color = clash ? ClashColor : ldr.Any(o => o.Name == "menu") ? LdrMenuColor : moved ? MovedColor : ldr.Count > 0 ? LdrColor : port.Count > 0 ? PortColor : Color.Parse("#40FFFFFF");
         var used = ldr.Count > 0 || port.Count > 0;
         var panel = new StackPanel { Spacing = 1 };
         panel.Children.Add(new TextBlock { Text = T(cap), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(used ? color : Color.Parse("#59FFFFFF")) });
@@ -281,7 +318,7 @@ public partial class MainWindow
             menu.Items.Add(new MenuItem { Header = F("Pôr em {0}:", key), IsEnabled = false });
             foreach (var r in ModMenu.LdrKeyRows)
             {
-                var item = new MenuItem { Header = F("{0} (agora: {1})", T(r.Label), _ldrNow[r.Name] == "none" ? T("Nenhuma") : _ldrNow[r.Name]) };
+                var item = new MenuItem { Header = F("{0} (agora: {1})", T(r.Label), _ldrWanted[r.Name] == "none" ? T("Nenhuma") : _ldrWanted[r.Name]) };
                 var n = r.Name;
                 item.Click += (_, _) => SetLdrKey(n, key);
                 menu.Items.Add(item);
@@ -300,8 +337,10 @@ public partial class MainWindow
         });
         foreach (var (name, def, label) in rows)
         {
-            var key = _ldrNow[name];
-            var who = ModMenu.TakenBy(key, _ldrTakenNow);
+            var key = _ldrWanted[name];
+            var move = _ldrMoves.FirstOrDefault(m => m.Name == name);
+            // adaptado neste port, não há choque: só mostra para onde foi
+            var who = move is { To: not "none" } ? null : ModMenu.TakenBy(key, _ldrTakenNow);
             var waiting = _ldrCapture == name;
             var chip = new Button
             {
@@ -311,6 +350,7 @@ public partial class MainWindow
             chip.Classes.Add("ghost");
             if (waiting) { chip.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); chip.BorderBrush = Pink; }
             else if (who is not null) chip.BorderBrush = new SolidColorBrush(ClashColor);
+            else if (move is not null) chip.BorderBrush = new SolidColorBrush(MovedColor);
             else if (key != def) chip.BorderBrush = new SolidColorBrush(Color.Parse("#99FFD166"));
             ToolTip.SetTip(chip, F("Padrão: {0} · clique para trocar", def));
             var n = name;
@@ -324,13 +364,27 @@ public partial class MainWindow
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             text.Children.Add(new TextBlock { Text = T(label), FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White });
             string? hint = null;
-            if (key == "none") hint = T("Sem atalho: fica só no menu.");
+            if (move is { To: not "none" }) hint = F("Neste port vai para {0}: {1} é do {2}.", move.To, ModMenu.BaseKey(move.From), T(move.Who));
+            else if (key == "none") hint = T("Sem atalho: fica só no menu.");
             else if (who is not null && name == "menu") hint = F("{0} também é do {1}: os dois abrem juntos. Escolha outra tecla.", ModMenu.BaseKey(key), T(who));
             else if (who is not null && key.Equals(ModMenu.BaseKey(key), StringComparison.OrdinalIgnoreCase)) hint = F("Desligado neste port: {0} é do {1}. Escolha outra tecla para usar aqui.", key, T(who));
             else if (who is not null) hint = F("O {0} também é do {1}: o port reage junto. Escolha outra tecla.", ModMenu.BaseKey(key), T(who));
             else if (_ldrHand.ContainsKey(name) && !chosen.ContainsKey(name)) hint = T("Trocada à mão no zrox.toml do port.");
             if (hint is not null)
-                text.Children.Add(new TextBlock { Text = hint, FontSize = 9.5, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(who is not null ? ClashColor : Color.Parse("#8CFFFFFF")) });
+                text.Children.Add(new TextBlock { Text = hint, FontSize = 9.5, TextWrapping = TextWrapping.Wrap,
+                                                  Foreground = new SolidColorBrush(who is not null ? ClashColor : move is not null ? MovedColor : Color.Parse("#8CFFFFFF")) });
+            // em quais ports essa tecla é do port (o que acontece em cada um fica no quadro CONFLITOS NOS PORTS)
+            var ports = ModMenu.PortsUsing(key).Where(p => p != PortKey).Select(ModMenu.PortName).ToList();
+            if (ports.Count > 0)
+            {
+                var also = new TextBlock
+                {
+                    Text = F("Bate também com: {0}", string.Join(", ", ports.Take(3)) + (ports.Count > 3 ? F(" e mais {0}", ports.Count - 3) : "")),
+                    FontSize = 9.5, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")),
+                };
+                ToolTip.SetTip(also, string.Join("\n", ports));
+                text.Children.Add(also);
+            }
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             row.Children.Add(text);
             Grid.SetColumn(keys, 1);
@@ -338,6 +392,48 @@ public partial class MainWindow
             list.Children.Add(row);
         }
         return Card(list, color);
+    }
+
+    /// <summary>
+    /// CONFLITOS NOS PORTS: em cada port do launcher (sem contar os mods da página MODS), os atalhos que batem com as teclas
+    /// dele e o que acontece com cada um (vai para outra tecla, ou fica sem). Ports com o mesmo resultado ficam juntos.
+    /// </summary>
+    private Control LdrConflictsCard(Dictionary<string, string> chosen)
+    {
+        var list = new StackPanel { Spacing = 6 };
+        list.Children.Add(new TextBlock
+        {
+            Text = T("CONFLITOS NOS PORTS"), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2, Foreground = new SolidColorBrush(ClashColor), Margin = new Thickness(0, 0, 0, 2),
+        });
+        var hint = new SolidColorBrush(Color.Parse("#8CFFFFFF"));
+        var groups = ModMenu.Ports
+            .Select(p => (Port: p, Text: string.Join(", ", LdrMovesFor(ModMenu.TakenKeys(p, []), chosen).Select(m =>
+                F("{0} {1} → {2}", T(ModMenu.LdrKeyRows.First(r => r.Name == m.Name).Label), m.From, m.To == "none" ? T("sem atalho") : m.To)))))
+            .Where(x => x.Text.Length > 0)
+            .GroupBy(x => x.Text).ToList();
+        if (groups.Count == 0)
+            list.Children.Add(new TextBlock { Text = T("Com estas teclas, nenhum port bate com o LDR Menu."), FontSize = 11, Foreground = hint, TextWrapping = TextWrapping.Wrap });
+        foreach (var g in groups)
+        {
+            var here = g.Any(x => x.Port == PortKey);
+            var item = new StackPanel { Spacing = 1 };
+            item.Children.Add(new TextBlock
+            {
+                Text = string.Join(", ", g.Select(x => ModMenu.PortName(x.Port))) + (here ? " · " + T("este port") : ""), FontSize = 11, FontWeight = FontWeight.SemiBold,
+                Foreground = new SolidColorBrush(here ? MovedColor : Colors.White), TextWrapping = TextWrapping.Wrap,
+            });
+            item.Children.Add(new TextBlock { Text = g.Key, FontSize = 10, Foreground = hint, TextWrapping = TextWrapping.Wrap });
+            list.Children.Add(item);
+        }
+        list.Children.Add(new TextBlock
+        {
+            Text = _settings.LdrKeysAdapt ? T("Cada troca vale só naquele port: nos outros, o atalho fica na tecla que você escolheu.")
+                                          : T("Com \"Adaptar sozinho\" desligado, esses atalhos ficam sem tecla nesses ports."),
+            FontSize = 9.5, Foreground = hint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
+        });
+        var card = Card(list, ClashColor);
+        card.Width = 556;
+        return card;
     }
 
     /// <summary>O quadro das teclas do port (e dos mods da página MODS instalados nele): fixas, só para ver.</summary>

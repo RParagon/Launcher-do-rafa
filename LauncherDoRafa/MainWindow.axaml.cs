@@ -1302,7 +1302,7 @@ public partial class MainWindow : Window
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
                 var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
-                var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys);
+                var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
                 if (keysNote.Count > 0) SetBusy(string.Join(" ", keysNote), true);
             }
             _gameWithMods = withMods && ModMenu.Supported(PortKey);

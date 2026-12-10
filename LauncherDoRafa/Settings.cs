@@ -314,6 +314,9 @@ public sealed class Settings
     /// <summary>As teclas do LDR Menu escolhidas na tela TECLAS DO MOD MENU (nome do atalho no zrox.toml → tecla, "none" = sem
     /// atalho). Valem em todos os ports; o que bater com a tecla de um port fica desligado só nele. Ver ModMenu.WithChosenKeys.</summary>
     public Dictionary<string, string> LdrKeys { get; set; } = new();
+    /// <summary>O atalho do LDR Menu que bate com uma tecla do port vai sozinho para uma tecla livre (Home, End, Insert...)
+    /// nesse port (ModMenu.Adapt). Desligado, fica sem atalho nesse port, como antes.</summary>
+    public bool LdrKeysAdapt { get; set; } = true;
     /// <summary>O truekeys (TrueKeys): vazio = desligado, "auto" = ligado, menos com um controle conectado, "always" = sempre.</summary>
     public string TrueKeys { get; set; } = "";
 

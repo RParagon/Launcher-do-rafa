@@ -588,7 +588,7 @@ public static class ModMenu
     /// <see cref="TakenKeys"/>): veja <see cref="WithFreeKeys"/>. Volta o que avisar (os atalhos desligados nesta partida).
     /// </remarks>
     public static List<string> WriteSettings(string port, string game, string lang, string slowKey, IReadOnlyList<(string Key, string Who)>? taken = null,
-                                             IReadOnlyDictionary<string, string>? chosen = null)
+                                             IReadOnlyDictionary<string, string>? chosen = null, bool adapt = false)
     {
         var said = new List<string>();
         try
@@ -600,7 +600,7 @@ public static class ModMenu
             var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var updated = WithLanguage(text, lang);
             updated = WithChosenKeys(updated, Chosen(chosen, slowKey));
-            updated = WithFreeKeys(updated, taken ?? [], said);
+            updated = WithFreeKeys(updated, taken ?? [], said, adapt);
             if (updated != text) File.WriteAllText(path, updated, new UTF8Encoding(false));
         }
         catch { /* sem o arquivo, o menu fica no idioma de antes */ }
@@ -626,11 +626,16 @@ public static class ModMenu
         var taken = new List<(string, string)>();
         // os próprios ports (conferido nos logs e no LEIA-ME de cada um)
         // larp e os ports feitos dele (Donnie Alpha, DILIH, VODKA, MiniVi): F10 abre o menu do port, F5 liga o "a pé",
-        // F6 solta/prende o mouse, F8 é a câmera do carro e F9 o painel de desempenho (mouse.rs e overlay/perf.rs).
+        // F6 solta/prende o mouse, F7 liga a primeira pessoa (settings/menu.rs: "F7 switches the first_person option, menu
+        // open or not"), F8 é a câmera do carro e F9 o painel de desempenho (mouse.rs e overlay/perf.rs).
         // Sem isso, abrir o F10 também criava um acompanhante do LDR Menu, e o F9 do painel ligava o invencível.
         if (Larp.Is(port) || port == MiniVi.Key)
             taken.AddRange([("F10", "larp (menu do port)"), ("F5", "larp (modo a pé)"), ("F6", "larp (mouse)"),
-                ("F8", "larp (câmera do carro)"), ("F9", "larp (painel de desempenho)")]);
+                ("F7", "larp (primeira pessoa)"), ("F8", "larp (câmera do carro)"), ("F9", "larp (painel de desempenho)")]);
+        // o MiniXS também abre o menu dele com F1 e mostra o painel com F3 (LEIA-ME dele)
+        if (port == MiniVi.Key) taken.AddRange([("F1", "MiniXS (menu)"), ("F3", "MiniXS (painel)")]);
+        // VIctory Bogdy: F9 o painel de desempenho, F7 a primeira pessoa (LEIA-ME da v1.5.0)
+        if (port == Bogdy.Key) taken.AddRange([("F9", "Bogdy (painel de desempenho)"), ("F7", "Bogdy (primeira pessoa)")]);
         if (port == Whiplash.NvidiaKey) taken.AddRange([("F9", "Whiplash (telemetria)"), ("F10", "Whiplash (configurações)")]);
         // os mods da página MODS (as teclas da receita de cada um)
         foreach (var id in extraMods)
@@ -772,6 +777,48 @@ public static class ModMenu
     public static string? TakenBy(string chord, IReadOnlyList<(string Key, string Who)> taken) =>
         chord == "none" ? null : taken.FirstOrDefault(t => t.Key.Equals(BaseKey(chord), StringComparison.OrdinalIgnoreCase)).Who;
 
+    /// <summary>
+    /// As teclas para onde um atalho vai sozinho quando a dele é do port, nessa ordem. Nenhum port do launcher usa estas
+    /// (conferido no código do larp e nos LEIA-ME); o jogo só usa PageUp, PageDown e Delete dentro dos menus dele.
+    /// </summary>
+    public static readonly string[] AdaptPool = ["Home", "End", "Insert", "PageUp", "PageDown", "Delete"];
+
+    /// <summary>Um atalho que muda de tecla num port: de onde, para onde ("none" se não sobrou tecla) e quem tem a tecla.</summary>
+    public sealed record Move(string Name, string From, string To, string Who);
+
+    /// <summary>
+    /// Adapta os atalhos ao port: cada um cuja tecla é do port (com ou sem Ctrl, Shift ou Alt, porque o port olha só a
+    /// tecla) vai para a primeira de <see cref="AdaptPool"/> livre, com os mesmos modificadores. `wanted` tem a tecla de
+    /// cada atalho (nome → tecla, o menu junto); `movable` diz quais o launcher pode mudar (a tecla do menu nunca muda, e a
+    /// que a pessoa escreveu à mão no zrox.toml também não).
+    /// </summary>
+    public static List<Move> Adapt(IReadOnlyDictionary<string, string> wanted, IReadOnlyList<(string Key, string Who)> taken, Func<string, bool> movable)
+    {
+        var moves = new List<Move>();
+        bool Moves(string name) => name != "menu" && movable(name) && wanted.TryGetValue(name, out var k) && TakenBy(k, taken) is not null;
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, _, _) in LdrKeyRows)
+            if (wanted.TryGetValue(name, out var k) && k != "none" && !Moves(name)) used.Add(k);
+        foreach (var (name, _, _) in LdrKeyRows)
+        {
+            if (!Moves(name)) continue;
+            var from = wanted[name];
+            var mods = from[..^BaseKey(from).Length];
+            var to = AdaptPool.Select(p => mods + p).FirstOrDefault(c => TakenBy(c, taken) is null && !used.Contains(c)) ?? "none";
+            if (to != "none") used.Add(to);
+            moves.Add(new Move(name, from, to, TakenBy(from, taken)!));
+        }
+        return moves;
+    }
+
+    /// <summary>O nome de um port para a lista "bate com" da tela de teclas.</summary>
+    public static string PortName(string port) =>
+        Larp.Is(port) ? Larp.Of(port).Name : port == MiniVi.Key ? "MiniXS" : port == Whiplash.NvidiaKey ? "Whiplash NVIDIA" : port == Bogdy.Key ? Bogdy.Name : port;
+
+    /// <summary>Os ports em que esta tecla é do port (sem contar os mods da página MODS, que dependem do que está instalado).</summary>
+    public static List<string> PortsUsing(string chord) =>
+        chord == "none" ? [] : Ports.Where(p => TakenBy(chord, TakenKeys(p, [])) is not null).ToList();
+
     /// <summary>A marca dos atalhos que o launcher soltou no zrox.toml (para pôr de volta quando não baterem mais).</summary>
     public const string FreedMark = "# launcher:";
 
@@ -781,9 +828,10 @@ public static class ModMenu
     /// tecla padrão (a linha sai). Um atalho que a pessoa trocou à mão fica como ela deixou. A tecla do menu (F4) nunca
     /// é solta: sem ela não há menu; o choque dela vai só como aviso. `said` recebe o que avisar.
     /// </summary>
-    public static string WithFreeKeys(string text, IReadOnlyList<(string Key, string Who)> taken, List<string> said)
+    public static string WithFreeKeys(string text, IReadOnlyList<(string Key, string Who)> taken, List<string> said, bool adapt = false)
     {
         string? Who(string key) => taken.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Who;
+        if (adapt) return WithAdaptedKeys(text, taken, said, Who);
         var off = new List<string>();
         foreach (var (name, def) in LdrShortcuts)
         {
@@ -811,6 +859,46 @@ public static class ModMenu
         var menuKey = KeyLine(text, "menu") is { } ml ? System.Text.RegularExpressions.Regex.Match(ml, "=\\s*\"([^\"]*)\"").Groups[1].Value : "F4";
         if (menuKey == "F4" && Who("F4") is { } menu) said.Add(Tr.F("O {0} também abre com F4: com o LDR Menu ligado, os dois menus abrem juntos. Use um só de cada vez.", menu));
         else if (menuKey != "F4" && Who(menuKey) is { } menu2) said.Add(Tr.F("O LDR Menu abre com {0}, que também é do {1}: troque a tecla do menu em TECLAS DO MOD MENU.", menuKey, menu2));
+        return text;
+    }
+
+    /// <summary>
+    /// <see cref="WithFreeKeys"/> com "adaptar sozinho": o atalho que bate com o port vai para uma tecla livre (Adapt), com
+    /// a mesma marca <see cref="FreedMark"/>, e volta à dele no próximo JOGAR num port onde não bate.
+    /// </summary>
+    private static string WithAdaptedKeys(string text, IReadOnlyList<(string Key, string Who)> taken, List<string> said, Func<string, string?> who)
+    {
+        var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var movable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mineLines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, def, _) in LdrKeyRows)
+        {
+            var line = KeyLine(text, name);
+            if (line is not null && line.Contains(FreedMark, StringComparison.Ordinal)) { mineLines.Add(name); line = null; }
+            if (line is null) { wanted[name] = def; movable.Add(name); continue; }
+            var v = System.Text.RegularExpressions.Regex.Match(line, "=\\s*[\"']?([^\"'#]*)").Groups[1].Value.Trim();
+            wanted[name] = IsChord(v) ? v : def;
+            // a escolhida no launcher (e a câmera lenta do seletor antigo) se adapta; a escrita à mão fica como a pessoa deixou
+            if (name == "slow_motion" || line.Contains(ChosenMark, StringComparison.Ordinal)) movable.Add(name);
+        }
+        var moves = Adapt(wanted, taken, movable.Contains);
+        var moved = new List<string>();
+        var off = new List<string>();
+        foreach (var (name, _, label) in LdrKeyRows)
+        {
+            if (moves.FirstOrDefault(m => m.Name == name) is { } m)
+            {
+                text = WithValue(text, "keys", name, m.To, $"{FreedMark} {BaseKey(m.From)} é do {m.Who}; volta sozinho");
+                if (m.To == "none") off.Add($"{m.From} ({m.Who})");
+                else moved.Add($"{Tr.T(label)} {m.From} → {m.To}");
+            }
+            else if (mineLines.Contains(name)) text = WithoutKey(text, name);
+        }
+        if (moved.Count > 0) said.Add(Tr.F("LDR Menu: atalhos trocados de tecla neste port, porque a tecla é dele: {0}.", string.Join(", ", moved)));
+        if (off.Count > 0) said.Add(Tr.F("LDR Menu: atalhos desligados nesta partida, porque a tecla já é de outro: {0}.", string.Join(", ", off.Distinct())));
+        var menuKey = wanted["menu"];
+        if (menuKey == "F4" && who("F4") is { } menu) said.Add(Tr.F("O {0} também abre com F4: com o LDR Menu ligado, os dois menus abrem juntos. Use um só de cada vez.", menu));
+        else if (menuKey != "F4" && TakenBy(menuKey, taken) is { } menu2) said.Add(Tr.F("O LDR Menu abre com {0}, que também é do {1}: troque a tecla do menu em TECLAS DO MOD MENU.", menuKey, menu2));
         return text;
     }
 
