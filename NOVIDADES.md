@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.29 · 10/12/2026
+
 - 📁 larp, larp AMD, iceboerg, DILIH, VODKA, Donnie Alpha e MiniXS: os saves e o cache de shaders podem ir para outro disco. Em PASTAS > DADOS DO PORT, clique em MUDAR e escolha a pasta; PADRÃO traz de volta. Cada port fica numa pasta só dele.
 
 ## v3.1.28 · 10/12/2026
