@@ -41,6 +41,7 @@ mod coop_proto;
 mod extras;
 mod i18n;
 mod more;
+mod fun;
 mod places;
 mod places_table;
 mod util;
@@ -152,6 +153,7 @@ fn register(m: &mut Mod) {
         coop::unload(g, &coop_unload);
         extras::unload(g, &sh);
         more::unload(g, &sh);
+        fun::unload(g, &sh);
         let _ = g.set_traffic_density(None);
         let _ = g.set_parked_vehicle_density(None);
         if g.player_model_changed() {
@@ -859,6 +861,7 @@ impl LRafaMenu {
             ]
             .into_iter()
             .chain(player_rows(g, &self.shared))
+            .chain(fun::player_rows(&self.shared))
             .collect(),
         ))
     }
@@ -902,6 +905,7 @@ impl LRafaMenu {
             .into_iter()
             .chain(vehicle_rows(g, sh))
             .chain(more::vehicle_rows(g, sh))
+            .chain(fun::vehicle_rows(sh))
             .collect(),
         )
     }
@@ -1162,7 +1166,7 @@ impl MenuHandler for LRafaMenu {
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
         // as linhas e páginas do LDR Menu 1.1 (extras.rs)
-        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.extra(g, menu, &event)? {
+        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.fun_event(g, menu, &event)? || self.extra(g, menu, &event)? {
             return Ok(());
         }
         match event {

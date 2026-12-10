@@ -42,6 +42,8 @@ pub(crate) struct Shared {
     pub car_blip: Option<Blip>,
     /// O que é de more.rs.
     pub more: more::More,
+    /// O que é de fun.rs.
+    pub fun: crate::fun::Fun,
 }
 
 pub(crate) type SharedRef = Rc<RefCell<Shared>>;
