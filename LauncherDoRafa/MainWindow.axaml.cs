@@ -336,12 +336,13 @@ public partial class MainWindow : Window
         PreloadCloseBtn.Click += (_, _) => PreloadOverlay.IsVisible = false;
         PreloadStartBtn.Click += async (_, _) => await StartOrStopPreloadAsync();
         PreloadBeforePlayCheck.IsCheckedChanged += (_, _) => { _settings.PreloadBeforePlayOn = PreloadBeforePlayCheck.IsChecked == true; _settings.Save(); };
-        BindingsOpenBtn.Click += (_, _) => { if (IsFoxhound || IsVamdLike) OpenPortWindow(); else OpenBindings(); };
+        BindingsOpenBtn.Click += (_, _) => { if ((IsFoxhound || IsVamdLike) && !TrueKeysKeysHere) OpenPortWindow(); else OpenBindings(); };
+        BindingsFileBtn.Click += (_, _) => OpenTrueKeysIni();
         ControlsKeysBtn.Click += (_, _) => OpenBindings();
         BindingsPortBtn.Click += (_, _) => OpenFoxhoundWindow("");
         BindingsCloseBtn.Click += (_, _) => CloseBindings();
         BindingsDoneBtn.Click += (_, _) => CloseBindings();
-        BindingsResetBtn.Click += (_, _) => ResetBindings();
+        BindingsResetBtn.Click += (_, _) => { if (_tkMode) ResetTrueKeys(); else ResetBindings(); };
         BindingsMnkOnBtn.Click += (_, _) => TurnOnMnk();
         SensitivitySlider.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) OnSensitivityChanged(); };
         // Capturando uma tecla: pega antes de qualquer outra coisa (Esc, F1, Tab, Enter...).
@@ -7602,6 +7603,9 @@ public partial class MainWindow : Window
 
     private void OpenBindings()
     {
+        // com o truekeys ligado neste port, as teclas que valem são as dele
+        if (TrueKeysKeysHere) { OpenTrueKeysBindings(); return; }
+        LeaveTrueKeysMode();
         var amd = IsAmd;
         // XEN, cool_fox, VIctory AMD, mandy, foxhound e sixmoon: as teclas deles, só para ver (o Victory troca aqui)
         // o ScarlettPort, o Leila e o Darner usam o mesmo bindings.ini do Victory, na pasta deles
@@ -7784,11 +7788,11 @@ public partial class MainWindow : Window
     {
         if (_capture is null || !BindingsOverlay.IsVisible) return;
         e.Handled = true;
-        var name = Bindings.FromAvaloniaKey(e.Key);
+        var name = _tkMode ? TrueKeysKeys.FromAvaloniaKey(e.Key) : Bindings.FromAvaloniaKey(e.Key);
         if (name is null)
         {
             BindingsNote.Foreground = Red;
-            BindingsNote.Text = T("Essa tecla o Victory não usa. Tente outra.");
+            BindingsNote.Text = _tkMode ? T("Essa tecla o truekeys não lê. Tente outra.") : T("Essa tecla o Victory não usa. Tente outra.");
             return;
         }
         SetCaptured(name);
@@ -7813,6 +7817,7 @@ public partial class MainWindow : Window
 
     private void SetCaptured(string key)
     {
+        if (_tkMode) { SetTrueKeysCaptured(key); return; }
         var (action, index) = _capture!.Value;
         _capture = null;
         var list = _binds.Keys[action];
@@ -7835,6 +7840,7 @@ public partial class MainWindow : Window
 
     private void OnSensitivityChanged()
     {
+        if (_tkMode) { OnTrueKeysSensitivityChanged(Math.Round(SensitivitySlider.Value, 2)); return; }
         var v = Math.Round(SensitivitySlider.Value, 3);
         SensitivityText.Text = v.ToString("0.000", CultureInfo.InvariantCulture);
         if (_bindsLoading || !BindingsOverlay.IsVisible) return;
@@ -8570,6 +8576,19 @@ public partial class MainWindow : Window
                 _starTimer?.Stop();
                 SetStarsAt(1.4, hover: false); // as 6 acesas
                 StarsCount.Text = "73"; StarsCount.IsVisible = true;
+                break;
+            case "truekeysbindings" or "truekeysbindingswait": // a tela de teclas do truekeys (uma tecla trocada; esperando a nova)
+                VersionInstalled.Text = _latest!.Tag;
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                _settings.TrueKeys = TrueKeys.Auto;
+                _settings.TrueKeysKeys["jump"] = "K";
+                _settings.TrueKeysKeys["duck"] = "C";
+                OpenBindings();
+                BindingsNote.Text = "";
+                if (state == "truekeysbindingswait") { _capture = ("handbrake", 0); BuildTrueKeysList(); BindingsNote.Text = T("Aperte a tecla (ou clique com o mouse) para esse botão.");
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (BindingsList.Parent?.Parent is ScrollViewer sv) sv.Offset = new Vector(0, 560); }, Avalonia.Threading.DispatcherPriority.Background); }
                 break;
             case "bindings":
                 VersionInstalled.Text = _latest!.Tag;

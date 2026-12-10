@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- ⌨️ Teclas do truekeys no launcher: com o truekeys ligado, o TECLAS (e o MUDAR TECLAS da página MODS) abre a tela de teclas com as ações em português. Clique, aperte a tecla nova e já vale, até com o jogo aberto. A sensibilidade do mouse também fica ali, e o ARQUIVO COMPLETO abre o truekeys.ini inteiro para quem quiser mexer em tudo.
 - ⚠️ larp e Donnie Alpha: quando o launcher desliga o frame gen por causa do mod menu numa placa de até 10 GB, o aviso agora fica na tela com o jogo aberto e depois que ele fecha, em vez de sumir na hora.
 - 🔗 larp e larp AMD: o launcher agora segue a fonte oficial nova do larp (git.larpcity.xyz/larpcity/larp) e o espelho dela no GitHub (larpcity/larp), no lugar do endereço antigo (gamingwithhomie/larp).
 

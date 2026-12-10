@@ -110,6 +110,7 @@ try
     DonnieAlphaTests.Run(Path.Combine(root, "donnie-alpha"), Check);
     CoopTests.Run(Check);
     await TrueKeysTests.Run(Path.Combine(root, "truekeys"), Check);
+    TrueKeysKeysTests.Run(Path.Combine(root, "truekeys-keys"), Check);
     PastasTests.Run(Path.Combine(root, "pastas"), Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }

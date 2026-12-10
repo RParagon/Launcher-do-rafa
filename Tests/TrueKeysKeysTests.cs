@@ -1,0 +1,121 @@
+using System.Text;
+using LauncherDoRafa;
+
+/// <summary>A tela de teclas do truekeys: ler e trocar só o lado esquerdo das linhas certas do truekeys.ini.</summary>
+static class TrueKeysKeysTests
+{
+    // um pedaço do truekeys.ini padrão (v0.2.2), com as linhas que a tela mexe e vizinhas que não podem mudar
+    private const string Ini = """
+        [options]
+        aim_key = Mouse2
+        tap_ms = 120
+
+        [native]
+        # On foot
+        Space = JUMP
+        LCtrl = DUCK DIVE   # DIVE: swimming
+        LShift = SPRINT ACCURATE_AIM VEH_PUSHBIKE_SPRINT_ALT   # bicycle sprint too
+        F = ENTER QUICK_SWAP_WEAPON PARACHUTE_DETACH
+        E = CONTEXT CONTEXT_Y LOOT TALK INTERACT_LOCKON_Y DYNAMIC_SCENARIO PICKUP
+        Q = COVER
+        R = RELOAD MELEE_FIRE
+        G = QUICK_THROW QUICK_THROW_AIM
+        T = DETONATE
+        B = PING
+        N = PHONE
+        Z = SELECT_RADAR_MODE MAINTAIN_RADAR_MODE REVEAL_HUD
+        C = LOOK_BEHIND
+        V = NEXT_CAMERA
+        M = MAP
+        Mouse1 = ATTACK DRAW_WEAPON
+        Mouse1 = MELEE_GRAPPLE_ATTACK MELEE_GRAPPLE_ATTACK_HOLD_ON
+        Mouse2 = AIM INTERACT_LOCKON MELEE_STRAFE
+        F = VEH_EXIT
+        G = VEH_HORN
+        H = VEH_HEADLIGHT_NEXT VEH_SHUFFLE
+        X = VEH_DUCK
+        Space = VEH_HANDBRAKE VEH_HANDBRAKE_ALT VEH_PUSHBIKE_JUMP
+        B = VEH_CAR_BOOST
+        Mouse1 = VEH_ATTACK VEH_CAR_ATTACK
+        Mouse2 = VEH_AIM VEH_CAR_AIM
+        W = VEH_BOAT_ACCELERATE VEH_FLY_THROTTLE_UP
+        S = VEH_BRAKE VEH_CAR_BRAKE
+        W = GAME_MENU_STICK_UP FRONTEND_NAV_UP
+
+        [mouse]
+        camera = native
+        sensitivity = 1.0
+        aim_sensitivity = 0.7
+
+        [common]
+        P = key:Esc   # pause, as Esc
+
+        [foot]
+        W = @LS_UP
+        S = @LS_DOWN
+        A = @LS_LEFT
+        D = @LS_RIGHT
+        R = MELEE_ATTACK MELEE_ATTACK_HOLD_ON
+
+        [aim : -]
+        X = key:Left   # switch shoulder
+
+        [vehicle]
+        W = LOCKPICK_LEFT_UD*-1 VEH_ACCELERATE*level VEH_CAR_ACCELERATE*level
+        S = LOCKPICK_LEFT_UD
+        A = @STEER_LEFT
+        D = @STEER_RIGHT
+        Q = toggle:key:F15 toggle:layer:radio
+        """;
+
+    public static void Run(string root, Action<bool, string> check)
+    {
+        var none = new Dictionary<string, string>();
+        var now = TrueKeysKeys.Current(Ini, none);
+        check(TrueKeysKeys.Actions.All(a => now[a.Id] == a.Default), "truekeys keys: every action finds its line, with the default key");
+        check(TrueKeysKeys.Actions.All(a => TrueKeysKeys.IsKey(a.Default)), "truekeys keys: every default is a key truekeys reads");
+        check(TrueKeysKeys.Actions.Select(a => a.Id).Distinct().Count() == TrueKeysKeys.Actions.Length, "truekeys keys: ids are unique");
+        check(TrueKeysKeys.Current(null, new Dictionary<string, string> { ["jump"] = "K" })["jump"] == "K", "truekeys keys: without the file, the saved key shows");
+        check(TrueKeysKeys.Apply(Ini, none) == Ini, "truekeys keys: nothing saved leaves the file as it is");
+
+        var saved = new Dictionary<string, string>
+        {
+            ["jump"] = "K", ["aim"] = "Mouse4", ["accelerate"] = "Up", ["duck"] = "C", ["pause"] = "F12",
+            [TrueKeysKeys.Sensitivity] = "1.75", ["nada"] = "Q", ["horn"] = "nao-e-tecla",
+        };
+        var after = TrueKeysKeys.Apply(Ini, saved);
+        var lines = after.Split('\n');
+        check(lines.Contains("K = JUMP") && lines.Contains("Space = VEH_HANDBRAKE VEH_HANDBRAKE_ALT VEH_PUSHBIKE_JUMP"),
+            "truekeys keys: jump moves, the handbrake on the same key stays");
+        check(lines.Contains("C = DUCK DIVE   # DIVE: swimming"), "truekeys keys: the comment after the line stays");
+        check(lines.Contains("aim_key = Mouse4") && lines.Contains("Mouse4 = AIM INTERACT_LOCKON MELEE_STRAFE"), "truekeys keys: aim moves aim_key too");
+        check(lines.Contains("Up = LOCKPICK_LEFT_UD*-1 VEH_ACCELERATE*level VEH_CAR_ACCELERATE*level") && lines.Contains("Up = VEH_BOAT_ACCELERATE VEH_FLY_THROTTLE_UP")
+              && lines.Contains("W = GAME_MENU_STICK_UP FRONTEND_NAV_UP") && lines.Contains("W = @LS_UP"),
+            "truekeys keys: accelerate moves the car and boat lines, walking and menus keep W");
+        check(lines.Contains("F12 = key:Esc   # pause, as Esc"), "truekeys keys: pause moves");
+        check(lines.Contains("sensitivity = 1.75") && lines.Contains("aim_sensitivity = 0.7"), "truekeys keys: only [mouse] sensitivity changes");
+        check(lines.Contains("G = VEH_HORN"), "truekeys keys: a saved value that is not a key is left out");
+        check(TrueKeysKeys.Current(after, none)["jump"] == "K" && TrueKeysKeys.CurrentSensitivity(after, none) == 1.75,
+            "truekeys keys: the file reads back what was written");
+        check(TrueKeysKeys.Apply(after, saved) == after, "truekeys keys: applying twice changes nothing");
+        check(after.Split('\n').Length == Ini.Split('\n').Length, "truekeys keys: no line added or removed");
+
+        // no arquivo de verdade: CRLF e BOM ficam, e o arquivo some se não existir
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, TrueKeys.Ini);
+        check(!TrueKeysKeys.ApplyToGame(root, saved), "truekeys keys: no file, nothing written");
+        File.WriteAllText(path, Ini.Replace("\n", "\r\n"), new UTF8Encoding(true));
+        check(TrueKeysKeys.ApplyToGame(root, saved), "truekeys keys: the game file is changed");
+        var bytes = File.ReadAllBytes(path);
+        var text = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        check(bytes[0] == 0xEF && text.Contains("K = JUMP\r\n") && !text.Replace("\r\n", "").Contains('\n'), "truekeys keys: BOM and CRLF are kept");
+        check(!TrueKeysKeys.ApplyToGame(root, saved), "truekeys keys: same keys again, the file is not touched");
+        check(!File.Exists(path + ".launcher"), "truekeys keys: no temporary file is left");
+
+        check(TrueKeysKeys.FromAvaloniaKey(Avalonia.Input.Key.LeftCtrl) == "LCtrl" && TrueKeysKeys.FromAvaloniaKey(Avalonia.Input.Key.NumPad5) == "Num5"
+              && TrueKeysKeys.FromAvaloniaKey(Avalonia.Input.Key.F11) == "F11" && TrueKeysKeys.FromAvaloniaKey(Avalonia.Input.Key.OemSemicolon) == "Semicolon",
+            "truekeys keys: launcher keys map to truekeys names");
+        check(TrueKeysKeys.Display("Semicolon") == Bindings.Display("0xBA") && TrueKeysKeys.Display("Num5") == Bindings.Display("0x65"),
+            "truekeys keys: shown with the ABNT symbols, as on the Victory screen");
+    }
+}
