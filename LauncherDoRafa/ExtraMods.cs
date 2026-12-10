@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// Mods de outros autores, instalados com um clique (a página MODS), no larp (todos) e no Darner.
+/// Mods de outros autores, instalados com um clique (a página MODS), nos ports que têm carregador de mods próprio: o larp
+/// (todos), o VODKA, o Darner, o jaxe (AMD e NVIDIA) e o ReVIctory (conferido no código de cada um, 10/12/2026).
 ///
 /// O launcher não guarda nem redistribui nenhum: baixa a versão mais nova do GitHub do próprio autor, confere o SHA-256 que
 /// o GitHub publica e põe os arquivos onde as instruções do autor mandam. Tudo que escreve fica anotado em ldr-mods.json; o
@@ -18,6 +19,12 @@ namespace LauncherDoRafa;
 /// Onde fica cada coisa:
 ///   larp    Bin  = a pasta do larp.exe      Mods = a pasta "mods" ao lado da "bin"    ldr-mods.json ao lado da "bin"
 ///   Darner  Bin  = a pasta do darner.exe    Mods = &lt;DARNER_HOME&gt;\mods                 ldr-mods.json em &lt;DARNER_HOME&gt;
+///   VODKA   Bin  = a pasta do vodka.exe     Mods = "mods" ao lado do vodka.exe           ldr-mods.json ao lado do vodka.exe
+///   jaxe    Bin  = a pasta do jaxe.exe      Mods = "mods" ao lado do jaxe.exe            ldr-mods.json ao lado do jaxe.exe
+///   ReVIc.  Bin  = a pasta do victory.exe   Mods = %LOCALAPPDATA%\revictory\mods          ldr-mods.json ao lado do victory.exe
+///                                           (o ReVIctory só carrega com VICTORY_MODS=1: o launcher passa, com um mod instalado)
+/// O VODKA usa a receita do larp e o jaxe e o ReVIctory, a do Darner (os dois são do VIctory, como ele). Neles o Kerosene e
+/// os addons dele ficam de fora: o Kerosene procura as pastas do larp e do Darner.
 /// </summary>
 public static class ExtraMods
 {
@@ -40,8 +47,9 @@ public static class ExtraMods
                              Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null)
     {
         public string Page => $"https://github.com/{Owner}/{Repo}";
-        public bool On(string port) => port != LauncherDoRafa.Darner.Key || Darner is not null;
-        public Recipe For(string port) => port == LauncherDoRafa.Darner.Key ? Darner ?? throw new InvalidOperationException(Name) : Larp;
+        public bool On(string port) => (!VictoryLike(port) || Darner is not null)
+                                       && (!NewPort(port) || (Id != "kerosene" && !Needs.Contains("kerosene")));
+        public Recipe For(string port) => VictoryLike(port) ? Darner ?? throw new InvalidOperationException(Name) : Larp;
         public string[] Needs => Requires ?? [];
     }
 
@@ -144,8 +152,14 @@ public static class ExtraMods
             "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, [], ["vise"]),
     ];
 
-    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Darner.Key];
+    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Darner.Key, "vamd", JaxeNvidia.Key, "revictory"];
     public static bool Supported(string port) => Ports.Contains(port);
+
+    /// <summary>Os ports do VIctory: a receita do Darner.</summary>
+    public static bool VictoryLike(string port) => port is Darner.Key or "vamd" or JaxeNvidia.Key or "revictory";
+
+    /// <summary>Os que entraram depois (sem o Kerosene).</summary>
+    private static bool NewPort(string port) => port is Larp.VodkaKey or "vamd" or JaxeNvidia.Key or "revictory";
 
     // ------------------------------------------------------------------ as pastas
 
@@ -162,6 +176,11 @@ public static class ExtraMods
         if (!Supported(port) || ModMenu.PortDir(port, game) is not { } bin) return null;
         if (port == Darner.Key)
             return File.Exists(Path.Combine(bin, Darner.ExeName)) ? new Folders(bin, Path.Combine(Darner.Home, "mods"), Darner.Home) : null;
+        // VODKA e jaxe: a "mods" ao lado do .exe (o jaxe também lê essa)
+        if (port == Larp.VodkaKey) return File.Exists(Path.Combine(bin, Larp.VodkaExeName)) ? new Folders(bin, Path.Combine(bin, "mods"), bin) : null;
+        if (port is "vamd" or JaxeNvidia.Key) return File.Exists(Path.Combine(bin, "jaxe.exe")) ? new Folders(bin, Path.Combine(bin, "mods"), bin) : null;
+        if (port == "revictory")
+            return File.Exists(Path.Combine(bin, ReVictory.ExeName)) ? new Folders(bin, Path.Combine(ReVictory.Home, "mods"), bin) : null;
         // o carregador do Kerosene procura a "mods" ao lado da "bin"
         if (!File.Exists(Path.Combine(bin, Larp.ExeName)) || !Path.GetFileName(bin).Equals("bin", StringComparison.OrdinalIgnoreCase)) return null;
         var root = Path.GetDirectoryName(bin)!;

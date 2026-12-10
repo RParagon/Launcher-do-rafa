@@ -2349,7 +2349,7 @@ public static partial class Tr
         ["O pacote do {0} mudou de formato (faltou {1}): não instalei nada."] = "قالب بسته {0} عوض شده ({1} نیست): چیزی نصب نشد.",
         ["Outro mod instalado já usa o arquivo {0}. Remova ele antes."] = "مود نصب‌شده دیگری از فایل {0} استفاده می‌کند. اول آن را حذف کنید.",
         ["Os arquivos do {0} sumiram logo depois de instalar: o antivírus deve ter tirado. O mod não foi instalado."] = "فایل‌های {0} درست بعد از نصب ناپدید شدند: احتمالاً آنتی‌ویروس حذفشان کرده. مود نصب نشد.",
-        ["Os outros mods funcionam no larp e no Darner. Instale um dos dois na Biblioteca e volte aqui."] = "مودهای دیگر روی larp و Darner کار می‌کنند. یکی را از کتابخانه نصب کنید و برگردید.",
+        ["Os outros mods funcionam no larp, no VODKA, no Darner, no jaxe e no ReVIctory. Instale um deles na Biblioteca e volte aqui."] = "مودهای دیگر روی larp، VODKA، Darner، jaxe و ReVIctory کار می‌کنند. یکی از آن‌ها را از کتابخانه نصب کنید و برگردید.",
         ["⚠ Faltam arquivos deste mod (o antivírus pode ter tirado). Instale de novo ou remova."] = "⚠ بعضی فایل‌های این مود نیستند (شاید آنتی‌ویروس حذف کرده). دوباره نصب یا حذفش کنید.",
         ["✓ Instalado. Saiu a {0}."] = "✓ نصب شده. نسخه {0} منتشر شد.",
         ["✓ Instalado: liga junto com o jogo."] = "✓ نصب شده: همراه بازی روشن می‌شود.",
