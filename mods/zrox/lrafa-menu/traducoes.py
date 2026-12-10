@@ -2,6 +2,12 @@
 # `python3 traducoes.py` gera src/i18n_table.rs e confere se toda frase do código (t("...") e tf("...")) tem
 # tradução aqui, e se os {} batem. Rode depois de mudar um texto do menu.
 T = {
+"Super jump": ("Super pulo", "Súper salto", "Суперпрыжок"),
+"Jump about ten metres high. Falls don't hurt you while it's on.": ("Pula uns dez metros de altura. Enquanto está ligado, quedas não machucam.", "Salta unos diez metros de alto. Mientras está activado, las caídas no hacen daño.", "Прыжок метров на десять. Пока включено, падения не ранят."),
+"Instant brake": ("Freio instantâneo", "Freno instantáneo", "Мгновенный тормоз"),
+"The handbrake stops the vehicle at once.": ("O freio de mão para o veículo na hora.", "El freno de mano detiene el vehículo al instante.", "Ручной тормоз сразу останавливает транспорт."),
+"Flying car": ("Carro voador", "Coche volador", "Летающая машина"),
+"Flies where the camera looks: accelerate and brake for speed, horn to climb, handbrake to go down.": ("Voa para onde a câmera olha: acelere e freie para a velocidade, buzina para subir, freio de mão para descer.", "Vuela hacia donde mira la cámara: acelera y frena para la velocidad, claxon para subir, freno de mano para bajar.", "Летит туда, куда смотрит камера: газ и тормоз — скорость, гудок — вверх, ручник — вниз."),
 "Too many vehicles around: drive away a little and try again": ("Veículos demais por perto: afaste-se um pouco e tente de novo", "Demasiados vehículos cerca: aléjate un poco e inténtalo de nuevo", "Слишком много транспорта рядом: отъедьте немного и попробуйте снова"),
 "No room ahead for a vehicle: turn to an open space": ("Sem espaço na frente para um veículo: vire para um lugar aberto", "No hay espacio delante para un vehículo: gira hacia un lugar abierto", "Впереди нет места для транспорта: повернитесь к открытому месту"),
 "Still waiting for the ground at the last place: one moment": ("Ainda esperando o chão do último lugar carregar: um momento", "Aún esperando que cargue el suelo del último lugar: un momento", "Ещё ждём загрузки земли в прошлом месте: секунду"),

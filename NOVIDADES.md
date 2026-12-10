@@ -11,6 +11,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 - ⌨️ truekeys agora é o teclado e mouse padrão do launcher, e funciona também no VODKA, no jaxe, no SandBar, no Old Wolf, no VIctory xmem, no foxhound e no ReVIctory. Quem tem um controle conectado ao clicar em JOGAR continua jogando com o controle. Dá para desligar na página MODS.
 - 🧩 MODS: a página agora vale também para o VODKA, o jaxe (VIctory AMD e jaxe NVIDIA) e o ReVIctory, que têm carregador de mods próprio. O Kerosene e os addons dele continuam só no larp e no Darner.
+- 🦘 LDR Menu 1.3: super pulo (em Jogador), freio instantâneo no freio de mão e carro voador, que vai para onde a câmera olha (em Veículo). Chega com a próxima versão do mod menu.
 - 🍸 VODKA, larp DILIH e larp iceboerg: as versões novas chegam ao launcher em até uma hora. Antes podiam levar um dia, porque o backup desses três dependia só do agendamento do GitHub.
 - 🧩 MODS: mais 11 mods do portwatch com um clique: VImenu, ViceCam, ViceMon, LarpFPV (drone), FP DriveCam, Spotify Radio (com o Kerosene) e, com o VISE, Flying Cars, QuicksilverVI, Prone Firing, Open All Interiors e Lightbar. Quem precisa do VISE ou do Kerosene avisa e só instala depois dele.
 - 📥 MODS: botão IMPORTAR MOD. Escolha o .zip que baixou (ou o .asi, .dll ou .luau) e o launcher põe cada arquivo na pasta certa do port, guarda o save antes e desfaz tudo em REMOVER.
