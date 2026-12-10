@@ -313,6 +313,9 @@ public sealed class Settings
     public string LdrSlowKey { get; set; } = "";
     /// <summary>O truekeys (TrueKeys): vazio = desligado, "auto" = ligado, menos com um controle conectado, "always" = sempre.</summary>
     public string TrueKeys { get; set; } = "";
+
+    /// <summary>As teclas do truekeys trocadas na tela TECLAS E MOUSE (id da ação → tecla; "mouse.sensitivity"). Ver TrueKeysKeys.</summary>
+    public Dictionary<string, string> TrueKeysKeys { get; set; } = new();
     /// <summary>O truekeys já foi ligado como padrão uma vez (ApplyTrueKeysDefault): quem desligar depois continua desligado.</summary>
     public bool TrueKeysDefaultApplied { get; set; }
 

@@ -41,6 +41,9 @@ public partial class MainWindow
                 _settings.Save();
                 await Task.Run(() => TrueKeys.PutAsync(game));
                 _trueKeysActive = true;
+                // as teclas trocadas no launcher (o instalador pode ter acabado de criar ou recriar o arquivo)
+                try { if (_settings.TrueKeysKeys.Count > 0) await Task.Run(() => TrueKeysKeys.ApplyToGame(game, _settings.TrueKeysKeys)); }
+                catch (Exception ex) { Debug.WriteLine($"truekeys: as teclas do launcher não entraram no arquivo: {ex.Message}"); }
                 return null;
             }
             if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));
@@ -117,7 +120,7 @@ public partial class MainWindow
         {
             if (newer) Add(T("ATUALIZAR"), true, () => _ = ChangeTrueKeysAsync(true));
             Add(T("DESLIGAR"), false, () => _ = ChangeTrueKeysAsync(false));
-            Add(T("MUDAR TECLAS"), false, OpenTrueKeysIni);
+            Add(T("MUDAR TECLAS"), false, () => { if (TrueKeysHere) OpenTrueKeysBindings(); else OpenTrueKeysIni(); });
         }
         Add(T("VER AS TECLAS"), false, () => OpenUrl(TrueKeys.ControlMap));
         Add(T("PÁGINA DO MOD"), false, () => OpenUrl(TrueKeys.Page));
@@ -136,14 +139,15 @@ public partial class MainWindow
     {
         if (PreviewMode) return;
         var ini = System.IO.Path.Combine(_settings.GamePath, TrueKeys.Ini);
+        var note = BindingsOverlay.IsVisible ? BindingsNote : ExtraModsNote;
         if (!File.Exists(ini))
         {
-            ExtraModsNote.Foreground = Yellow;
-            ExtraModsNote.Text = T("As teclas ficam no truekeys.ini, que aparece na pasta do jogo depois do primeiro JOGAR com ele.");
+            note.Foreground = Yellow;
+            note.Text = T("As teclas ficam no truekeys.ini, que aparece na pasta do jogo depois do primeiro JOGAR com ele.");
             return;
         }
         try { Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { ini } })?.Dispose(); }
-        catch (Exception ex) { ExtraModsNote.Foreground = Red; ExtraModsNote.Text = F("Não deu certo: {0}", ex.Message); }
+        catch (Exception ex) { note.Foreground = Red; note.Text = F("Não deu certo: {0}", ex.Message); }
     }
 
     /// <summary>LIGAR (baixa e deixa pronto para o próximo JOGAR), ATUALIZAR ou DESLIGAR (devolve a DLL do jogo já).</summary>
