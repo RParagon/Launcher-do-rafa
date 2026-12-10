@@ -101,9 +101,11 @@ jobs:
           PY
             [ -f "$work/pkg/scripts/get-runtimes.ps1" ] || { echo "O pacote não tem o scripts/get-runtimes.ps1."; return 1; }
             # os runtimes, pelo script deles (SHA-256 fixado e assinatura de cada DLL)
-            # -Command, e não -File: com -File a lista chega como um texto só ("D3D12,DLSS,...") e o script recusa
+            # -Command, e não -File: com -File a lista chega como um texto só ("D3D12,DLSS,...") e o script recusa.
+            # O PATH do Git Bash tem um segundo curl.exe (o do Git): o Get-Command curl.exe do script acha os dois e
+            # tenta abrir "os dois caminhos juntos". Só o do Windows (system32) fica no PATH do script.
             pwsh -NoProfile -ExecutionPolicy Bypass -Command \
-              "& '$(cygpath -w "$work/pkg/scripts/get-runtimes.ps1")' -Destination '$(cygpath -w "$work/pkg")' -Components $RUNTIMES"
+              "\$env:PATH = (\$env:PATH -split ';' | Where-Object { \$_ -and (\$_ -match 'system32' -or -not (Test-Path -LiteralPath (Join-Path \$_ 'curl.exe'))) }) -join ';'; & '$(cygpath -w "$work/pkg/scripts/get-runtimes.ps1")' -Destination '$(cygpath -w "$work/pkg")' -Components $RUNTIMES"
             for f in D3D12/D3D12Core.dll dlss/nvngx_dlss.dll fsr/amd_fidelityfx_loader_dx12.dll streamline/sl.interposer.dll SDL3.dll; do
               [ -f "$work/pkg/$f" ] || { echo "Faltou o runtime $f."; return 1; }
             done
