@@ -44,10 +44,10 @@ public static class TrueKeysKeys
         new("reload", "Armas", "Recarregar e agarrar", "R", [("native", "RELOAD"), ("foot", "MELEE_ATTACK")]),
         new("throw", "Armas", "Arremesso rápido", "G", [("native", "QUICK_THROW")]),
         new("detonate", "Armas", "Detonar", "T", [("native", "DETONATE")]),
-        new("accelerate", "Veículo", "Acelerar", "W", [("vehicle", "VEH_ACCELERATE*level"), ("native", "VEH_BOAT_ACCELERATE")]),
+        new("accelerate", "Veículo", "Acelerar", "W", [("vehicle", "VEH_ACCELERATE*level"), ("native", "VEH_BOAT_ACCELERATE"), ("bicycle", "VEH_PUSHBIKE_PEDAL")]),
         new("brake", "Veículo", "Frear e dar ré", "S", [("native", "VEH_BRAKE"), ("vehicle", "LOCKPICK_LEFT_UD")]),
-        new("steerleft", "Veículo", "Virar para a esquerda", "A", [("vehicle", "@STEER_LEFT")]),
-        new("steerright", "Veículo", "Virar para a direita", "D", [("vehicle", "@STEER_RIGHT")]),
+        new("steerleft", "Veículo", "Virar para a esquerda", "A", [("vehicle", "@STEER_LEFT"), ("boat", "VEH_BOAT_TURN_LEFT_ONLY")]),
+        new("steerright", "Veículo", "Virar para a direita", "D", [("vehicle", "@STEER_RIGHT"), ("boat", "VEH_BOAT_TURN_RIGHT_ONLY")]),
         new("handbrake", "Veículo", "Freio de mão", "Space", [("native", "VEH_HANDBRAKE")]),
         new("exit", "Veículo", "Sair do veículo", "F", [("native", "VEH_EXIT")]),
         new("horn", "Veículo", "Buzina", "G", [("native", "VEH_HORN")]),
@@ -66,14 +66,77 @@ public static class TrueKeysKeys
         new("pause", "Geral", "Pausar", "P", [("common", "key:Esc")]),
     ];
 
+    /// <summary>
+    /// Teclas do truekeys que aparecem no desenho do teclado, mas não se trocam na tela (o ARQUIVO COMPLETO troca): lidas do
+    /// arquivo do mesmo jeito, para o desenho mostrar o que vale de fato.
+    /// </summary>
+    public static readonly TrueKeysAction[] Info =
+    [
+        new("rest", "A pé", "Descansar", "Backspace", [("native", "DYNAMIC_REST_SCENARIO")]),
+        new("greet", "A pé", "Cumprimentar e responder sim", "G", [("foot", "INTERACT_LOCKON_POS")]),
+        new("taunt", "A pé", "Provocar e responder não", "H", [("foot", "INTERACT_LOCKON_NEG")]),
+        new("wheel", "Armas", "Roda de armas (segurar)", "Tab", [("native", "OPEN_WHEEL_MENU")]),
+        new("holster", "Armas", "Guardar a arma", "X", [("foot", "tap:key:Tab")]),
+        new("slot1", "Armas", "Desarmado", "1", [("foot", "weapon:1")]),
+        new("slot2", "Armas", "Arma corpo a corpo", "2", [("foot", "weapon:2")]),
+        new("slot3", "Armas", "Pistolas", "3", [("foot", "weapon:3")]),
+        new("slot4", "Armas", "Equipamentos (binóculo, lanterna, vara de pesca)", "4", [("foot", "weapon:4")]),
+        new("slot5", "Armas", "Armas longas", "5", [("foot", "weapon:5")]),
+        new("slot6", "Armas", "Outras armas e arremessáveis", "6", [("foot", "weapon:6")]),
+        new("prevweapon", "Armas", "Arma anterior", "WheelUp", [("foot", "weapon:prev")]),
+        new("nextweapon", "Armas", "Próxima arma", "WheelDown", [("foot", "weapon:next")]),
+        new("lookback2", "A pé", "Olhar para trás", "Mouse3", [("foot", "key:C")]),
+        new("talk", "Veículo", "Falar com pessoas (segurar)", "E", [("vehicle", "layer:talk")]),
+        new("radioprev", "Veículo", "Rádio: estação anterior", "Comma", [("vehicle", "tap(350-470):HUD_QUICK_SELECT_AUDIO_SELECTION_PREV")]),
+        new("radionext", "Veículo", "Rádio: próxima estação", "Period", [("vehicle", "tap(350-470):HUD_QUICK_SELECT_AUDIO_SELECTION_NEXT")]),
+        new("leanfwd", "Veículo", "Inclinar para a frente (moto, bicicleta)", "Num8", [("vehicle", "pad:LS_UP")]),
+        new("leanback", "Veículo", "Inclinar para trás (moto, bicicleta)", "Num5", [("vehicle", "pad:LS_DOWN")]),
+        new("vehprev", "Veículo", "Arma do veículo anterior", "WheelUp", [("vehicle", "VEH_SELECT_PREV_WEAPON")]),
+        new("vehnext", "Veículo", "Próxima arma do veículo", "WheelDown", [("vehicle", "VEH_SELECT_NEXT_WEAPON")]),
+        new("focus", "Geral", "Modo foco", "CapsLock", [("native", "SPECIAL_ABILITY")]),
+    ];
+
+    /// <summary>A cor de cada ação no desenho do teclado, como no mapa do truekeys.</summary>
+    public enum Kind { Movement, Action, Combat, Vehicle, Camera, Menu }
+
+    public static Kind KindOf(string id) => id switch
+    {
+        "forward" or "back" or "left" or "right" or "jump" or "sprint" or "duck" or "leanfwd" or "leanback" => Kind.Movement,
+        "enter" or "context" or "cover" or "rest" or "greet" or "taunt" or "talk" => Kind.Action,
+        "aim" or "attack" or "reload" or "throw" or "detonate" or "vehattack" or "vehaim" or "wheel" or "holster" or "prevweapon"
+            or "nextweapon" or "vehprev" or "vehnext" or "focus" => Kind.Combat,
+        "lookback" or "lookback2" or "camera" or "radar" or "ping" => Kind.Camera,
+        "map" or "phone" or "pause" => Kind.Menu,
+        _ when id.StartsWith("slot", StringComparison.Ordinal) => Kind.Combat,
+        _ => Kind.Vehicle,
+    };
+
+    /// <summary>O nome curto que cabe na tecla desenhada.</summary>
+    public static string Short(string id) => id switch
+    {
+        "forward" => "Frente", "back" => "Trás", "left" or "steerleft" => "Esquerda", "right" or "steerright" => "Direita",
+        "jump" => "Pular", "sprint" => "Correr", "duck" => "Agachar", "enter" => "Entrar", "context" => "Interagir",
+        "cover" => "Proteger", "aim" or "vehaim" => "Mirar", "attack" or "vehattack" => "Atirar", "reload" => "Recarga",
+        "throw" => "Arremessar", "detonate" => "Detonar", "accelerate" => "Acelerar", "brake" => "Frear / ré",
+        "handbrake" => "Freio de mão", "exit" => "Sair", "horn" => "Buzina", "lights" => "Farol", "boost" => "Turbo",
+        "vehduck" => "Abaixar", "radio" => "Rádio", "map" => "Mapa", "phone" => "Celular", "radar" => "Radar",
+        "ping" => "Marcar", "lookback" or "lookback2" => "Olhar atrás", "camera" => "Câmera", "pause" => "Pausar",
+        "rest" => "Descansar", "greet" => "Sim / oi", "taunt" => "Não / provocar", "wheel" => "Roda de armas",
+        "holster" => "Guardar arma", "slot1" => "Mãos", "slot2" => "Corpo a corpo", "slot3" => "Pistolas",
+        "slot4" => "Itens", "slot5" => "Armas longas", "slot6" => "Outras armas", "prevweapon" or "vehprev" => "Arma anterior",
+        "nextweapon" or "vehnext" => "Próxima arma", "talk" => "Falar", "radioprev" => "Rádio ◀",
+        "radionext" => "Rádio ▶", "leanfwd" => "Inclinar frente", "leanback" => "Inclinar trás", "focus" => "Foco",
+        _ => id,
+    };
+
     public static string FilePath(string game) => Path.Combine(game, TrueKeys.Ini);
 
     /// <summary>As teclas que valem agora: as do arquivo (se ele existe e tem a linha), senão a troca salva, senão o padrão.</summary>
-    public static Dictionary<string, string> Current(string? iniText, IReadOnlyDictionary<string, string> saved)
+    public static Dictionary<string, string> Current(string? iniText, IReadOnlyDictionary<string, string> saved, TrueKeysAction[]? actions = null)
     {
         var lines = iniText is null ? null : SplitLines(iniText);
         var d = new Dictionary<string, string>();
-        foreach (var a in Actions)
+        foreach (var a in actions ?? Actions)
             d[a.Id] = (lines is null ? null : KeyOf(lines, a.Targets[0])) ?? saved.GetValueOrDefault(a.Id) ?? a.Default;
         return d;
     }
