@@ -1464,15 +1464,17 @@
                 </Grid>
               </Border>
             </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,12,0,0">
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="0,12,0,0">
               <Button x:Name="BindingsResetBtn" Classes="ghost" Content="PADRÃO DO VICTORY"
                       ToolTip.Tip="Volta as teclas e a sensibilidade para as que vêm com o Victory"/>
               <TextBlock Grid.Column="1" x:Name="BindingsNote" FontSize="11" Foreground="#3DDC97" VerticalAlignment="Center"
                          Margin="12,0" TextTrimming="CharacterEllipsis"/>
-              <Button Grid.Column="2" x:Name="BindingsPortBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="TROCAR NA JANELA DO FOXHOUND"/>
-              <Button Grid.Column="3" x:Name="BindingsFileBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="ARQUIVO COMPLETO"
+              <Button Grid.Column="2" x:Name="BindingsLdrBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="TECLAS DO MOD MENU"
+                      ToolTip.Tip="Escolher as teclas do LDR Menu (o mod menu) e ver as teclas fixas do port"/>
+              <Button Grid.Column="3" x:Name="BindingsPortBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="TROCAR NA JANELA DO FOXHOUND"/>
+              <Button Grid.Column="4" x:Name="BindingsFileBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="ARQUIVO COMPLETO"
                       ToolTip.Tip="Abre o truekeys.ini inteiro no Bloco de Notas, para mexer em tudo"/>
-              <Button Grid.Column="4" x:Name="BindingsDoneBtn" Classes="ghost" Content="PRONTO"
+              <Button Grid.Column="5" x:Name="BindingsDoneBtn" Classes="ghost" Content="PRONTO"
                       Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
             </Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto">

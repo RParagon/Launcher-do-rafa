@@ -587,7 +587,8 @@ public static class ModMenu
     /// Também solta os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele (`taken`, de
     /// <see cref="TakenKeys"/>): veja <see cref="WithFreeKeys"/>. Volta o que avisar (os atalhos desligados nesta partida).
     /// </remarks>
-    public static List<string> WriteSettings(string port, string game, string lang, string slowKey, IReadOnlyList<(string Key, string Who)>? taken = null)
+    public static List<string> WriteSettings(string port, string game, string lang, string slowKey, IReadOnlyList<(string Key, string Who)>? taken = null,
+                                             IReadOnlyDictionary<string, string>? chosen = null)
     {
         var said = new List<string>();
         try
@@ -598,7 +599,7 @@ public static class ModMenu
             var path = Path.Combine(dir, "zrox.toml");
             var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var updated = WithLanguage(text, lang);
-            if (SlowKeys.Contains(slowKey)) updated = WithValue(updated, "keys", "slow_motion", slowKey);
+            updated = WithChosenKeys(updated, Chosen(chosen, slowKey));
             updated = WithFreeKeys(updated, taken ?? [], said);
             if (updated != text) File.WriteAllText(path, updated, new UTF8Encoding(false));
         }
@@ -643,6 +644,129 @@ public static class ModMenu
         return taken;
     }
 
+    /// <summary>A tecla que abre o LDR Menu e os atalhos, com o nome que a tela TECLAS DO MOD MENU mostra.</summary>
+    public static readonly (string Name, string Key, string Label)[] LdrKeyRows =
+    [
+        ("menu", "F4", "Abrir o LDR Menu"),
+        ("spawn_vehicle", "F5", "Criar veículo"), ("give_weapons", "F6", "Dar armas"), ("clear_wanted", "F7", "Tirar o procurado"),
+        ("never_wanted", "F8", "Nunca procurado"), ("invincible", "F9", "Invencível"), ("spawn_companion", "F10", "Criar acompanhante"),
+        ("spawn_prop", "F11", "Criar objeto"), ("inspect", "F12", "Ver o que tem em volta"), ("look", "Shift+F12", "O que está na minha frente"),
+        ("teleport_waypoint", "Shift+F4", "Teleporte para o marcador"), ("free_camera", "Shift+F5", "Câmera livre"),
+        ("first_person", "Shift+F6", "Primeira pessoa"), ("slow_motion", "Shift+F9", "Câmera lenta"),
+    ];
+
+    /// <summary>A tecla padrão (a da DLL) de um atalho do LDR Menu.</summary>
+    public static string DefaultKey(string name) => LdrKeyRows.FirstOrDefault(r => r.Name == name).Key ?? "none";
+
+    /// <summary>A marca das linhas do zrox.toml que vêm da tela TECLAS DO MOD MENU (saem quando a pessoa volta ao padrão).</summary>
+    public const string ChosenMark = "# launcher-tecla";
+
+    /// <summary>As escolhas da tela, com a tecla da câmera lenta do seletor antigo (LdrSlowKey) quando a tela não tem uma.</summary>
+    public static Dictionary<string, string> Chosen(IReadOnlyDictionary<string, string>? chosen, string slowKey)
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in chosen ?? new Dictionary<string, string>())
+            if (LdrKeyRows.Any(r => r.Name == k) && IsChord(v) && !(k == "menu" && v == "none")) d[k] = v;
+        if (!d.ContainsKey("slow_motion") && SlowKeys.Contains(slowKey)) d["slow_motion"] = slowKey;
+        return d;
+    }
+
+    /// <summary>
+    /// O zrox.toml com as teclas escolhidas na tela (marcadas com <see cref="ChosenMark"/>) e sem as que a pessoa voltou ao
+    /// padrão. Linha que a pessoa escreveu à mão e não escolheu no launcher fica como está.
+    /// </summary>
+    public static string WithChosenKeys(string text, IReadOnlyDictionary<string, string> chosen)
+    {
+        foreach (var (name, _, _) in LdrKeyRows)
+        {
+            if (chosen.TryGetValue(name, out var key)) text = WithValue(text, "keys", name, key, ChosenMark);
+            else if (KeyLine(text, name) is { } line && line.Contains(ChosenMark, StringComparison.Ordinal)) text = WithoutKey(text, name);
+        }
+        return text;
+    }
+
+    /// <summary>As teclas que a pessoa escreveu à mão no zrox.toml ao lado do port (sem as que o launcher pôs).</summary>
+    public static Dictionary<string, string> HandKeys(string text)
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, _, _) in LdrKeyRows)
+            if (KeyLine(text, name) is { } line && !line.Contains(FreedMark, StringComparison.Ordinal) && !line.Contains(ChosenMark, StringComparison.Ordinal))
+            {
+                var v = System.Text.RegularExpressions.Regex.Match(line, "=\\s*[\"']?([^\"'#]*)").Groups[1].Value.Trim();
+                if (IsChord(v)) d[name] = v;
+            }
+        return d;
+    }
+
+    public static Dictionary<string, string> HandKeys(string port, string game)
+    {
+        try
+        {
+            var dir = PortDir(port, game);
+            var path = dir is null ? null : Path.Combine(dir, "zrox.toml");
+            return path is not null && File.Exists(path) ? HandKeys(File.ReadAllText(path)) : new(StringComparer.OrdinalIgnoreCase);
+        }
+        catch { return new(StringComparer.OrdinalIgnoreCase); }
+    }
+
+    /// <summary>As teclas que o Z-ROX entende (keys.rs), sem os modificadores.</summary>
+    private static readonly HashSet<string> ZroxKeys = new(
+        ["Backspace", "Tab", "Enter", "Pause", "CapsLock", "Space", "PageUp", "PageDown", "End", "Home", "Left", "Up", "Right", "Down",
+         "Insert", "Delete", "Comma", "Minus", "Period", "NumpadMultiply", "NumpadAdd", "NumpadSubtract", "NumpadDecimal", "NumpadDivide",
+         .. Enumerable.Range(0, 10).Select(i => i.ToString()), .. Enumerable.Range(0, 10).Select(i => "Numpad" + i),
+         .. Enumerable.Range('A', 26).Select(c => ((char)c).ToString()), .. Enumerable.Range(1, 12).Select(i => "F" + i)],
+        StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Um atalho que o Z-ROX lê: "none", ou Ctrl/Shift/Alt (nessa ordem, cada um uma vez) + uma tecla.</summary>
+    public static bool IsChord(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        if (s == "none") return true;
+        var parts = s.Split('+');
+        var mods = parts[..^1];
+        string[] order = ["Ctrl", "Shift", "Alt"];
+        var at = mods.Select(m => Array.IndexOf(order, m)).ToArray();
+        return ZroxKeys.Contains(parts[^1]) && at.All(i => i >= 0) && at.Zip(at.Skip(1)).All(p => p.First < p.Second);
+    }
+
+    /// <summary>A tecla sem os modificadores ("Shift+F5" → "F5").</summary>
+    public static string BaseKey(string chord) => chord.Split('+')[^1];
+
+    /// <summary>
+    /// O atalho que a tecla apertada na tela forma (o nome do Z-ROX, com Ctrl, Shift e Alt), ou null para uma tecla que ele
+    /// não lê ou só um modificador (a tela espera a tecla de verdade).
+    /// </summary>
+    public static string? ChordOf(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers mods)
+    {
+        string? name = key switch
+        {
+            >= Avalonia.Input.Key.A and <= Avalonia.Input.Key.Z => key.ToString(),
+            >= Avalonia.Input.Key.D0 and <= Avalonia.Input.Key.D9 => ((char)('0' + (key - Avalonia.Input.Key.D0))).ToString(),
+            >= Avalonia.Input.Key.NumPad0 and <= Avalonia.Input.Key.NumPad9 => "Numpad" + (key - Avalonia.Input.Key.NumPad0),
+            >= Avalonia.Input.Key.F1 and <= Avalonia.Input.Key.F12 => "F" + (key - Avalonia.Input.Key.F1 + 1),
+            Avalonia.Input.Key.Back => "Backspace", Avalonia.Input.Key.Tab => "Tab", Avalonia.Input.Key.Enter => "Enter",
+            Avalonia.Input.Key.Pause => "Pause", Avalonia.Input.Key.CapsLock => "CapsLock", Avalonia.Input.Key.Space => "Space",
+            Avalonia.Input.Key.PageUp => "PageUp", Avalonia.Input.Key.PageDown => "PageDown", Avalonia.Input.Key.End => "End",
+            Avalonia.Input.Key.Home => "Home", Avalonia.Input.Key.Left => "Left", Avalonia.Input.Key.Up => "Up",
+            Avalonia.Input.Key.Right => "Right", Avalonia.Input.Key.Down => "Down", Avalonia.Input.Key.Insert => "Insert",
+            Avalonia.Input.Key.Delete => "Delete", Avalonia.Input.Key.OemComma => "Comma", Avalonia.Input.Key.OemMinus => "Minus",
+            Avalonia.Input.Key.OemPeriod => "Period", Avalonia.Input.Key.Multiply => "NumpadMultiply", Avalonia.Input.Key.Add => "NumpadAdd",
+            Avalonia.Input.Key.Subtract => "NumpadSubtract", Avalonia.Input.Key.Decimal => "NumpadDecimal", Avalonia.Input.Key.Divide => "NumpadDivide",
+            _ => null,
+        };
+        if (name is null) return null;
+        var pre = (mods.HasFlag(Avalonia.Input.KeyModifiers.Control) ? "Ctrl+" : "") + (mods.HasFlag(Avalonia.Input.KeyModifiers.Shift) ? "Shift+" : "")
+                  + (mods.HasFlag(Avalonia.Input.KeyModifiers.Alt) ? "Alt+" : "");
+        return pre + name;
+    }
+
+    /// <summary>
+    /// Quem já usa a tecla deste atalho (de <see cref="TakenKeys"/>), olhando só a tecla: o larp reage ao F10 com ou sem Ctrl
+    /// (mouse.rs só olha o código da tecla), então Ctrl+F10 também abriria o menu do port.
+    /// </summary>
+    public static string? TakenBy(string chord, IReadOnlyList<(string Key, string Who)> taken) =>
+        chord == "none" ? null : taken.FirstOrDefault(t => t.Key.Equals(BaseKey(chord), StringComparison.OrdinalIgnoreCase)).Who;
+
     /// <summary>A marca dos atalhos que o launcher soltou no zrox.toml (para pôr de volta quando não baterem mais).</summary>
     public const string FreedMark = "# launcher:";
 
@@ -664,7 +788,7 @@ public static class ModMenu
             {
                 // a pessoa (ou o seletor da câmera lenta) escolheu a tecla: só solta se ela também bate
                 var value = System.Text.RegularExpressions.Regex.Match(line, "=\\s*\"([^\"]*)\"").Groups[1].Value;
-                if (name != "slow_motion" || Who(value) is not { } w0) continue;
+                if ((name != "slow_motion" && !line.Contains(ChosenMark, StringComparison.Ordinal)) || Who(value) is not { } w0) continue;
                 text = WithValue(text, "keys", name, "none");
                 text = text.Replace($"{name} = \"none\"", $"{name} = \"none\" {FreedMark} {value} é do {w0}; volta sozinho");
                 off.Add($"{value} ({w0})");
@@ -679,7 +803,9 @@ public static class ModMenu
             else if (mine) text = WithoutKey(text, name);
         }
         if (off.Count > 0) said.Add(Tr.F("LDR Menu: atalhos desligados nesta partida, porque a tecla já é de outro: {0}.", string.Join(", ", off.Distinct())));
-        if (Who("F4") is { } menu) said.Add(Tr.F("O {0} também abre com F4: com o LDR Menu ligado, os dois menus abrem juntos. Use um só de cada vez.", menu));
+        var menuKey = KeyLine(text, "menu") is { } ml ? System.Text.RegularExpressions.Regex.Match(ml, "=\\s*\"([^\"]*)\"").Groups[1].Value : "F4";
+        if (menuKey == "F4" && Who("F4") is { } menu) said.Add(Tr.F("O {0} também abre com F4: com o LDR Menu ligado, os dois menus abrem juntos. Use um só de cada vez.", menu));
+        else if (menuKey != "F4" && Who(menuKey) is { } menu2) said.Add(Tr.F("O LDR Menu abre com {0}, que também é do {1}: troque a tecla do menu em TECLAS DO MOD MENU.", menuKey, menu2));
         return text;
     }
 
@@ -719,9 +845,9 @@ public static class ModMenu
     public static readonly string[] SlowKeys = ["Shift+F9", "CapsLock", "Insert", "Delete", "Home", "End", "J", "K", "L", "O", "U", "none"];
 
     /// <summary>O texto de um zrox.toml com `name = "value"` trocado (ou posto) na seção.</summary>
-    public static string WithValue(string text, string section, string name, string value)
+    public static string WithValue(string text, string section, string name, string value, string? comment = null)
     {
-        var line = $"{name} = \"{value}\"";
+        var line = $"{name} = \"{value}\"" + (comment is null ? "" : " " + comment);
         var nl = text.Contains("\r\n") ? "\r\n" : "\n";
         var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
         int mod = -1, end = lines.Count;

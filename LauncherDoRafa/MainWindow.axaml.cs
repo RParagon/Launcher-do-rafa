@@ -342,7 +342,8 @@ public partial class MainWindow : Window
         BindingsPortBtn.Click += (_, _) => OpenFoxhoundWindow("");
         BindingsCloseBtn.Click += (_, _) => CloseBindings();
         BindingsDoneBtn.Click += (_, _) => CloseBindings();
-        BindingsResetBtn.Click += (_, _) => { if (_tkMode) ResetTrueKeys(); else ResetBindings(); };
+        BindingsResetBtn.Click += (_, _) => { if (_ldrMode) ResetLdrKeys(); else if (_tkMode) ResetTrueKeys(); else ResetBindings(); };
+        BindingsLdrBtn.Click += (_, _) => { if (_ldrMode) OpenBindings(); else OpenLdrKeys(); };
         BindingsMnkOnBtn.Click += (_, _) => TurnOnMnk();
         SensitivitySlider.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) OnSensitivityChanged(); };
         // Capturando uma tecla: pega antes de qualquer outra coisa (Esc, F1, Tab, Enter...).
@@ -1301,7 +1302,7 @@ public partial class MainWindow : Window
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
                 var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
-                var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra));
+                var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys);
                 if (keysNote.Count > 0) SetBusy(string.Join(" ", keysNote), true);
             }
             _gameWithMods = withMods && ModMenu.Supported(PortKey);
@@ -7603,6 +7604,8 @@ public partial class MainWindow : Window
 
     private void OpenBindings()
     {
+        // a mesma janela mostra as teclas do mod menu (TECLAS DO MOD MENU): volta para as do port
+        LeaveLdrKeys();
         // com o truekeys ligado neste port, as teclas que valem são as dele
         if (TrueKeysKeysHere) { OpenTrueKeysBindings(); return; }
         LeaveTrueKeysMode();
@@ -7714,6 +7717,8 @@ public partial class MainWindow : Window
     private void CloseBindings()
     {
         _capture = null;
+        _ldrCapture = null;
+        _ldrMode = false;
         BindingsOverlay.IsVisible = false;
     }
 
@@ -7786,6 +7791,7 @@ public partial class MainWindow : Window
 
     private void OnCaptureKey(object? sender, KeyEventArgs e)
     {
+        if (_ldrMode) { OnLdrCaptureKey(e); return; }
         if (_capture is null || !BindingsOverlay.IsVisible) return;
         e.Handled = true;
         var name = _tkMode ? TrueKeysKeys.FromAvaloniaKey(e.Key) : Bindings.FromAvaloniaKey(e.Key);
@@ -8590,6 +8596,18 @@ public partial class MainWindow : Window
                 if (state == "truekeysbindingswait") { _tkTab = "car"; StartTrueKeysCapture("handbrake"); }
                 if (state is "truekeysair" or "truekeysmenu") { _tkTab = state == "truekeysair" ? "air" : "menu"; BuildTrueKeysList(); }
                 if (state == "truekeyscards") Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (BindingsList.Parent?.Parent is ScrollViewer sv) sv.Offset = new Vector(0, 99999); }, Avalonia.Threading.DispatcherPriority.Background);
+                break;
+            case "ldrkeys" or "ldrkeyswait" or "ldrkeysfim": // TECLAS DO MOD MENU (alphaldrkeys: no Donnie Alpha, com as teclas fixas do larp)
+                VersionInstalled.Text = _latest!.Tag;
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                _settings.LdrKeys = new() { ["spawn_companion"] = "Home", ["give_weapons"] = "none" };
+                OpenSettings();
+                OpenBindings();
+                OpenLdrKeys();
+                if (state == "ldrkeyswait") StartLdrCapture("spawn_vehicle");
+                if (state == "ldrkeysfim") Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (BindingsList.Parent?.Parent is ScrollViewer sv) sv.Offset = new Vector(0, 99999); }, Avalonia.Threading.DispatcherPriority.Background);
                 break;
             case "bindings":
                 VersionInstalled.Text = _latest!.Tag;

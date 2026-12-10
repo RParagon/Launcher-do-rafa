@@ -123,6 +123,39 @@ static class TrueKeysTests
         var alpha = ModMenu.WithFreeKeys(fresh, ModMenu.TakenKeys("donniealpha", []), said = new List<string>());
         check(alpha.Contains("spawn_companion = \"none\" " + ModMenu.FreedMark) && said.Count == 1 && said[0].Contains("F10"), "Donnie Alpha: F10 no longer spawns a companion, and it is told");
         check(!ModMenu.TakenKeys(Darner.Key, []).Any(t => t.Key == "F10"), "Other ports keep the F10 shortcut");
+
+        // TECLAS DO MOD MENU: as teclas escolhidas no launcher entram no zrox.toml marcadas, e saem quando voltam ao padrão
+        check(ModMenu.IsChord("F10") && ModMenu.IsChord("Ctrl+Shift+K") && ModMenu.IsChord("none") && ModMenu.IsChord("Numpad5")
+              && !ModMenu.IsChord("Shift+Ctrl+K") && !ModMenu.IsChord("Ctrl") && !ModMenu.IsChord("F13") && !ModMenu.IsChord("Mouse4") && !ModMenu.IsChord(""),
+              "Only chords Z-ROX reads are accepted");
+        check(ModMenu.ChordOf(Avalonia.Input.Key.F10, Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Shift) == "Ctrl+Shift+F10"
+              && ModMenu.ChordOf(Avalonia.Input.Key.NumPad3, Avalonia.Input.KeyModifiers.None) == "Numpad3"
+              && ModMenu.ChordOf(Avalonia.Input.Key.D7, Avalonia.Input.KeyModifiers.Alt) == "Alt+7"
+              && ModMenu.ChordOf(Avalonia.Input.Key.F13, Avalonia.Input.KeyModifiers.None) is null, "Pressed keys become Z-ROX chords");
+        var larpTaken = ModMenu.TakenKeys(Larp.Key, []);
+        check(ModMenu.TakenBy("Ctrl+F10", larpTaken) == "menu do port (F10)" && ModMenu.TakenBy("Home", larpTaken) is null && ModMenu.TakenBy("none", larpTaken) is null,
+              "A port key is taken with or without modifiers");
+        var picks = ModMenu.Chosen(new Dictionary<string, string> { ["spawn_companion"] = "Home", ["menu"] = "none", ["bogus"] = "F1", ["inspect"] = "Mouse4" }, "Insert");
+        check(picks.Count == 2 && picks["spawn_companion"] == "Home" && picks["slow_motion"] == "Insert", "Bad choices are dropped and the old slow motion key is kept");
+        check(ModMenu.Chosen(new Dictionary<string, string> { ["slow_motion"] = "K" }, "Insert")["slow_motion"] == "K", "The new screen wins over the old slow motion picker");
+        var written = ModMenu.WithChosenKeys(fresh, picks);
+        check(written.Contains("spawn_companion = \"Home\" " + ModMenu.ChosenMark) && written.Contains("slow_motion = \"Insert\" " + ModMenu.ChosenMark)
+              && written.Contains("idioma = \"en\""), "Chosen keys go in [keys], marked");
+        check(ModMenu.WithChosenKeys(written, picks) == written, "Writing twice changes nothing");
+        var undone = ModMenu.WithChosenKeys(written, new Dictionary<string, string>());
+        check(!undone.Contains("spawn_companion") && !undone.Contains("slow_motion"), "Back to default: the launcher's lines go");
+        var handText = "[keys]\nspawn_prop = \"J\"\nlook = Ctrl+L # mine\nmenu = \"F3\"\n";
+        check(ModMenu.WithChosenKeys(handText, new Dictionary<string, string>()) == handText, "Keys written by hand stay");
+        var hk = ModMenu.HandKeys(handText + "never_wanted = \"none\" " + ModMenu.FreedMark + " F8\nfree_camera = \"K\" " + ModMenu.ChosenMark + "\n");
+        check(hk.Count == 3 && hk["spawn_prop"] == "J" && hk["look"] == "Ctrl+L" && hk["menu"] == "F3", "Hand keys are read, launcher lines are not");
+        // escolhida no launcher e batendo com o port: desligada só nesse port, e de volta no próximo JOGAR em outro
+        var clash = ModMenu.WithFreeKeys(ModMenu.WithChosenKeys(fresh, new Dictionary<string, string> { ["spawn_prop"] = "F9" }), larpTaken, said = new List<string>());
+        check(clash.Contains("spawn_prop = \"none\" " + ModMenu.FreedMark) && said.Count == 1 && said[0].Contains("F9"), "A chosen key the port uses is turned off there");
+        var elsewhere = ModMenu.WithFreeKeys(ModMenu.WithChosenKeys(clash, new Dictionary<string, string> { ["spawn_prop"] = "F9" }), ModMenu.TakenKeys(Darner.Key, []), new List<string>());
+        check(elsewhere.Contains("spawn_prop = \"F9\" " + ModMenu.ChosenMark), "On another port the chosen key is back");
+        var menuClash = ModMenu.WithFreeKeys(ModMenu.WithChosenKeys(fresh, new Dictionary<string, string> { ["menu"] = "F10" }), larpTaken, said = new List<string>());
+        check(menuClash.Contains("menu = \"F10\"") && said.Any(x => x.Contains("TECLAS DO MOD MENU")), "The menu key is never turned off, only told");
+        check(ModMenu.LdrKeyRows.Skip(1).Select(r => (r.Name, r.Key)).SequenceEqual(ModMenu.LdrShortcuts), "The screen lists every shortcut with the DLL default");
         var hand = ModMenu.WithValue(fresh, "keys", "spawn_vehicle", "none");
         check(!ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains(ModMenu.FreedMark) && ModMenu.WithFreeKeys(hand, [], new List<string>()).Contains("spawn_vehicle = \"none\""),
               "A key the person turned off stays off");
