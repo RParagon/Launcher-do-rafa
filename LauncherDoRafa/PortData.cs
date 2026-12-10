@@ -13,21 +13,33 @@ namespace LauncherDoRafa;
 public static class PortData
 {
     /// <summary>
+    /// As pastas escolhidas em PASTAS para o larp, os da família dele e o MiniXS. Esses o launcher sempre abre com a pasta
+    /// de dados e a de cache (LARP_DATA_DIR e LARP_CACHE_DIR), então a escolha fica só aqui: nada na conta do Windows,
+    /// porque todos eles leem as mesmas variáveis e cada um tem a sua pasta.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Chosen = new();
+
+    /// <summary>A pasta escolhida em PASTAS para o port, ou <paramref name="fallback"/>.</summary>
+    public static string ChosenOr(string port, string fallback) => Chosen.TryGetValue(port, out var dir) ? dir : fallback;
+
+    /// <summary>Ports cuja pasta o launcher passa a cada JOGAR (veja Chosen).</summary>
+    public static bool LauncherOnly(string port) => Larp.Is(port) || port == MiniVi.Key;
+    /// <summary>
     /// "nvidia" (Victory), "sixmoon" ou "coolfox". O cool_fox não tem variável própria (VICTORY_DATA_DIR também valeria
     /// para o Victory e o XEN): a pasta dele fica só no launcher, que passa ao abrir (CoolFox.StartInfo).
     /// </summary>
     public static string? Variable(string port) => port switch { "sixmoon" => "SIXMOON_HOME", Donnie.Key => "DONNIE_HOME", Darner.Key => "DARNER_HOME", "coolfox" or "foxhound" or "vamd" or Donnie.AmdKey or JaxeNvidia.Key or "mandy" or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or "xmem" or Whiplash.AmdKey or Whiplash.NvidiaKey => null, _ => "VICTORY_HOME" };
 
-    private static string FolderName(string port) => port switch { "sixmoon" => "sixmoon", Donnie.Key => Donnie.Folder, Darner.Key => Darner.Folder, "coolfox" => CoolFox.Folder, "foxhound" => Foxhound.Folder, _ => "victory" };
+    private static string FolderName(string port) => Larp.Is(port) ? Larp.Of(port).Folder : port == MiniVi.Key ? MiniVi.HomeFolder : port switch { "sixmoon" => "sixmoon", Donnie.Key => Donnie.Folder, Darner.Key => Darner.Folder, "coolfox" => CoolFox.Folder, "foxhound" => Foxhound.Folder, _ => "victory" };
 
     /// <summary>
     /// A pasta padrão (%LOCALAPPDATA%\&lt;port&gt;). O Darner fica em %LOCALAPPDATA%\darner-ldr, não na \darner dele: sem
     /// DARNER_HOME, a primeira abertura dele leva a %LOCALAPPDATA%\victory do Victory NVIDIA embora (Darner.cs).
     /// </summary>
-    public static string DefaultHome(string port) => port == Darner.Key ? Darner.DefaultHome :
+    public static string DefaultHome(string port) => port == Darner.Key ? Darner.DefaultHome : Larp.Is(port) ? Larp.Of(port).DefaultHome : port == MiniVi.Key ? MiniVi.DefaultHome :
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName(port));
 
-    public static string Home(string port) => port switch { "sixmoon" => Sixmoon.Home, Donnie.Key => Donnie.Home, Darner.Key => Darner.Home, "coolfox" => CoolFox.Home, "foxhound" => Foxhound.Home, _ => VictorySettings.Home };
+    public static string Home(string port) => Larp.Is(port) ? Larp.Of(port).Home : port == MiniVi.Key ? MiniVi.Home : port switch { "sixmoon" => Sixmoon.Home, Donnie.Key => Donnie.Home, Darner.Key => Darner.Home, "coolfox" => CoolFox.Home, "foxhound" => Foxhound.Home, _ => VictorySettings.Home };
 
     /// <summary>
     /// Variáveis a mais, junto com a do port. O sixmoon apaga as SIXMOON_* que não estão na lista KEPT do play.rs
@@ -46,9 +58,11 @@ public static class PortData
     /// <summary>Ao abrir o launcher: a pasta escolhida antes vale para este processo (e o que ele abrir).</summary>
     public static void Apply(Settings settings)
     {
+        Chosen.Clear();
         foreach (var (port, dir) in settings.PortHomes)
         {
             if (string.IsNullOrWhiteSpace(dir)) continue;
+            if (LauncherOnly(port)) { Chosen[port] = dir; continue; }
             if (port == "coolfox") CoolFox.HomeOverride = dir;
             else if (Variable(port) is { } v) Environment.SetEnvironmentVariable(v, dir);
             foreach (var (name, value) in ExtraVariables(port, dir)) Environment.SetEnvironmentVariable(name, value);
@@ -95,6 +109,12 @@ public static class PortData
         else settings.PortHomes[port] = to;
         settings.Save();
         if (port == "coolfox") { CoolFox.HomeOverride = isDefault ? null : to; return; } // só no launcher
+        if (LauncherOnly(port))
+        {
+            if (isDefault) Chosen.TryRemove(port, out _);
+            else Chosen[port] = to;
+            return;
+        }
         Environment.SetEnvironmentVariable(Variable(port)!, isDefault ? null : to);
         var extra = ExtraVariables(port, to);
         foreach (var (name, value) in extra) Environment.SetEnvironmentVariable(name, isDefault ? null : value);
