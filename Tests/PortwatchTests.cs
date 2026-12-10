@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -159,6 +159,37 @@ static class PortwatchTests
         check(File.ReadAllText(At("bin/dxgi.dll")) == "menyoo" && File.Exists(At("bin/menyooStuff/languages/pt-BR.json")) && !Tree().Any(p => p.EndsWith(".exe") && !p.EndsWith("larp.exe")), "Menyoo: only its DLL and folder");
         ExtraMods.Remove(menyoo, f);
         check(File.ReadAllText(At("bin/dxgi.dll")) == "reshade" && !Directory.Exists(At("bin/menyooStuff")), "Menyoo leaves, the old dxgi.dll is back");
+
+        // os plugins do VISE: só com ele instalado, e ele só sai depois deles
+        var flying = ExtraMods.All.Single(m => m.Id == "flying-cars");
+        var fz = Zip(Path.Combine(game, "f.zip"), ("README.md", "x"), ("bin/plugins/FlyingCars.asi", "fly"), ("bin/plugins/FlyingCars/FlyingCars.ini", "a=1"), ("bin/scripts/FlyingCars.luau", "lua"));
+        Throws(() => ExtraMods.Install(flying, Larp.Key, f, fz, "v1"), check, "A VISE plugin needs VISE");
+        ExtraMods.Install(vise, Larp.Key, f, vz, "v1");
+        ExtraMods.Install(flying, Larp.Key, f, fz, "v1");
+        check(File.Exists(At("bin/plugins/FlyingCars.asi")) && File.Exists(At("bin/plugins/FlyingCars/FlyingCars.ini")) && File.Exists(At("bin/scripts/FlyingCars.luau")), "Flying Cars beside VISE");
+        Throws(() => ExtraMods.Remove(vise, f), check, "VISE stays while a plugin uses it");
+        var lightbar = ExtraMods.All.Single(m => m.Id == "lightbar");
+        var lua = Path.Combine(game, "lightbar.luau"); File.WriteAllText(lua, "-- lightbar");
+        ExtraMods.Install(lightbar, Larp.Key, f, lua, "v1.1.0");
+        check(File.ReadAllText(At("bin/scripts/lightbar.luau")) == "-- lightbar", "A single .luau, not a zip");
+        var fpv = ExtraMods.All.Single(m => m.Id == "larpfpv");
+        check(!fpv.On(Darner.Key) && fpv.On(Larp.Key), "LarpFPV is larp only");
+        ExtraMods.Install(fpv, Larp.Key, f, Zip(Path.Combine(game, "fpv.zip"), ("Larp\\mods\\LarpFPV.dll", "a"), ("Larp\\mods\\LarpFPV\\libfpv.dll", "b"), ("Larp\\mods\\LarpFPV\\mods\\larp_fpv.toml", "c"), ("licenses\\GPL-3.0.txt", "x")), "v0.7");
+        check(File.Exists(At("mods/LarpFPV.dll")) && File.Exists(At("mods/LarpFPV/mods/larp_fpv.toml")) && !File.Exists(At("mods/GPL-3.0.txt")), "LarpFPV in mods");
+
+        // importar: um zip com a pasta de fora, e um .asi solto
+        var iz = Zip(Path.Combine(game, "Meu Mod 1.0.zip"), ("MeuMod/README.md", "x"), ("MeuMod/Install.cmd", "x"), ("MeuMod/tool.exe", "x"), ("MeuMod/source/a.cpp", "x"),
+            ("MeuMod/plugins/meu.asi", "p"), ("MeuMod/mods/outro.dll", "o"), ("MeuMod/meu.ini", "i"), ("MeuMod/extra.luau", "l"));
+        var steps = ExtraMods.ImportRecipe(iz).Steps;
+        check(steps.Length == 4 && !steps.Any(s => s.From.EndsWith(".exe") || s.From.EndsWith(".cmd") || s.From.EndsWith(".md") || s.From.Contains("source")), "Import leaves programs, docs and source out");
+        var name = ExtraMods.Import(Larp.Key, f, iz);
+        check(File.Exists(At("bin/plugins/meu.asi")) && File.Exists(At("mods/outro.dll")) && File.Exists(At("mods/meu.ini")) && File.Exists(At("bin/scripts/extra.luau")) && !Tree().Any(p => p.EndsWith("tool.exe")), "Import puts each file in its folder");
+        var solo = Path.Combine(game, "Solto.asi"); File.WriteAllText(solo, "s");
+        ExtraMods.Import(Larp.Key, f, solo);
+        check(File.Exists(At("mods/Solto.asi")) && ExtraMods.Active(Larp.Key, game).Any(m => m.Name == "Solto") && ExtraMods.Installed(f)["import:meu mod 1.0"].Name == name, "A loose .asi goes to mods, and imports are listed");
+        Throws(() => ExtraMods.ImportRecipe(Zip(Path.Combine(game, "nada.zip"), ("README.md", "x"), ("setup.exe", "x"))), check, "A zip with no mod is refused");
+        ExtraMods.RemoveAll(f);
+        check(ExtraMods.Installed(f).Count == 0 && !File.Exists(At("mods/Solto.asi")) && !File.Exists(At("bin/vise_core.dll")), "Remove all, plugins before VISE");
         check(!Directory.Exists(At("bin/plugins")) && !Directory.Exists(At("bin/scripts")) && File.Exists(At("bin/larp.exe")), "Empty folders go, larp stays");
     }
 
@@ -173,13 +204,17 @@ static class PortwatchTests
             foreach (var port in new[] { Larp.Key, Darner.Key })
             {
                 var f = ExtraMods.FoldersOf(port, game)!;
-                foreach (var mod in ExtraMods.All)
+                var only = Environment.GetEnvironmentVariable("LDR_TESTAR_MODS_SO")?.Split(',');
+                foreach (var mod in ExtraMods.All.Where(m => m.On(port) && (only is null || only.Contains(m.Id))))
                 {
+                    var bases = ExtraMods.All.Where(m => mod.Needs.Contains(m.Id)).ToList();
+                    foreach (var b in bases) await ExtraMods.DownloadAndInstallAsync(b, port, f, null, default);
                     var tag = await ExtraMods.DownloadAndInstallAsync(mod, port, f, null, default);
                     var files = ExtraMods.Installed(f)[mod.Id].Files;
                     check(ExtraMods.Active(port, game).Any(m => m.Id == mod.Id), $"{mod.Name} {tag} in {port}");
                     Console.WriteLine($"{port}: {mod.Name} {tag}, {files.Count} files: {string.Join(", ", files.Where(x => x.Path.EndsWith(".dll") || x.Path.EndsWith(".asi")).Select(x => x.Place + "/" + x.Path))}");
                     ExtraMods.Remove(mod, f);
+                    foreach (var b in bases) ExtraMods.Remove(b, f);
                     check(Directory.GetFiles(f.Bin).Length == 1 && (!Directory.Exists(f.Mods) || !Directory.EnumerateFileSystemEntries(f.Mods).Any()), $"{mod.Name} leaves nothing behind in {port}");
                 }
             }

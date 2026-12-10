@@ -32,12 +32,17 @@ public static class ExtraMods
     /// <summary>Como instalar num tipo de port: qual arquivo da release, os passos, os arquivos sem os quais não funciona e as teclas.</summary>
     public sealed record Recipe(string Asset, Step[] Steps, (Place Place, string Path)[] Needs, string Keys);
 
-    /// <summary>Um mod da lista. Summary, Warning e Keys são textos do Tr.</summary>
+    /// <summary>
+    /// Um mod da lista. Summary, Warning e Keys são textos do Tr. Darner null = só no larp. Requires: os mods que precisam estar
+    /// instalados antes (os plugins do VISE, os addons do Kerosene).
+    /// </summary>
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
-                             Recipe Larp, Recipe Darner, string[] Conflicts)
+                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null)
     {
         public string Page => $"https://github.com/{Owner}/{Repo}";
-        public Recipe For(string port) => port == LauncherDoRafa.Darner.Key ? Darner : Larp;
+        public bool On(string port) => port != LauncherDoRafa.Darner.Key || Darner is not null;
+        public Recipe For(string port) => port == LauncherDoRafa.Darner.Key ? Darner ?? throw new InvalidOperationException(Name) : Larp;
+        public string[] Needs => Requires ?? [];
     }
 
     private static readonly Step[] ViseSteps =
@@ -57,6 +62,31 @@ public static class ExtraMods
     private static readonly Recipe Menyoo = new(@"^Menyoo-DX12-.+-Windows-x64\.zip$", [new("*/dxgi.dll", Place.Bin), new("*/menyooStuff/", Place.Bin, "menyooStuff")],
         [(Place.Bin, "dxgi.dll"), (Place.Bin, "menyooStuff/menyooConfig.ini")],
         "No jogo: F7 (controle: RB + seta para baixo). O co-op fica em Online.");
+
+    /// <summary>Um arquivo só, na pasta "mods" do port (o larp e o Darner carregam os .asi e .dll de lá).</summary>
+    private static Recipe InMods(string asset, string from, string keys) =>
+        new(asset, [new(from, Place.Mods)], [(Place.Mods, from[(from.LastIndexOf('/') + 1)..])], keys);
+
+    /// <summary>Um plugin do VISE: na pasta plugins ao lado do vise_core.dll.</summary>
+    private static Recipe VisePlugin(string asset, string from, string keys) =>
+        new(asset, [new(from, Place.Bin, "plugins")], [(Place.Bin, "plugins/" + from[(from.LastIndexOf('/') + 1)..])], keys);
+
+    private static readonly Recipe ViceCam = InMods(@"^ViceCam-.+-win64\.zip$", "ViceCam.asi", "No jogo: F3.");
+    private static readonly Recipe ViceMon = InMods(@"^ViceMon-.+-win64\.zip$", "ViceMon.asi", "No jogo: Ctrl+F1 troca o modo; Ctrl+F2 grava um teste de desempenho.");
+    private static readonly Recipe VImenu = InMods(@"^VImenu-.+-win64\.zip$", "VImenu.asi", "No jogo: F8.");
+    private static readonly Recipe DriveCam = InMods(@"^fp_drivecam\.dll$", "fp_drivecam.dll", "No carro, em primeira pessoa: o botão de trocar a câmera alterna entre a normal e a DriveCam.");
+    private static readonly Recipe FlyingCars = new(@"^FlyingCars-.+\.zip$",
+        [new("bin/plugins/FlyingCars.asi", Place.Bin, "plugins"), new("bin/plugins/FlyingCars/", Place.Bin, "plugins/FlyingCars"), new("bin/scripts/FlyingCars.luau", Place.Bin, "scripts")],
+        [(Place.Bin, "plugins/FlyingCars.asi"), (Place.Bin, "scripts/FlyingCars.luau")],
+        "No jogo: ligue no celular, ligando para \"Carl Johnson\", ou com Ctrl+Shift+U. Acelere e levante o nariz do carro.");
+    private static readonly Recipe Quicksilver = new(@"^QuicksilverVI-.+\.zip$",
+        [new("plugins/quicksilver.asi", Place.Bin, "plugins"), new("quicksilver.ini", Place.Bin)], [(Place.Bin, "plugins/quicksilver.asi")],
+        "No jogo: E liga e desliga; T e G mudam a velocidade.");
+    private static readonly Recipe Prone = VisePlugin(@"^prone-firing-vise-.+\.zip$", "prone-firing.asi", "No jogo: F3 (controle: segure A e aperte L3).");
+    private static readonly Recipe OpenInteriors = new(@"^open-all-interiors-.+\.zip$", [new("*/scripts/", Place.Bin, "scripts")],
+        [(Place.Bin, "scripts/open_access.luau")], "No menu do VISE: Extensions > Open Access.");
+    private static readonly Recipe Lightbar = new(@"^lightbar\.luau$", [new("lightbar.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/lightbar.luau")],
+        "No jogo: o botão da sirene, num carro de polícia.");
 
     public static readonly Mod[] All =
     [
@@ -84,6 +114,34 @@ public static class ExtraMods
             "Mod menu com co-op próprio, o plano B se o Co-op do launcher falhar com vocês. Também tem carros, dinheiro, primeira pessoa e editor de objetos.",
             "Código fechado, do autor: se algo falhar nele, fale com ele na página do mod. Jogue com o MOD MENU do launcher desligado. No co-op, todos precisam do Menyoo, na mesma versão.",
             Menyoo, Menyoo, []),
+        new("vimenu", "VImenu", "PEVsufferer", "PEVsufferer", "VImenu", "v",
+            "Mod menu: invencível, super pulo, carros, armas, clima, hora e teleportes.", "", VImenu, VImenu, []),
+        new("vicecam", "ViceCam", "PEVsufferer", "PEVsufferer", "ViceCam", "v",
+            "Câmera livre para fotos e vídeos, e teleporte para onde a câmera está.", "", ViceCam, ViceCam, []),
+        new("vicemon", "ViceMon", "PEVsufferer", "PEVsufferer", "ViceMon", "v",
+            "Mostra o FPS, o tempo de cada quadro e a memória de vídeo num canto da tela, e grava testes de desempenho.", "", ViceMon, ViceMon, []),
+        new("larpfpv", "LarpFPV", "Printathan", "Printathan", "LarpFPV", "v",
+            "Pilote um drone FPV pela cidade, com a física e a tela do Betaflight. Dá para usar um rádio de drone de verdade.", "",
+            new(@"^LarpFPV-.+\.zip$", [new("Larp/mods/LarpFPV.dll", Place.Mods), new("Larp/mods/LarpFPV/", Place.Mods, "LarpFPV")],
+                [(Place.Mods, "LarpFPV.dll"), (Place.Mods, "LarpFPV/libfpv.dll")], "No jogo: F2 decola e volta ao personagem; F4 abre os ajustes do drone."),
+            null, []),
+        new("fp-drivecam", "FP DriveCam", "reqlay", "reqlay", "fp-drivecam", "v",
+            "Uma câmera de primeira pessoa nova dentro do carro, a DriveCam.", "", DriveCam, DriveCam, []),
+        new("spotify-radio", "Spotify Radio", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
+            "A música do seu PC toca no rádio do carro, com a capa e o nome da faixa na tela.", "",
+            InMods(@"^SpotifyRadio-.+\.zip$", "*/SpotifyRadio.asi", "No Kerosene: Addons > Spotify Radio > Enabled. Com o rádio do carro desligado, toca a sua música."),
+            null, [], ["kerosene"]),
+        new("flying-cars", "Flying Cars", "iMex6K", "iMex6K", "FlyingCarsGTAVI", "v",
+            "Carros que voam como no truque do San Andreas.", "", FlyingCars, FlyingCars, [], ["vise"]),
+        new("quicksilver", "QuicksilverVI", "ApolloVulpez", "ApolloVulpez", "QuicksilverVI", "v",
+            "A supervelocidade do Quicksilver para o Jason e a Lucia: o mundo fica 20 vezes mais lento, e você não.", "", Quicksilver, Quicksilver, [], ["vise"]),
+        new("prone-firing", "Prone Firing", "Zyder99", "Zyder99", "worldsmith-prone-firing", "vise-",
+            "Deitar no chão e atirar deitado.", "", Prone, Prone, [], ["vise"]),
+        new("open-all-interiors", "Open All Interiors", "AvixWinner", "AvixWinner", "open-all-interiors", "v",
+            "Abre as portas quando você chega perto, libera 733 interiores da história e deixa usar armas dentro deles.",
+            "Use um save separado: ele muda o que a história permite.", OpenInteriors, OpenInteriors, [], ["vise"]),
+        new("lightbar", "Lightbar", "keiranross", "keiranross", "lightbar", "v",
+            "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, [], ["vise"]),
     ];
 
     public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Darner.Key];
@@ -124,6 +182,8 @@ public static class ExtraMods
     public sealed class ModRecord
     {
         public string Version { get; set; } = "";
+        /// <summary>O nome de um mod importado (os da lista têm o nome no All).</summary>
+        public string? Name { get; set; }
         public List<FileRecord> Files { get; set; } = [];
     }
 
@@ -155,7 +215,8 @@ public static class ExtraMods
         {
             if (string.IsNullOrWhiteSpace(game) || FoldersOf(port, game) is not { } f) return [];
             var have = Installed(f);
-            return All.Where(m => have.ContainsKey(m.Id) && Complete(m, port, f)).ToList();
+            return All.Where(m => m.On(port) && have.ContainsKey(m.Id) && Complete(m, port, f))
+                .Concat(have.Where(h => IsImported(h.Key)).Select(h => Imported(h.Key, h.Value))).ToList();
         }
         catch { return []; }
     }
@@ -196,13 +257,15 @@ public static class ExtraMods
         var all = Installed(f);
         foreach (var other in All.Where(m => mod.Conflicts.Contains(m.Id) && all.ContainsKey(m.Id)))
             throw new InvalidOperationException(Tr.F("O {0} e o {1} não funcionam juntos. Remova o {1} antes.", mod.Name, other.Name));
+        foreach (var need in All.Where(m => mod.Needs.Contains(m.Id) && !(all.ContainsKey(m.Id) && Complete(m, port, f))))
+            throw new InvalidOperationException(Tr.F("O {0} precisa do {1}: instale o {1} antes.", mod.Name, need.Name));
 
         Directory.CreateDirectory(f.Root);
         var staging = Path.Combine(f.Root, ".ldr-mods-" + Guid.NewGuid().ToString("N"));
         try
         {
             var plan = new List<(Place Place, string Path, string Temp)>();
-            using (var zip = ZipFile.OpenRead(zipPath))
+            using (var zip = OpenPackage(zipPath))
                 foreach (var (place, path, entry) in Plan(zip, recipe.Steps))
                 {
                     var temp = Path.Combine(staging, plan.Count.ToString());
@@ -216,7 +279,7 @@ public static class ExtraMods
 
             if (all.ContainsKey(mod.Id)) Remove(mod, f); // atualização: sai a versão velha (as configurações mexidas ficam)
             all = Installed(f);
-            var record = new ModRecord { Version = version };
+            var record = new ModRecord { Version = version, Name = IsImported(mod.Id) ? mod.Name : null };
             all[mod.Id] = record;
             try
             {
@@ -256,11 +319,22 @@ public static class ExtraMods
         finally { try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { /* só temporários */ } }
     }
 
+    /// <summary>Tira todos os mods do port: os importados e os que dependem de outro primeiro.</summary>
+    public static void RemoveAll(Folders f)
+    {
+        foreach (var (id, record) in Installed(f).Where(h => IsImported(h.Key)).ToList())
+            try { Remove(Imported(id, record), f); } catch { /* o resto sai com a pasta */ }
+        foreach (var mod in All.OrderBy(m => m.Needs.Length == 0))
+            try { Remove(mod, f); } catch { /* o resto sai com a pasta */ }
+    }
+
     /// <summary>Tira os arquivos do mod e devolve os que ele tinha trocado. O que o mod criou jogando (as configurações dele) fica.</summary>
     public static void Remove(Mod mod, Folders f)
     {
         var all = Installed(f);
         if (!all.TryGetValue(mod.Id, out var record)) return;
+        if (All.FirstOrDefault(m => m.Needs.Contains(mod.Id) && all.ContainsKey(m.Id)) is { } user)
+            throw new InvalidOperationException(Tr.F("O {0} usa o {1}: remova o {0} antes.", user.Name, mod.Name));
         var roots = new[] { f.Bin, f.Mods, f.Root }.Select(d => Path.GetFullPath(d).TrimEnd('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // da frente para trás, gravando a cada um: se um arquivo estiver preso, o que falta continua anotado
         foreach (var file in record.Files.ToList())
@@ -281,6 +355,88 @@ public static class ExtraMods
         }
         all.Remove(mod.Id);
         Save(f, all);
+    }
+
+    // ------------------------------------------------------------------ importar um mod de um arquivo
+
+    public const string ImportPrefix = "import:";
+    public static bool IsImported(string id) => id.StartsWith(ImportPrefix, StringComparison.Ordinal);
+
+    /// <summary>O mod importado, para remover (ele não está no All).</summary>
+    public static Mod Imported(string id, ModRecord record)
+    {
+        var none = new Recipe("", [], [], "");
+        return new Mod(id, record.Name ?? id[ImportPrefix.Length..], "", "", "", "", "", "", none, none, []);
+    }
+
+    /// <summary>Os arquivos que o launcher aceita importar: um zip, ou o mod solto.</summary>
+    public static readonly string[] ImportTypes = ["*.zip", "*.dll", "*.asi", "*.luau"];
+
+    /// <summary>As DLLs que o port carrega da pasta dele (de um carregador de mods, como as do VISE e do Kerosene): vão ao lado do .exe.</summary>
+    private static readonly string[] ProxyNames = ["xinput1_4.dll", "dxgi.dll", "winmm.dll", "version.dll", "dinput8.dll", "d3d11.dll"];
+
+    /// <summary>
+    /// Para onde vai cada arquivo de um mod importado, pelos formatos de sempre (os mesmos que os autores mandam copiar à mão):
+    /// bin\... ao lado do .exe; mods\... e Larp\mods\... na pasta mods; plugins\ e scripts\ na pasta do VISE (bin); um .asi ou .dll
+    /// solto na pasta mods (ou ao lado do .exe, se for o nome de uma DLL do Windows que os carregadores usam); um .luau solto em
+    /// scripts. Leia-me, licenças, código-fonte e programas (.exe, .cmd, .ps1) ficam de fora: o launcher não roda nada do mod.
+    /// </summary>
+    public static Recipe ImportRecipe(string file)
+    {
+        using var zip = OpenPackage(file);
+        var names = zip.Entries.Where(e => !e.FullName.EndsWith('/') && !e.FullName.EndsWith('\\')).Select(e => e.FullName.Replace('\\', '/')).ToList();
+        // uma pasta de fora com tudo dentro ("Mod-1.0/..."): sai do caminho
+        var outer = names.Select(n => n.Split('/')).All(p => p.Length > 1) && names.Select(n => n.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
+            ? names[0].Split('/')[0] + "/" : "";
+        var steps = new List<Step>();
+        foreach (var name in names)
+        {
+            var rel = name[outer.Length..];
+            var low = rel.ToLowerInvariant();
+            var ext = Path.GetExtension(low);
+            if (ext is ".exe" or ".cmd" or ".bat" or ".ps1" or ".md" or ".pdf" or ".png" or ".jpg" || low.StartsWith("source/") || low.StartsWith("src/")
+                || low.StartsWith("licenses/") || (!rel.Contains('/') && ext is ".txt" && !low.Contains("ini"))) continue;
+            (Place, string)? to = low switch
+            {
+                _ when low.StartsWith("larp/mods/") => (Place.Mods, rel["larp/mods/".Length..]),
+                _ when low.StartsWith("mods/") => (Place.Mods, rel["mods/".Length..]),
+                _ when low.StartsWith("bin/") => (Place.Bin, rel["bin/".Length..]),
+                _ when low.StartsWith("plugins/") || low.StartsWith("scripts/") || low.StartsWith("profiles/") => (Place.Bin, rel),
+                _ when !rel.Contains('/') && ext == ".luau" => (Place.Bin, "scripts/" + rel),
+                _ when !rel.Contains('/') && ProxyNames.Contains(low) => (Place.Bin, rel),
+                _ when !rel.Contains('/') && ext is ".asi" or ".dll" or ".ini" or ".toml" or ".json" => (Place.Mods, rel),
+                _ => null,
+            };
+            if (to is not var (place, path)) continue;
+            var dir = path.Contains('/') ? path[..path.LastIndexOf('/')] : "";
+            steps.Add(new Step(name, place, dir));
+        }
+        var needs = steps.Where(s => Path.GetExtension(s.From).ToLowerInvariant() is ".asi" or ".dll" or ".luau")
+            .Select(s => (s.To, (s.Into.Length > 0 ? s.Into + "/" : "") + s.From[(s.From.LastIndexOf('/') + 1)..])).ToArray();
+        if (needs.Length == 0)
+            throw new InvalidDataException(Tr.T("Não achei nenhum mod nesse arquivo (um .asi, .dll ou .luau). Se o mod tem um instalador, siga as instruções do autor."));
+        return new Recipe("", steps.ToArray(), needs, "");
+    }
+
+    /// <summary>Importa um mod de um arquivo do PC. Devolve o nome com que ficou anotado.</summary>
+    public static string Import(string port, Folders f, string file)
+    {
+        var recipe = ImportRecipe(file);
+        var name = Path.GetFileNameWithoutExtension(file);
+        var id = ImportPrefix + name.ToLowerInvariant();
+        var mod = new Mod(id, name, "", "", "", "", "", "", recipe, recipe, []);
+        Install(mod, port, f, file, Tr.T("importado"));
+        return name;
+    }
+
+    /// <summary>Um zip, ou um arquivo solto (um .luau, uma .dll) como se fosse um zip com ele só.</summary>
+    private static ZipArchive OpenPackage(string path)
+    {
+        if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return ZipFile.OpenRead(path);
+        var memory = new MemoryStream();
+        using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true)) zip.CreateEntryFromFile(path, Path.GetFileName(path));
+        memory.Position = 0;
+        return new ZipArchive(memory, ZipArchiveMode.Read);
     }
 
     /// <summary>Um arquivo de configuração, que a pessoa pode ter mexido.</summary>

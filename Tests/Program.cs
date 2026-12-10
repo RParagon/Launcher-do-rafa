@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.IO.Compression;
 using LauncherDoRafa;
 
@@ -90,6 +90,7 @@ try
     // a versão mais nova sem a API: tags da lista do git e arquivos da página da release
     var refs = "0001 refs/tags/larp-v1.2.4\n0002 refs/tags/larp-v1.10.0\n0003 refs/tags/larp-v1.10.0^{}\n0004 refs/tags/larpamd-v9.0.0\n0005 refs/heads/main\n";
     Check(GitHub.TagsWithPrefix(refs, "larp-").SequenceEqual(["larp-v1.10.0", "larp-v1.2.4"]), "Newest tag first, only this prefix");
+    Check(GitHub.TagsWithPrefix("x refs/tags/v.1.0.0 x refs/tags/v1.1.0 ", "v").SequenceEqual(["v1.1.0", "v.1.0.0"]), "An odd tag (v.1.0.0) goes last");
     var sha = new string('a', 64);
     var files = GitHub.AssetsFromPage($"<a href=\"/o/r/releases/download/larp-v1/x-source.zip\">x</a><a href=\"/o/r/releases/download/larp-v1/x-FULL.zip\">x</a> sha256:{sha}");
     Check(files.Count == 2 && files[0].Sha256 is null && files[1] is { Name: "x-FULL.zip" } full && full.Sha256 == sha, "Each file keeps its own SHA-256");
