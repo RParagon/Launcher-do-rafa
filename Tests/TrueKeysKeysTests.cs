@@ -5,7 +5,9 @@ using LauncherDoRafa;
 static class TrueKeysKeysTests
 {
     // um pedaço do truekeys.ini padrão (v0.2.2), com as linhas que a tela mexe e vizinhas que não podem mudar
-    private const string Ini = """
+    private static readonly string Ini = Raw.Replace("\r\n", "\n"); // o checkout do CI pode trazer este arquivo com CRLF
+
+    private const string Raw = """
         [options]
         aim_key = Mouse2
         tap_ms = 120
