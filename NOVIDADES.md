@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🩹 Barra lateral: o nome do Donnie e do Donnie Alpha às vezes sumia em SEUS PORTS. Agora fica sempre lá.
 - ⌨️ truekeys agora é o teclado e mouse padrão do launcher, e funciona também no VODKA, no jaxe, no SandBar, no Old Wolf, no VIctory xmem, no foxhound e no ReVIctory. Quem tem um controle conectado ao clicar em JOGAR continua jogando com o controle. Dá para desligar na página MODS.
 - 🧩 MODS: a página agora vale também para o VODKA, o jaxe (VIctory AMD e jaxe NVIDIA) e o ReVIctory, que têm carregador de mods próprio. O Kerosene e os addons dele continuam só no larp e no Darner.
 - 🦘 LDR Menu 1.3: super pulo (em Jogador), freio instantâneo no freio de mão e carro voador, que vai para onde a câmera olha (em Veículo). Chega com a próxima versão do mod menu.

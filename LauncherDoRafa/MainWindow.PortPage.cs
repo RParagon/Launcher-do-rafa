@@ -188,22 +188,28 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 6, 0), TextTrimming = TextTrimming.CharacterEllipsis,
                 Classes = { "navlabel" }, // some com a barra recolhida
             };
-            if (port == Donnie.Key)
+            Control label = name;
+            if (port is Donnie.Key or Larp.AlphaKey)
             {
-                // o Donnie em beta: a marca ao lado do nome, no laranja do título do jogo
-                name.Text = null;
-                name.Inlines = [new Avalonia.Controls.Documents.Run(info.Name),
-                    new Avalonia.Controls.Documents.Run("  BETA") { FontSize = 9, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#24D6C5")) }]; // verde-água da marca
+                // o Donnie em beta (verde-água da marca) e o Donnie Alpha (rosa do Donnie; um botão para NVIDIA e AMD): a
+                // marca ao lado do nome. Em dois TextBlocks, e não em Inlines: o Avalonia 11 perde os Inlines quando o botão
+                // muda de lista (SEUS PORTS / PRINCIPAIS) e o nome sumia.
+                var alpha = port == Larp.AlphaKey;
+                if (alpha) name.Text = "Donnie";
+                name.Margin = new Thickness(0);
+                var badge = new TextBlock
+                {
+                    Text = alpha ? "ALPHA" : "BETA", FontSize = 9, FontWeight = FontWeight.Black, VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = new SolidColorBrush(Color.Parse(alpha ? "#FF2F93" : "#24D6C5")), Margin = new Thickness(6, 1, 0, 0),
+                };
+                label = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 6, 0),
+                    Classes = { "navlabel" }, Children = { name, badge },
+                };
             }
-            else if (port == Larp.AlphaKey)
-            {
-                // o Donnie Alpha: o mesmo jeito do beta, com a marca ALPHA no rosa do Donnie (um botão para NVIDIA e AMD)
-                name.Text = null;
-                name.Inlines = [new Avalonia.Controls.Documents.Run("Donnie"),
-                    new Avalonia.Controls.Documents.Run("  ALPHA") { FontSize = 9, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#FF2F93")) }];
-            }
-            Grid.SetColumn(name, 1);
-            grid.Children.Add(name);
+            Grid.SetColumn(label, 1);
+            grid.Children.Add(label);
             var dot = new Ellipse { Width = 7, Height = 7, Fill = new SolidColorBrush(Color.Parse("#40FFFFFF")), VerticalAlignment = VerticalAlignment.Center, Classes = { "navlabel" } };
             ToolTip.SetTip(b, info.Name);
             Grid.SetColumn(dot, 2);
