@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🍸 VODKA: o launcher não reconhecia o jogo aberto e mostrava "o jogo não abriu" com o jogo rodando, sem contar os minutos nem o FPS. Agora ele vê o VODKA como nos outros ports, e o log sai sem os códigos de cor que deixavam o motivo de um erro ilegível.
+
 ## v3.1.27 · 10/12/2026
 
 - 🔥 Port novo, em teste: larp DILIH, o larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade. Feito para NVIDIA, com geração de quadros (DLSS nas RTX 40 e 50, FSR nas outras), HDR e controle. Pede 32 GB de RAM; nas AMD funciona só em parte.

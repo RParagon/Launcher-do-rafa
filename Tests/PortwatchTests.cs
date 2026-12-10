@@ -238,6 +238,9 @@ static class PortwatchTests
         // VODKA (skuza-oss/vodka): o vodka.exe na raiz do pacote, os mesmos comandos do larp, o nvprofile dele à parte
         var vodka = Larp.Of(Larp.VodkaKey);
         check(Larp.Is(Larp.VodkaKey) && vodka == Larp.VodkaPort && vodka.Vodka && vodka.Nvidia && !vodka.Dilih && vodka.ExeFile == "vodka.exe", "VODKA: its own larp port, vodka.exe");
+        // o .exe de cada port da família larp é visto como o jogo aberto (sem isso: "não abriu", 0 minutos, sem FPS)
+        foreach (var lp in new[] { Larp.NvidiaPort, Larp.DilihPort, Larp.VodkaPort, Larp.AlphaPort })
+            check(SaveBackups.IsGameProcess(Path.GetFileNameWithoutExtension(lp.ExeFile)), $"{lp.Name}: {lp.ExeFile} is seen as the game running");
         var vFolders = lpFolders.Append(Larp.VodkaPort.Folder).ToArray();
         check(vFolders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == vFolders.Length && !string.Equals(Path.GetFileName(vodka.Home), "larp", StringComparison.OrdinalIgnoreCase),
               "VODKA: its own folder (not %LOCALAPPDATA%\\larp, its own default)");

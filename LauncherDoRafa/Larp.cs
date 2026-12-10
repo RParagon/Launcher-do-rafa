@@ -173,6 +173,9 @@ public sealed class LarpPort
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
             if (!Vodka) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
+            // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
+            else psi.Environment["NO_COLOR"] = "1";
             psi.Environment["LARP_PROMPTS"] = "auto";
         }
         psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
