@@ -6,7 +6,7 @@ using Avalonia.Platform.Storage;
 
 namespace LauncherDoRafa;
 
-/// <summary>A página MODS: os mods de outros autores para o larp e o Darner, com um clique (veja ExtraMods).</summary>
+/// <summary>A página MODS: os mods de outros autores para os ports com carregador de mods, com um clique (veja ExtraMods).</summary>
 public partial class MainWindow
 {
     private string? _extraModsPort;
@@ -63,7 +63,7 @@ public partial class MainWindow
         {
             ExtraModsList.Children.Add(new TextBlock
             {
-                Text = T("Os outros mods funcionam no larp e no Darner. Instale um dos dois na Biblioteca e volte aqui."),
+                Text = T("Os outros mods funcionam no larp, no VODKA, no Darner, no jaxe e no ReVIctory. Instale um deles na Biblioteca e volte aqui."),
                 FontSize = 12.5, Foreground = Yellow, TextWrapping = TextWrapping.Wrap,
             });
             return;
