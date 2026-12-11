@@ -2138,7 +2138,7 @@ public static partial class Tr
         ["automático pela placa · 60 fps"] = "خودکار بر اساس کارت · 60 fps",
         ["Series S · 40 fps · texturas 2000 MB"] = "Series S · 40 fps · تکسچر 2000 MB",
         ["Montados ao jogar ✓"] = "هنگام بازی ساخته می‌شوند ✓",
-        ["O larp não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas."] = "larp پیش‌کامپایل جداگانه ندارد: شیدرها را در اولین جلسه می‌سازد (اولین بارگذاری کند است) و برای دفعه‌های بعد در کش نگه می‌دارد.",
+        ["O {0} não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas."] = "{0} پیش‌کامپایل جداگانه ندارد: شیدرها را در اولین جلسه می‌سازد (اولین بارگذاری کند است) و برای دفعه‌های بعد در کش نگه می‌دارد.",
         ["No larp, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros, idioma), F9 o painel de desempenho e F7 a primeira pessoa. Para trocar teclas, copie o controls.example.ini para controls.ini, na pasta Larp do port, e edite."] = "در larp، کیبورد و ماوس مستقیم کار می‌کنند، همراه با کنترلر. در بازی: F10 منوی آن را باز می‌کند (DLSS، FSR، تولید فریم، زبان)، F9 پنل عملکرد و F7 اول‌شخص. برای تغییر کلیدها، controls.example.ini را به controls.ini در پوشه‌ی Larp پورت کپی کنید و ویرایشش کنید.",
         ["o nv-profile do larp terminou com o código {0}"] = "nv-profile مربوط به larp با کد {0} تمام شد",
         ["Console que o jogo vê"] = "کنسولی که بازی می‌بیند",

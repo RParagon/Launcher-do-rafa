@@ -13,7 +13,7 @@ namespace LauncherDoRafa;
 public partial class MainWindow
 {
     /// <summary>Quantas partidas o launcher guarda (de todos os ports juntos).</summary>
-    private const int KeepSessions = 60;
+    private const int KeepSessions = 400;
     /// <summary>Até quantos dias depois de trocar de versão uma queda oferece voltar para a anterior.</summary>
     private static readonly TimeSpan RollbackWindow = TimeSpan.FromDays(3);
 

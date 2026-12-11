@@ -12,7 +12,7 @@ namespace LauncherDoRafa;
 /// </summary>
 public partial class MainWindow
 {
-    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavCoopBtn), (ReportsOverlay, NavReportsBtn), (MuralOverlay, NavMuralBtn)];
+    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (RankingOverlay, NavRankingBtn), (HistoryOverlay, NavHistoryBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavCoopBtn), (ReportsOverlay, NavReportsBtn), (MuralOverlay, NavMuralBtn)];
 
     private void InitPages()
     {

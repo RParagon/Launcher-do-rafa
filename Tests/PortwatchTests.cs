@@ -355,6 +355,10 @@ static class PortwatchTests
               && ExtraMods.All.First(m => m.Id == "vise").On(Larp.Sixmoon3Key) && !ExtraMods.All.First(m => m.Id == "kerosene").On(Larp.Sixmoon3Key),
               "sixmoon 3: the MODS page's mods in its mods folder (no Kerosene)");
         check(TrueKeys.Supported(Larp.Sixmoon3Key, false) && TrueKeys.Env(Larp.Sixmoon3Key).Contains(("SIXMOON_CONTROLS", "mnk")), "sixmoon 3: truekeys gets the mouse");
+        // o cartão NOVIDADES de um backup: as notas do autor, sem o aviso do backup
+        var mirrorNotes = "> **Backup automático** da release v3.4.0\r\n> feito pelo Launcher do Rafa.\r\n\r\n---\r\n\r\n## sixmoon 3.4.0\r\n- geração de quadros";
+        check(MirrorNotes.WithoutHeader(mirrorNotes) == "## sixmoon 3.4.0\n- geração de quadros" && MirrorNotes.WithoutHeader("> uma citação do autor\n\nsó isso") == "> uma citação do autor\n\nsó isso"
+              && MirrorNotes.WithoutHeader(null) == "", "backups: NOVIDADES shows the author's notes, not the backup notice");
         check(LarpPort.Sixmoon3Missing(sexe).SequenceEqual(new[] { "dlss", "d3d12" }), "sixmoon 3: DLSS and D3D12 missing before the first run");
         Put(game, "sixmoon3/dlss/nvngx_dlss.dll", "x");
         Put(game, "sixmoon3/dlss/nvngx_dlssg.dll", "x");

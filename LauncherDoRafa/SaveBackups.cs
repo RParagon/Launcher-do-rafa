@@ -452,10 +452,11 @@ public static class SaveBackups
     /// SettingsProfileSettings~ dos saves: brilho, HDR, imagem, áudio, controles). Com o de outro PC o jogo podia
     /// carregar o save com a tela preta (som rodando, imagem não). Nos backups da própria pessoa: false (volta tudo).
     /// </param>
-    public static string? Restore(string zipPath, string source, string backupDir, bool keepGameSettings = false)
+    /// <param name="safety">false = quem chama já guardou o save atual e conferiu a cópia (a troca de jogador).</param>
+    public static string? Restore(string zipPath, string source, string backupDir, bool keepGameSettings = false, bool safety = true)
     {
         if (GameRunning()) throw new InvalidOperationException("game running");
-        string? safety = HasSomething(source) ? Create(source, backupDir, auto: false, label: "antes de restaurar ") : null;
+        string? safetyZip = safety && HasSomething(source) ? Create(source, backupDir, auto: false, label: "antes de restaurar ") : null;
 
         using var zip = ZipFile.OpenRead(zipPath);
         var root = Path.GetFullPath(source) + Path.DirectorySeparatorChar;
@@ -507,7 +508,38 @@ public static class SaveBackups
             CopyDir(temp, back);
             try { Directory.Delete(temp, recursive: true); } catch { /* temporário */ }
         }
-        return safety;
+        return safetyZip;
+    }
+
+    /// <summary>
+    /// Começar do zero (jogador novo): tira os saves e deixa o perfil de configurações do jogo (brilho, áudio,
+    /// controles). No formato do Victory só a pasta saves\ é mexida. Quem chama guarda o save antes.
+    /// </summary>
+    public static void Clear(string source)
+    {
+        if (GameRunning()) throw new InvalidOperationException("game running");
+        if (!Directory.Exists(source)) return;
+        if (!IsVictoryLayout(source))
+        {
+            foreach (var f in Directory.GetFiles(source)) File.Delete(f);
+            foreach (var d in Directory.GetDirectories(source)) Directory.Delete(d, recursive: true);
+            return;
+        }
+        var saves = Path.Combine(source, "saves");
+        var kept = new List<(string Rel, string Temp)>();
+        foreach (var d in Directory.GetDirectories(saves, "SettingsProfileSettings~*", SearchOption.AllDirectories))
+        {
+            var temp = Path.Combine(Path.GetTempPath(), $"rafa_settings_{Guid.NewGuid():N}");
+            CopyDir(d, temp);
+            kept.Add((Path.GetRelativePath(source, d), temp));
+        }
+        Directory.Delete(saves, recursive: true);
+        Directory.CreateDirectory(saves);
+        foreach (var (rel, temp) in kept)
+        {
+            CopyDir(temp, Path.Combine(source, rel));
+            try { Directory.Delete(temp, recursive: true); } catch { /* temporário */ }
+        }
     }
 
     private static void CopyDir(string from, string to)

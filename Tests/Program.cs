@@ -112,6 +112,9 @@ try
     await TrueKeysTests.Run(Path.Combine(root, "truekeys"), Check);
     TrueKeysKeysTests.Run(Path.Combine(root, "truekeys-keys"), Check);
     PastasTests.Run(Path.Combine(root, "pastas"), Check);
+    RankingTests.Run(Check);
+    PlayersTests.Run(Path.Combine(root, "jogadores"), Check);
+    ModsOffTests.Run(Path.Combine(root, "mods-desligar"), Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

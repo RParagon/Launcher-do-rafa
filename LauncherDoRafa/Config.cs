@@ -27,6 +27,13 @@ public sealed class Config
     public string DiscordInvite { get; set; } = "https://discord.gg/XYz2nQbBRT";
 
     /// <summary>
+    /// O id do aplicativo do Launcher do Rafa no Discord (discord.com/developers → New Application → Application ID),
+    /// para o "Jogando ..." no perfil de quem ligar a opção em PASTAS (DiscordPresence). Vazio = a opção nem aparece.
+    /// A imagem grande é a de nome "logo" em Rich Presence → Art Assets do aplicativo.
+    /// </summary>
+    public string DiscordAppId { get; set; } = "";
+
+    /// <summary>
     /// O servidor do launcher (servidor-online, na VPS): o contador de online, os relatórios de erro e a conta de
     /// compatibilidade (ErrorReports; o alerta no Discord sai de lá, com o webhook só no servidor). Vazio = nada disso.
     /// Com ele, o launcher também fica perto do relógio enquanto o jogo roda, para contar quem está jogando.
@@ -47,6 +54,14 @@ public sealed class Config
 
     /// <summary>false = não procura nova versão do launcher ao abrir.</summary>
     public bool SelfUpdate { get; set; } = true;
+
+    /// <summary>
+    /// A chave pública da assinatura do launcher (ECDSA P-256: X e Y, 64 bytes em base64; sai do
+    /// chave-assinatura.ps1). Com ela, o launcher só troca o próprio .exe por um que venha com o
+    /// LauncherDoRafa.exe.sig feito com a chave privada, que fica só com quem publica (fora do GitHub). Assim, quem
+    /// conseguir mexer nas releases do repositório não consegue empurrar um .exe para todo mundo. Vazio = só o SHA-256.
+    /// </summary>
+    public string LauncherSignKey { get; set; } = "";
 
     // ---- RAZDA4A XEN (placas AMD): não tem releases, a versão pronta é o branch main
     public string AmdOwner { get; set; } = "crossducking";

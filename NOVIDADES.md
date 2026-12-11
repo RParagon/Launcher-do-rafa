@@ -10,12 +10,19 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - 🖱️ Corrigido: no VODKA v0.5.3 com o truekeys ligado, o mouse não virava a câmera. O VODKA novo passou a ler o mouse por conta própria e o truekeys ficava sem ele; o launcher agora pede para o VODKA deixar o mouse com a janela do jogo.
+- 🏆 Página nova: **Ranking**. Os ports na ordem da nota do PortWatch, com o FPS nas placas da sua marca, em quantos PCs funciona, quanto cai e a memória de vídeo que pede. **PARA O MEU PC** mostra só os que servem na sua placa, e os que o launcher tem abrem com um clique.
+- 📊 Página nova: **Histórico**. Todas as suas partidas neste PC, com os ports lado a lado: partidas, tempo de jogo, FPS médio, mínimo e quanto caiu. Clique num port para comparar as versões dele. O launcher agora guarda as últimas 400 partidas (eram 60), e tudo fica só no seu PC.
+- 🧩 MODS: agora dá para **DESLIGAR** um mod sem remover (e **LIGAR** de volta sem baixar de novo). **SEM MODS** desliga todos com um clique, ótimo para descobrir se foi um mod que derrubou o jogo, e os **perfis de mods** guardam quais ficam ligados para trocar de conjunto na hora.
+- 🔁 Quando o autor de um port troca o arquivo **sem mudar o número da versão**, o launcher agora avisa e oferece **BAIXAR O ARQUIVO NOVO** (antes ele achava que você já estava em dia).
+- 👥 SAVES: **Jogadores**. Mais de uma pessoa no mesmo PC (ou mais de uma campanha)? Cada jogador fica com o save dele: **JOGAR COM ESTE** guarda o save de quem estava e põe o do outro, e **COMEÇAR DO ZERO** cria um jogador novo sem apagar nada (as configurações do jogo ficam).
+- ⌨️ Terminal do launcher: **COPIAR COMANDO** copia o comando exato com que o port foi aberto (programa, argumentos e as variáveis que o launcher pôs), para repetir no Prompt de Comando ou pedir ajuda.
 
 ## v3.1.33 · 10/12/2026
 
 - 🌙 Novo port em teste: **sixmoon 3**, a terceira geração do sixmoon (do srmoon), refeita sobre o motor do larp e bem mais leve que o sixmoon 1. Só NVIDIA, com 10 GB de vídeo ou mais. Na primeira partida, o próprio sixmoon baixa o DLSS da NVIDIA e o D3D12 da Microsoft.
 - 🌙 O backup do sixmoon 3 guarda todas as versões dele (antes só a 3.1.0 entrava), então a troca de versão já mostra a mais nova, a 3.4.0.
 - 🌙 sixmoon 3, a pedido do srmoon: o JOGAR abre a janela do sixmoon, com os saves na nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações. O JOGAR DIRETO, ao lado, abre o jogo sem ela. Os saves agora ficam na mesma pasta da janela dele. O mod menu, os mods da página MODS e o truekeys também funcionam no sixmoon 3 (em teste).
+- 🔧 Nos ports da família do larp (sixmoon 3, VODKA, Donnie Alpha...), o COMO FUNCIONA dos shaders fala o nome do port, e não "o larp". E o cartão NOVIDADES dos ports instalados do backup mostra o que o autor mudou, sem o aviso do backup na frente.
 - 🎉 O Launcher do Rafa foi aceito no PortWatch! Um aviso no canto leva para a página dele lá, para quem quiser deixar uma curtida (aparece uma vez só).
 ## v3.1.32 · 10/12/2026
 

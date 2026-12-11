@@ -396,6 +396,9 @@ public partial class MainWindow
                 _skipSaveGuard = true;
                 await InstallAsync();
                 return;
+            case FixAction.Reinstall:
+                await InstallAsync();
+                return;
             case FixAction.ChangePort:
                 PcCheckOverlay.IsVisible = false;
                 // o port da marca da placa que menos cai: VIctory AMD nas AMD, Victory NVIDIA nas NVIDIA (painel de 02/12:

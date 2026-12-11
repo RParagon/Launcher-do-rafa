@@ -100,6 +100,16 @@ public sealed class SelfUpdater(Config cfg)
         try
         {
             await GitHub.DownloadAsync(rel.Asset, tmp, progress, ct);
+            if (cfg.LauncherSignKey.Length > 0)
+            {
+                // a assinatura fica ao lado do .exe na release; sem ela, ou se não confere, o launcher atual continua
+                string sig;
+                try { sig = await GitHub.Http.GetStringAsync(rel.Asset.Url + ".sig", ct); }
+                catch (HttpRequestException) { throw new IOException(Tr.T("A versão nova do launcher veio sem assinatura. O launcher atual continua.")); }
+                await using var file = File.OpenRead(tmp);
+                if (!SignatureOk(cfg.LauncherSignKey, sig, file))
+                    throw new IOException(Tr.T("A assinatura da versão nova do launcher não confere. O launcher atual continua."));
+            }
             var old = OldPath(exe);
             if (File.Exists(old)) File.Delete(old);
             File.Move(exe, old);
@@ -111,6 +121,27 @@ public sealed class SelfUpdater(Config cfg)
         {
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignora */ }
         }
+    }
+
+    /// <summary>
+    /// A assinatura (ECDSA P-256 com SHA-256, r e s juntos, em base64) confere com o arquivo? A chave pública é X e Y
+    /// juntos (64 bytes) em base64. Qualquer coisa fora do formato = não confere.
+    /// </summary>
+    public static bool SignatureOk(string publicKey, string signature, Stream data)
+    {
+        try
+        {
+            var key = Convert.FromBase64String(publicKey.Trim());
+            var sig = Convert.FromBase64String(signature.Trim());
+            if (key.Length != 64 || sig.Length != 64) return false;
+            using var ec = System.Security.Cryptography.ECDsa.Create(new System.Security.Cryptography.ECParameters
+            {
+                Curve = System.Security.Cryptography.ECCurve.NamedCurves.nistP256,
+                Q = new System.Security.Cryptography.ECPoint { X = key[..32], Y = key[32..] },
+            });
+            return ec.VerifyData(data, sig, System.Security.Cryptography.HashAlgorithmName.SHA256);
+        }
+        catch { return false; }
     }
 
     private static Version Normalize(Version v) => new(v.Major, Math.Max(v.Minor, 0), Math.Max(v.Build, 0));

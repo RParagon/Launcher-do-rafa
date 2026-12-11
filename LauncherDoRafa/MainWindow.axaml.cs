@@ -246,6 +246,8 @@ public partial class MainWindow : Window
         InitStarsNag();
         InitLibrary();
         InitReportProblem();
+        InitRanking();
+        InitHistory();
         InitPages();
         InitExtraMods();
         InitAfterGame();
@@ -286,6 +288,15 @@ public partial class MainWindow : Window
         StartOnline();
         Closed += (_, _) => { if (Online.Enabled(_cfg) && _settings.InstallId.Length > 0) Online.Bye(_cfg, _settings.InstallId); };
         ErrorReportsCheck.IsChecked = _settings.SendErrorReports;
+        DiscordPresenceCheck.IsVisible = _cfg.DiscordAppId.Length > 0 || PreviewMode;
+        DiscordPresenceCheck.IsChecked = _settings.DiscordPresence;
+        DiscordPresenceCheck.IsCheckedChanged += (_, _) =>
+        {
+            _settings.DiscordPresence = DiscordPresenceCheck.IsChecked == true;
+            _settings.Save();
+            if (!_settings.DiscordPresence) _discord.Hide(); else DiscordTick(_gameWatch is not null && _gameSeen);
+        };
+        Closed += (_, _) => _discord.Dispose();
         HideConsolesCheck.IsChecked = _settings.HideConsoleWindows;
         HideConsolesCheck.IsCheckedChanged += (_, _) => { _settings.HideConsoleWindows = HideConsolesCheck.IsChecked == true; _settings.Save(); };
         ErrorReportsCheck.IsCheckedChanged += (_, _) =>
@@ -317,6 +328,8 @@ public partial class MainWindow : Window
         SavesCloseBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesDoneBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesNowBtn.Click += async (_, _) => await BackupNowAsync();
+        PlayerSaveBtn.Click += async (_, _) => await PlayerActionAsync("store", PlayerNameBox.Text);
+        PlayerNewBtn.Click += async (_, _) => await PlayerActionAsync("switch", PlayerNameBox.Text);
         SavesImportBtn.Click += (_, _) =>
         {
             SavesImportChoice.IsVisible = !SavesImportChoice.IsVisible;
@@ -621,6 +634,12 @@ public partial class MainWindow : Window
         {
             SetReady(PinnedTag is { } pin ? F("Tudo certo! Fixado na {0} (para voltar à mais recente: VERSÕES).", pin)
                                           : T("Tudo certo! Você já está na versão mais recente."));
+            // o autor trocou o arquivo sem mudar o número da versão: o launcher não baixa sozinho, mas avisa
+            if (Installed?.SwappedBy(_latest) == true && ResolveLaunchExe() is not null && ReferenceEquals(StatusDot.Fill, Green))
+            {
+                SetStatus(F("O autor publicou um arquivo novo da {0} sem mudar o número da versão. O seu é o de antes: para pegar o novo, baixe de novo.", _latest.Tag), Yellow);
+                ShowStatusAction(FixAction.Reinstall, T("BAIXAR O ARQUIVO NOVO"));
+            }
             return;
         }
         if (!installNew && ResolveLaunchExe() == null)
@@ -801,6 +820,7 @@ public partial class MainWindow : Window
             _settings.SetInstalled(_settings.GamePath, new InstallRecord
             {
                 Tag = rel.Tag, Exe = exe, Size = rel.Asset.Size, Previous = previous,
+                Asset = rel.Asset.Name, Sha = rel.Asset.Sha256 ?? "", Mirror = rel.FromMirror,
                 When = before?.Tag == rel.Tag ? before.When : DateTime.Now,
             }, port);
             _settings.Save();
@@ -1311,7 +1331,7 @@ public partial class MainWindow : Window
             // e sem os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
-                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.EnabledIds(folders) : [];
                 var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
                 if (keysNote.Count > 0) SetBusy(string.Join(" ", keysNote), true);
             }
@@ -2431,6 +2451,7 @@ public partial class MainWindow : Window
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele
                 if (!wasSeen) OnlineStateChanged(); // abriu: conta como "jogando" na hora
+                DiscordTick(true);
                 if (!wasSeen && !_launching) SetGameRunning(); // apareceu: CARREGANDO... vira JOGO ABERTO
                 return;
             }
@@ -2471,6 +2492,7 @@ public partial class MainWindow : Window
             LeaveQuietMode();
             CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
             OnlineStateChanged(); // fechou: sai de "jogando" na hora
+            DiscordTick(false);
             var busy = _launching || Progress.IsVisible && PrimaryText.Text != T("CARREGANDO..."); // outra coisa rodando: ela cuida da tela
             if (!busy && _memoryGuardTripped)
                 SetReady(F("O launcher fechou o jogo: a memória livre do PC caiu abaixo de {0} GB, e o Windows ia travar. Feche o navegador, o Discord e outros programas, deixe a memória virtual ligada, ou use o perfil Series S em CONFIGURAR.", MemoryGuardGb.ToString("0.0", Tr.Culture)), warn: true);
@@ -2623,6 +2645,27 @@ public partial class MainWindow : Window
     }
 
     /// <summary>O jogo abriu ou fechou, ou trocou de port: avisa na hora (a conta de todo mundo muda junto).</summary>
+    private readonly DiscordPresence _discord = new();
+    private DateTime _discordTried;
+
+    /// <summary>
+    /// O "Jogando ..." no Discord (opção em PASTAS): com o jogo aberto, mostra o port e a versão; fechou, tira. O
+    /// Discord pode ser aberto depois do jogo: tenta de novo a cada 30 s até aparecer.
+    /// </summary>
+    private void DiscordTick(bool playing)
+    {
+        if (!playing || !_settings.DiscordPresence || _cfg.DiscordAppId.Length == 0)
+        {
+            if (_discord.Shown) _ = Task.Run(_discord.Hide);
+            return;
+        }
+        if (_discord.Shown || DateTime.Now - _discordTried < TimeSpan.FromSeconds(30)) return;
+        _discordTried = DateTime.Now;
+        var details = (PortName(PortKey) + " " + (Installed?.Tag ?? "")).Trim();
+        var start = new DateTimeOffset(_gameSeenAt == default ? DateTime.Now : _gameSeenAt);
+        _ = _discord.ShowAsync(_cfg.DiscordAppId, details, "Launcher do Rafa", start);
+    }
+
     private void OnlineStateChanged()
     {
         if (_onlineTimer is null) return;
@@ -4382,7 +4425,7 @@ public partial class MainWindow : Window
         UpdateVersionRow();
         ChangelogTitle.Text = rel.FromMirror ? F("NOVIDADES  ·  {0}  ·  BACKUP", rel.Tag) : F("NOVIDADES  ·  {0}", rel.Tag);
         ChangelogDate.Text = rel.Published?.ToLocalTime().ToString("d", Tr.Culture) ?? "";
-        var notes = CleanMarkdown(rel.Notes);
+        var notes = CleanMarkdown(MirrorNotes.WithoutHeader(rel.Notes));
         ChangelogText.Text = string.IsNullOrWhiteSpace(notes) ? T("Sem notas para esta versão.") : notes;
     }
 
@@ -4614,7 +4657,7 @@ public partial class MainWindow : Window
             if (withMods && !await EnsureModMenuAsync()) return;
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
-                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.EnabledIds(folders) : [];
                 ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
             }
             await PrepareTrueKeysAsync(play: true);
@@ -5984,7 +6027,7 @@ public partial class MainWindow : Window
         }
         if (IsLarpAny)
         {
-            SetStatus(T("O larp não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas."), Green);
+            SetStatus(F("O {0} não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas.", CurLarp.Name), Green); // o nome do port (sixmoon 3, VODKA...), não "o larp"
             return;
         }
         if (_preloadRunning || IsFoxhound || ExternalPrepRunning(PortKey)) { OpenPreload(); return; }
@@ -6695,6 +6738,7 @@ public partial class MainWindow : Window
         SavesNowBtn.IsEnabled = !_savesBusy && SaveBackups.HasSomething(src);
 
         ShowMySaves(src);
+        RenderPlayers();
 
         // os saves da pessoa nos outros ports
         OtherSavesList.Children.Clear();
@@ -8596,6 +8640,20 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoDonate(state == "donatepaypal"); // donatepaypal: a caixinha com Pix e PayPal (em inglês, abre no PayPal)
+                break;
+            case "ranking" or "rankingtodos":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoRanking(Environment.GetEnvironmentVariable("LAUNCHERDORAFA_RANKING") is { } rf && File.Exists(rf) ? File.ReadAllText(rf)
+                    : """{"updated":"2026-12-10T23:54:57Z","totals":{"testers":4494,"reports":8137},"builds":{"cnf":{"name":"LarpCity","repo":"git.larpcity.xyz/larpcity/larp","status":"testing","gta":{"fps":29,"vramGb":10,"ramGb":12},"lab":{"score":90.4,"playable":true},"testers":1379,"worksShare":0.89,"crashesPerHour":0.69,"byVendor":{"NVIDIA":{"reports":539,"fps":28.1},"AMD":{"reports":88,"fps":30.3}}},"vodka":{"name":"vodka","repo":"skuza-oss/vodka","status":"testing","gta":{"fps":27.6,"vramGb":9,"ramGb":12},"lab":{"score":89.8,"playable":true},"testers":61,"worksShare":0.79,"crashesPerHour":0,"byVendor":{"NVIDIA":{"reports":40,"fps":27.6}}},"larp-amd":{"name":"larp-amd","repo":"iceboerg00/larp-amd","status":"testing","gta":{"fps":28,"vramGb":10,"ramGb":12},"lab":{"score":88.6,"playable":true},"testers":640,"worksShare":0.87,"crashesPerHour":0.77,"byVendor":{"AMD":{"reports":300,"fps":28}}},"gimmzy":{"name":"Gimmzy","repo":"","status":"testing","gta":{"fps":23.5,"vramGb":11,"ramGb":14},"lab":{"score":85.8,"playable":true},"testers":80,"worksShare":0.96,"crashesPerHour":0.37,"byVendor":{"NVIDIA":{"reports":50,"fps":23.5}}},"darner":{"name":"Darner","repo":"","status":"retired","gta":{"fps":19,"vramGb":14,"ramGb":26},"lab":{"score":76.2,"playable":true},"testers":807,"worksShare":0.87,"crashesPerHour":0.78,"byVendor":{"NVIDIA":{"reports":600,"fps":19}}},"victory-hydra":{"name":"VIctory-Hydra","repo":"ToLIManl/VIctory-Hydra","status":"retired","gta":{"fps":15.6,"vramGb":16,"ramGb":30},"lab":{"score":67.5,"playable":true},"testers":50,"worksShare":0.67,"crashesPerHour":1.1,"byVendor":{"NVIDIA":{"reports":30,"fps":15.6}}}}}""",
+                    state == "rankingtodos" ? "todos" : "meu");
+                break;
+            case "historico" or "historicoport":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoHistory(state == "historicoport");
                 break;
             case "portwatch":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
