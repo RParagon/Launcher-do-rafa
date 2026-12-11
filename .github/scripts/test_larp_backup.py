@@ -67,7 +67,8 @@ class LarpBackupTests(unittest.TestCase):
             result_dir.mkdir()
             env = dict(os.environ, FIXTURE_PACKAGE=package.as_posix(),
                        FIXTURE_RESULT=result_dir.as_posix(), GITHUB_REPOSITORY='test/mirror',
-                       UPSTREAM='test/upstream')
+                       UPSTREAM='test/upstream', OFICIAL='https://oficial.test',
+                       OFICIAL_API='https://oficial.test/api/v1/repos/test/upstream')
             # Replace network/publication boundaries; exercise the real download
             # validation, rename, checksums, notes and release arguments.
             stubs = '''
