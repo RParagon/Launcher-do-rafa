@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.35 · 11/12/2026
+
 - 📚 Menu lateral mais curto: o **Donnie** fica fixo no topo e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
 - 🔤 Iniciais coloridas: cada port tem as **iniciais dele numa cor própria** no menu e na Biblioteca. O Donnie fica com a arte dele.
 - 💬 Comunidade: junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas, abrindo pelo Mural. A **caixinha** fica ao lado dos recados, com a meta e os valores.
