@@ -97,13 +97,26 @@ public partial class MainWindow
         layers.Children.Add(img);
         if (port is not null)
         {
-            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#07020F")) { Opacity = 0.55 } });
-            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.30 } });
+            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } });
+            layers.Children.Add(new Border
+            {
+                Background = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(Color.Parse("#F507020F"), 0), new GradientStop(Color.Parse("#9907020F"), 0.24), new GradientStop(Color.Parse("#0007020F"), 0.5) },
+                },
+            });
             layers.Children.Add(new TextBlock
             {
-                Text = PortInitials(info.Name), FontSize = 24, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic, Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Effect = new DropShadowEffect { BlurRadius = 8, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
+                Text = info.Name, FontSize = info.Name.Length > 12 ? 12.5 : 15.5, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
+                TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 13.5 : 16.5,
+                VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 7),
+                Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(Color.Parse("#FF6FA6"), 0), new GradientStop(Color.Parse("#FFA45C"), 0.55), new GradientStop(Color.Parse("#FFD45C"), 1) },
+                },
+                Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
             });
         }
         // a marca no canto: o cadeado do Donnie, o ✓ dos escolhidos, o círculo vazio dos outros
@@ -139,7 +152,6 @@ public partial class MainWindow
             Margin = new Thickness(2, 6, 0, 0),
             Children =
             {
-                new TextBlock { Text = info.Name, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
                 new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(port is null ? "#FFD166" : "#A39DB0")), TextTrimming = TextTrimming.CharacterEllipsis },
             },
         };

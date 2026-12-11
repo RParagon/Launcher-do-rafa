@@ -331,8 +331,7 @@ public partial class MainWindow
         var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
         RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
         layers.Children.Add(img);
-        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#07020F")) { Opacity = 0.55 } }); // a arte fica de fundo
-        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.30 } }); // a cor do port
+        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } }); // a cor do port, de leve
         layers.Children.Add(new Border
         {
             Background = new LinearGradientBrush
@@ -341,12 +340,18 @@ public partial class MainWindow
                 GradientStops = { new GradientStop(Color.Parse("#F507020F"), 0), new GradientStop(Color.Parse("#9907020F"), 0.24), new GradientStop(Color.Parse("#0007020F"), 0.5) },
             },
         });
-        // a capa limpa, com as iniciais do port (a arte é a mesma para todos): o nome e o estado ficam embaixo dela
+        // o nome do port na capa, com o degradê do título (pedido do Rafa: como era antes); o estado fica embaixo
         layers.Children.Add(new TextBlock
         {
-            Text = PortInitials(info.Name), FontSize = 24, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic, Foreground = Brushes.White,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Effect = new DropShadowEffect { BlurRadius = 8, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
+            Text = info.Name, FontSize = info.Name.Length > 12 ? 12.5 : 15.5, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
+            TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 13.5 : 16.5,
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 7),
+            Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#FF6FA6"), 0), new GradientStop(Color.Parse("#FFA45C"), 0.55), new GradientStop(Color.Parse("#FFD45C"), 1) },
+            },
+            Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
         });
         // placa sem mesh shaders (GTX 10, RX 5000, RX 580...): nenhum port roda nela; avisa no cartão, antes de tentar
         // (menos o Old Wolf, feito justamente para essas placas: ele emula os mesh shaders)
@@ -370,7 +375,6 @@ public partial class MainWindow
             : recommended ? (T("Para sua placa"), "#3DDC97")
             : known ? (F("{0}% sem cair", pct), HealthLook(h.Rate, h.Sessions).Color)
             : (T("Poucos dados"), "#8A8496");
-        var name = new TextBlock { Text = info.Name, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         var statusLine = new StackPanel
         {
             Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
@@ -381,8 +385,6 @@ public partial class MainWindow
             },
         };
         var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(2, 6, 0, 0) };
-        meta.Children.Add(name);
-        Grid.SetRow(statusLine, 1);
         Grid.SetColumnSpan(statusLine, 2);
         meta.Children.Add(statusLine);
         // o ⋯ (atualizar sozinho, versão, pasta, desinstalar) no canto da capa: o nome fica com a largura toda
@@ -391,7 +393,6 @@ public partial class MainWindow
         more.Background = new SolidColorBrush(Color.Parse("#9907020F"));
         more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
         layers.Children.Add(more);
-        Grid.SetColumnSpan(name, 2);
 
         var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14) };
         card.Classes.Set("selected", port == PortKey);
@@ -417,7 +418,7 @@ public partial class MainWindow
     {
         const double gap = 12, bar = 10;
         var room = LibraryScroll.Bounds.Width > 0 ? LibraryScroll.Bounds.Width - bar : 738;
-        var cols = Math.Max(3, (int)Math.Floor(room / (92 + gap))); // 7 na janela padrão; cada cartão leva a margem dele à direita
+        var cols = Math.Max(3, (int)Math.Floor(room / (106 + gap))); // 6 na janela padrão (o nome cabe na capa); cada cartão leva a margem dele à direita
         var width = Math.Floor(room / cols) - gap;
         var height = Math.Round(width * 739 / 669);
         foreach (var c in _libCovers.Values)

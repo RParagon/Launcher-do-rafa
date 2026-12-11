@@ -14,7 +14,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 💬 Comunidade: junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas, abrindo pelo Mural. A **caixinha** fica ao lado dos recados, com a meta e os valores.
 - ⚙️ Configurações: a antiga tela **Pastas** virou **Configurações**, no pé do menu, com idioma, abertura animada, atalhos, privacidade e as pastas.
 - 🧭 Primeira abertura: a tela **Quais ports você quer testar?** mostra as capas dos ports da sua placa. Os escolhidos vão para o menu, prontos para instalar. Quem já tem port instalado não vê essa tela.
-- 🗂️ Biblioteca em grade: **7 ports por linha**, com o nome e o estado embaixo da capa (instalado, % sem cair), **busca** por port ou autor e filtros com a contagem.
+- 🗂️ Biblioteca em grade: vários ports por linha, com o **nome na capa** e o estado embaixo dela (instalado, % sem cair), **busca** por port ou autor e filtros com a contagem.
 - 🎮 Página do port: a **estabilidade** virou a primeira etiqueta, e **JOGAR**, **MOD MENU**, **CONFIGURAR** e **VÍDEOS** ficam na mesma linha. O cartão de novidades ganhou o link **Ver todas as versões**.
 - 🔔 Aviso de versão nova: agora é uma **faixa em cima do banner**, com lugar próprio, e não cobre mais nada.
 - 🌐 Sem conexão: o aviso diz que dá para jogar a versão instalada e tem o botão **TENTAR DE NOVO**.
