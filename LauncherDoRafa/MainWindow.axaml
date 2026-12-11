@@ -876,7 +876,7 @@
 
           <!-- ===================== BIBLIOTECA: continuar jogando e a grade dos ports (abre a tela do port) ===================== -->
           <Grid x:Name="LibraryView" Grid.Row="1" Margin="16,4,16,14" RowDefinitions="Auto,Auto,*" IsVisible="False">
-            <Border x:Name="ContinueCard" Height="222" CornerRadius="16" ClipToBounds="True" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#120E1A">
+            <Border x:Name="ContinueCard" Height="124" CornerRadius="16" ClipToBounds="True" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#120E1A">
               <Grid>
                 <Image x:Name="ContinueArt" Source="/Assets/banner.jpg" Stretch="UniformToFill" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 <Border>
@@ -888,12 +888,21 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <StackPanel Margin="24,16,20,16" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="CONTINUAR JOGANDO" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#FF7AA2"/>
+                <Grid Margin="22,10,20,10" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                <StackPanel Spacing="2" VerticalAlignment="Center" MaxWidth="340">
                   <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Image x:Name="ContinueLogo" IsVisible="False" Height="52" Stretch="Uniform" VerticalAlignment="Bottom" Margin="0,0,0,-2"
+                    <TextBlock Text="CONTINUAR JOGANDO" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#FF7AA2" VerticalAlignment="Center"/>
+                    <Border x:Name="ContinueHealthBox" CornerRadius="11" Padding="9,3" VerticalAlignment="Center" IsVisible="False">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse x:Name="ContinueHealthDot" Width="7" Height="7" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ContinueHealth" FontSize="10.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Image x:Name="ContinueLogo" IsVisible="False" Height="40" Stretch="Uniform" VerticalAlignment="Bottom" Margin="0,0,0,-2"
                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    <TextBlock x:Name="ContinueTitle" Text="VICTORY" FontSize="52" FontWeight="Black" FontStyle="Italic" LetterSpacing="-2" Margin="-2,0,0,-6">
+                    <TextBlock x:Name="ContinueTitle" Text="VICTORY" FontSize="40" FontWeight="Black" FontStyle="Italic" LetterSpacing="-1.5" Margin="-2,0,0,-4">
                       <TextBlock.Foreground>
                         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                           <GradientStop Offset="0" Color="#FF3D8B"/>
@@ -907,7 +916,9 @@
                     </TextBlock>
                   </StackPanel>
                   <TextBlock x:Name="ContinueMeta" FontSize="11.5" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis"/>
-                  <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2" Margin="22,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
                     <Border CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                       <Button x:Name="ContinuePlayBtn" Classes="primary" Height="40" MinWidth="150">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -917,49 +928,38 @@
                       </Button>
                     </Border>
                     <Button x:Name="ContinueOpenBtn" Classes="ghost" Content="ABRIR O PORT" Height="40" Padding="14,0" VerticalContentAlignment="Center"/>
-                    <Border x:Name="ContinueHealthBox" CornerRadius="11" Padding="9,3" VerticalAlignment="Center" IsVisible="False">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse x:Name="ContinueHealthDot" Width="7" Height="7" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="ContinueHealth" FontSize="10.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                      </StackPanel>
-                    </Border>
                   </StackPanel>
                   <!-- o mesmo status da tela do port (baixando, atualizando, preparando...): não some na biblioteca -->
-                  <StackPanel x:Name="ContinueStatusBox" Spacing="5" Margin="0,4,0,0" MaxWidth="460" HorizontalAlignment="Left">
+                  <StackPanel x:Name="ContinueStatusBox" Spacing="5" Margin="0,6,0,0" MaxWidth="330" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                       <Ellipse x:Name="ContinueStatusDot" Width="7" Height="7" VerticalAlignment="Center"/>
-                      <TextBlock x:Name="ContinueStatusText" FontSize="11" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="440"/>
+                      <TextBlock x:Name="ContinueStatusText" FontSize="11" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="315"/>
                     </StackPanel>
-                    <ProgressBar x:Name="ContinueProgress" Classes="neon" Minimum="0" Maximum="100" Width="440" HorizontalAlignment="Left"/>
+                    <ProgressBar x:Name="ContinueProgress" Classes="neon" Minimum="0" Maximum="100" Width="330" HorizontalAlignment="Left"/>
                   </StackPanel>
                 </StackPanel>
+                </Grid>
               </Grid>
             </Border>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,12,0,10">
-              <StackPanel Spacing="1">
-                <TextBlock Text="Biblioteca" FontSize="19" FontWeight="Black" Foreground="White"/>
-                <TextBlock Text="Clique no port para abrir. A bolinha mostra como ele anda, pelos dados de quem joga pelo launcher." FontSize="11" Foreground="#99FFFFFF"
-                           TextTrimming="CharacterEllipsis"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" x:Name="LibraryFilters" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom"/>
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" Margin="2,12,0,10">
+              <TextBlock Text="Biblioteca" FontSize="19" FontWeight="Black" Foreground="White" VerticalAlignment="Center"/>
+              <!-- a busca: com 29 ports, achar um pelo nome (ou pelo autor) sem rolar -->
+              <TextBox Grid.Column="1" x:Name="LibrarySearch" Watermark="Buscar port ou autor" Width="210" Height="30" MinHeight="30" FontSize="12"
+                       Margin="14,0,0,0" Padding="10,5" CornerRadius="9" VerticalContentAlignment="Center" MaxLength="30"
+                       ToolTip.Tip="Digite o nome do port ou de quem fez"/>
+              <StackPanel Grid.Column="3" x:Name="LibraryFilters" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"/>
             </Grid>
-            <!-- uma fileira que rola para o lado (roda do mouse também), o último port usado primeiro; as sombras nas pontas
-                 mostram que tem mais para lá -->
+            <!-- a grade: rola para baixo, com o último port usado primeiro; a sombra embaixo mostra que tem mais -->
             <Panel Grid.Row="2">
-              <ScrollViewer x:Name="LibraryScroll" Classes="slim" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto">
-                <StackPanel x:Name="LibraryRow" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,12"/>
+              <ScrollViewer x:Name="LibraryScroll" Classes="slim" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                  <WrapPanel x:Name="LibraryRow" Orientation="Horizontal" Margin="0,6,0,12"/>
+                  <TextBlock x:Name="LibraryEmpty" IsVisible="False" FontSize="12.5" Foreground="#B8B2C6" Margin="4,18,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
               </ScrollViewer>
-              <Border x:Name="LibraryFadeLeft" Width="46" HorizontalAlignment="Left" IsHitTestVisible="False" Opacity="0">
+              <Border x:Name="LibraryFadeBottom" Height="40" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0" Margin="0,0,10,0">
                 <Border.Background>
-                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                    <GradientStop Offset="0" Color="#F00B0912"/>
-                    <GradientStop Offset="1" Color="#000B0912"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-              </Border>
-              <Border x:Name="LibraryFadeRight" Width="46" HorizontalAlignment="Right" IsHitTestVisible="False" Opacity="0">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,0%">
+                  <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
                     <GradientStop Offset="0" Color="#F00B0912"/>
                     <GradientStop Offset="1" Color="#000B0912"/>
                   </LinearGradientBrush>
@@ -1099,7 +1099,7 @@
                     </Border>
                     <WrapPanel Orientation="Horizontal">
                     <Border CornerRadius="12" BoxShadow="0 10 28 0 #66FF2A6D" Margin="0,0,10,6">
-                      <Button x:Name="PrimaryBtn" Classes="primary" Height="50" MinWidth="200">
+                      <Button x:Name="PrimaryBtn" Classes="primary" Height="50" MinWidth="168">
                         <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
                           <Path x:Name="PrimaryIcon" Width="14" Height="16" Stretch="Uniform" Fill="White" Data="M0,0 L14,8 L0,16 Z" VerticalAlignment="Center"/>
                           <TextBlock x:Name="PrimaryText" Text="AGUARDE" FontSize="21" FontWeight="Black" FontStyle="Italic" LetterSpacing="4" VerticalAlignment="Center"/>
@@ -2510,7 +2510,7 @@
       </Border>
       <!-- ===================== O QUE MUDOU (versão nova do launcher) ===================== -->
       <Border x:Name="WhatsNewOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Classes="modal" Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="620" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">

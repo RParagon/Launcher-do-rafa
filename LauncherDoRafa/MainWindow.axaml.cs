@@ -6985,12 +6985,12 @@ public partial class MainWindow : Window
         WhatsNewList.Children.Clear();
         foreach (var sec in sections)
         {
-            var box = new StackPanel { Spacing = 5 };
+            var box = new StackPanel { Spacing = 9 };
             if (sections.Count > 1 || !updated)
                 box.Children.Add(new TextBlock { Text = sec.Title.ToUpperInvariant(), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
                                                  Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
             foreach (var item in sec.Items)
-                box.Children.Add(new TextBlock { Text = item, FontSize = 12.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, LineHeight = 19 });
+                box.Children.Add(WhatsNewItem(item));
             WhatsNewList.Children.Add(box);
         }
         WhatsNewOverlay.IsVisible = true;

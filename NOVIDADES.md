@@ -13,6 +13,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 🔤 Na lista, cada port agora tem as **iniciais dele numa cor própria** (antes todos tinham a mesma capa). O Donnie fica com a arte dele.
 - 💬 Item novo no menu: **Comunidade**. Junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas (eram itens separados), abrindo pelo Mural. No Mural, o botão da caixinha ficou em destaque.
 - ⚙️ **Pastas** virou **Configurações** e foi para o pé do menu, que ficou com 6 itens.
+- 🗂️ A **Biblioteca** virou uma grade: dá para ver vários ports de uma vez (antes era uma fila que rolava para o lado), com uma **busca** por nome do port ou do autor. O cartão **Continuar jogando** ficou mais baixo para sobrar espaço.
+- 🎮 Na página do port, o **CONFIGURAR** fica na mesma linha do JOGAR, e o atalho **VÍDEOS DA COMUNIDADE** não fica mais por cima do cartão do meio.
+- 📰 O **O que mudou** ficou mais fácil de ler: cada linha tem uma etiqueta (**NOVO**, **MELHOROU** ou **CORRIGIDO**) e o negrito aparece de verdade.
+- 🙋 Os pedidos do launcher (estrela, nota do port, doação) agora aparecem **no máximo um por vez que você abre o launcher**, e o da estrela não faz mais esperar para fechar.
 - ⌨️ **Esc** (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
 - ✨ As janelas (Configurações, Versões, Teclas, O que mudou...) ganharam sombra, para se destacarem do fundo, e o brilho dos botões principais ficou igual em todas as telas.
 

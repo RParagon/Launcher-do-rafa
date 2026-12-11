@@ -58,7 +58,8 @@ public partial class MainWindow
             VideosCopyPixBtn.Content = T("COPIAR PIX");
         };
         // a primeira tela da página do port (banner e cartões) tem a altura da janela; a galeria fica logo abaixo
-        PortScroll.SizeChanged += (_, e) => { ContentGrid.Height = e.NewSize.Height; UpdateScrollHint(); };
+        // 24 px a menos: o atalho VÍDEOS DA COMUNIDADE fica embaixo dos cartões, e não por cima do texto deles
+        PortScroll.SizeChanged += (_, e) => { ContentGrid.Height = Math.Max(0, e.NewSize.Height - 24); UpdateScrollHint(); };
         // a sombra de baixo: mostra que a página continua (os vídeos), e some ao rolar
         PortScroll.ScrollChanged += (_, _) => UpdateScrollHint();
         PortScroll.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty || e.Property == Layoutable.MarginProperty) UpdateScrollHint(); };

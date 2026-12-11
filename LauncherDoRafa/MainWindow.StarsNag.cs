@@ -14,7 +14,13 @@ namespace LauncherDoRafa;
 /// </summary>
 public partial class MainWindow
 {
-    private const int StarsNagWait = 4;              // segundos até liberar o "Agora não" e o ✕
+    // Sem espera: o "Agora não" e o ✕ valem na hora (eram 4 s presos na tela, em cima de quem só queria jogar).
+    private const int StarsNagWait = 0;
+    /// <summary>
+    /// Um pedido por abertura do launcher: estrela, caixinha ou PortWatch, o que vier primeiro. Antes os três podiam
+    /// aparecer em sequência na mesma abertura.
+    /// </summary>
+    private bool _askedThisRun;
     private static readonly TimeSpan StarsNagEvery = TimeSpan.FromDays(2);
     /// <summary>Depois do "JÁ DEI ESTRELA": volta a cada quantas aberturas do launcher (indicar um amigo).</summary>
     private const int StarsNagDoneEveryStarts = 5;
@@ -90,7 +96,8 @@ public partial class MainWindow
         for (var i = 0; i < 30 && (_nagOnline is null || _nagStars is null); i++) await Task.Delay(1000);
         await Task.Delay(900); // deixa a tela assentar
         var on = _settings.StarsNagDone ? _nagStars is not { } st || st < _cfg.StarsGoal : StarsCampaignOn;
-        if (!on || SaveBackups.GameRunning() || IntroOverlay.IsVisible) return;
+        if (!on || _askedThisRun || SaveBackups.GameRunning() || IntroOverlay.IsVisible) return;
+        _askedThisRun = true;
         ShowStarsNag();
     }
 
@@ -115,7 +122,8 @@ public partial class MainWindow
             ? T("1. Copie o convite  ·  2. Mande pra um amigo  ·  3. Peça pra ele dar a estrela também")
             : T("1. Clique no botão  ·  2. Entre no GitHub (criar conta é grátis)  ·  3. Clique em \"Star\"");
         if (done && !PreviewMode) { _settings.StarsNagAfterDone++; _settings.StarsNagStarts = 0; }
-        StarsNagLaterBtn.IsEnabled = StarsNagCloseBtn.IsEnabled = false;
+        StarsNagLaterBtn.IsEnabled = StarsNagCloseBtn.IsEnabled = StarsNagWait <= 0;
+        StarsNagLaterBtn.Content = T("Agora não");
         UpdateStarsNag();
         StarsNagOverlay.IsVisible = true;
         _nagShownAt = DateTime.Now;
