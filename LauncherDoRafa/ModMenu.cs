@@ -87,9 +87,11 @@ public static class ModMenu
     /// larp iceboerg (08/12/2026): o bin\larp.exe da amd-4.6.1 tem as mesmas duas importações e a mesma "-image-".
     /// larp DILIH (10/12/2026): o larp da CNF, com o mesmo larp-loader (crates/larp-loader/src/prepare.rs: "larp-image-&lt;hash&gt;.dll").
     /// VODKA (10/12/2026): também sobre o larp, com o mesmo larp-loader; o vodka.exe fica na raiz do pacote.
+    /// sixmoon 3 (10/12/2026): o sixmoon.exe da v3.4.0 importa o d3dcompiler_47.dll e carrega o jogo como "sixmoon-image-..."
+    /// (conferido no .exe publicado); fica na raiz do pacote, como o do VODKA.
     /// VIctory Bogdy (08/12/2026): o victory-amd.exe da v1.5.0 importa o d3dcompiler_47.dll e carrega o jogo como "...-image-..."
     /// pelo LoadLibraryExW (conferido no .exe publicado). O Bogdy Menu que vem no zip dele (pasta mods) não é instalado.
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key];
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key];
 
     public static bool Supported(string port) => Ports.Contains(port);
 
@@ -632,6 +634,8 @@ public static class ModMenu
         if (Larp.Is(port) || port == MiniVi.Key)
             taken.AddRange([("F10", "larp (menu do port)"), ("F5", "larp (modo a pé)"), ("F6", "larp (mouse)"),
                 ("F7", "larp (primeira pessoa)"), ("F8", "larp (câmera do carro)"), ("F9", "larp (painel de desempenho)")]);
+        // o sixmoon 3: F1 abre o menu dele e F4 os cheats (o launcher dele: "Os cheats ficam no F4 durante o jogo")
+        if (port == Larp.Sixmoon3Key) taken.AddRange([("F1", "sixmoon 3 (menu)"), ("F4", "sixmoon 3 (cheats)")]);
         // o MiniXS também abre o menu dele com F1 e mostra o painel com F3 (LEIA-ME dele)
         if (port == MiniVi.Key) taken.AddRange([("F1", "MiniXS (menu)"), ("F3", "MiniXS (painel)")]);
         // VIctory Bogdy: F9 o painel de desempenho, F7 a primeira pessoa (LEIA-ME da v1.5.0)

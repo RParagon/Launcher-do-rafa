@@ -152,14 +152,14 @@ public static class ExtraMods
             "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, [], ["vise"]),
     ];
 
-    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Darner.Key, "vamd", JaxeNvidia.Key, "revictory"];
+    public static readonly string[] Ports = [Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Darner.Key, "vamd", JaxeNvidia.Key, "revictory"];
     public static bool Supported(string port) => Ports.Contains(port);
 
     /// <summary>Os ports do VIctory: a receita do Darner.</summary>
     public static bool VictoryLike(string port) => port is Darner.Key or "vamd" or JaxeNvidia.Key or "revictory";
 
     /// <summary>Os que entraram depois (sem o Kerosene).</summary>
-    private static bool NewPort(string port) => port is Larp.VodkaKey or "vamd" or JaxeNvidia.Key or "revictory";
+    private static bool NewPort(string port) => port is Larp.VodkaKey or Larp.Sixmoon3Key or "vamd" or JaxeNvidia.Key or "revictory";
 
     // ------------------------------------------------------------------ as pastas
 
@@ -176,8 +176,9 @@ public static class ExtraMods
         if (!Supported(port) || ModMenu.PortDir(port, game) is not { } bin) return null;
         if (port == Darner.Key)
             return File.Exists(Path.Combine(bin, Darner.ExeName)) ? new Folders(bin, Path.Combine(Darner.Home, "mods"), Darner.Home) : null;
-        // VODKA e jaxe: a "mods" ao lado do .exe (o jaxe também lê essa)
-        if (port == Larp.VodkaKey) return File.Exists(Path.Combine(bin, Larp.VodkaExeName)) ? new Folders(bin, Path.Combine(bin, "mods"), bin) : null;
+        // VODKA, sixmoon 3 e jaxe: a "mods" ao lado do .exe (o jaxe também lê essa; o sixmoon 3 lê a dele, a ao lado do .exe e a
+        // de cima: a loja de mods dele põe na dele, em %LOCALAPPDATA%\sixmoon2\mods)
+        if (port is Larp.VodkaKey or Larp.Sixmoon3Key) return File.Exists(Path.Combine(bin, Larp.Of(port).ExeFile)) ? new Folders(bin, Path.Combine(bin, "mods"), bin) : null;
         if (port is "vamd" or JaxeNvidia.Key) return File.Exists(Path.Combine(bin, "jaxe.exe")) ? new Folders(bin, Path.Combine(bin, "mods"), bin) : null;
         if (port == "revictory")
             return File.Exists(Path.Combine(bin, ReVictory.ExeName)) ? new Folders(bin, Path.Combine(ReVictory.Home, "mods"), bin) : null;

@@ -130,8 +130,20 @@ public static class SaveBackups
     }
 
     /// <summary>O jogo está aberto? Com ele aberto não se restaura (ele grava o save de novo por cima).</summary>
-    public static bool GameRunning() =>
-        GameNames.Any(n => { var ps = Process.GetProcessesByName(n); foreach (var p in ps) p.Dispose(); return ps.Length > 0; });
+    public static bool GameRunning()
+    {
+        var ps = GameProcesses();
+        foreach (var p in ps) p.Dispose();
+        return ps.Length > 0;
+    }
+
+    /// <summary>
+    /// Programas com o nome de um jogo que não são o jogo: a janela do sixmoon 3 (o sixmoon.exe aberto sozinho, que espera
+    /// a janela fechar). Sem isso, com a janela aberta o launcher dizia "o jogo está aberto".
+    /// </summary>
+    private static readonly HashSet<int> NotGame = new();
+
+    public static void MarkNotGame(int pid) { lock (NotGame) NotGame.Add(pid); }
 
     /// <summary>O launcher reconhece esse programa (sem o .exe) como o jogo aberto? Sem isso, a partida vira "não abriu".</summary>
     public static bool IsGameProcess(string name) => GameNames.Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -141,8 +153,18 @@ public static class SaveBackups
     private static readonly string[] GameNames = ["game_scarlett_master", "victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "Foxhound", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "whiplash", "whiplash-nvidia", "MiniVI", "MiniXS", "larp", "vodka", "donnie-alpha", "victory-amd"];
 
     /// <summary>Os processos do jogo e do port abertos agora (quem chama guarda e confere HasExited, que é barato).</summary>
-    public static Process[] GameProcesses() =>
-        GameNames.SelectMany(n => { try { return Process.GetProcessesByName(n); } catch { return []; } }).ToArray();
+    public static Process[] GameProcesses()
+    {
+        var all = GameNames.SelectMany(n => { try { return Process.GetProcessesByName(n); } catch { return []; } }).ToArray();
+        lock (NotGame)
+        {
+            if (NotGame.Count == 0) return all;
+            NotGame.RemoveWhere(id => !all.Any(p => p.Id == id)); // o pid de uma janela que já fechou não vale para outro programa
+            var game = all.Where(p => !NotGame.Contains(p.Id)).ToArray();
+            foreach (var p in all.Except(game)) p.Dispose();
+            return game;
+        }
+    }
 
     /// <summary>Faz o zip. Escreve com outro nome primeiro: nunca fica um zip pela metade.</summary>
     /// <summary>

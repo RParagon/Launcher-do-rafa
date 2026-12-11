@@ -331,19 +331,30 @@ static class PortwatchTests
         var sm3 = Larp.Of(Larp.Sixmoon3Key);
         check(Larp.Is(Larp.Sixmoon3Key) && sm3 == Larp.Sixmoon3Port && sm3.Sixmoon3 && sm3.Nvidia && sm3.ExeFile == "sixmoon.exe"
               && !string.Equals(sm3.Folder, "sixmoon", StringComparison.OrdinalIgnoreCase), "sixmoon 3: its own larp port and folder (not sixmoon 1's)");
-        check(!sm3.Options.Any(o => o.Var == "LP_SOMBRA") && sm3.Options.Any(o => o.Var == "LP_HEAP") && !sm3.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true),
-              "sixmoon 3: no larp shadow option, its own shader heap");
+        check(sm3.Options.Length == 0 && sm3.HeapWanted(new Dictionary<string, string>()) is null && !sm3.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true),
+              "sixmoon 3: the settings are in its own window (none here)");
+        var smHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "sixmoon2");
+        check(sm3.DefaultHome == smHome && Path.GetFileName(Larp.VodkaPort.DefaultHome) == "vodka", "sixmoon 3: the same folder as its window (%LOCALAPPDATA%\\sixmoon2)");
         var sexe = Path.Combine(game, "sixmoon3", "sixmoon.exe");
         Put(game, "sixmoon3/sixmoon.exe", "x");
         check(sm3.Exe(game, null) == sexe && LarpPort.PackageDir(sexe) == Path.Combine(game, "sixmoon3"), "sixmoon 3: finds sixmoon.exe at the package root");
-        var sp = sm3.PlayInfo(sexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_FPS"] = "40", ["LP_MOUSE"] = "direct" });
-        check(sp.ArgumentList[0] == "play" && sp.ArgumentList[1] == Path.Combine(game, "game_scarlett_master.exe") && !sp.ArgumentList.Contains("--execute")
-              && sp.ArgumentList.Contains("series-s") && sp.ArgumentList.Contains("-skipToIIS"),
-              "sixmoon 3: play arguments: " + string.Join(' ', sp.ArgumentList));
-        check(sp.Environment["SIXMOON_FRAME_RATE"] == "40" && sp.Environment["SIXMOON_DLSS_PATH"] == Path.Combine(game, "sixmoon3", "dlss")
-              && sp.Environment["SIXMOON_MOUSE_CAMERA"] == "direct" && sp.Environment["SIXMOON_DATA_DIR"] == sm3.DataDir
-              && !sp.Environment.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal)) && !sp.Environment.ContainsKey("SIXMOON_FSR_PATH"),
-              "sixmoon 3: SIXMOON_* in place of LARP_*");
+        var gexe = Path.Combine(game, "game_scarlett_master.exe");
+        var sp = sm3.PlayInfo(sexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_FPS"] = "40" });
+        check(sp.ArgumentList.SequenceEqual(new[] { "play", gexe }), "sixmoon 3: PLAY DIRECT is its window's play: " + string.Join(' ', sp.ArgumentList));
+        check(sp.Environment["SIXMOON_DATA_DIR"] == sm3.DataDir && sp.Environment["SIXMOON_CACHE_DIR"] == sm3.CacheDir && sp.Environment["SIXMOON_GAME_EXE"] == gexe
+              && !sp.Environment.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal)) && !sp.Environment.ContainsKey("SIXMOON_FRAME_RATE"),
+              "sixmoon 3: its own settings, not the launcher's");
+        var sw = sm3.Sixmoon3Info(sexe, game, play: false);
+        check(sw.ArgumentList.Count == 0 && sw.FileName == sexe && sw.Environment["SIXMOON_GAME_EXE"] == gexe && sw.Environment["SIXMOON_DATA_DIR"] == sm3.DataDir,
+              "sixmoon 3: PLAY opens its window (sixmoon.exe alone) with the game and the folders from here");
+        // o mod menu, os mods da página MODS e o truekeys: como no VODKA, ao lado do sixmoon.exe
+        check(ModMenu.Supported(Larp.Sixmoon3Key) && ModMenu.PortDir(Larp.Sixmoon3Key, game) == Path.Combine(game, "sixmoon3"), "sixmoon 3: the mod menu loader next to sixmoon.exe");
+        var smTaken = ModMenu.TakenKeys(Larp.Sixmoon3Key, []).Select(t => t.Key).ToList();
+        check(smTaken.Contains("F1") && smTaken.Contains("F4") && smTaken.Contains("F10"), "sixmoon 3: its F1 menu and F4 cheats keep their keys");
+        check(ExtraMods.FoldersOf(Larp.Sixmoon3Key, game) is { } smf && smf.Bin == Path.Combine(game, "sixmoon3") && smf.Mods == Path.Combine(game, "sixmoon3", "mods")
+              && ExtraMods.All.First(m => m.Id == "vise").On(Larp.Sixmoon3Key) && !ExtraMods.All.First(m => m.Id == "kerosene").On(Larp.Sixmoon3Key),
+              "sixmoon 3: the MODS page's mods in its mods folder (no Kerosene)");
+        check(TrueKeys.Supported(Larp.Sixmoon3Key, false) && TrueKeys.Env(Larp.Sixmoon3Key).Contains(("SIXMOON_CONTROLS", "mnk")), "sixmoon 3: truekeys gets the mouse");
         check(LarpPort.Sixmoon3Missing(sexe).SequenceEqual(new[] { "dlss", "d3d12" }), "sixmoon 3: DLSS and D3D12 missing before the first run");
         Put(game, "sixmoon3/dlss/nvngx_dlss.dll", "x");
         Put(game, "sixmoon3/dlss/nvngx_dlssg.dll", "x");
