@@ -1548,7 +1548,7 @@ public static partial class Tr
         ["Para placas NVIDIA"] = ("For NVIDIA cards", "Para tarjetas NVIDIA", "Для карт NVIDIA"),
         ["Pronto para jogar"] = ("Ready to play", "Listo para jugar", "Готов к игре"),
         ["Instalar"] = ("Install", "Instalar", "Установить"),
-        ["{0}% sem cair"] = ("{0}% without crashing", "{0}% sin caerse", "{0}% без вылетов"),
+        ["{0}% sem cair"] = ("{0}% crash-free", "{0}% sin caerse", "{0}% без вылетов"),
         ["Também no JOGAR ✓"] = ("Also on PLAY ✓", "También al JUGAR ✓", "Также при запуске ✓"),
         ["Prepara os shaders do mandy agora, sem abrir o jogo (o JOGAR também prepara o que faltar)."] = ("Prepares mandy's shaders now, without opening the game (PLAY also prepares whatever is missing).", "Prepara los shaders de mandy ahora, sin abrir el juego (JUGAR también prepara lo que falte).", "Готовит шейдеры mandy сейчас, без запуска игры (ИГРАТЬ тоже доготовит недостающее)."),
         ["Instale o mandy primeiro (o botão principal)."] = ("Install mandy first (the main button).", "Instala mandy primero (el botón principal).", "Сначала установите mandy (главная кнопка)."),
@@ -3304,5 +3304,6 @@ public static partial class Tr
         // assinatura do launcher
         ["A versão nova do launcher veio sem assinatura. O launcher atual continua."] = ("The new launcher version came without a signature. The current launcher stays.", "La versión nueva del launcher vino sin firma. El launcher actual continúa.", "Новая версия лаунчера пришла без подписи. Остаётся текущий лаунчер."),
         ["A assinatura da versão nova do launcher não confere. O launcher atual continua."] = ("The signature of the new launcher version doesn't match. The current launcher stays.", "La firma de la versión nueva del launcher no coincide. El launcher actual continúa.", "Подпись новой версии лаунчера не совпадает. Остаётся текущий лаунчер."),
+        ["Com mod instalado, deixe o mod menu do launcher desligado: os dois juntos não foram testados."] = ("With a mod installed, keep the launcher's mod menu off: the two together haven't been tested.", "Con un mod instalado, deja apagado el mod menu del launcher: los dos juntos no se han probado.", "Если установлен мод, не включайте мод-меню лаунчера: вместе они не тестировались."),
     };
 }

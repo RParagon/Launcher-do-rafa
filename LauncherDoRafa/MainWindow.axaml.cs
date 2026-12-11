@@ -4854,9 +4854,11 @@ public partial class MainWindow : Window
             SettingsTabs.Children.Add(tab);
             return p;
         }
+        string? lastSection = null;
         foreach (var opt in CurrentOptions)
         {
-            if (opt.Section is { } section) panel = Section(T(section));
+            // duas opções seguidas da mesma seção ficam na mesma aba (não duas abas "Driver")
+            if (opt.Section is { } section && (panel is null || T(section) != lastSection)) { panel = Section(T(section)); lastSection = T(section); }
             panel ??= Section(T("Opções"));
             var combo = new ComboBox
             {
