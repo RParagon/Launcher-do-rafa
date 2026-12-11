@@ -48,6 +48,8 @@ static class TrueKeysKeysTests
         camera = native
         sensitivity = 1.0
         aim_sensitivity = 0.7
+        # Vehicles: off, on or auto.
+        vehicle_auto_center = off
 
         [common]
         P = key:Esc   # pause, as Esc
@@ -127,6 +129,15 @@ static class TrueKeysKeysTests
         check(TrueKeysKeys.Current(after, none)["jump"] == "K" && TrueKeysKeys.CurrentSensitivity(after, none) == 1.75,
             "truekeys keys: the file reads back what was written");
         check(TrueKeysKeys.Apply(after, saved) == after, "truekeys keys: applying twice changes nothing");
+        // a câmera do veículo: um seletor no lugar de editar o truekeys.ini à mão
+        check(TrueKeysKeys.HasAutoCenter(after) && TrueKeysKeys.CurrentAutoCenter(after, none) == "off" && TrueKeysKeys.CurrentAutoCenter(null, none) == "off",
+            "truekeys auto center: off by default, as truekeys ships");
+        var centered = TrueKeysKeys.Apply(after, new Dictionary<string, string> { [TrueKeysKeys.AutoCenter] = "auto" });
+        check(centered.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Contains("vehicle_auto_center = auto") && TrueKeysKeys.CurrentAutoCenter(centered, none) == "auto"
+              && TrueKeysKeys.Current(centered, none)["jump"] == "K", "truekeys auto center: the launcher writes the line, nothing else moves");
+        check(TrueKeysKeys.Apply(after, new Dictionary<string, string> { [TrueKeysKeys.AutoCenter] = "sempre" }) == after
+              && TrueKeysKeys.CurrentAutoCenter(null, new Dictionary<string, string> { [TrueKeysKeys.AutoCenter] = "on" }) == "on"
+              && !TrueKeysKeys.HasAutoCenter("[mouse]\nsensitivity = 1.0\n"), "truekeys auto center: only off, on and auto; old files without the line are left alone");
         check(after.Split('\n').Length == Ini.Split('\n').Length, "truekeys keys: no line added or removed");
 
         // no arquivo de verdade: CRLF e BOM ficam, e o arquivo some se não existir
