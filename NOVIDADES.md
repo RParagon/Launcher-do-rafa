@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🔧 Depois de se atualizar sozinho, o launcher às vezes **não abria de novo** (a versão antiga caía ao fechar e segurava a nova por uns segundos). Agora a versão nova espera a antiga sair e abre sempre; daqui para frente a antiga também fecha sem cair.
 ## v3.1.37 · 11/12/2026
 
 - 🆕 **Co-op na mesma tela**: o **4 Players Co-op** (do vyksav) entrou como port. De 2 a 4 pessoas jogam o modo história no mesmo PC, cada uma com o seu controle; de longe, dá para jogar pelo Parsec. Está na Biblioteca e na página **Co-op** (botão "VER O PORT DO CO-OP"). No jogo, **F8** abre o menu dele.
