@@ -13,6 +13,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 🔤 Na lista, cada port agora tem as **iniciais dele numa cor própria** (antes todos tinham a mesma capa). O Donnie fica com a arte dele.
 - 💬 Item novo no menu: **Comunidade**. Junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas (eram itens separados), abrindo pelo Mural. No Mural, o botão da caixinha ficou em destaque.
 - ⚙️ **Pastas** virou **Configurações** e foi para o pé do menu, que ficou com 6 itens.
+- 🧭 Passo novo na primeira abertura: **Quais ports você quer testar?** Você marca os ports da sua placa que quer por perto e eles ficam no menu lateral, prontos para instalar; o resto continua na Biblioteca. Quem já tem port instalado não vê essa tela. Para tirar um da lista: botão direito > **Tirar do menu**.
+- 🕘 Em **Versões**, a que você está usando ganhou a etiqueta **EM USO** e a mais nova, **MAIS RECENTE**.
+- 🩺 O **Seu PC está pronto?** agora começa com um resumo: quantos problemas, avisos e itens certos.
+- ⚙️ Em **Configurações**, as opções do launcher vêm primeiro, antes do espaço usado e das pastas.
 - 🗂️ A **Biblioteca** virou uma grade: dá para ver vários ports de uma vez (antes era uma fila que rolava para o lado), com uma **busca** por nome do port ou do autor. O cartão **Continuar jogando** ficou mais baixo para sobrar espaço.
 - 🎮 Na página do port, o **CONFIGURAR** fica na mesma linha do JOGAR, e o atalho **VÍDEOS DA COMUNIDADE** não fica mais por cima do cartão do meio.
 - 📰 O **O que mudou** ficou mais fácil de ler: cada linha tem uma etiqueta (**NOVO**, **MELHOROU** ou **CORRIGIDO**) e o negrito aparece de verdade.

@@ -483,6 +483,8 @@ public partial class MainWindow
     {
         if (IsTopKey(port)) return;
         var archived = IsArchived(port);
+        if (IsWanted(port) && !IsPortInstalled(port))
+            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }));
         box.Children.Add(archived
             ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); })
             : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }));
@@ -596,6 +598,7 @@ public partial class MainWindow
     {
         var want = _settings.SidebarVendor;
         var installedShown = 0;
+        var wantedShown = 0;
         bool ByCard(string port) => want is not ("nvidia" or "amd") || IsTopKey(port) || port == PortKey || VendorOf(port) is "both" || VendorOf(port) == want;
         var open = _settings.SidebarMoreOpen;
         var more = 0;
@@ -605,11 +608,12 @@ public partial class MainWindow
             // Fora o Donnie (fixo no topo), a lista só tem os ports instalados: com 29 ports ela ficava cheia de port que
             // a pessoa nunca abriu (pedido do Rafa, 11/12). Os outros ficam na Biblioteca; o port aberto agora continua
             // à vista enquanto a página dele está aberta, mesmo sem instalar.
-            var here = IsTopKey(port) || IsPortInstalled(port) || (port == PortKey && !LibraryShown);
+            var here = IsTopKey(port) || IsPortInstalled(port) || IsWanted(port) || (port == PortKey && !LibraryShown);
             var shown = AllPorts.Contains(port) && ByCard(port) && here;
             var inMore = IsArchived(port);
             if (shown && !inMore && !IsTopKey(port)) installedShown++;
             if (shown && inMore) more++;
+            if (shown && !inMore && IsWanted(port) && !IsPortInstalled(port)) wantedShown++;
             // em ARQUIVADOS recolhido, só o port aberto agora continua à vista
             card.Button.IsVisible = shown && (!inMore || open || port == PortKey);
         }
@@ -618,7 +622,12 @@ public partial class MainWindow
             _moreHeaderText.Text = (open ? "▾ " : "▸ ") + T("ANTIGOS") + $" · {more}";
             _moreHeader.IsVisible = more > 0;
         }
-        if (_mainHeader?.Child is { } mainLabel) mainLabel.IsVisible = installedShown > 0;
+        if (_mainHeader?.Child is { } mainLabel)
+        {
+            mainLabel.IsVisible = installedShown > 0;
+            // com algum port marcado na escolha e ainda não instalado, "INSTALADOS" seria mentira
+            if (mainLabel is TextBlock label) label.Text = wantedShown > 0 ? T("NA SUA LISTA") : T("INSTALADOS");
+        }
         if (_emptyHint is not null) _emptyHint.IsVisible = installedShown == 0 && more == 0;
         SidebarVendorText.Text = want switch { "nvidia" => "NVIDIA ▾", "amd" => "AMD ▾", _ => T("TODOS ▾") };
         ToolTip.SetTip(SidebarVendorBtn, want switch

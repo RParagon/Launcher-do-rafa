@@ -187,6 +187,7 @@ public partial class MainWindow
             });
             _settings.RemoveInstalled(game, port);
             _settings.PinnedVersion.Remove(port);
+            _settings.WantedPorts.Remove(port); // desinstalou: não fica no menu por ter sido marcado na escolha
             _settings.Save();
             ApplySidebarVendor(); // desinstalado: sai da lista da barra lateral
             SetStatus(F("{0} desinstalado. Os saves e as configurações ficaram.", InfoOf(port).Name), Green);

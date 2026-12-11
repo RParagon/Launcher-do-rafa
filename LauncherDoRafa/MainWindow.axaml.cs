@@ -225,6 +225,7 @@ public partial class MainWindow : Window
         ShortcutsBtn.Click += (_, _) => OpenShortcuts(firstTime: false);
         ShortcutsCancelBtn.Click += (_, _) => CloseShortcuts();
         ShortcutsSaveBtn.Click += (_, _) => SaveShortcuts();
+        InitPickPorts();
         ModsBtn.Click += (_, _) => OpenPage(ModsOverlay, OpenMods);
         ModsCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
         ModsDlCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
@@ -539,6 +540,7 @@ public partial class MainWindow : Window
         if (!_settings.NoticeSeen) ShowNotice();
         else if (!_settings.InstallAsked && Installer.Drives().Count > 0) OpenInstall(firstTime: true); // uma vez, também para quem já usava
         else if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
         ShowWhatsNewIfUpdated(); // por cima das outras: quem atualizou vê o que mudou primeiro
         ShowPersianWelcomeOnce(); // em persa: as boas-vindas, uma vez, por cima de tudo
 
@@ -1782,7 +1784,7 @@ public partial class MainWindow : Window
             FoldersList.Children.Add(FolderRow(item, ct));
         }
         FoldersPortTitle.Text = F("PORT ESCOLHIDO · {0}", PortDisplayName.ToUpperInvariant());
-        FoldersTitle.Text = T("PASTAS E ESPAÇO");
+        FoldersTitle.Text = T("CONFIGURAÇÕES");
         BuildSpaceSummary(ct);
         FoldersOverlay.IsVisible = true;
     }
@@ -1876,6 +1878,7 @@ public partial class MainWindow : Window
         _settings.InstallAsked = true; // depois dá pelo PASTAS
         _settings.Save();
         if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
     }
 
     private async Task RunInstallAsync()
@@ -4370,8 +4373,7 @@ public partial class MainWindow : Window
         foreach (var v in list.Take(40))
         {
             var tags = new List<string>();
-            if (v.Tag == newest) tags.Add(T("a mais recente"));
-            if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
+                        if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
             if (v.Preview) tags.Add(T("versão de teste"));
             if (IsAmd || mirrorOnly && !originGone) { } // no XEN, as waves antigas só ficam no backup mesmo
             else if (!v.Official) tags.Add(T("só no backup (a origem apagou)"));
@@ -4382,8 +4384,16 @@ public partial class MainWindow : Window
             text.Children.Add(new TextBlock
             {
                 Text = v.Tag + (PinnedTag == v.Tag ? "  📌" : ""), FontSize = 13, FontWeight = FontWeight.Bold,
-                Foreground = mine ? Green : Brushes.White,
+                Foreground = mine ? Green : Brushes.White, VerticalAlignment = VerticalAlignment.Center,
             });
+            // etiquetas ao lado do número: de relance dá para ver qual está em uso e qual é a mais nova
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var name = text.Children[0];
+            text.Children.Clear();
+            head.Children.Add(name);
+            if (mine) head.Children.Add(VersionPill(T("EM USO"), "#3DDC97"));
+            if (v.Tag == newest) head.Children.Add(VersionPill(T("MAIS RECENTE"), "#FF7AA2"));
+            text.Children.Add(head);
             var date = v.Published?.ToLocalTime().ToString("g", Tr.Culture);
             text.Children.Add(new TextBlock
             {
@@ -4396,6 +4406,7 @@ public partial class MainWindow : Window
             var btn = new Button
             {
                 Content = keep ? T("FICAR NESTA") : mine ? T("INSTALADA") : T("USAR ESTA"), IsEnabled = !mine || keep, Classes = { "ghost" },
+                IsVisible = !mine || keep, // a que está em uso já tem a etiqueta: botão apagado só fazia volume
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
             };
             var tag = v.Tag;
@@ -4406,10 +4417,18 @@ public partial class MainWindow : Window
             VersionsList.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.Parse(mine ? "#1A3DDC97" : "#0FFFFFFF")), CornerRadius = new CornerRadius(8),
+                BorderBrush = new SolidColorBrush(Color.Parse(mine ? "#803DDC97" : "#00FFFFFF")), BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 8), Child = row,
             });
         }
     }
+
+    private static Border VersionPill(string text, string color) => new()
+    {
+        Background = new SolidColorBrush(Color.Parse("#26" + color[1..])), CornerRadius = new CornerRadius(6),
+        Padding = new Thickness(6, 1), VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = text, FontSize = 9, FontWeight = FontWeight.Bold, LetterSpacing = 1, Foreground = new SolidColorBrush(Color.Parse(color)) },
+    };
 
     /// <summary>Fixa a versão (null = volta para a mais recente) e já instala.</summary>
     private async Task ChooseVersionAsync(string? tag)
@@ -5244,6 +5263,7 @@ public partial class MainWindow : Window
         _settings.Save();
         if (!_settings.InstallAsked && Installer.Drives().Count > 0) OpenInstall(firstTime: true);
         else if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
     }
 
     /// <summary>
@@ -8052,6 +8072,7 @@ public partial class MainWindow : Window
         if (_settings.ShortcutsAsked) return;
         _settings.ShortcutsAsked = true;
         _settings.Save();
+        OfferPickPorts(); // o último passo da primeira abertura
     }
 
     private void SaveShortcuts()
@@ -8572,6 +8593,12 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 ReadySaveTip.IsVisible = true;
+                break;
+            case "pickports":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                OpenPickPorts();
                 break;
             case "install":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

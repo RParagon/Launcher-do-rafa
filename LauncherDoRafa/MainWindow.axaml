@@ -2124,7 +2124,7 @@
                 </Button>
               </Grid>
               <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="Onde fica cada coisa do port escolhido. O launcher não move nada: são as pastas que o próprio port usa. Para pedir ajuda com um erro, mande os arquivos da pasta de logs."/>
+                         Text="As opções do launcher, o espaço usado e onde fica cada coisa do port escolhido. O launcher não move nada: são as pastas que o próprio port usa."/>
             </StackPanel>
             <!-- o visual do launcher: o clássico (a versão estável) ou o novo (a versão beta); trocar baixa a outra e reabre.
                  Escondido: o visual novo foi direto para a versão estável. Fica pronto para uma próxima beta (IsVisible). -->
@@ -2137,21 +2137,27 @@
               <Button Grid.Column="1" x:Name="ChannelClassicBtn" Classes="ghost" Content="CLÁSSICO" Padding="12,6" FontSize="10.5"/>
               <Button Grid.Column="2" x:Name="ChannelBetaBtn" Classes="ghost" Content="NOVO (BETA)" Padding="12,6" FontSize="10.5" Margin="6,0,0,0"/>
             </Grid>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="DiscordPresenceCheck" IsVisible="False" Margin="0,8,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Mostrar no meu Discord que estou jogando (o port e a versão)"
-                      ToolTip.Tip="Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."/>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="HideConsolesCheck" Margin="0,8,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Abrir os ports sem janela preta (o que eles escrevem aparece no terminal do launcher)"
-                      ToolTip.Tip="Desligue se algum port não abrir direito assim: ele volta a abrir com a janela de console dele, como antes."/>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="ErrorReportsCheck" Margin="0,12,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Mandar os erros e quedas para a equipe (com o fim do log, sem o seu nome)"
-                      ToolTip.Tip="Quando o jogo não abre, cai, ou o launcher dá erro, o fim do log vai para o canal de erros no Discord do Launcher do Rafa. Ajuda a consertar mais rápido."/>
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
               <TextBlock x:Name="FoldersNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
               <Button Grid.Column="1" x:Name="FoldersDoneBtn" Classes="ghost" Content="PRONTO"/>
             </Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Spacing="12" Margin="0,0,12,0">
+                <!-- as opções do launcher inteiro vêm primeiro: é o que a pessoa procura em "Configurações" -->
+                <TextBlock Text="OPÇÕES DO LAUNCHER" Margin="0,4,0,0" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2"/>
+                <Border Background="#D90D0619" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,8">
+                  <StackPanel Spacing="2">
+                    <CheckBox x:Name="ErrorReportsCheck" FontSize="11.5" Foreground="#CCFFFFFF"
+                              Content="Mandar os erros e quedas para a equipe (com o fim do log, sem o seu nome)"
+                              ToolTip.Tip="Quando o jogo não abre, cai, ou o launcher dá erro, o fim do log vai para o canal de erros no Discord do Launcher do Rafa. Ajuda a consertar mais rápido."/>
+                    <CheckBox x:Name="HideConsolesCheck" FontSize="11.5" Foreground="#CCFFFFFF"
+                              Content="Abrir os ports sem janela preta (o que eles escrevem aparece no terminal do launcher)"
+                              ToolTip.Tip="Desligue se algum port não abrir direito assim: ele volta a abrir com a janela de console dele, como antes."/>
+                    <CheckBox x:Name="DiscordPresenceCheck" IsVisible="False" FontSize="11.5" Foreground="#CCFFFFFF"
+                              Content="Mostrar no meu Discord que estou jogando (o port e a versão)"
+                              ToolTip.Tip="Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."/>
+                  </StackPanel>
+                </Border>
                 <!-- espaço usado: o total e cada port, com LIMPAR (gestão do espaço) -->
                 <Border Background="#D90D0619" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,12">
                   <StackPanel x:Name="FoldersSummary" Spacing="8"/>
@@ -2277,6 +2283,27 @@
                       Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
             </Grid>
           </StackPanel>
+        </Border>
+      </Border>
+      <!-- ===================== QUAIS PORTS VOCÊ QUER TESTAR? (primeira abertura) ===================== -->
+      <Border x:Name="PickPortsOverlay" IsVisible="False" Background="#CC05010C">
+        <Border Classes="modal" Width="610" MaxHeight="500" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
+              <TextBlock Text="QUAIS PORTS VOCÊ QUER TESTAR?" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+              <TextBlock x:Name="PickPortsSub" FontSize="11.5" Foreground="#A6FFFFFF" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,0">
+              <TextBlock x:Name="PickPortsNote" FontSize="11" Foreground="#99FFFFFF" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" x:Name="PickPortsSkipBtn" Classes="ghost" Content="PULAR" Margin="0,0,8,0"/>
+              <Button Grid.Column="2" x:Name="PickPortsDoneBtn" Classes="ghost" Content="PRONTO"
+                      Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <WrapPanel x:Name="PickPortsGrid" Margin="0,0,4,0"/>
+            </ScrollViewer>
+          </DockPanel>
         </Border>
       </Border>
       <!-- ===================== MODS E PACOTES (torrents da pasta Extras) ===================== -->

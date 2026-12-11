@@ -155,6 +155,16 @@ public partial class MainWindow
     private void FillPcCheck()
     {
         PcCheckList.Children.Clear();
+        // o resumo em cima: quantos problemas, avisos e itens certos, antes da lista
+        var sum = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(2, 0, 0, 2) };
+        void Count(int n, string one, string many, IBrush brush)
+        {
+            if (n > 0) sum.Children.Add(new TextBlock { Text = n == 1 ? one : F(many, n), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = brush });
+        }
+        Count(_pcItems.Count(i => i.Level == PcItem.Bad), T("✕ 1 problema"), "✕ {0} problemas", Red);
+        Count(_pcItems.Count(i => i.Level == PcItem.Warn), T("⚠ 1 aviso"), "⚠ {0} avisos", Yellow);
+        Count(_pcItems.Count(i => i.Level == PcItem.Ok), T("✓ 1 item certo"), "✓ {0} itens certos", Green);
+        if (sum.Children.Count > 0) PcCheckList.Children.Add(sum);
         foreach (var item in _pcItems.OrderByDescending(i => i.Level))
         {
             var (icon, brush) = item.Level switch { PcItem.Bad => ("✕", Red), PcItem.Warn => ("⚠", Yellow), _ => ("✓", Green) };
