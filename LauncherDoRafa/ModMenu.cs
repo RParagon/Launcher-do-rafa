@@ -24,6 +24,10 @@ namespace LauncherDoRafa;
 ///   shvi  o Menu do Rafa, pelo ScriptHook VI (&lt;jogo&gt;\shvi\)
 ///   zrox  o Z-ROX (&lt;jogo&gt;\zrox\zrox_rafa.dll, compilada do código dele em mods/zrox): liga de dentro do port,
 ///         sem o Z-ROX.exe que o Windows acusa como cavalo de troia. O menu é desenhado pelo próprio jogo (Scaleform).
+/// E, no mesmo pacote e pela mesma escolha, o co-op na mesma tela em qualquer port:
+///   coop4 o 4 Players Co-op (vyksav, GPL-3.0-or-later): o ScriptHook VI dele, com a câmera do co-op, e o plugin, em
+///         &lt;jogo&gt;\shvi-coop\shvi\ (à parte do Menu do Rafa). Sem o larp-coop.exe dele (o port "4 Players Co-op")
+///         não há a escolha do controle do protagonista: o port lê o controle dele e o plugin lê os outros.
 /// </summary>
 public static class ModMenu
 {
@@ -39,9 +43,15 @@ public static class ModMenu
     public const string LoaderFile = "d3dcompiler_47.dll";
     public const string EnvVar = "LAUNCHERDORAFA_MODS";
     public const string EngineVar = "LAUNCHERDORAFA_MODMENU";
-    public const string EngineShvi = "shvi", EngineZrox = "zrox", EngineLrafa = "lrafa";
+    public const string EngineShvi = "shvi", EngineZrox = "zrox", EngineLrafa = "lrafa", EngineCoop4 = "coop4";
+    /// <summary>A variável que diz ao plugin do co-op onde fica a pasta dele (a mesma do larp-coop.exe).</summary>
+    public const string CoopDirVar = "VICTORY_SCRIPTHOOK_DIR";
+    /// <summary>O co-op na mesma tela: &lt;jogo&gt;\shvi-coop (com a pasta shvi dele dentro).</summary>
+    public static string CoopDir(string game) => Path.Combine(game, "shvi-coop");
+    /// <summary>A pasta shvi da escolha: a do co-op na mesma tela ou a do Menu do Rafa.</summary>
+    public static string ShviDirOf(string game, string? engine) => NormalizeEngine(engine) == EngineCoop4 ? Path.Combine(CoopDir(game), "shvi") : ShviDir(game);
     public static string ZroxDir(string game) => Path.Combine(game, "zrox");
-    public static string NormalizeEngine(string? e) => e switch { EngineZrox => EngineZrox, EngineLrafa => EngineLrafa, _ => EngineShvi };
+    public static string NormalizeEngine(string? e) => e switch { EngineZrox => EngineZrox, EngineLrafa => EngineLrafa, EngineCoop4 => EngineCoop4, _ => EngineShvi };
     /// <summary>Um mod menu do SDK do Z-ROX (o Z-ROX ou o LDR Menu): fica em &lt;jogo&gt;\zrox e loga igual.</summary>
     public static bool ZroxFamily(string? engine) => NormalizeEngine(engine) is EngineZrox or EngineLrafa;
     /// <summary>A DLL de cada mod menu do SDK do Z-ROX, em &lt;jogo&gt;\zrox.</summary>
@@ -154,7 +164,7 @@ public static class ModMenu
         var dir = PortDir(port, game);
         if (dir is null || !IsLoader(Path.Combine(dir, LoaderFile))) return false;
         if (ZroxFamily(engine)) return File.Exists(Path.Combine(ZroxDir(game), ZroxDll(engine)));
-        var shvi = ShviDir(game);
+        var shvi = ShviDirOf(game, engine);
         return File.Exists(Path.Combine(shvi, "shvi_core.dll"))
             && Directory.Exists(Path.Combine(shvi, "plugins")) && Directory.EnumerateFiles(Path.Combine(shvi, "plugins"), "*.asi").Any();
     }
@@ -224,6 +234,14 @@ public static class ModMenu
                     dest = Path.GetFullPath(Path.Combine(game, rel));
                     if (!dest.StartsWith(Path.GetFullPath(ZroxDir(game)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 }
+                else if (rel.StartsWith("shvi-coop" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    // o co-op na mesma tela: o ScriptHook VI e o plugin do 4 Players Co-op, em <jogo>\shvi-coop
+                    dest = Path.GetFullPath(Path.Combine(game, rel));
+                    if (!dest.StartsWith(Path.GetFullPath(CoopDir(game)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                    // o coop.ini (quantos jogadores) é da pessoa: não volta ao padrão a cada atualização
+                    if (entry.Name.Equals("coop.ini", StringComparison.OrdinalIgnoreCase) && File.Exists(dest)) continue;
+                }
                 else if (entry.Name.Equals(LoaderFile, StringComparison.OrdinalIgnoreCase))
                 {
                     dest = Path.Combine(dir, LoaderFile);
@@ -244,6 +262,7 @@ public static class ModMenu
             {
                 EngineZrox => "Este pacote do mod menu ainda não tem o Z-ROX. Escolha o Menu do Rafa por enquanto.",
                 EngineLrafa => "Este pacote do mod menu ainda não tem o LDR Menu. Escolha o Menu do Rafa por enquanto.",
+                EngineCoop4 => "Este pacote do mod menu ainda não tem o co-op na mesma tela. Por enquanto, use o port 4 Players Co-op.",
                 _ => "O pacote do mod menu veio incompleto.",
             });
         return tag;
@@ -265,15 +284,17 @@ public static class ModMenu
     /// se ligou, se abriram o menu, quantas opções usaram, o Diagnóstico e as opções que deram erro no jogo
     /// ("opção|função"). Vai junto com a partida para o painel (aba MOD MENU). Sem nome, pasta nem nada da pessoa.
     /// </summary>
-    public static Dictionary<string, object?> Report(string game, string tag, DateTime gameStarted)
+    public static Dictionary<string, object?> Report(string game, string tag, DateTime gameStarted, string engine = EngineShvi)
     {
-        var report = new Dictionary<string, object?> { ["tag"] = tag, ["engine"] = EngineShvi, ["started"] = false, ["opened"] = false, ["used"] = 0 };
+        // o co-op na mesma tela usa o ScriptHook VI dele, com o mesmo shvi.log, na pasta dele
+        engine = NormalizeEngine(engine) == EngineCoop4 ? EngineCoop4 : EngineShvi;
+        var report = new Dictionary<string, object?> { ["tag"] = tag, ["engine"] = engine, ["started"] = false, ["opened"] = false, ["used"] = 0 };
         // até onde chegou, para o painel saber por que o menu não ligou: o carregador e o ScriptHook VI
-        report["loader"] = LoaderStage(game, gameStarted);
+        report["loader"] = LoaderStage(game, gameStarted, engine);
         report["shvi"] = "nao_rodou"; // sem shvi.log novo: o ScriptHook VI não começou nesta partida
         try
         {
-            var log = Path.Combine(ShviDir(game), "shvi.log");
+            var log = Path.Combine(ShviDirOf(game, engine), "shvi.log");
             var info = new FileInfo(log);
             if (!info.Exists || info.LastWriteTime < gameStarted.AddSeconds(-5) || info.Length > 8 * 1024 * 1024) return report;
             string[] lines;
@@ -311,6 +332,9 @@ public static class ModMenu
                 if (line.Contains("trainer: hint shown")) report["hint"] = true;
                 if (line.Contains("game-ready gate open") || line.Contains("trainer: started")) report["started"] = true;
                 if (line.Contains("-> menu open")) report["opened"] = true;
+                // o co-op na mesma tela: o plugin dele começou (o "menu" dele é o dos jogadores, que abre sozinho)
+                if (line.Contains("story_probe: loaded")) report["started"] = true;
+                else if (line.Contains("story_probe: gameplay visible")) report["opened"] = true;
                 var at = TimeOf(line);
                 var fault = FaultLine.Match(line);
                 if (fault.Success) { waiting.Add((fault.Groups[1].Value, at)); continue; }
@@ -518,7 +542,7 @@ public static class ModMenu
     {
         try
         {
-            var log = new FileInfo(Path.Combine(ZroxFamily(engine) ? ZroxDir(game) : ShviDir(game), "rafa_loader.log"));
+            var log = new FileInfo(Path.Combine(ZroxFamily(engine) ? ZroxDir(game) : ShviDirOf(game, engine), "rafa_loader.log"));
             if (!log.Exists || log.LastWriteTime < gameStarted.AddSeconds(-5)) return "nao_rodou";
             string text;
             using (var fs = new FileStream(log.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -977,9 +1001,14 @@ public static class ModMenu
     }
 
     /// <summary>Liga o carregador para o próximo jogo aberto (o port herda as variáveis do launcher), ou tira a variável.</summary>
-    public static void SetForNextLaunch(bool on, string engine = EngineShvi)
+    public static void SetForNextLaunch(bool on, string engine = EngineShvi, string? game = null)
     {
         Environment.SetEnvironmentVariable(EnvVar, on ? "1" : null);
         Environment.SetEnvironmentVariable(EngineVar, on ? NormalizeEngine(engine) : null);
+        // o co-op na mesma tela: o plugin grava o estado dele em <esta pasta>\shvi (sem ela, iria para a pasta do port)
+        var coop = on && game is { Length: > 0 } && NormalizeEngine(engine) == EngineCoop4;
+        Environment.SetEnvironmentVariable(CoopDirVar, coop ? CoopDir(game!) : null);
+        // o estado da partida passada não vale para esta (o larp-coop.exe dele apaga igual)
+        if (coop) try { File.Delete(Path.Combine(ShviDirOf(game!, EngineCoop4), "probe_status.txt")); } catch { /* sem ele, tudo bem */ }
     }
 }

@@ -17,7 +17,10 @@
  *     zrox_rafa.dll, com o LDR Menu dentro no lugar do trainer);
  *   - "zrox": o Z-ROX, pela zrox_rafa.dll (<pasta do jogo>\zrox\zrox_rafa.dll), que liga o trainer do Z-ROX de dentro
  *     do port, sem o injetor externo (o Z-ROX.exe que o Windows acusa como cavalo de troia). Mesma entrada:
- *     victory_on_title_mapped.
+ *     victory_on_title_mapped;
+ *   - "coop4": o co-op na mesma tela (4 Players Co-op, do vyksav, GPL-3.0-or-later) em qualquer port: o ScriptHook VI
+ *     dele (com a câmera do co-op) e o plugin dele, em <pasta do jogo>\shvi-coop\shvi\. Sem o larp-coop.exe dele não
+ *     há a escolha do controle do protagonista: o port lê o controle dele como sempre e o plugin lê os outros.
  *
  * Liga só quando:
  *   - LAUNCHERDORAFA_MODS=1 (o botão MOD MENU do launcher), ou, sem a variável, existe <pasta do jogo>\shvi\mods.on
@@ -161,6 +164,12 @@ static wchar_t g_gameExe[MAX_PATH];
 static wchar_t g_corePath[MAX_PATH];
 static BOOL g_zrox;  /* o mod menu escolhido é do SDK do Z-ROX: o Z-ROX ou o LDR Menu (senão, o ScriptHook VI) */
 static BOOL g_lrafa; /* ...e é o LDR Menu */
+/* O co-op na mesma tela (4 Players Co-op, do vyksav) em qualquer port: o ScriptHook VI dele, com a câmera do co-op, e o
+   plugin dele, em <jogo>\shvi-coop\shvi (à parte do Menu do Rafa, que fica em <jogo>\shvi). O ScriptHook VI acha a
+   pasta shvi pelo caminho do .exe que recebe: por isso vai um caminho de mentira, em <jogo>\shvi-coop, igual ao que o
+   larp-coop.exe dele passa. */
+static BOOL g_coop;
+static wchar_t g_coopExe[MAX_PATH];
 static volatile LONG g_started;
 
 /* A data e o tamanho do game_scarlett_master.exe (lidos do arquivo): o que o port mapeia é uma cópia preparada dele,
@@ -206,8 +215,14 @@ static void StartHook(HMODULE title) {
         (unsigned long)nt->FileHeader.TimeDateStamp);
 
     // criar veículos: no ScriptHook VI fica atrás desta variável (confirmado no jogo pelo autor em 27/11/2026)
-    if (!g_zrox) SetEnvironmentVariableW(L"SHVI_EXPERIMENTAL_VEHICLE", L"1");
-    const char *what = g_lrafa ? "lrafa_menu.dll" : g_zrox ? "zrox_rafa.dll" : "shvi_core.dll";
+    if (!g_zrox && !g_coop) SetEnvironmentVariableW(L"SHVI_EXPERIMENTAL_VEHICLE", L"1");
+    if (g_coop) {  // o plugin do co-op grava o estado dele em <VICTORY_SCRIPTHOOK_DIR>\shvi (o launcher já manda; aqui, por garantia)
+        wchar_t root[MAX_PATH];
+        wcscpy(root, g_coopExe);
+        DirOf(root);
+        SetEnvironmentVariableW(L"VICTORY_SCRIPTHOOK_DIR", root);
+    }
+    const char *what = g_lrafa ? "lrafa_menu.dll" : g_zrox ? "zrox_rafa.dll" : g_coop ? "shvi_core.dll (co-op na mesma tela)" : "shvi_core.dll";
     HMODULE core = LoadLibraryW(g_corePath);
     if (!core) {
         Log("%s não carregou (erro %lu): o jogo segue sem mods", what, GetLastError());
@@ -219,10 +234,11 @@ static void StartHook(HMODULE title) {
         Log("%s sem victory_on_title_mapped: o jogo segue sem mods", what);
         return;
     }
-    TitleInfo info = {sizeof(TitleInfo), 1, title, nt->OptionalHeader.SizeOfImage, g_gameExe};
+    TitleInfo info = {sizeof(TitleInfo), 1, title, nt->OptionalHeader.SizeOfImage, g_coop ? g_coopExe : g_gameExe};
     int rc = onTitle(&info);
     Log(g_lrafa  ? "victory_on_title_mapped devolveu %d (0 = LDR Menu ligado; detalhes em zrox\\lrafa_menu.log)"
         : g_zrox ? "victory_on_title_mapped devolveu %d (0 = Z-ROX ligado; detalhes em zrox\\zrox_rafa.log)"
+        : g_coop ? "victory_on_title_mapped devolveu %d (0 = co-op na mesma tela ligado; detalhes em shvi-coop\\shvi\\shvi.log)"
                  : "victory_on_title_mapped devolveu %d (0 = ScriptHook VI ligado; detalhes em shvi\\shvi.log)", rc);
 }
 
@@ -313,12 +329,15 @@ static void Setup(HMODULE self) {
     DWORD m = GetEnvironmentVariableW(L"LAUNCHERDORAFA_MODMENU", menu, 16);
     g_lrafa = m > 0 && m < 16 && _wcsicmp(menu, L"lrafa") == 0;
     g_zrox = g_lrafa || (m > 0 && m < 16 && _wcsicmp(menu, L"zrox") == 0);
-    const wchar_t *folder = g_zrox ? L"zrox" : L"shvi";
+    g_coop = !g_zrox && m > 0 && m < 16 && _wcsicmp(menu, L"coop4") == 0;
+    const wchar_t *folder = g_zrox ? L"zrox" : g_coop ? L"shvi-coop\\shvi" : L"shvi";
     _snwprintf(g_corePath, MAX_PATH,
                g_lrafa  ? L"%ls\\zrox\\lrafa_menu.dll"
                : g_zrox ? L"%ls\\zrox\\zrox_rafa.dll"
+               : g_coop ? L"%ls\\shvi-coop\\shvi\\shvi_core.dll"
                         : L"%ls\\shvi\\shvi_core.dll",
                g_gameDir);
+    _snwprintf(g_coopExe, MAX_PATH, L"%ls\\shvi-coop\\game_scarlett_master.exe", g_gameDir);
     if (!FileExists(g_corePath)) return;  // o mod menu escolhido não está instalado: só repassa
     _snwprintf(g_logPath, MAX_PATH, L"%ls\\%ls\\rafa_loader.log", g_gameDir, folder);
 

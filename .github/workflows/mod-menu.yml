@@ -16,12 +16,18 @@ on:
         default: false
   push:
     branches: [main, 'claude/**']
-    paths: ['mods/**', '.github/workflows/mod-menu.yml']
+    paths: ['mods/**', '.github/workflows/mod-menu.yml', '.github/scripts/coop4_modmenu.py']
 
 env:
   # ScriptHook VI (modpapi/scripthook-vi), fixo num commit conferido
   SHVI_REPO: modpapi/scripthook-vi
   SHVI_COMMIT: 175ae3132df8c9bc337ac4d8ef3c2ed260bc280a
+  # O co-op na mesma tela em qualquer port (4 Players Co-op, vyksav/4PlayersCoop, GPL-3.0-or-later): o ScriptHook VI
+  # dele (com a câmera do co-op) e o plugin, tirados do pacote oficial, conferido pelo SHA-256 (o do BUILD.md dele).
+  # O código-fonte fica guardado na release codigo-4playerscoop (backup-codigo.yml).
+  COOP4_TAG: v1.0.0
+  COOP4_ZIP: 4PlayersCoop-v1.0-Release.zip
+  COOP4_SHA: b5e856f71f276f67bab1482add2f449691a02cd49becbb84961dd038f38576bf
 
 permissions:
   contents: write
@@ -155,6 +161,11 @@ jobs:
           cp "$(find zrox-out -name lrafa_menu.dll)" pkg/zrox/
           cp mods/zrox/upstream/LICENSE pkg/zrox/LICENSE.txt
           cp mods/zrox/LEIA-ME.txt pkg/zrox/
+          # o co-op na mesma tela (4 Players Co-op): do pacote oficial (ou da nossa cópia, a release coop4-<tag>)
+          curl -fsSL --retry 3 -o coop4.zip "https://github.com/vyksav/4PlayersCoop/releases/download/$COOP4_TAG/$COOP4_ZIP" \
+            || curl -fsSL --retry 3 -o coop4.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/coop4-$COOP4_TAG/$COOP4_ZIP"
+          echo "$COOP4_SHA  coop4.zip" | sha256sum -c -
+          python3 .github/scripts/coop4_modmenu.py coop4.zip pkg/shvi-coop "$COOP4_TAG"
           # teste à mão (sem o launcher): o carregador só liga com este arquivo. O launcher apaga e liga pela variável.
           echo "mod menu ligado sem o launcher (apague para desligar)" > pkg/shvi/mods.on
           (cd pkg && find . -type f | sort && sha256sum $(find . -type f | sort) > SHA256SUMS.txt)
@@ -173,7 +184,7 @@ jobs:
           tag="modmenu-$(date -u +%Y.%m.%d-%H%M)"
           gh release create "$tag" LauncherDoRafa-ModMenu.zip -R "$GITHUB_REPOSITORY" --latest=false \
             --title "Mod menu $(date -u +%d/%m/%Y)" \
-            --notes "Mod menu do Launcher do Rafa (modo história): Carregador do Rafa + LDR Menu + ScriptHook VI (modpapi/scripthook-vi @ ${SHVI_COMMIT:0:7}) com o trainer de exemplo + Z-ROX. Baixado pelo botão JOGAR COM MOD MENU. Nenhum arquivo do jogo."
+            --notes "Mod menu do Launcher do Rafa (modo história): Carregador do Rafa + LDR Menu + ScriptHook VI (modpapi/scripthook-vi @ ${SHVI_COMMIT:0:7}) com o trainer de exemplo + Z-ROX + o co-op na mesma tela (vyksav/4PlayersCoop $COOP4_TAG, GPL-3.0-or-later). Baixado pelo botão JOGAR COM MOD MENU. Nenhum arquivo do jogo."
           # a release de tag fixa "modmenu", sempre com o pacote mais novo e o modmenu-atual.txt (tag e SHA-256): o
           # launcher acha o mod menu por esse endereço fixo, que não some atrás das releases de backup dos ports
           printf '%s\n%s\n' "$tag" "$(sha256sum LauncherDoRafa-ModMenu.zip | cut -d' ' -f1)" > modmenu-atual.txt

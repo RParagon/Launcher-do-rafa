@@ -9,7 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- 🆕 **Co-op na mesma tela**: o **4 Players Co-op** (do vyksav) entrou como port. De 2 a 4 pessoas jogam o modo história no mesmo PC, cada uma com o seu controle; de longe, dá para jogar pelo Parsec. Está na Biblioteca e na página **Co-op** (botão "VER O CO-OP NA MESMA TELA"). No jogo, **F8** abre o menu dele.
+- 🆕 **Co-op na mesma tela**: o **4 Players Co-op** (do vyksav) entrou como port. De 2 a 4 pessoas jogam o modo história no mesmo PC, cada uma com o seu controle; de longe, dá para jogar pelo Parsec. Está na Biblioteca e na página **Co-op** (botão "VER O PORT DO CO-OP"). No jogo, **F8** abre o menu dele.
+- 🎮 O co-op na mesma tela também liga **em qualquer port**: no botão **MOD MENU** (ao lado do JOGAR), escolha **CO-OP NA MESMA TELA**, ou clique em "USAR NO PORT ESCOLHIDO" na página Co-op. Ligue os controles antes de abrir: cada controle a mais vira um personagem. Entra no lugar do mod menu naquela partida; para escolher o controle do protagonista, use o port 4 Players Co-op. Em teste.
 - 👥 Co-op pelo LDR Menu (1.4): agora o **nome do amigo aparece em cima do personagem dele** quando ele está perto. Dá para desligar em F4 > Co-op > "Nome em cima dos amigos".
 
 ## v3.1.36 · 11/12/2026

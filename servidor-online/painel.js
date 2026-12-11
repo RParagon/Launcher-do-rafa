@@ -1112,7 +1112,7 @@ function viewModMenu(groups, faults, extra) {
     kpi("caíram", `${pct(t.crashed, t.sessions)}%`, `✕ ${fmt(t.crashed)} partidas`, t.crashed ? "bad" : "plain"),
     kpi("rodaram o diagnóstico", fmt(t.diag)));
   // LDR Menu x Menu do Rafa x Z-ROX: o mesmo filtro, lado a lado (para decidir com o tempo qual fica como o padrão)
-  const ENGINE = { lrafa: "LDR MENU", shvi: "MENU DO RAFA", zrox: "Z-ROX" };
+  const ENGINE = { lrafa: "LDR MENU", shvi: "MENU DO RAFA", zrox: "Z-ROX", coop4: "CO-OP NA MESMA TELA" };
   const byEngine = {};
   for (const g of groups) {
     const e = byEngine[g.engine || "shvi"] ||= { sessions: 0, started: 0, opened: 0, crashed: 0, failed: 0, used: 0, invisible: 0, with_faults: 0 };

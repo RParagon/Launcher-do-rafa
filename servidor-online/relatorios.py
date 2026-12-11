@@ -329,8 +329,8 @@ def _mod_menu_json(v):
              "hint": bool(v.get("hint")),
              # o desenho do menu na tela: desenhando / falhou / outra_tela / nao_ligou (F4 "não abre" com os atalhos funcionando)
              "overlay": _s(v.get("overlay"), 24), "overlay_note": _s(v.get("overlay_note"), 100),
-             # qual mod menu: shvi (o Menu do Rafa), zrox (o Z-ROX) ou lrafa (o LDR Menu); sem o campo, as antigas: shvi
-             "engine": v.get("engine") if v.get("engine") in ("zrox", "lrafa") else "shvi",
+             # qual mod menu: shvi (o Menu do Rafa), zrox (o Z-ROX), lrafa (o LDR Menu) ou coop4 (o co-op na mesma tela em qualquer port); sem o campo, as antigas: shvi
+             "engine": v.get("engine") if v.get("engine") in ("zrox", "lrafa", "coop4") else "shvi",
              # o idioma em que o LDR Menu rodou (pt, en, es, ru)
              "idioma": _s(v.get("idioma"), 4),
              # LDR Menu: as 3 últimas opções ou atalhos, com os segundos até o fim do log ("Criar veículo 4@12s"); numa

@@ -1378,7 +1378,7 @@ public partial class MainWindow : Window
         try
         {
             // o port herda a variável do launcher na hora em que abre: "1" só durante esse Start
-            ModMenu.SetForNextLaunch(withMods && ModMenu.Supported(PortKey), ModMenuEngine);
+            ModMenu.SetForNextLaunch(withMods && ModMenu.Supported(PortKey), ModMenuEngine, _settings.GamePath);
             // o LDR Menu no idioma do launcher (zrox.toml ao lado do .exe do port)
             // e sem os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
@@ -3076,7 +3076,7 @@ public partial class MainWindow : Window
             var result = !seen ? "nao_abriu" : crash is not null ? "caiu" : "ok";
             var modReport = !withMods ? null
                 : ModMenu.ZroxFamily(_gameModEngine) ? ModMenu.ReportZrox(port, gameDir, modTag, started, _gameModEngine)
-                : ModMenu.Report(gameDir, modTag, started);
+                : ModMenu.Report(gameDir, modTag, started, _gameModEngine);
             _ = ErrorReports.SendSessionAsync(_settings, _cfg, new SessionReport(result, port, version, played.TotalMinutes, avg, low, known?.Code, settingsNow)
                 { Samples = used, ActiveMinutes = used * 4 / 60.0, FpsFrameGen = fg, ModMenu = modReport, Usage = seen ? usage : null });
             var menuInvisible = ModMenu.MenuInvisible(modReport);
@@ -4596,7 +4596,7 @@ public partial class MainWindow : Window
     {
         var game = _settings.GamePath;
         foreach (var port in ModMenu.Ports.Where(p => ModMenu.Installed(p, game) || ModMenu.Installed(p, game, ModMenu.EngineZrox)
-                                                      || ModMenu.Installed(p, game, ModMenu.EngineLrafa)))
+                                                      || ModMenu.Installed(p, game, ModMenu.EngineLrafa) || ModMenu.Installed(p, game, ModMenu.EngineCoop4)))
         {
             try
             {
@@ -4749,7 +4749,7 @@ public partial class MainWindow : Window
                 ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
             }
             await PrepareTrueKeysAsync(play: true);
-            ModMenu.SetForNextLaunch(withMods, ModMenuEngine);
+            ModMenu.SetForNextLaunch(withMods, ModMenuEngine, _settings.GamePath);
             var psi = Larp.Sixmoon3Port.Sixmoon3Info(exe, _settings.GamePath, play: false);
             ApplyExtraEnv(psi, Larp.Sixmoon3Key);
             using var p = Process.Start(psi);

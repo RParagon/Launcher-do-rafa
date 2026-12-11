@@ -2009,9 +2009,14 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                   <TextBlock Text="Todo mundo no mesmo PC?" FontSize="13" FontWeight="Bold" Foreground="White"/>
-                  <TextBlock Text="O 4 Players Co-op põe de 2 a 4 pessoas na mesma tela, cada uma com o seu controle. De longe, dá para jogar pelo Parsec." FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                  <TextBlock Text="O 4 Players Co-op põe de 2 a 4 pessoas na mesma tela, cada uma com o seu controle. Funciona em qualquer port, ou no port próprio dele (o mais completo). De longe, dá para jogar pelo Parsec." FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="1" x:Name="CoopLocalBtn" Classes="ghost" FontSize="12" Height="34" Content="VER O CO-OP NA MESMA TELA"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button x:Name="CoopLocalHereBtn" Classes="ghost" FontSize="12" Height="34" Content="USAR NO PORT ESCOLHIDO"
+                          ToolTip.Tip="Liga o co-op na mesma tela no port que está escolhido agora, no lugar do mod menu"/>
+                  <Button x:Name="CoopLocalBtn" Classes="ghost" FontSize="12" Height="34" Content="VER O PORT DO CO-OP"
+                          ToolTip.Tip="O port 4 Players Co-op: o mais completo, com a escolha do controle de cada jogador"/>
+                </StackPanel>
               </Grid>
             </Border>
             <!-- o aviso de privacidade no pé, sempre à vista -->

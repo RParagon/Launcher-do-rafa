@@ -409,6 +409,24 @@ static class PortwatchTests
         check(string.Join(' ', c4x.ArgumentList.Skip(2)) == "--execute --stream-budget 2000 --", "4 Players Co-op: Series X when asked: " + string.Join(' ', c4x.ArgumentList));
         check(!c4.Options.Any(o => o.Var is "LP_HEAP" or "LP_SOMBRA" or "LP_MOUSE" or "LP_FG_MODS") && c4.Options.Any(o => o.Var == "LP_CONSOLE") && c4.HeapWanted(new Dictionary<string, string>()) is null
               && !ModMenu.Ports.Contains(Larp.Coop4Key) && !ExtraMods.Ports.Contains(Larp.Coop4Key), "4 Players Co-op: its own options, no driver changes, no mod menu");
+        // o co-op na mesma tela em qualquer port: a escolha "coop4" do MOD MENU, na pasta dele (à parte do Menu do Rafa)
+        var coopShvi = Path.Combine(game, "shvi-coop", "shvi");
+        check(ModMenu.NormalizeEngine("coop4") == ModMenu.EngineCoop4 && !ModMenu.ZroxFamily(ModMenu.EngineCoop4)
+              && ModMenu.ShviDirOf(game, ModMenu.EngineCoop4) == coopShvi && ModMenu.ShviDirOf(game, ModMenu.EngineShvi) == Path.Combine(game, "shvi")
+              && ModMenu.ShviDirOf(game, ModMenu.EngineLrafa) == Path.Combine(game, "shvi"), "Same-screen co-op in any port: its own shvi folder");
+        Directory.CreateDirectory(coopShvi);
+        File.WriteAllText(Path.Combine(coopShvi, "probe_status.txt"), "old");
+        ModMenu.SetForNextLaunch(true, ModMenu.EngineCoop4, game);
+        check(Environment.GetEnvironmentVariable(ModMenu.EngineVar) == "coop4" && Environment.GetEnvironmentVariable(ModMenu.EnvVar) == "1"
+              && Environment.GetEnvironmentVariable(ModMenu.CoopDirVar) == Path.Combine(game, "shvi-coop")
+              && !File.Exists(Path.Combine(coopShvi, "probe_status.txt")), "Same-screen co-op in any port: the loader choice, the plugin folder, last session's status gone");
+        ModMenu.SetForNextLaunch(true, ModMenu.EngineLrafa, game);
+        check(Environment.GetEnvironmentVariable(ModMenu.CoopDirVar) is null && Environment.GetEnvironmentVariable(ModMenu.EngineVar) == "lrafa", "Another mod menu: no co-op folder in the environment");
+        ModMenu.SetForNextLaunch(false);
+        check(Environment.GetEnvironmentVariable(ModMenu.EnvVar) is null && Environment.GetEnvironmentVariable(ModMenu.CoopDirVar) is null, "Plain PLAY: nothing of the mod menu in the environment");
+        File.WriteAllText(Path.Combine(coopShvi, "shvi.log"), "[00:00:01.000] story_probe: loaded (protected drivers)\n[00:00:09.000] story_probe: gameplay visible, waiting for deliberate clone creation\n");
+        var coopRep = ModMenu.Report(game, "modmenu-x", DateTime.Now.AddMinutes(-1), ModMenu.EngineCoop4);
+        check((string?)coopRep["engine"] == "coop4" && coopRep["started"] is true && coopRep["opened"] is true, "Same-screen co-op in any port: the session report reads its own shvi.log");
         var c4src = PortSource.Coop4(new Config());
         check(c4src.MirrorOnly && c4src.SubDir == "coop4" && c4src.ExeName == "larp-coop.exe" && c4src.MirrorPrefix == "coop4-", "4 Players Co-op: installs from the backups here");
 

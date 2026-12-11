@@ -131,7 +131,7 @@ public partial class MainWindow
         if (sessions > 0) items.Add(F("As últimas partidas ({0})", Math.Min(5, sessions)));
         if (File.Exists(GameLogFile(port))) items.Add(T("O fim do log do jogo"));
         if (PortPlayLog(port) is not null) items.Add(T("O log da última partida"));
-        if (_settings.ModMenuOn && ModLogs(port).Count > 0) items.Add(ModMenuEngine switch { ModMenu.EngineZrox => T("O log do Z-ROX"), ModMenu.EngineLrafa => T("O log do LDR Menu"), _ => T("O log do mod menu") });
+        if (_settings.ModMenuOn && ModLogs(port).Count > 0) items.Add(ModMenuEngine switch { ModMenu.EngineZrox => T("O log do Z-ROX"), ModMenu.EngineLrafa => T("O log do LDR Menu"), ModMenu.EngineCoop4 => T("O log do co-op na mesma tela"), _ => T("O log do mod menu") });
         foreach (var text in items)
             ReportAutoList.Children.Add(new StackPanel
             {
@@ -206,7 +206,7 @@ public partial class MainWindow
         var files = ModMenu.ZroxFamily(ModMenuEngine)
             ? new[] { Path.Combine(ModMenu.ZroxDir(game), ModMenuEngine == ModMenu.EngineLrafa ? "lrafa_menu.log" : "zrox_rafa.log"),
                       Path.Combine(ModMenu.PortDir(port, game) ?? game, "zrox.log") }
-            : new[] { Path.Combine(ModMenu.ShviDir(game), "shvi.log") };
+            : new[] { Path.Combine(ModMenu.ShviDirOf(game, ModMenuEngine), "shvi.log") };
         return files.Where(File.Exists).ToList();
     }
 
