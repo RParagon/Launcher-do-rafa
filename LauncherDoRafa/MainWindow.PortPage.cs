@@ -64,6 +64,8 @@ public partial class MainWindow
             T("A terceira geração do sixmoon, do srmoon, refeita sobre o motor do larp: bem mais leve que o sixmoon 1 (o autor mediu de 34 para 51 a 55 fps e de 27 para 10 GB de RAM). Só NVIDIA, com 10 GB de vídeo ou mais. O JOGAR abre a janela do sixmoon, onde ficam os saves na nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações; o JOGAR DIRETO abre o jogo sem ela. O launcher instala e atualiza do backup guardado aqui; o DLSS e o D3D12 o próprio sixmoon baixa da fonte."), "#C9B8FF"),
         Larp.VodkaKey => new(Larp.VodkaKey, "VODKA", _cfg.VodkaOwner, _cfg.VodkaRepo, "GPL-3.0-or-later", ["NVIDIA RTX", "DLSS", "Frame Gen", "Ultrawide", T("NOVO")],
             T("Fork do larp do skuza, feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Só para NVIDIA RTX (nas AMD e Intel o driver cai). Sai versão nova quase todo dia. O launcher instala do backup guardado aqui, já com os runtimes (D3D12, DLSS, FSR, Streamline e SDL3)."), "#7FD4FF"),
+        Larp.ClancyKey => new(Larp.ClancyKey, "Clancy", _cfg.ClancyOwner, _cfg.ClancyRepo, "GPL-3.0-or-later", ["AMD", "NVIDIA", "Intel Arc", "FSR 4", "DLSS", T("NOVO")],
+            T("O Clancy, do ka1qux: feito sobre o larp AMD do iceboerg, para qualquer placa moderna com 8 GB ou mais (Radeon RX 6000 em diante, GeForce GTX 16 / RTX 20 em diante, Intel Arc). Imagem no tamanho do seu monitor, FSR 3.1 e 4, DLSS, geração de quadros e HDR. Pede 32 GB de RAM (ou RAM e arquivo de paginação somando 40 GB). O launcher instala do backup guardado aqui, já com o D3D12, o FSR e o DLSS."), "#F2C14E"),
         SandBar.Key => new(SandBar.Key, "SandBar", _cfg.SandBarOwner, _cfg.SandBarRepo, "GPL-3.0-or-later", ["NVIDIA RTX 30+", "Resizable BAR", "DLSS", T("EM TESTE")],
             T("Fork do VIctory NVIDIA que põe a memória do jogo direto na placa pela Resizable BAR, em vez de copiar a cada quadro: para RTX 30 ou mais nova, com Windows 11 24H2 e a Resizable BAR ligada (sem isso roda igual, um pouco mais lento). DLSS, geração de quadros e o menu F1. Pede 32 GB de RAM. Compilado pelo launcher a partir do código dele."), "#E2B866"),
         MiniVi.Key => new(MiniVi.Key, "MiniXS", _cfg.MiniViOwner, _cfg.MiniViRepo, "GPL-3.0-or-later", ["NVIDIA", "AMD", "8 GB", "DLSS", "FSR", T("EM TESTE")],
@@ -86,7 +88,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>
     /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
@@ -173,7 +175,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorClancyBtn, Larp.ClancyKey), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
         };
         foreach (var (b, port) in buttons)
         {
@@ -250,9 +252,7 @@ public partial class MainWindow
             {
                 e.Handled = true;
                 var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort == Larp.AlphaKey && IsAlphaAmd ? Larp.AlphaAmdKey : menuPort; // o AMD (beta e Alpha) divide o botão
-                var fly = new Avalonia.Controls.Flyout { Placement = Avalonia.Controls.PlacementMode.RightEdgeAlignedTop };
-                fly.Content = CardMenu(target, fly);
-                fly.ShowAt(b);
+                OpenCardMenu(b, target, Avalonia.Controls.PlacementMode.RightEdgeAlignedTop);
             };
             _cards[port] = new PortCard(b, cover, dot);
         }
@@ -262,16 +262,20 @@ public partial class MainWindow
 
     /// <summary>
     /// A saúde de um port, igual em todo lugar (a bolinha da lista de ports, a da capa na biblioteca, a linha embaixo da
-    /// capa e a da página do port). Verde até 15% de quedas: com os ports gravando o motivo das quedas no log, o launcher
-    /// passou a ver quedas que antes não via, e com o limite de 10% quase todos ficavam amarelos ("Com problemas") ao
-    /// lado de "Pronto para jogar · 90% sem cair" na biblioteca (Discord, 03/12). Vermelho a partir de 25%, o mesmo
-    /// "Instável agora" da biblioteca.
+    /// capa e a da página do port), com as mesmas faixas do painel (rateClass no painel.js): verde com 75% ou mais das
+    /// partidas sem cair, amarelo de 50% a 75%, vermelho abaixo de 50%. Antes o verde ia só até 15% de quedas, e o larp
+    /// aparecia verde no painel (85%) e amarelo aqui (11/12).
     /// </summary>
     private static (string Color, string Label) HealthLook(double rate, int sessions) =>
         sessions < 20 ? ("#99FFFFFF", T("Poucos dados ainda"))
-        : rate < 0.15 ? ("#3DDC97", F("Estável · {0}% sem cair", Math.Round(100 * (1 - rate))))
-        : rate < 0.25 ? ("#FFC857", F("Com problemas · cai em {0}%", Math.Round(100 * rate)))
+        : !HealthWarn(rate) ? ("#3DDC97", F("Estável · {0}% sem cair", Math.Round(100 * (1 - rate))))
+        : !HealthBad(rate) ? ("#FFC857", F("Com problemas · cai em {0}%", Math.Round(100 * rate)))
         : ("#FF5A6A", F("Instável · cai em {0}%", Math.Round(100 * rate)));
+
+    /// <summary>Menos de 75% das partidas sem cair (o amarelo do painel).</summary>
+    internal static bool HealthWarn(double rate) => Math.Round(100 * (1 - rate)) < 75;
+    /// <summary>Menos de 50% das partidas sem cair (o vermelho do painel).</summary>
+    internal static bool HealthBad(double rate) => Math.Round(100 * (1 - rate)) < 50;
 
     /// <summary>Atualiza a lista dos ports (o escolhido acende, as bolinhas de saúde) e o banner do port.</summary>
     private void ShowPortPage()
@@ -367,7 +371,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo
@@ -480,11 +484,11 @@ public partial class MainWindow
         if (IsTopKey(port)) return;
         var archived = IsArchived(port);
         if (IsWanted(port) && !IsPortInstalled(port))
-            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }));
+            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }, icon: IcoRemove));
         box.Children.Add(archived
-            ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); })
-            : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }));
-        box.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.Parse("#1FFFFFFF")), Margin = new Thickness(6, 4) });
+            ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); }, icon: IcoUnarchive)
+            : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }, icon: IcoArchive));
+        box.Children.Add(MenuLine());
     }
 
     private Border? _mainHeader;

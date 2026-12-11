@@ -366,7 +366,7 @@ public partial class MainWindow
         // embaixo da capa: o nome e uma linha de estado com a bolinha (o que mais importa para a pessoa primeiro)
         var vendor = VendorOf(port);
         var wrongCard = mine is not null && vendor != "both" && vendor != mine;
-        var unstable = known && h.Rate >= 0.25;
+        var unstable = known && HealthBad(h.Rate); // o vermelho do painel
         var pct = known ? Math.Round(100 * (1 - h.Rate)) : 0;
         var (status, color) = noMesh ? (T("Sua placa não roda"), "#FF8A8A")
             : unstable ? (F("{0}% sem cair", pct), "#FF6B7A")
@@ -394,7 +394,9 @@ public partial class MainWindow
         more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
         layers.Children.Add(more);
 
-        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14) };
+        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14), Tag = port };
+        // botão direito (ou a tecla de menu do teclado) no card: o mesmo menu do "⋯"
+        card.ContextRequested += (_, e) => { e.Handled = true; OpenCardMenu(more, port, PlacementMode.BottomEdgeAlignedRight); };
         card.Classes.Set("selected", port == PortKey);
         card.Content = new StackPanel { Children = { cover, meta } };
         // o que ficava em selo por cima da capa vai para a dica (a capa fica limpa)

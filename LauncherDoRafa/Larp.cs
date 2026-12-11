@@ -53,9 +53,17 @@ public sealed class LarpPort
     /// ("get-dlss" e "get-d3d12"), e o launcher pede isso antes da primeira partida. Só NVIDIA, 10 GB de vídeo no mínimo.
     /// </summary>
     public bool Sixmoon3 { get; init; }
+    /// <summary>
+    /// O Clancy (github.com/ka1qux/clancy-larp): feito sobre o larp-amd do iceboerg, com tudo renomeado (clancy.exe em
+    /// bin\, CLANCY_* no lugar das LARP_*), para qualquer placa moderna (AMD, NVIDIA, Intel Arc). Os mesmos comandos:
+    /// "run &lt;jogo&gt; --execute --console series-x|series-s [--stream-budget N]". O zip deles não traz os runtimes (o
+    /// launcher deles baixa): o backup-clancy.yml junta o D3D12, o FSR e o DLSS com o SHA-256 que o código deles fixa.
+    /// O shader heap do driver da NVIDIA é o "clancy.exe nv-profile --mb 2048" (o README deles pede 2048 em toda NVIDIA).
+    /// </summary>
+    public bool Clancy { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Clancy ? Larp.ClancyExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -86,10 +94,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -176,15 +184,23 @@ public sealed class LarpPort
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
         if (Alpha) psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
+        if (Clancy)
+        {
+            // como o launcher deles: a pasta do jogo e a imagem no tamanho do monitor (sem isso ela sai em 4K esticado)
+            psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
+            psi.Environment["LARP_DISPLAY_SIZE"] = "host";
+        }
         if (Ice) IceEnvironment(psi, o);
         else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
-        psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        // o Clancy só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
+        if (!Clancy || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
         if (!Sixmoon3) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
         if (!Ice)
         {
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
-            if (!Vodka) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            // (o Clancy também: sem a variável, só com um controle de PlayStation ligado)
+            if (!Vodka && !Clancy) psi.Environment["LARP_DS_TRIGGERS"] = "1";
             // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
             // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
             else psi.Environment["NO_COLOR"] = "1";
@@ -194,24 +210,37 @@ public sealed class LarpPort
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
+        // o Clancy pula o vídeo de abertura por variável (o "-skipToIIS" é do jogo; o launcher deles usa esta)
+        if (Clancy && V("LP_INTRO") != "1") psi.Environment["LARP_SKIP_INTRO"] = "1";
 
         // o sixmoon 3: "play" (prepara os shaders e pipelines antes, quando a versão, o jogo, a placa ou o driver mudam)
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         if (!Sixmoon3) psi.ArgumentList.Add("--execute");
-        if (Ice ? IceSeriesS(o) : SeriesS(o))
+        if (Clancy)
+        {
+            // o launcher deles diz sempre o console (sem dizer, vale o do F10)
+            psi.ArgumentList.Add("--console");
+            psi.ArgumentList.Add(IceSeriesS(o) ? "series-s" : "series-x");
+        }
+        else if (Ice ? IceSeriesS(o) : SeriesS(o))
         {
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add("series-s");
         }
-        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit))
+        // o Clancy não aceita menos de 2000 MB: abaixo disso o próprio jogo para no carregamento (+0x2279daa)
+        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!Clancy || int.Parse(mb) >= 2000))
         {
             psi.ArgumentList.Add("--stream-budget");
             psi.ArgumentList.Add(mb);
         }
-        psi.ArgumentList.Add("--");
-        if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
+        if (!Clancy)
+        {
+            psi.ArgumentList.Add("--");
+            if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
+        }
         if (Sixmoon3) ToSixmoonNames(psi);
+        if (Clancy) RenameLarpVars(psi, "CLANCY_");
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log
         return psi;
     }
@@ -240,14 +269,20 @@ public sealed class LarpPort
     }
 
     /// <summary>O sixmoon 3 lê as mesmas variáveis do larp com outro nome: SIXMOON_FRAME_RATE no lugar de LARP_FRAME_RATE...</summary>
-    private static void ToSixmoonNames(ProcessStartInfo psi)
+    private static void ToSixmoonNames(ProcessStartInfo psi) => RenameLarpVars(psi, "SIXMOON_");
+
+    /// <summary>As LARP_* com o prefixo do port (SIXMOON_ no sixmoon 3, CLANCY_ no Clancy): os nomes depois dele são os mesmos.</summary>
+    private static void RenameLarpVars(ProcessStartInfo psi, string prefix)
     {
         foreach (var name in psi.Environment.Keys.Where(k => k.StartsWith("LARP_", StringComparison.Ordinal)).ToList())
         {
-            psi.Environment["SIXMOON_" + name["LARP_".Length..]] = psi.Environment[name];
+            psi.Environment[prefix + name["LARP_".Length..]] = psi.Environment[name];
             psi.Environment.Remove(name);
         }
     }
+
+    /// <summary>O nome da variável neste port: LARP_X, ou CLANCY_X no Clancy (para o que o launcher põe depois do PlayInfo).</summary>
+    public string Var(string name) => (Clancy ? "CLANCY_" : "LARP_") + name;
 
     /// <summary>
     /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
@@ -347,7 +382,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && !Sixmoon3 && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -425,7 +460,15 @@ public sealed class LarpPort
         head.Split('\n').Any(l => l.StartsWith("nvidia", StringComparison.Ordinal) && l.Contains("shader heap: 512 MiB", StringComparison.Ordinal)
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
-    public int? HeapWanted(IReadOnlyDictionary<string, string> o) => Nvidia && !Dilih && !Vodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+    public int? HeapWanted(IReadOnlyDictionary<string, string> o) =>
+        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+
+    /// <summary>O README do Clancy: 2048 MB em toda placa NVIDIA (o padrão do driver, 512, dá "Device Lost"). null = outra placa ou "não mexer".</summary>
+    public static int? ClancyHeap(string choice)
+    {
+        if (!GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return null;
+        return choice switch { "off" => null, "1024" => 1024, _ => 2048 };
+    }
 
     /// <summary>O mesmo para o MiniXS, que é feito sobre o larp: o valor para a escolha ("" = automático), ou null.</summary>
     public static int? NvidiaHeap(string choice)
@@ -588,6 +631,9 @@ public static class Larp
     /// <summary>O VODKA (skuza-oss/vodka), guardado pelo backup-vodka.yml com os runtimes.</summary>
     public const string VodkaKey = "vodka";
     public const string VodkaExeName = "vodka.exe";
+    /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
+    public const string ClancyKey = "clancy";
+    public const string ClancyExeName = "clancy.exe";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
     public const string Sixmoon3Key = "sixmoon3";
     public const string Sixmoon3ExeName = "sixmoon.exe";
@@ -600,17 +646,20 @@ public static class Larp
     public static readonly LarpPort DilihPort = new() { Key = DilihKey, Folder = "larp-dilih", Name = "larp DILIH", Nvidia = true, Dilih = true };
     public static readonly LarpPort VodkaPort = new() { Key = VodkaKey, Folder = "vodka", Name = "VODKA", Nvidia = true, Vodka = true };
     public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
+    // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
+    public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
         IceKey => IcePort,
         DilihKey => DilihPort,
         VodkaKey => VodkaPort,
+        ClancyKey => ClancyPort,
         Sixmoon3Key => Sixmoon3Port,
         AmdKey => AmdPort,
         AlphaKey => AlphaPort,
@@ -656,6 +705,18 @@ public static class Larp
 
     /// <summary>As mesmas do DILIH: o shader heap do VODKA é gravado sozinho no JOGAR (vodka.exe nvprofile).</summary>
     public static readonly VictoryOption[] VodkaOptions = DilihOptions;
+
+    /// <summary>
+    /// As do larp sem a câmera no mouse 1:1 (no Clancy ela já é o padrão com teclado e mouse), com a memória para texturas
+    /// a partir de 2000 MB (abaixo disso o Clancy não passa o valor) e o shader heap do README dele (2048 MB).
+    /// </summary>
+    public static readonly VictoryOption[] ClancyOptions =
+    [
+        .. Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").Select(x => x.Var == "LP_BUDGET"
+            ? x with { Values = [("", "A do jogo (padrão)"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB")] } : x),
+        new("LP_HEAP", "Shader heap do driver", "Só nas placas NVIDIA: o ajuste do driver (o perfil \"Clancy (shader heap)\") que evita o travamento 0x887A0005 (device lost). Ao clicar em JOGAR, o Windows pede permissão de administrador uma vez para o Clancy gravar. No automático: 2048 MB, como o Clancy recomenda.",
+            [("", "Automático (2048 MB)"), ("1024", "1024 MB"), ("off", "Não mexer no driver")], Section: "DRIVER"),
+    ];
 
     /// <summary>
     /// As do larp NVIDIA sem o shader de sombra (é do pacote do larp). O shader heap é gravado pelo nv-profile do próprio

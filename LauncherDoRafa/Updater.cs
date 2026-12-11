@@ -743,6 +743,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Vodka(Config c) =>
         new(c.VodkaOwner, c.VodkaRepo, c.VodkaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Clancy fica em &lt;pasta do jogo&gt;\clancy (o zip traz bin\clancy.exe, com os runtimes em bin\D3D12, bin\fsr e bin\dlss).</summary>
+    public static PortSource Clancy(Config c) =>
+        new(c.ClancyOwner, c.ClancyRepo, c.ClancyAssetName, LauncherDoRafa.Larp.ClancyExeName, c.ClancyMirrorTagPrefix, LauncherDoRafa.Larp.ClancyPort.Folder) { MirrorOnly = true };
+
     /// <summary>O sixmoon 3 fica em &lt;pasta do jogo&gt;\sixmoon3 (o zip traz o sixmoon.exe na raiz; o DLSS e o D3D12 ele baixa ao lado).</summary>
     public static PortSource Sixmoon3(Config c) =>
         new(c.Sixmoon3Owner, c.Sixmoon3Repo, c.Sixmoon3AssetName, LauncherDoRafa.Larp.Sixmoon3ExeName, c.Sixmoon3MirrorTagPrefix, LauncherDoRafa.Larp.Sixmoon3Port.Folder) { MirrorOnly = true };
@@ -1152,7 +1156,7 @@ public sealed class Updater(Config cfg, PortSource src)
         };
     }
 
-    private bool IsLarp => src.ExeName is LauncherDoRafa.Larp.ExeName or LauncherDoRafa.Larp.VodkaExeName;
+    private bool IsLarp => src.ExeName is LauncherDoRafa.Larp.ExeName or LauncherDoRafa.Larp.VodkaExeName or LauncherDoRafa.Larp.ClancyExeName;
 
     /// <summary>
     /// A atualização pequena (LightPackage): o .exe principal, ou null quando não serve (instalação nova, uma DLL grande

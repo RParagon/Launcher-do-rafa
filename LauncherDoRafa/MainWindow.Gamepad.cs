@@ -96,6 +96,9 @@ public partial class MainWindow
             case PadButton.X when main && VersionsBtn.IsEffectivelyVisible:
                 PadActivate(VersionsBtn);
                 break;
+            case PadButton.LT when main:
+                PadOpenPortMenu(PadFocused(layer));
+                break;
             case PadButton.View when main:
                 PadActivate(NavFoldersBtn);
                 break;
@@ -117,6 +120,7 @@ public partial class MainWindow
     private Control PadLayer()
     {
         if (LanguageBtn.Flyout is Flyout { IsOpen: true, Content: Control menu }) return menu;
+        if (_cardMenu is { IsOpen: true, Content: Control portMenu }) return portMenu;
         return DesignRoot.Children.OfType<Control>()
                    .LastOrDefault(c => c.IsVisible && c.Name is { } n && n.EndsWith("Overlay", StringComparison.Ordinal) && n != "IntroOverlay")
                ?? DesignRoot;
@@ -125,7 +129,7 @@ public partial class MainWindow
     /// <summary>O que dá para escolher na camada: botões, listas e caixas de marcar, visíveis e ligados.</summary>
     private static List<Control> PadTargets(Control layer) =>
         layer.GetVisualDescendants().OfType<Control>()
-            .Where(c => c is Button or ComboBox or ToggleSwitch or Slider
+            .Where(c => (c is Button or ComboBox or ToggleSwitch or Slider || PadActions.TryGetValue(c, out _))
                         && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable
                         && !(c.Name is { } n && PadSkip.Contains(n))
                         && c.FindAncestorOfType<ScrollBar>() is null
@@ -135,7 +139,7 @@ public partial class MainWindow
     private Control? PadFocused(Control layer)
     {
         var f = FocusManager?.GetFocusedElement() as Control;
-        while (f is not null && f is not (Button or ComboBox or ToggleSwitch or Slider)) f = f.GetVisualParent() as Control;
+        while (f is not null && f is not (Button or ComboBox or ToggleSwitch or Slider) && !PadActions.TryGetValue(f, out _)) f = f.GetVisualParent() as Control;
         return f is not null && f.GetVisualAncestors().Contains(layer) && f.IsEffectivelyVisible ? f : null;
     }
 
@@ -155,6 +159,13 @@ public partial class MainWindow
         {
             PadFocus(layer == DesignRoot && LibraryShown && ContinuePlayBtn.IsEffectivelyEnabled ? ContinuePlayBtn
                 : layer == DesignRoot && PrimaryBtn.IsEffectivelyVisible && PrimaryBtn.IsEffectivelyEnabled ? PrimaryBtn : PadDefault(targets, layer));
+            return;
+        }
+        // um controle deslizante escolhido: esquerda e direita mudam o valor (para cima e para baixo saem dele)
+        if (current is Slider slider && dir is PadButton.Left or PadButton.Right)
+        {
+            var step = slider.SmallChange > 0 ? slider.SmallChange : (slider.Maximum - slider.Minimum) / 20;
+            slider.Value = Math.Clamp(slider.Value + (dir == PadButton.Right ? step : -step), slider.Minimum, slider.Maximum);
             return;
         }
         if (Center(current, layer) is not { } from) return;
@@ -215,7 +226,7 @@ public partial class MainWindow
     private bool InSidebar(Control c) => c.GetVisualAncestors().Contains(Sidebar);
 
     private Button? SelectedPortButton() =>
-        new[] { VendorNvidiaBtn, VendorSixmoonBtn, VendorDonnieBtn, VendorAlphaBtn, VendorDarnerBtn, VendorFoxhoundBtn, VendorAmdBtn, VendorVamdBtn, VendorCoolFoxBtn, VendorMandyBtn, VendorJaxeNvBtn, VendorScarlettBtn, VendorReVictoryBtn, VendorOldWolfBtn, VendorBelobugBtn, VendorBogdyBtn, VendorLarpBtn, VendorLarpAmdBtn, VendorLarpIceBtn, VendorLarpDilihBtn, VendorVodkaBtn, VendorSixmoon3Btn, VendorSandBarBtn, VendorMiniViBtn, VendorTuringBtn, VendorLeilaBtn, VendorWhipAmdBtn, VendorWhipNvBtn, VendorXmemBtn }
+        new[] { VendorNvidiaBtn, VendorSixmoonBtn, VendorDonnieBtn, VendorAlphaBtn, VendorDarnerBtn, VendorFoxhoundBtn, VendorAmdBtn, VendorVamdBtn, VendorCoolFoxBtn, VendorMandyBtn, VendorJaxeNvBtn, VendorScarlettBtn, VendorReVictoryBtn, VendorOldWolfBtn, VendorBelobugBtn, VendorBogdyBtn, VendorLarpBtn, VendorLarpAmdBtn, VendorLarpIceBtn, VendorLarpDilihBtn, VendorVodkaBtn, VendorClancyBtn, VendorSixmoon3Btn, VendorSandBarBtn, VendorMiniViBtn, VendorTuringBtn, VendorLeilaBtn, VendorWhipAmdBtn, VendorWhipNvBtn, VendorXmemBtn }
             .FirstOrDefault(b => b.Classes.Contains("selected") && b.IsEffectivelyVisible);
 
     private static Control PadDefault(List<Control> targets, Visual layer) =>
@@ -246,6 +257,9 @@ public partial class MainWindow
                 tb.IsChecked = !(tb.IsChecked ?? false);
                 tb.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 break;
+            case not Button when PadActions.TryGetValue(c, out var act): // uma área clicável que não é botão (PadClickable)
+                act();
+                break;
             case Button btn:
                 if (btn.Flyout is { } fly)
                 {
@@ -258,10 +272,60 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// LT: o menu de opções (o "⋯" e o botão direito do mouse) do port escolhido: o da lista ao lado, o card da
+    /// biblioteca, ou o port aberto. Sem isto, arquivar, fixar a versão, abrir a pasta e desinstalar só davam com o mouse.
+    /// </summary>
+    private void PadOpenPortMenu(Control? focused)
+    {
+        if (focused is Button { Tag: string libPort } libCard && libCard.Classes.Contains("libcard"))
+        {
+            OpenCardMenu(libCard, libPort, PlacementMode.BottomEdgeAlignedLeft);
+            return;
+        }
+        var side = focused is Button fb ? _cards.FirstOrDefault(c => ReferenceEquals(c.Value.Button, fb)) : default;
+        var port = side.Key ?? (LibraryShown ? null : PortKey);
+        if (port is null) return;
+        if (side.Key is not null) // o AMD (beta e Alpha) divide o botão
+            port = port == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : port == Larp.AlphaKey && IsAlphaAmd ? Larp.AlphaAmdKey : port;
+        var anchor = side.Value?.Button ?? SelectedPortButton() ?? (Control)PrimaryBtn;
+        OpenCardMenu(anchor, port, PlacementMode.RightEdgeAlignedTop);
+    }
+
+    /// <summary>O que o A (e o Enter) faz nas áreas clicáveis que não são botões: ver <see cref="PadClickable"/>.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, Action> PadActions = new();
+
+    /// <summary>
+    /// Uma área que só o clique do mouse abria (o cartão de um vídeo, a caixa dos prints do relato, a última partida...)
+    /// passa a valer também para o controle e o teclado: entra na navegação do direcional e do Tab, ganha o contorno
+    /// amarelo quando escolhida, e o A (ou Enter / Espaço) faz o mesmo que o clique.
+    /// </summary>
+    internal static void PadClickable(Control c, Action act)
+    {
+        c.Focusable = true;
+        c.FocusAdorner = new Avalonia.Controls.Templates.FuncTemplate<Control>(() => new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.Parse("#FFD166")), BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(8), Margin = new Thickness(-3),
+        });
+        PadActions.AddOrUpdate(c, act);
+        c.KeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Space) || !ReferenceEquals(e.Source, c)) return;
+            e.Handled = true;
+            act();
+        };
+    }
+
     /// <summary>B: fecha o menu de idioma ou a janela de cima (o mesmo que o Esc do teclado).</summary>
     private void PadBack()
     {
         if (LanguageBtn.Flyout is { IsOpen: true } fly) { fly.Hide(); LanguageBtn.Focus(NavigationMethod.Directional); return; }
+        if (_cardMenu is { IsOpen: true } portMenu)
+        {
+            portMenu.Hide();
+            if (_cardMenuAnchor is { IsEffectivelyVisible: true } anchor) anchor.Focus(NavigationMethod.Directional);
+            return;
+        }
         if (PadLayer() == DesignRoot)
         {
             if (!LibraryShown) { ShowLibrary(); Dispatcher.UIThread.Post(() => PadFocus(ContinuePlayBtn), DispatcherPriority.Background); } // B na tela do port: volta à biblioteca
@@ -330,7 +394,7 @@ public partial class MainWindow
             {
                 "combo" => new[] { ("✥", T("Escolher"), "#FFFFFF"), ("A", T("Confirmar"), "#5DC21E"), ("B", T("Fechar"), "#E63946") },
                 "main" => new[] { ("A", T("Escolher"), "#5DC21E"), ("☰", T("Jogar"), "#FFFFFF"), ("Y", T("Configurar"), "#F5C400"),
-                                  ("X", T("Versões"), "#2F8FFF"), ("⧉", T("Pastas"), "#FFFFFF"), ("LB RB", T("Port"), "#FFFFFF") },
+                                  ("X", T("Versões"), "#2F8FFF"), ("LT", T("Opções"), "#FFFFFF"), ("⧉", T("Pastas"), "#FFFFFF"), ("LB RB", T("Port"), "#FFFFFF") },
                 _ => new[] { ("A", T("Escolher"), "#5DC21E"), ("B", T("Voltar"), "#E63946"), ("RS", T("Rolar"), "#FFFFFF") },
             };
             foreach (var (key, label, color) in hints) PadHintsList.Children.Add(PadHint(key, label, color));

@@ -196,6 +196,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v0.4.14 vira vodka-v0.4.14).</summary>
     public string VodkaMirrorTagPrefix { get; set; } = "vodka-";
 
+    // ---- Clancy (ka1qux/clancy-larp, sobre o larp-amd do iceboerg; qualquer placa): o backup-clancy.yml guarda aqui o pacote com os runtimes
+    public string ClancyOwner { get; set; } = "ka1qux";
+    public string ClancyRepo { get; set; } = "clancy-larp";
+    public string ClancyAssetName { get; set; } = "clancy-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v1.7.5 vira clancy-v1.7.5).</summary>
+    public string ClancyMirrorTagPrefix { get; set; } = "clancy-";
+
     // ---- sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon; vitrine em github.com/srmooon/sixmoon3): o backup-sixmoon3.yml guarda aqui o pacote
     public string Sixmoon3Owner { get; set; } = "srmooon";
     public string Sixmoon3Repo { get; set; } = "sixmoon3";

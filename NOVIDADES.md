@@ -9,6 +9,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🆕 Port novo: **Clancy** (do ka1qux, feito sobre o larp AMD do iceboerg). Roda em placas **AMD, NVIDIA e Intel Arc** com 8 GB ou mais, com a imagem no tamanho do seu monitor, FSR, DLSS e geração de quadros. Está na Biblioteca; pede 32 GB de RAM.
+- ⋯ O menu de opções de cada port (os três pontinhos da Biblioteca e o botão direito) ficou mais bonito: capa e estado do port no topo, um ícone por opção e o **Desinstalar** em destaque. O botão direito agora também abre o menu nos cards da Biblioteca.
+- 🎮 Controle: o **LT** abre esse menu de opções do port escolhido (o direcional anda, A confirma, B fecha). E o que só dava com o mouse agora dá com o controle: assistir e enviar vídeos, anexar print no relato, abrir a última partida e mexer na barra de sensibilidade.
+- 🟢 A bolinha de estabilidade de cada port agora usa as mesmas faixas do painel: **verde com 75% ou mais** das partidas sem cair, amarelo de 50% a 75%, vermelho abaixo disso. Antes um port com 85% aparecia verde no painel e amarelo aqui.
 - 🤝 Co-op: a tela ficou em duas colunas. De um lado a **sua sala** (criar, entrar, o código e quem está nela); do outro, o **Como jogar** sempre à vista.
 - 🖼️ Menu lateral: os ports voltaram a ter a **imagem do jogo** no lugar das iniciais, com a cor de cada um por cima.
 

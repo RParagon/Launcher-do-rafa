@@ -389,6 +389,7 @@ public partial class MainWindow
         tile.PointerEntered += (_, _) => { play.Background = new SolidColorBrush(Color.Parse("#FF2A6D")); image.Opacity = it.Thumb && image.Source != SceneArt.Source ? 1 : 0.7; };
         tile.PointerExited += (_, _) => { play.Background = new SolidColorBrush(Color.Parse("#CCFF2A6D")); image.Opacity = it.Thumb && image.Source != SceneArt.Source ? 0.9 : 0.55; };
         tile.PointerReleased += (_, _) => PlayVideo(it, thumb, image.Source);
+        PadClickable(tile, () => PlayVideo(it, thumb, image.Source));
         return tile;
     }
 
@@ -433,7 +434,11 @@ public partial class MainWindow
             },
         };
         box.SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Height - e.NewSize.Width * 9 / 16) > 1) box.Height = Math.Round(e.NewSize.Width * 9 / 16); };
-        if (open) box.PointerReleased += (_, _) => { VideosSendPanel.IsVisible = true; ResetVideoSend(); };
+        if (open)
+        {
+            box.PointerReleased += (_, _) => { VideosSendPanel.IsVisible = true; ResetVideoSend(); };
+            PadClickable(box, () => { VideosSendPanel.IsVisible = true; ResetVideoSend(); });
+        }
         return new StackPanel { Children = { box } };
     }
 

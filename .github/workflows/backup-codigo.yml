@@ -58,6 +58,7 @@ jobs:
           - { port: larp-iceboerg, url: 'https://github.com/iceboerg00/larp-amd' }
           - { port: larp-dilih, url: 'https://github.com/RicerBoy/DropItLikeItsHot' }
           - { port: vodka, url: 'https://github.com/skuza-oss/vodka', alt: 'https://git.gtahub.st/skuza/vodka.git' } # o README aponta o gtahub como espelho oficial
+          - { port: clancy, url: 'https://github.com/ka1qux/clancy-larp' }
           - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy' }
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }
           - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory' }

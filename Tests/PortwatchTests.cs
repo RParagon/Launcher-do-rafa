@@ -368,6 +368,28 @@ static class PortwatchTests
         check(s3src.MirrorOnly && s3src.SubDir == "sixmoon3" && s3src.ExeName == "sixmoon.exe" && s3src.MirrorPrefix == "sixmoon3-"
               && !s3src.MirrorPrefix.StartsWith(new Config().SixmoonMirrorTagPrefix, StringComparison.Ordinal), "sixmoon 3: backups apart from sixmoon 1's");
 
+        // Clancy (ka1qux/clancy-larp): bin\clancy.exe, as CLANCY_* no lugar das LARP_*, o console sempre dito
+        var cl = Larp.Of(Larp.ClancyKey);
+        check(Larp.Is(Larp.ClancyKey) && cl == Larp.ClancyPort && cl.Clancy && cl.ExeFile == "clancy.exe" && Path.GetFileName(cl.DefaultHome) == "clancy", "Clancy: its own larp port, clancy.exe");
+        var cexe = Path.Combine(game, "clancy", "bin", "clancy.exe");
+        Put(game, "clancy/bin/clancy.exe", "x");
+        check(cl.Exe(game, null) == cexe && LarpPort.PackageDir(cexe) == Path.Combine(game, "clancy"), "Clancy: finds bin\\clancy.exe");
+        var cp = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_FPS"] = "40", ["LP_BUDGET"] = "1500", ["LP_HDR"] = "1" });
+        check(string.Join(' ', cp.ArgumentList.Skip(2)) == "--execute --console series-s" && cp.ArgumentList[0] == "run", "Clancy: arguments (no budget under 2000, no title args): " + string.Join(' ', cp.ArgumentList));
+        check(!cp.Environment.Keys.Any(k => k!.StartsWith("LARP_", StringComparison.Ordinal)) && cp.Environment["CLANCY_FRAME_RATE"] == "40" && cp.Environment["CLANCY_HDR"] == "1"
+              && cp.Environment["CLANCY_DISPLAY_SIZE"] == "host" && cp.Environment["CLANCY_SKIP_INTRO"] == "1" && cp.Environment["CLANCY_GAME_DIR"] == game.TrimEnd('\\', '/')
+              && cp.Environment["CLANCY_DATA_DIR"] == cl.DataDir && cp.Environment["CLANCY_CACHE_DIR"] == cl.CacheDir
+              && cp.Environment["CLANCY_FSR_PATH"] == Path.Combine(game, "clancy", "bin", "fsr") && !cp.Environment.ContainsKey("CLANCY_DLSS_PATH") && !cp.Environment.ContainsKey("CLANCY_DS_TRIGGERS"),
+              "Clancy: the CLANCY_* environment");
+        Put(game, "clancy/bin/dlss/nvngx_dlss.dll", "x");
+        var cp2 = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_BUDGET"] = "2500", ["LP_INTRO"] = "1" });
+        check(string.Join(' ', cp2.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 2500" && !cp2.Environment.ContainsKey("CLANCY_SKIP_INTRO")
+              && cp2.Environment["CLANCY_DLSS_PATH"] == Path.Combine(game, "clancy", "bin", "dlss") && cp2.Environment["CLANCY_FRAME_RATE"] == "60", "Clancy: series-x, budget, DLSS when the DLL is there");
+        check(cl.Options.Any(o => o.Var == "LP_HEAP") && !cl.Options.Any(o => o.Var is "LP_SOMBRA" or "LP_MOUSE") && !cl.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true)
+              && cl.Var("FRAME_GENERATION") == "CLANCY_FRAME_GENERATION" && Larp.NvidiaPort.Var("FRAME_GENERATION") == "LARP_FRAME_GENERATION", "Clancy: its own options");
+        var csrc = PortSource.Clancy(new Config());
+        check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
+
         var mx = Path.Combine(game, MiniVi.Folder, MiniVi.ExeName);
         Put(game, MiniVi.Folder + "/" + MiniVi.ExeName, "x");
         var x = MiniVi.PlayInfo(mx, game, new Dictionary<string, string> { ["MX_CONSOLE"] = "x", ["MX_RES"] = "1440p", ["MX_DLSS"] = "quality", ["MX_FG"] = "2", ["MX_RT"] = "0" });
