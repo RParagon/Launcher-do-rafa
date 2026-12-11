@@ -427,6 +427,12 @@ static class PortwatchTests
         File.WriteAllText(Path.Combine(coopShvi, "shvi.log"), "[00:00:01.000] story_probe: loaded (protected drivers)\n[00:00:09.000] story_probe: gameplay visible, waiting for deliberate clone creation\n");
         var coopRep = ModMenu.Report(game, "modmenu-x", DateTime.Now.AddMinutes(-1), ModMenu.EngineCoop4);
         check((string?)coopRep["engine"] == "coop4" && coopRep["started"] is true && coopRep["opened"] is true, "Same-screen co-op in any port: the session report reads its own shvi.log");
+        // os caches fora do launcher (LIMPAR TODOS OS CACHES): só pastas de cache conhecidas, nunca o Temp nem a pasta inteira do driver
+        var sysCaches = SystemCaches.Candidates(Path.Combine(game, "Local"), Path.Combine(game, "LocalLow"));
+        check(sysCaches.Contains(Path.Combine(game, "Local", "D3DSCache")) && sysCaches.Contains(Path.Combine(game, "Local", "NVIDIA", "DXCache"))
+              && sysCaches.Contains(Path.Combine(game, "Local", "AMD", "DxCache")) && sysCaches.Contains(Path.Combine(game, "Local", "Intel", "ShaderCache"))
+              && sysCaches.All(d => d.Contains("Cache", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(d) is not ("Temp" or "NVIDIA" or "AMD" or "Intel" or "Local" or "LocalLow"))
+              && SystemCaches.Candidates("", null).Count == 0, "System caches: DirectX and the driver's cache folders only");
         var c4src = PortSource.Coop4(new Config());
         check(c4src.MirrorOnly && c4src.SubDir == "coop4" && c4src.ExeName == "larp-coop.exe" && c4src.MirrorPrefix == "coop4-", "4 Players Co-op: installs from the backups here");
 

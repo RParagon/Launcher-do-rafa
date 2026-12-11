@@ -2046,12 +2046,15 @@ public partial class MainWindow : Window
                                                     Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
         FoldersSummary.Children.Add(total);
         FoldersSummary.Children.Add(barBox);
+        FoldersSummary.Children.Add(SpaceCleanupHeader(parts, ct)); // LIBERAR ESPAÇO: limpa todos os caches de uma vez
 
         var sizes = new TextBlock[parts.Count];
         for (var i = 0; i < parts.Count; i++)
         {
             var part = parts[i];
             var exists = part.Dir is not null && Directory.Exists(part.Dir);
+            // um port que nunca foi usado neste PC não ocupa nada: sem linha (eram dezenas de "nada" escondendo as que importam)
+            if (!exists && part.Extra is null && !PreviewMode) { sizes[i] = new TextBlock(); continue; }
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), Margin = new Thickness(0, 2, 0, 0) };
             row.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = part.Color, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
             var name = new TextBlock { Text = part.Name, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
@@ -2073,6 +2076,7 @@ public partial class MainWindow : Window
             }
             FoldersSummary.Children.Add(row);
         }
+        if (SystemCacheRow(ct) is { } systemRow) FoldersSummary.Children.Add(systemRow);
         FoldersSummary.Children.Add(sub);
 
         _ = Task.Run(() => parts.Select(p =>

@@ -147,6 +147,8 @@ public partial class MainWindow
         }, icon: IcoVersions));
         if (PortProgramDir(port) is { } dir && Directory.Exists(dir))
             box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }, icon: IcoFolder));
+        if (SpaceParts().FirstOrDefault(sp => sp.Port == port)?.CacheDir is { } cacheDir && Directory.Exists(cacheDir))
+            box.Children.Add(MenuItem(T("Limpar o cache…"), () => { fly.Hide(); OpenClearCacheOf(port); }, icon: IcoTrash));
         box.Children.Add(MenuLine());
         box.Children.Add(MenuItem(T("Desinstalar…"), () =>
         {
