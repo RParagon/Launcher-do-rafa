@@ -54,6 +54,13 @@ public partial class MainWindow
     {
         // o terminal ocupa o espaço do banner que sobra acima do nome do port e do status
         HeroCard.SizeChanged += (_, _) => { if (_terminalMode) FitConsoleHeight(); };
+        ConsoleCmdBtn.Click += async (_, _) =>
+        {
+            try { if (Clipboard is { } cb) await cb.SetTextAsync(_lastCommand); ConsoleCmdBtn.Content = T("✓ COPIADO"); }
+            catch { ConsoleCmdBtn.Content = T("NÃO DEU PARA COPIAR"); }
+            await Task.Delay(2000);
+            ConsoleCmdBtn.Content = T("COPIAR COMANDO");
+        };
         ConsoleCopyBtn.Click += async (_, _) =>
         {
             try { if (Clipboard is { } cb) await cb.SetTextAsync(ConsoleText.Text ?? ""); ConsoleCopyBtn.Content = T("✓ COPIADO"); }
@@ -338,9 +345,15 @@ public partial class MainWindow
         catch { /* sem conseguir ler o .exe: o jogo pergunta como antes */ }
     }
 
+    /// <summary>O comando da última partida aberta pelo launcher (CommandLine), para o COPIAR COMANDO do terminal.</summary>
+    private string _lastCommand = "";
+
     private Process? StartPort(ProcessStartInfo psi, string port)
     {
         QuietPreloadQuestion(psi, port);
+        try { _lastCommand = CommandLine.Describe(psi); } catch { _lastCommand = ""; }
+        ConsoleCmdBtn.IsVisible = _lastCommand.Length > 0;
+        ToolTip.SetTip(ConsoleCmdBtn, _lastCommand);
         // no Linux (VIctory xmem) não há cmd.exe nem CreateProcessW: o run.sh já grava a partida no log dele e não abre
         // janela preta, então abre direto (report #45: "An error occurred trying to start process 'cmd.exe'")
         if (!_settings.HideConsoleWindows || !OperatingSystem.IsWindows()) return Process.Start(psi);

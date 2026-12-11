@@ -15,6 +15,16 @@ static class RankingTests
 
     public static void Run(Action<bool, string> check)
     {
+        // o comando exato da partida (COPIAR COMANDO, no terminal)
+        var psi = new System.Diagnostics.ProcessStartInfo(@"C:\Users\rafa\Jogos\Meu GTA\larp\bin\larp.exe") { UseShellExecute = false, WorkingDirectory = @"D:\Jogos" };
+        psi.ArgumentList.Add("play"); psi.ArgumentList.Add(@"C:\Users\rafa\Jogos\Meu GTA"); psi.ArgumentList.Add("--set"); psi.ArgumentList.Add("A=1");
+        var env = psi.Environment.ToDictionary(p => p.Key, p => p.Value);
+        psi.Environment["LARP_DLSS"] = "quality mode"; psi.Environment["PATH"] = psi.Environment.TryGetValue("PATH", out var path) ? path : null;
+        var cmd = CommandLine.Describe(psi, env, @"C:\Users\rafa");
+        check(cmd == "set \"LARP_DLSS=quality mode\"\ncd /d D:\\Jogos\n\"%USERPROFILE%\\Jogos\\Meu GTA\\larp\\bin\\larp.exe\" play \"%USERPROFILE%\\Jogos\\Meu GTA\" --set A=1",
+            "o comando: só as variáveis que o launcher pôs, aspas onde precisa e sem o nome da pessoa: " + cmd);
+        check(CommandLine.Quote("") == "\"\"" && CommandLine.Quote("a&b") == "\"a&b\"" && CommandLine.Quote("simples") == "simples", "aspas do cmd");
+
         // o autor trocou o arquivo sem mudar o número da versão
         ReleaseInfo Rel(string tag, long size, string? sha = null, bool mirror = false, string name = "port.zip") => new(tag, "", "", null, new ReleaseAsset(name, "u", size, sha), mirror);
         var rec = new InstallRecord { Tag = "v1", Size = 100, Asset = "port.zip", Sha = "AA" };

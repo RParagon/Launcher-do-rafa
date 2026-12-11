@@ -3098,5 +3098,7 @@ public static partial class Tr
         ["Não deu para trocar de jogador: {0}"] = ("Couldn't switch players: {0}", "No se pudo cambiar de jugador: {0}", "Не удалось сменить игрока: {0}"),
         ["Esse nome não serve. Use letras e números."] = ("That name won't work. Use letters and numbers.", "Ese nombre no sirve. Usa letras y números.", "Такое имя не подходит. Используйте буквы и цифры."),
         ["A cópia do save não conferiu. Nada foi trocado."] = ("The copy of the save didn't check out. Nothing was changed.", "La copia del save no coincidió. No se cambió nada.", "Копия сохранения не прошла проверку. Ничего не изменено."),
+        // comando exato
+        ["COPIAR COMANDO"] = ("COPY COMMAND", "COPIAR COMANDO", "КОПИРОВАТЬ КОМАНДУ"),
     };
 }
