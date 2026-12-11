@@ -369,6 +369,17 @@ public static class ErrorReports
             return new KnownProblem("arquivos_jogo", Tr.T("Os arquivos .rpf do jogo estão estragados (o nome deles está no erro): o começo deles não é o de um arquivo do jogo, o que acontece com download interrompido ou retomado, cópia pela metade ou disco com problema. Copie a pasta do jogo de novo, inteira, de uma cópia só."),
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         if (t.Contains("of the game's archives are not beside"))
+        {
+            // os nomes vêm no fim da linha do port ("...: data.rpf; packs.rpf"): a pessoa só vê este aviso, não o log, e
+            // o texto dizia "o nome deles está no erro" sem mostrar nenhum (print do Discord, 11/12/2026)
+            var tail = text[(t.IndexOf("archives are not beside", StringComparison.Ordinal) + 23)..];
+            var names = Regex.Matches(tail, @"([\w.-]+\.rpf)", RegexOptions.IgnoreCase).Select(m => m.Groups[1].Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
+            if (names.Count > 0)
+                return new KnownProblem("arquivos_jogo", Tr.F("Faltam arquivos do jogo na pasta escolhida: {0}. Eles precisam estar na mesma pasta do game_scarlett_master.exe. Copie o jogo inteiro para ela ou escolha a pasta certa; se um deles estiver com outro nome, como \"data (1).rpf\", tire o \" (1)\".", string.Join(", ", names)),
+                    FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        }
+        if (t.Contains("of the game's archives are not beside"))
             return new KnownProblem("arquivos_jogo", Tr.T("Faltam arquivos .rpf do jogo na pasta escolhida (o nome deles está no erro). Escolha a pasta que tem o game_scarlett_master.exe e todos os arquivos do jogo; se um deles estiver com outro nome, como \"appdata0 (1).rpf\", tire o \" (1)\"."),
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         // as DLLs do próprio jogo não estão na pasta (a pasta escolhida não é a do jogo, ou a cópia veio pela metade)
