@@ -95,19 +95,21 @@ internal static class Program
         finally { if (!_instanceReleased) try { mutex.ReleaseMutex(); } catch { /* já liberado */ } }
     }
 
-    /// <summary>Um Launcher do Rafa rodando do "<este .exe>.old": a versão anterior, fechando depois da atualização.</summary>
+    /// <summary>
+    /// A versão anterior fechando depois da atualização: há um "<este .exe>.old" ao lado e outro Launcher do Rafa roda do
+    /// mesmo caminho deste .exe. O Windows mostra o caminho de quando o processo abriu, não o ".old" de depois da troca.
+    /// </summary>
     private static bool OldVersionClosing()
     {
         if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exe) return false;
-        var old = exe + ".old";
-        if (!File.Exists(old)) return false;
+        if (!File.Exists(exe + ".old")) return false;
         try
         {
             var me = Environment.ProcessId;
             foreach (var p in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
                 using (p)
                 {
-                    try { if (p.Id != me && string.Equals(p.MainModule?.FileName, old, StringComparison.OrdinalIgnoreCase)) return true; }
+                    try { if (p.Id != me && string.Equals(p.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
                     catch { /* sem acesso a esse processo */ }
                 }
         }
