@@ -4382,7 +4382,7 @@ public partial class MainWindow : Window
         UpdateVersionRow();
         ChangelogTitle.Text = rel.FromMirror ? F("NOVIDADES  ·  {0}  ·  BACKUP", rel.Tag) : F("NOVIDADES  ·  {0}", rel.Tag);
         ChangelogDate.Text = rel.Published?.ToLocalTime().ToString("d", Tr.Culture) ?? "";
-        var notes = CleanMarkdown(rel.Notes);
+        var notes = CleanMarkdown(MirrorNotes.WithoutHeader(rel.Notes));
         ChangelogText.Text = string.IsNullOrWhiteSpace(notes) ? T("Sem notas para esta versão.") : notes;
     }
 
@@ -5984,7 +5984,7 @@ public partial class MainWindow : Window
         }
         if (IsLarpAny)
         {
-            SetStatus(T("O larp não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas."), Green);
+            SetStatus(F("O {0} não tem pré-compilação separada: ele monta os shaders na primeira partida (o primeiro carregamento demora) e guarda no cache para as próximas.", CurLarp.Name), Green); // o nome do port (sixmoon 3, VODKA...), não "o larp"
             return;
         }
         if (_preloadRunning || IsFoxhound || ExternalPrepRunning(PortKey)) { OpenPreload(); return; }

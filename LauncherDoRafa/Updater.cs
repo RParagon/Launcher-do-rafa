@@ -607,6 +607,26 @@ public static class GitHub
 }
 
 /// <summary>
+/// As notas de uma release dos nossos backups começam com o aviso do backup (linhas "> ", depois "---") e seguem com as notas
+/// do autor. O cartão NOVIDADES mostra só as do autor: com o aviso, o sixmoon 3 aparecia lá como "Backup automático da
+/// release..." no lugar do que mudou (10/12).
+/// </summary>
+public static class MirrorNotes
+{
+    public static string WithoutHeader(string? notes)
+    {
+        var text = (notes ?? "").Replace("\r\n", "\n");
+        if (!text.TrimStart().StartsWith("> ", StringComparison.Ordinal)) return notes ?? "";
+        var lines = text.Split('\n');
+        var i = 0;
+        while (i < lines.Length && (lines[i].StartsWith(">", StringComparison.Ordinal) || lines[i].Trim().Length == 0)) i++;
+        if (i >= lines.Length || lines[i].Trim() != "---") return notes ?? "";
+        var rest = string.Join("\n", lines.Skip(i + 1)).Trim();
+        return rest.Length > 0 ? rest : notes ?? "";
+    }
+}
+
+/// <summary>
 /// De onde vem um port que sai em releases do GitHub (Victory NVIDIA, sixmoon) e onde ele fica.
 /// </summary>
 /// <param name="AssetName">Parte do nome do arquivo da release (.exe ou .zip).</param>
