@@ -2603,7 +2603,7 @@ public static partial class Tr
         ["✓ {0} instalado no {1}."] = ("✓ {0} installed on {1}.", "✓ {0} instalado en {1}.", "✓ {0} установлен в {1}."),
         ["✓ {0} removido do {1}."] = ("✓ {0} removed from {1}.", "✓ {0} quitado de {1}.", "✓ {0} удалён из {1}."),
         ["Não deu certo: {0}"] = ("It didn't work: {0}", "No funcionó: {0}", "Не получилось: {0}"),
-        ["Este port está com mod ({0}). Antes de tudo, remova na página MODS e jogue sem: se parar de cair, era o mod."] = ("This port has a mod on ({0}). First, remove it on the MODS page and play without it: if the crashes stop, it was the mod.", "Este port tiene un mod ({0}). Antes que nada, quítalo en la página MODS y juega sin él: si deja de cerrarse, era el mod.", "В этом порте стоит мод ({0}). Сначала удалите его на странице МОДЫ и поиграйте без него: если вылеты прекратятся, дело в моде."),
+        ["Este port está com mod ({0}). Antes de tudo, clique em SEM MODS na página MODS e jogue uma vez: se parar de cair, era o mod."] = ("This port has a mod on ({0}). First, click NO MODS on the MODS page and play once: if the crashes stop, it was the mod.", "Este port tiene un mod ({0}). Antes que nada, haz clic en SIN MODS en la página MODS y juega una vez: si deja de cerrarse, era el mod.", "В этом порте стоит мод ({0}). Сначала нажмите БЕЗ МОДОВ на странице МОДЫ и сыграйте один раз: если вылеты прекратятся, дело в моде."),
         ["Mouse e teclado de verdade em quase todos os ports, e mods para o larp e o Darner"] = ("Real mouse and keyboard on almost every port, and mods for larp and Darner", "Ratón y teclado de verdad en casi todos los ports, y mods para larp y Darner", "Настоящие мышь и клавиатура почти на всех портах и моды для larp и Darner"),
         ["Mods"] = ("Mods", "Mods", "Моды"),
         ["MODS"] = ("MODS", "MODS", "МОДЫ"),
@@ -3044,5 +3044,24 @@ public static partial class Tr
         ["As suas partidas neste PC, de todos os ports. O FPS é medido com o jogo na frente e você jogando; o mínimo é a média dos 10% piores momentos. Nada disso sai do seu PC."] = ("Your sessions on this PC, across all ports. FPS is measured with the game in front and you playing; the low is the average of the worst 10% moments. None of this leaves your PC.", "Tus partidas en este PC, de todos los ports. Los FPS se miden con el juego al frente y tú jugando; el mínimo es la media del 10% de los peores momentos. Nada de esto sale de tu PC.", "Ваши сессии на этом ПК во всех портах. FPS измеряется, когда игра на переднем плане и вы играете; минимум — среднее по худшим 10% моментов. Ничего из этого не покидает ваш ПК."),
         // 
         ["RECARREGAR"] = ("RELOAD", "RECARGAR", "ПЕРЕЗАГРУЗИТЬ"),
+        // MODS: ligar e desligar sem remover, e os perfis
+        ["desligado"] = ("off", "desactivado", "выключен"),
+        ["⏸ Desligado: os arquivos ficam guardados e o mod não liga com o jogo. LIGAR põe de volta."] = ("⏸ Off: the files are kept and the mod doesn't load with the game. TURN ON puts it back.", "⏸ Desactivado: los archivos quedan guardados y el mod no carga con el juego. ACTIVAR lo devuelve.", "⏸ Выключен: файлы сохранены, мод не загружается с игрой. ВКЛЮЧИТЬ вернёт его."),
+        ["✓ {0} ligado no {1}: liga no próximo JOGAR."] = ("✓ {0} turned on in {1}: it loads on the next PLAY.", "✓ {0} activado en {1}: carga en el próximo JUGAR.", "✓ {0} включён в {1}: загрузится при следующем запуске."),
+        ["✓ {0} desligado no {1}. Continua instalado: LIGAR põe de volta."] = ("✓ {0} turned off in {1}. Still installed: TURN ON puts it back.", "✓ {0} desactivado en {1}. Sigue instalado: ACTIVAR lo devuelve.", "✓ {0} выключен в {1}. Остаётся установленным: ВКЛЮЧИТЬ вернёт его."),
+        ["✓ {0}: todos os mods desligados no {1}. Continuam instalados."] = ("✓ {0}: all mods turned off in {1}. They stay installed.", "✓ {0}: todos los mods desactivados en {1}. Siguen instalados.", "✓ {0}: все моды выключены в {1}. Они остаются установленными."),
+        ["✓ {0}: {1} ligados no {2}."] = ("✓ {0}: {1} turned on in {2}.", "✓ {0}: {1} activados en {2}.", "✓ {0}: включено {1} в {2}."),
+        ["Perfis de mods"] = ("Mod profiles", "Perfiles de mods", "Профили модов"),
+        ["{0} de {1} mods ligados. Um perfil guarda quais ficam ligados: troque com um clique, sem reinstalar. Caiu? Jogue uma vez em SEM MODS para saber se era um mod."] = ("{0} of {1} mods on. A profile remembers which ones stay on: switch with one click, no reinstalling. Crashed? Play once with NO MODS to find out if it was a mod.", "{0} de {1} mods activados. Un perfil guarda cuáles quedan activados: cambia con un clic, sin reinstalar. ¿Se cayó? Juega una vez en SIN MODS para saber si era un mod.", "Включено модов: {0} из {1}. Профиль запоминает, какие включены: переключайте одним кликом, без переустановки. Вылет? Сыграйте один раз в режиме БЕЗ МОДОВ, чтобы понять, виноват ли мод."),
+        ["SEM MODS"] = ("NO MODS", "SIN MODS", "БЕЗ МОДОВ"),
+        ["TODOS LIGADOS"] = ("ALL ON", "TODOS ACTIVADOS", "ВСЕ ВКЛЮЧЕНЫ"),
+        ["Apagar o perfil {0} (os mods continuam como estão)"] = ("Delete the {0} profile (the mods stay as they are)", "Borrar el perfil {0} (los mods siguen como están)", "Удалить профиль {0} (моды останутся как есть)"),
+        ["Nome do perfil (ex.: História)"] = ("Profile name (e.g. Story)", "Nombre del perfil (ej.: Historia)", "Название профиля (напр.: Сюжет)"),
+        ["SALVAR OS LIGADOS COMO PERFIL"] = ("SAVE THE ONES ON AS A PROFILE", "GUARDAR LOS ACTIVADOS COMO PERFIL", "СОХРАНИТЬ ВКЛЮЧЁННЫЕ КАК ПРОФИЛЬ"),
+        ["Escreva um nome para o perfil."] = ("Type a name for the profile.", "Escribe un nombre para el perfil.", "Введите название профиля."),
+        ["Já são 8 perfis neste port. Apague um antes."] = ("There are already 8 profiles for this port. Delete one first.", "Ya hay 8 perfiles en este port. Borra uno antes.", "У этого порта уже 8 профилей. Сначала удалите один."),
+        ["✓ Perfil {0} salvo com {1} mods ligados."] = ("✓ Profile {0} saved with {1} mods on.", "✓ Perfil {0} guardado con {1} mods activados.", "✓ Профиль {0} сохранён, включено модов: {1}."),
+        ["O {0} e o {1} não funcionam juntos. Desligue o {1} antes."] = ("{0} and {1} don't work together. Turn {1} off first.", "{0} y {1} no funcionan juntos. Desactiva {1} antes.", "{0} и {1} не работают вместе. Сначала выключите {1}."),
+        ["Outro mod ligado já usa o arquivo {0}. Desligue ele antes."] = ("Another mod that is on already uses the file {0}. Turn it off first.", "Otro mod activado ya usa el archivo {0}. Desactívalo antes.", "Другой включённый мод уже использует файл {0}. Сначала выключите его."),
     };
 }

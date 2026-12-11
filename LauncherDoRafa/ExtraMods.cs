@@ -205,6 +205,11 @@ public static class ExtraMods
         /// <summary>O nome de um mod importado (os da lista têm o nome no All).</summary>
         public string? Name { get; set; }
         public List<FileRecord> Files { get; set; } = [];
+        /// <summary>
+        /// Desligado sem remover (SetEnabled): os arquivos dele estão guardados em OffDir, fora de onde o port carrega, e o
+        /// que ele tinha trocado voltou para o lugar. LIGAR põe tudo de volta.
+        /// </summary>
+        public bool Off { get; set; }
     }
 
     public static Dictionary<string, ModRecord> Installed(Folders f)
@@ -224,6 +229,9 @@ public static class ExtraMods
         File.Move(f.Record + ".tmp", f.Record, overwrite: true);
     }
 
+    /// <summary>Os mods instalados e ligados (os desligados ficam de fora): o que o port carrega no próximo JOGAR.</summary>
+    public static List<string> EnabledIds(Folders f) => Installed(f).Where(m => !m.Value.Off).Select(m => m.Key).ToList();
+
     /// <summary>Os arquivos principais estão no lugar? Um antivírus pode ter tirado, ou o port foi reinstalado.</summary>
     public static bool Complete(Mod mod, string port, Folders f) =>
         mod.For(port).Needs.All(n => File.Exists(Path.Combine(f.Of(n.Place), n.Path)));
@@ -235,8 +243,8 @@ public static class ExtraMods
         {
             if (string.IsNullOrWhiteSpace(game) || FoldersOf(port, game) is not { } f) return [];
             var have = Installed(f);
-            return All.Where(m => m.On(port) && have.ContainsKey(m.Id) && Complete(m, port, f))
-                .Concat(have.Where(h => IsImported(h.Key)).Select(h => Imported(h.Key, h.Value))).ToList();
+            return All.Where(m => m.On(port) && have.TryGetValue(m.Id, out var r) && !r.Off && Complete(m, port, f))
+                .Concat(have.Where(h => IsImported(h.Key) && !h.Value.Off).Select(h => Imported(h.Key, h.Value))).ToList();
         }
         catch { return []; }
     }
@@ -275,9 +283,9 @@ public static class ExtraMods
     {
         var recipe = mod.For(port);
         var all = Installed(f);
-        foreach (var other in All.Where(m => mod.Conflicts.Contains(m.Id) && all.ContainsKey(m.Id)))
+        foreach (var other in All.Where(m => mod.Conflicts.Contains(m.Id) && all.TryGetValue(m.Id, out var o) && !o.Off)) // desligado não atrapalha
             throw new InvalidOperationException(Tr.F("O {0} e o {1} não funcionam juntos. Remova o {1} antes.", mod.Name, other.Name));
-        foreach (var need in All.Where(m => mod.Needs.Contains(m.Id) && !(all.ContainsKey(m.Id) && Complete(m, port, f))))
+        foreach (var need in All.Where(m => mod.Needs.Contains(m.Id) && !(all.TryGetValue(m.Id, out var n) && !n.Off && Complete(m, port, f))))
             throw new InvalidOperationException(Tr.F("O {0} precisa do {1}: instale o {1} antes.", mod.Name, need.Name));
 
         Directory.CreateDirectory(f.Root);
@@ -312,7 +320,7 @@ public static class ExtraMods
                     {
                         if (IsConfig(path)) continue; // a configuração da pessoa fica
                         // um arquivo de outro mod desta lista: só um pode ter esse nome
-                        if (all.Any(m => m.Key != mod.Id && m.Value.Files.Any(x => x.Place == place && x.Path.Equals(path, StringComparison.OrdinalIgnoreCase))))
+                        if (all.Any(m => m.Key != mod.Id && !m.Value.Off && m.Value.Files.Any(x => x.Place == place && x.Path.Equals(path, StringComparison.OrdinalIgnoreCase))))
                             throw new InvalidOperationException(Tr.F("Outro mod instalado já usa o arquivo {0}. Remova ele antes.", path));
                         if (Sha(dest) != sha)
                         {
@@ -360,7 +368,12 @@ public static class ExtraMods
         foreach (var file in record.Files.ToList())
         {
             var dest = Inside(f.Of(file.Place), file.Path);
-            if (dest is not null)
+            // desligado: os arquivos dele estão guardados, e o que está no lugar é o que havia antes (não é do mod)
+            if (record.Off)
+            {
+                if (StashOf(f, mod.Id, file) is { } stash && File.Exists(stash)) File.Delete(stash);
+            }
+            else if (dest is not null)
             {
                 var exists = File.Exists(dest);
                 var changed = exists && IsConfig(file.Path) && Sha(dest) != file.Sha256;
@@ -375,6 +388,91 @@ public static class ExtraMods
         }
         all.Remove(mod.Id);
         Save(f, all);
+        try { if (Directory.Exists(StashDir(f, mod.Id))) Directory.Delete(StashDir(f, mod.Id), true); } catch (IOException) { /* sobra uma pasta vazia */ }
+    }
+
+    // ------------------------------------------------------------------ desligar sem remover
+
+    /// <summary>Onde ficam os arquivos dos mods desligados: dentro da pasta do port, fora de onde ele procura mods.</summary>
+    public const string OffDir = ".ldr-mods-desligados";
+
+    private static string StashDir(Folders f, string id) =>
+        Path.Combine(f.Root, OffDir, string.Concat(id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_')));
+
+    private static string? StashOf(Folders f, string id, FileRecord file) => Inside(Path.Combine(StashDir(f, id), file.Place.ToString()), file.Path);
+
+    /// <summary>
+    /// Liga ou desliga um mod instalado sem baixar nem apagar nada. Desligar guarda os arquivos dele em OffDir e devolve o
+    /// que ele tinha trocado; os mods que precisam dele são desligados junto. Ligar põe de volta (ligando antes os de que
+    /// ele precisa) e recusa se um mod que não funciona junto está ligado. As configurações (.ini) ficam onde estão.
+    /// Pode repetir: se parar no meio (um arquivo preso), chamar de novo termina.
+    /// </summary>
+    public static void SetEnabled(string id, Folders f, bool on)
+    {
+        var all = Installed(f);
+        if (!all.TryGetValue(id, out var record)) return;
+        var mod = All.FirstOrDefault(m => m.Id == id);
+        var name = mod?.Name ?? record.Name ?? id;
+        if (!on)
+        {
+            foreach (var user in All.Where(m => m.Needs.Contains(id) && all.TryGetValue(m.Id, out var u) && !u.Off)) SetEnabled(user.Id, f, false);
+            all = Installed(f);
+            record = all[id];
+            record.Off = true; // anota antes de mexer: se parar no meio, o estado é "desligado" e o LIGAR devolve o que saiu
+            Save(f, all);
+            foreach (var file in record.Files)
+            {
+                if (IsConfig(file.Path) || Inside(f.Of(file.Place), file.Path) is not { } dest || StashOf(f, id, file) is not { } stash) continue;
+                if (File.Exists(stash)) continue; // já guardado numa vez anterior
+                if (File.Exists(dest))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(stash)!);
+                    File.Move(dest, stash);
+                }
+                if (file.Replaced && File.Exists(dest + BackupSuffix) && !File.Exists(dest)) File.Move(dest + BackupSuffix, dest);
+            }
+            return;
+        }
+        foreach (var other in All.Where(m => m.Id != id && ((mod?.Conflicts.Contains(m.Id) ?? false) || m.Conflicts.Contains(id)) && all.TryGetValue(m.Id, out var o) && !o.Off))
+            throw new InvalidOperationException(Tr.F("O {0} e o {1} não funcionam juntos. Desligue o {1} antes.", name, other.Name));
+        foreach (var need in All.Where(m => mod is not null && mod.Needs.Contains(m.Id)))
+        {
+            if (!all.ContainsKey(need.Id)) throw new InvalidOperationException(Tr.F("O {0} precisa do {1}: instale o {1} antes.", name, need.Name));
+            SetEnabled(need.Id, f, true);
+        }
+        all = Installed(f);
+        record = all[id];
+        foreach (var file in record.Files)
+            if (all.Any(m => m.Key != id && !m.Value.Off && m.Value.Files.Any(x => x.Place == file.Place && x.Path.Equals(file.Path, StringComparison.OrdinalIgnoreCase))))
+                throw new InvalidOperationException(Tr.F("Outro mod ligado já usa o arquivo {0}. Desligue ele antes.", file.Path));
+        foreach (var file in record.Files)
+        {
+            if (Inside(f.Of(file.Place), file.Path) is not { } dest || StashOf(f, id, file) is not { } stash || !File.Exists(stash)) continue;
+            if (File.Exists(dest) && Sha(dest) != Sha(stash))
+            {
+                if (File.Exists(dest + BackupSuffix)) File.Delete(dest);
+                else File.Move(dest, dest + BackupSuffix);
+            }
+            file.Replaced = File.Exists(dest + BackupSuffix);
+            Save(f, all);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Move(stash, dest, overwrite: true);
+        }
+        record.Off = false;
+        Save(f, all);
+        try { if (Directory.Exists(StashDir(f, id))) Directory.Delete(StashDir(f, id), true); } catch (IOException) { /* sobra uma pasta vazia */ }
+    }
+
+    /// <summary>
+    /// Deixa ligados só os mods da lista (um perfil): primeiro desliga os que estão fora dela, depois liga os dela. Um mod
+    /// da lista que não está mais instalado é ignorado. Devolve os que ficaram ligados.
+    /// </summary>
+    public static List<string> ApplySet(Folders f, IEnumerable<string> onIds)
+    {
+        var want = onIds.ToHashSet(StringComparer.Ordinal);
+        foreach (var id in Installed(f).Where(m => !m.Value.Off && !want.Contains(m.Key)).Select(m => m.Key).ToList()) SetEnabled(id, f, false);
+        foreach (var id in Installed(f).Where(m => m.Value.Off && want.Contains(m.Key)).Select(m => m.Key).ToList()) SetEnabled(id, f, true);
+        return EnabledIds(f);
     }
 
     // ------------------------------------------------------------------ importar um mod de um arquivo

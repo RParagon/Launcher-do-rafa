@@ -30,6 +30,13 @@ public sealed class SessionLog
     public string? Known { get; set; }
 }
 
+/// <summary>Um perfil de mods: quais ficam ligados (os outros instalados ficam desligados, sem remover).</summary>
+public sealed class ModProfile
+{
+    public string Name { get; set; } = "";
+    public List<string> On { get; set; } = [];
+}
+
 public sealed class TorrentFileRecord
 {
     /// <summary>Relativo à pasta do jogo.</summary>
@@ -383,6 +390,8 @@ public sealed class Settings
     public int DonateNudgeOpens { get; set; }
     /// <summary>O aviso do PortWatch já foi mostrado e fechado (ou clicado): não aparece mais.</summary>
     public bool PortWatchNudgeDone { get; set; }
+    /// <summary>Os perfis de mods de cada port (a página MODS): um nome e os mods que ficam ligados nele.</summary>
+    public Dictionary<string, List<ModProfile>> ModProfiles { get; set; } = new();
     /// <summary>Quantas vezes o alerta já apareceu depois do "JÁ DEI ESTRELA" (os lembretes de agradecimento).</summary>
     public int StarsNagAfterDone { get; set; }
     /// <summary>Depois do "JÁ DEI ESTRELA": quantas vezes o launcher abriu desde o último alerta (volta a cada 5).</summary>

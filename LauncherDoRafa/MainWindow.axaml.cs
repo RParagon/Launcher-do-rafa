@@ -1313,7 +1313,7 @@ public partial class MainWindow : Window
             // e sem os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
-                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.EnabledIds(folders) : [];
                 var keysNote = ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
                 if (keysNote.Count > 0) SetBusy(string.Join(" ", keysNote), true);
             }
@@ -4616,7 +4616,7 @@ public partial class MainWindow : Window
             if (withMods && !await EnsureModMenuAsync()) return;
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
             {
-                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.EnabledIds(folders) : [];
                 ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
             }
             await PrepareTrueKeysAsync(play: true);
