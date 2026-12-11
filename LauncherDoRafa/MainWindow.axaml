@@ -1969,73 +1969,96 @@
               </StackPanel>
               <Button Grid.Column="1" x:Name="CoopCloseBtn" IsVisible="False"/>
             </Grid>
-            <ScrollViewer>
-              <StackPanel Spacing="18" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,14,0">
-                <!-- fora de sala -->
-                <StackPanel x:Name="CoopStart" Spacing="14">
-                  <StackPanel Spacing="5">
-                    <TextBlock Text="Seu nome na sala" FontSize="12.5" Foreground="#D9FFFFFF"/>
-                    <TextBox x:Name="CoopName" MaxLength="20" FontSize="13" Width="260" HorizontalAlignment="Left" Watermark="Como os amigos vão te ver"/>
-                  </StackPanel>
-                  <StackPanel Spacing="5">
-                    <TextBlock Text="Para chamar alguém" FontSize="12.5" Foreground="#D9FFFFFF"/>
-                    <Button x:Name="CoopCreateBtn" Classes="primary" Height="40" FontSize="13" FontWeight="Bold" HorizontalAlignment="Left" Content="CRIAR UMA SALA"/>
-                  </StackPanel>
-                  <StackPanel Spacing="5">
-                    <TextBlock Text="Para entrar na sala de um amigo" FontSize="12.5" Foreground="#D9FFFFFF"/>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBox x:Name="CoopCode" MaxLength="200" FontSize="13" Width="260" Watermark="Código ou link da sala"/>
-                      <Button x:Name="CoopJoinBtn" Classes="ghost" FontSize="12" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Content="ENTRAR"/>
+            <!-- o aviso de privacidade no pé, sempre à vista -->
+            <TextBlock DockPanel.Dock="Bottom" x:Name="CoopPrivacy" FontSize="11" LineHeight="16" Foreground="#8CFFFFFF" TextWrapping="Wrap" Margin="2,10,2,0"
+                       Text="A sala funciona no PC de quem criou: os jogos se falam direto, com os dados criptografados. Por isso, quem criou a sala e cada amigo podem ver o IP um do outro: mande o link só para quem você conhece. Quando a rede não deixa, os dados passam pelo servidor do launcher, sem ficar guardados."/>
+            <Grid ColumnDefinitions="1.05*,1*">
+              <!-- à esquerda: a sala (criar ou entrar; dentro dela, o código e quem está) -->
+              <Border Classes="pagecard" Margin="0,0,10,0">
+                <ScrollViewer Classes="slim" VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="12" Margin="0,0,6,0">
+                    <TextBlock Classes="eyebrow" Text="SUA SALA"/>
+                    <!-- fora de sala -->
+                    <StackPanel x:Name="CoopStart" Spacing="12">
+                      <StackPanel Spacing="5">
+                        <TextBlock Text="Seu nome na sala" FontSize="12" Foreground="#B8B2C6"/>
+                        <TextBox x:Name="CoopName" MaxLength="20" FontSize="13" Watermark="Como os amigos vão te ver"/>
+                      </StackPanel>
+                      <Border CornerRadius="12" Padding="14,12" Background="#14FF2A6D" BorderBrush="#40FF2A6D" BorderThickness="1">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Para chamar alguém" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Você recebe um link para mandar aos amigos" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                          </StackPanel>
+                          <Button Grid.Column="1" x:Name="CoopCreateBtn" Classes="cta" Height="34" Content="CRIAR UMA SALA"/>
+                        </Grid>
+                      </Border>
+                      <Border CornerRadius="12" Padding="14,12" Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                        <StackPanel Spacing="8">
+                          <TextBlock Text="Para entrar na sala de um amigo" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBox x:Name="CoopCode" MaxLength="200" FontSize="13" Watermark="Código ou link da sala"/>
+                            <Button Grid.Column="1" x:Name="CoopJoinBtn" Classes="ghost" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="ENTRAR"/>
+                          </Grid>
+                        </StackPanel>
+                      </Border>
                     </StackPanel>
-                  </StackPanel>
-                </StackPanel>
-                <!-- dentro de uma sala -->
-                <StackPanel x:Name="CoopRoom" IsVisible="False" Spacing="12">
-                  <WrapPanel>
-                    <StackPanel Margin="0,0,24,8">
-                      <TextBlock Text="Código da sala" FontSize="12.5" Foreground="#C8FFFFFF"/>
-                      <SelectableTextBlock x:Name="CoopRoomCode" FontSize="30" FontWeight="Bold" LetterSpacing="4" Foreground="White" FontFamily="Consolas, monospace"/>
+                    <!-- dentro de uma sala -->
+                    <StackPanel x:Name="CoopRoom" IsVisible="False" Spacing="12">
+                      <Border CornerRadius="12" Padding="14,10,14,12" Background="#14FF2A6D" BorderBrush="#40FF2A6D" BorderThickness="1">
+                        <StackPanel Spacing="8">
+                          <StackPanel>
+                            <TextBlock Text="Código da sala" FontSize="12" Foreground="#B8B2C6"/>
+                            <SelectableTextBlock x:Name="CoopRoomCode" FontSize="30" FontWeight="Bold" LetterSpacing="4" Foreground="White" FontFamily="Consolas, monospace"/>
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="CoopCopyBtn" Classes="cta" Height="34" Content="COPIAR LINK"
+                                    ToolTip.Tip="Mande o link no WhatsApp ou no Discord: ele abre o launcher do amigo já nesta sala"/>
+                            <Button x:Name="CoopLeaveBtn" Classes="ghost" FontSize="12" Height="34" Content="SAIR DA SALA"/>
+                          </StackPanel>
+                        </StackPanel>
+                      </Border>
+                      <TextBlock x:Name="CoopRoomStatus" FontSize="12.5" Foreground="#FFD166" TextWrapping="Wrap"/>
+                      <StackPanel x:Name="CoopPlayers" Spacing="8"/>
                     </StackPanel>
-                    <Button x:Name="CoopCopyBtn" Classes="primary" Height="40" FontSize="13" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,8"
-                            Content="COPIAR LINK" ToolTip.Tip="Mande o link no WhatsApp ou no Discord: ele abre o launcher do amigo já nesta sala"/>
-                    <Button x:Name="CoopLeaveBtn" Classes="ghost" FontSize="12" Height="40" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,0,8" Content="SAIR DA SALA"/>
-                  </WrapPanel>
-                  <TextBlock x:Name="CoopRoomStatus" FontSize="13" Foreground="#FFD166" TextWrapping="Wrap"/>
-                  <StackPanel x:Name="CoopPlayers" Spacing="8" Width="440" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="CoopNote" IsVisible="False" FontSize="12.5" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+              <!-- à direita: como jogar, sempre à vista; o resto da ajuda atrás do link -->
+              <Border Grid.Column="1" Classes="pagecard">
+                <ScrollViewer Classes="slim" VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="12" Margin="0,0,6,0">
+                <StackPanel Spacing="7">
+                  <TextBlock Classes="eyebrow" Text="COMO JOGAR"/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="1. Um de vocês cria a sala, copia o link e manda para o amigo."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="2. O amigo abre o link. A página leva para o launcher, com o código já preenchido, e ele clica em ENTRAR. Digitar o código aqui também funciona."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="3. Cada um clica em JOGAR no seu port e carrega o próprio modo história. O launcher já deixa o LDR Menu ligado."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="4. No jogo, aperte F4 (ou RB + seta esquerda) e escolha Co-op e o nome do amigo: dá para ir até ele, pegar carona ou marcar no mapa."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="5. Na página do Co-op também dá para mandar mensagens, usar o marcador do amigo e chamar uma corrida até um lugar do mapa."/>
                 </StackPanel>
-                <TextBlock x:Name="CoopNote" IsVisible="False" FontSize="13" TextWrapping="Wrap"/>
-
-                <!-- a ajuda: aberta na primeira vez; depois fica recolhida atrás deste link -->
-                <Button x:Name="CoopHelpBtn" Classes="link" Content="Como jogar e o que fazer se algo não der certo" HorizontalAlignment="Left"/>
-                <StackPanel x:Name="CoopHelpBox" Spacing="18">
+                <Button x:Name="CoopHelpBtn" Classes="link" Content="O que vocês dividem e o que fazer se algo não der certo" HorizontalAlignment="Left"/>
+                <StackPanel x:Name="CoopHelpBox" Spacing="14">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Como jogar" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="1. Um de vocês cria a sala, copia o link e manda para o amigo."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="2. O amigo abre o link. A página leva para o launcher, com o código já preenchido, e ele clica em ENTRAR. Digitar o código aqui também funciona."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="3. Cada um clica em JOGAR no seu port e carrega o próprio modo história. O launcher já deixa o LDR Menu ligado."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="4. No jogo, aperte F4 (ou RB + seta esquerda) e escolha Co-op e o nome do amigo: dá para ir até ele, pegar carona ou marcar no mapa."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="5. Na página do Co-op também dá para mandar mensagens, usar o marcador do amigo e chamar uma corrida até um lugar do mapa."/>
-                </StackPanel>
-                <StackPanel Spacing="8">
-                  <TextBlock Text="O que vocês dividem" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Aparece para todos: o personagem, a roupa, a arma, os tiros, os pulos, o veículo, o lugar no mapa e, se quiserem, a hora e o clima de quem criou a sala."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Cada um tem o seu: missões, dinheiro, save, pedestres e trânsito. Dividir as estrelas da polícia e o dano entre amigos começam desligados; para o dano valer, os dois precisam ligar."/>
+                  <TextBlock Text="O que vocês dividem" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Aparece para todos: o personagem, a roupa, a arma, os tiros, os pulos, o veículo, o lugar no mapa e, se quiserem, a hora e o clima de quem criou a sala."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Cada um tem o seu: missões, dinheiro, save, pedestres e trânsito. Dividir as estrelas da polícia e o dano entre amigos começam desligados; para o dano valer, os dois precisam ligar."/>
                 </StackPanel>
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Se algo não der certo" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="O amigo aparece como &quot;fora do jogo&quot;: ele precisa abrir o jogo por este launcher, num port com o botão MOD MENU, e esperar o personagem aparecer."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não vejo o amigo: o personagem dele só aparece a menos de 150 metros. Use F4, Co-op, Ir até o amigo. Nas cenas da história os amigos somem e voltam quando a cena acaba."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não feche o launcher durante a partida: é ele que liga o seu jogo à sala."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Se o Windows perguntar sobre o firewall, clique em Permitir. Cria a sala quem tem a melhor internet; se aparecer &quot;pelo servidor&quot;, dá para jogar do mesmo jeito, com um pouco mais de atraso."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Continua falhando? O plano B é o co-op do Menyoo, outro mod menu, no larp e no Darner. Todos saem desta sala, desligam o MOD MENU do launcher e instalam o Menyoo na página MODS."/>
-                  <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="No jogo, com o Menyoo: F7, Online. Na mesma casa, um escolhe Host Lobby e os outros entram em Nearby LAN Hosts. De longe, entrem todos na mesma rede do Hamachi, ZeroTier ou Tailscale e usem o IP dela."/>
+                  <TextBlock Text="Se algo não der certo" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="O amigo aparece como &quot;fora do jogo&quot;: ele precisa abrir o jogo por este launcher, num port com o botão MOD MENU, e esperar o personagem aparecer."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não vejo o amigo: o personagem dele só aparece a menos de 150 metros. Use F4, Co-op, Ir até o amigo. Nas cenas da história os amigos somem e voltam quando a cena acaba."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Não feche o launcher durante a partida: é ele que liga o seu jogo à sala."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Se o Windows perguntar sobre o firewall, clique em Permitir. Cria a sala quem tem a melhor internet; se aparecer &quot;pelo servidor&quot;, dá para jogar do mesmo jeito, com um pouco mais de atraso."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="Continua falhando? O plano B é o co-op do Menyoo, outro mod menu, no larp e no Darner. Todos saem desta sala, desligam o MOD MENU do launcher e instalam o Menyoo na página MODS."/>
+                  <TextBlock FontSize="12" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="No jogo, com o Menyoo: F7, Online. Na mesma casa, um escolhe Host Lobby e os outros entram em Nearby LAN Hosts. De longe, entrem todos na mesma rede do Hamachi, ZeroTier ou Tailscale e usem o IP dela."/>
                   <Button x:Name="CoopMenyooBtn" Classes="ghost" FontSize="12" HorizontalAlignment="Left" Content="VER O MENYOO EM MODS"/>
                 </StackPanel>
                 </StackPanel>
-                <TextBlock FontSize="12" LineHeight="18" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                           Text="A sala funciona no PC de quem criou: os jogos se falam direto, com os dados criptografados. Por isso, quem criou a sala e cada amigo podem ver o IP um do outro: mande o link só para quem você conhece. Quando a rede não deixa, os dados passam pelo servidor do launcher, sem ficar guardados."/>
-              </StackPanel>
-            </ScrollViewer>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+            </Grid>
           </DockPanel>
         </Border>
       </Border>

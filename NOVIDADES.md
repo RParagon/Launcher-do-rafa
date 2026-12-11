@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🤝 Co-op: a tela ficou em duas colunas. De um lado a **sua sala** (criar, entrar, o código e quem está nela); do outro, o **Como jogar** sempre à vista.
+- 🖼️ Menu lateral: os ports voltaram a ter a **imagem do jogo** no lugar das iniciais, com a cor de cada um por cima.
+
 ## v3.1.35 · 11/12/2026
 
 - 📚 Menu lateral mais curto: o **Donnie** fica fixo no topo e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.

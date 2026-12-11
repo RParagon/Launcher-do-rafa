@@ -52,9 +52,7 @@ public partial class MainWindow
 
     private void OpenCoop()
     {
-        // a ajuda aberta só na primeira vez
-        CoopHelpBox.IsVisible = !_settings.CoopHelpSeen;
-        if (!_settings.CoopHelpSeen && !PreviewMode) { _settings.CoopHelpSeen = true; _settings.Save(); }
+        CoopHelpBox.IsVisible = false; // os passos ficam sempre à vista; o resto da ajuda abre pelo link
         CoopOverlay.IsVisible = true;
         RefreshCoop();
     }

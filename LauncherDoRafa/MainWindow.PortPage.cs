@@ -203,16 +203,11 @@ public partial class MainWindow
             }
             else
             {
-                // os outros ports usavam todos a mesma capa do jogo, e na lista (e na barra recolhida) não dava para
-                // saber qual era qual: agora cada um tem as iniciais dele numa cor própria. O Donnie fica com a arte.
+                // a capa do jogo de novo (pedido do Rafa, 11/12: imagem no lugar das iniciais), com a cor do port por
+                // cima para diferenciar um do outro na lista. O Donnie fica com a arte dele.
                 thumb.Width = 26; thumb.Height = 26;
-                thumb.BorderThickness = new Thickness(0);
-                thumb.Background = new SolidColorBrush(Color.Parse(PortTileColor(port)));
-                thumb.Child = new TextBlock
-                {
-                    Text = PortInitials(info.Name), FontSize = 10, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#0C0915")),
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                };
+                cover.Opacity = 1;
+                thumb.Child = new Grid { Children = { cover, new Border { Background = new SolidColorBrush(Color.Parse(PortTileColor(port))) { Opacity = 0.35 } } } };
             }
             grid.Children.Add(thumb);
             var name = new TextBlock
