@@ -13,6 +13,21 @@ public sealed class InstallRecord
     public string Previous { get; set; } = "";
     /// <summary>Quando esta versão foi instalada (a queda logo depois de trocar oferece voltar).</summary>
     public DateTime? When { get; set; }
+    /// <summary>Nome e SHA-256 do arquivo baixado, e se veio do backup: para notar quando o autor troca o arquivo sem mudar a versão.</summary>
+    public string Asset { get; set; } = "";
+    public string Sha { get; set; } = "";
+    public bool Mirror { get; set; }
+
+    /// <summary>
+    /// O autor publicou outro arquivo com o mesmo número de versão? Só compara com o que foi baixado do mesmo lugar
+    /// (origem ou backup) e com o mesmo nome; instalações de antes de o launcher guardar o nome não avisam.
+    /// </summary>
+    public bool SwappedBy(ReleaseInfo latest)
+    {
+        if (Tag != latest.Tag || Asset.Length == 0 || Asset != latest.Asset.Name || Mirror != latest.FromMirror) return false;
+        if (Sha.Length > 0 && latest.Asset.Sha256 is { Length: > 0 } sha) return !Sha.Equals(sha, StringComparison.OrdinalIgnoreCase);
+        return Size > 0 && latest.Asset.Size > 0 && Size != latest.Asset.Size;
+    }
 }
 
 /// <summary>Uma partida, guardada só no PC (SUA ÚLTIMA PARTIDA e a comparação entre versões).</summary>
@@ -28,6 +43,13 @@ public sealed class SessionLog
     /// <summary>"ok", "caiu" ou "nao_abriu".</summary>
     public string Result { get; set; } = "ok";
     public string? Known { get; set; }
+}
+
+/// <summary>Um perfil de mods: quais ficam ligados (os outros instalados ficam desligados, sem remover).</summary>
+public sealed class ModProfile
+{
+    public string Name { get; set; } = "";
+    public List<string> On { get; set; } = [];
 }
 
 public sealed class TorrentFileRecord
@@ -358,6 +380,8 @@ public sealed class Settings
     public Dictionary<string, string> ExtraEnv { get; set; } = new();
     /// <summary>Abrir os ports sem janela preta (a saída vai para o TERMINAL do banner). Desligado: do jeito antigo.</summary>
     public bool HideConsoleWindows { get; set; } = true;
+    /// <summary>Mostrar no perfil do Discord que está jogando (port e versão). Desligado até a pessoa ligar em PASTAS.</summary>
+    public bool DiscordPresence { get; set; }
     /// <summary>O terminal do banner expandido (sem os cartões de baixo).</summary>
     public bool TerminalExpanded { get; set; } = true; // por padrão o terminal ganha a tela toda (RECOLHER volta os cartões)
     /// <summary>
@@ -383,6 +407,10 @@ public sealed class Settings
     public int DonateNudgeOpens { get; set; }
     /// <summary>O aviso do PortWatch já foi mostrado e fechado (ou clicado): não aparece mais.</summary>
     public bool PortWatchNudgeDone { get; set; }
+    /// <summary>Os perfis de mods de cada port (a página MODS): um nome e os mods que ficam ligados nele.</summary>
+    public Dictionary<string, List<ModProfile>> ModProfiles { get; set; } = new();
+    /// <summary>JOGADORES (página dos saves): quem está jogando em cada port. Sem entrada = ninguém marcado.</summary>
+    public Dictionary<string, string> SavePlayer { get; set; } = new();
     /// <summary>Quantas vezes o alerta já apareceu depois do "JÁ DEI ESTRELA" (os lembretes de agradecimento).</summary>
     public int StarsNagAfterDone { get; set; }
     /// <summary>Depois do "JÁ DEI ESTRELA": quantas vezes o launcher abriu desde o último alerta (volta a cada 5).</summary>

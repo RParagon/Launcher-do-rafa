@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private List<(string Key, string Who)> LdrTaken()
     {
-        var extra = HasFolder && ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+        var extra = HasFolder && ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.EnabledIds(folders) : [];
         return ModMenu.TakenKeys(PortKey, extra);
     }
 
