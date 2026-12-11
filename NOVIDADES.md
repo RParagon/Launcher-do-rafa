@@ -9,6 +9,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 📚 A lista de ports do menu lateral ficou mais curta: o **Donnie** continua fixo no topo, e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
+- 🔤 Na lista, cada port agora tem as **iniciais dele numa cor própria** (antes todos tinham a mesma capa). O Donnie fica com a arte dele.
+- ⌨️ **Esc** (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
+- ✨ As janelas (Configurações, Versões, Teclas, O que mudou...) ganharam sombra, para se destacarem do fundo, e o brilho dos botões principais ficou igual em todas as telas.
+
 ## v3.1.34 · 10/12/2026
 
 - 🖱️ Corrigido: no VODKA v0.5.3 com o truekeys ligado, o mouse não virava a câmera. O VODKA novo passou a ler o mouse por conta própria e o truekeys ficava sem ele; o launcher agora pede para o VODKA deixar o mouse com a janela do jogo.

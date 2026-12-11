@@ -341,7 +341,13 @@
       <Setter Property="BorderBrush" Value="#38FFFFFF"/>
     </Style>
     <!-- cartões de baixo -->
+    <!-- as sombras do launcher, em níveis: cartão (só o filete claro em cima), flutuante (avisos) e janela.
+         O brilho rosa (0 10 28 #66FF2A6D) fica só no botão principal da tela. -->
+    <Style Selector="Border.modal">
+      <Setter Property="BoxShadow" Value="0 24 64 0 #B3000000"/>
+    </Style>
     <Style Selector="Border.infocard">
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #14FFFFFF"/>
       <Setter Property="Background" Value="#E6140F1E"/>
       <Setter Property="BorderBrush" Value="#26FFFFFF"/>
       <Setter Property="BorderThickness" Value="1"/>
@@ -754,7 +760,7 @@
               <!-- SEUS PORTS e o filtro por placa (Todos / NVIDIA / AMD): report #27 do painel, 04/12 -->
               <Border Classes="navlabel" Margin="8,10,4,4">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="SEUS PORTS" FontSize="9.5" FontWeight="Black" LetterSpacing="2" Foreground="#806F6780" VerticalAlignment="Center"/>
+                <TextBlock Text="SEUS PORTS" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#9A93AB" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" x:Name="SidebarVendorBtn" Background="Transparent" BorderThickness="0" Padding="6,1" Cursor="Hand"
                         ToolTip.Tip="Mostrar todos os ports, ou só os da sua placa">
                   <TextBlock x:Name="SidebarVendorText" Text="TODOS ▾" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="#B3FF7AA2"/>
@@ -1091,7 +1097,7 @@
                       </StackPanel>
                     </Border>
                     <WrapPanel Orientation="Horizontal">
-                    <Border CornerRadius="12" BoxShadow="0 12 36 0 #73FF2A6D" Margin="0,0,10,6">
+                    <Border CornerRadius="12" BoxShadow="0 10 28 0 #66FF2A6D" Margin="0,0,10,6">
                       <Button x:Name="PrimaryBtn" Classes="primary" Height="50" MinWidth="200">
                         <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
                           <Path x:Name="PrimaryIcon" Width="14" Height="16" Stretch="Uniform" Fill="White" Data="M0,0 L14,8 L0,16 Z" VerticalAlignment="Center"/>
@@ -1434,7 +1440,7 @@
 
       <!-- ===================== CONFIGURAÇÕES (mesmas do F1) ===================== -->
       <Border x:Name="SettingsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
@@ -1465,7 +1471,7 @@
       </Border>
       <!-- ===================== TECLAS E MOUSE (bindings.ini do Victory) ===================== -->
       <Border x:Name="BindingsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border x:Name="BindingsCard" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" x:Name="BindingsCard" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
@@ -1519,7 +1525,7 @@
       </Border>
       <!-- ===================== PRÉ-COMPILAR SHADERS ===================== -->
       <Border x:Name="PreloadOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="520" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="520" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto">
@@ -1587,7 +1593,7 @@
       </Border>
       <!-- ===================== CAIXINHA DE NATAL (Pix com o valor escolhido; ninguém é obrigado) ===================== -->
       <Border x:Name="DonateOverlay" IsVisible="False" Background="#CC05010C" ZIndex="30">
-        <Border Width="640" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FA0E0620" BorderBrush="#55FF6B9D"
+        <Border Classes="modal" Width="640" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FA0E0620" BorderBrush="#55FF6B9D"
                 BorderThickness="1" CornerRadius="16" Padding="22,16,22,18">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
@@ -1699,7 +1705,7 @@
                 <TextBlock Grid.Column="1" x:Name="StarsNagInviteText" FontSize="12" FontStyle="Italic" Foreground="#D9FFFFFF" TextWrapping="Wrap"/>
               </Grid>
             </Border>
-            <Border CornerRadius="12" BoxShadow="0 12 36 0 #73FF2A6D" HorizontalAlignment="Center" Margin="0,4,0,0">
+            <Border CornerRadius="12" BoxShadow="0 10 28 0 #66FF2A6D" HorizontalAlignment="Center" Margin="0,4,0,0">
               <Button x:Name="StarsNagGoBtn" Classes="primary" Height="52" MinWidth="320" Padding="28,0" RenderTransformOrigin="50%,50%">
                 <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
                   <Path x:Name="StarsNagGoIcon" Width="18" Height="18" Stretch="Uniform" Fill="#FFE27A" VerticalAlignment="Center"
@@ -1751,7 +1757,7 @@
                       <TextBlock x:Name="ReportNote" FontSize="11.5" Foreground="#B3FFFFFF" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="400"
                                  Text="Quanto mais detalhe, mais rápido a gente resolve."/>
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 8 22 0 #55FF2A6D">
+                    <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                       <Button x:Name="ReportSendBtn" Classes="primary" Height="38" MinWidth="170">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Path Width="13" Height="13" Stretch="Uniform" Fill="White" Data="M0,7 L16,0 L11,16 L8,9 Z" VerticalAlignment="Center"/>
@@ -2217,7 +2223,7 @@
       </Border>
       <!-- ===================== INSTALAR (onde fica o Launcher do Rafa) ===================== -->
       <Border x:Name="InstallOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="600" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
@@ -2253,7 +2259,7 @@
       </Border>
       <!-- ===================== ATALHOS (área de trabalho / Menu Iniciar) ===================== -->
       <Border x:Name="ShortcutsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="440" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="440" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
@@ -2452,7 +2458,7 @@
                          Text="Este é um projeto da comunidade: no fim das contas, somos pessoas comuns na internet. O que você roda e o que faz com isso é responsabilidade sua. O launcher e os ports vêm sem nenhuma garantia, e os autores não se responsabilizam por danos ou perdas causados pelo uso. Você precisa da sua própria cópia do jogo, obtida legalmente. Nada do jogo vem junto ou é distribuído aqui."/>
               <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
                 <TextBlock x:Name="NoticeVersion" Text="Launcher do Rafa" FontSize="11" Foreground="#66FFFFFF" VerticalAlignment="Center"/>
-                <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 8 24 0 #66FF2A6D">
+                <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                   <Button x:Name="NoticeOkBtn" Classes="primary" Height="42" Padding="28,0" HorizontalAlignment="Right">
                     <TextBlock Text="ENTENDI" FontSize="14" FontWeight="Black" LetterSpacing="1.5"/>
                   </Button>
@@ -2464,7 +2470,7 @@
       </Border>
       <!-- ===================== SEU PC ESTÁ PRONTO? (checagem; também antes do JOGAR quando tem algo vermelho) ===================== -->
       <Border x:Name="PcCheckOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
@@ -2486,7 +2492,7 @@
 
       <!-- ===================== VERSÕES (escolher e fixar uma versão do port) ===================== -->
       <Border x:Name="VersionsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="580" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="580" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
@@ -2507,7 +2513,7 @@
       </Border>
       <!-- ===================== O QUE MUDOU (versão nova do launcher) ===================== -->
       <Border x:Name="WhatsNewOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
@@ -2527,7 +2533,7 @@
       </Border>
       <!-- ===================== MOD MENU: VERSÃO MAIS ESTÁVEL (pelos dados do servidor) ===================== -->
       <Border x:Name="ModVersionOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="470" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="470" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto">

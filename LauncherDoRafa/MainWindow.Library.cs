@@ -62,6 +62,7 @@ public partial class MainWindow
         _libTarget = 0;
         LibraryScroll.Offset = new Vector(0, 0); // começa pelo último usado
         NavHomeBtn.Classes.Set("selected", true);
+        ApplySidebarVendor(); // um port aberto sem instalar sai da lista ao voltar para a biblioteca
     }
 
     private void ShowPortView()
@@ -69,6 +70,7 @@ public partial class MainWindow
         LibraryView.IsVisible = false;
         PortScroll.IsVisible = true;
         NavHomeBtn.Classes.Set("selected", false);
+        ApplySidebarVendor();
     }
 
     // ------------------------------------------------------------------ barra lateral recolhida

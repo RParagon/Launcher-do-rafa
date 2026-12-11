@@ -369,7 +369,8 @@ public partial class MainWindow : Window
         AddHandler(PointerPressedEvent, OnCapturePointer, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
+            if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && InstallOverlay.IsVisible) CloseInstall();
@@ -378,6 +379,10 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
+            // Ranking, Histórico e Mural não fechavam com Esc (nem com o B do controle, que manda Esc)
+            else if (e.Key == Key.Escape && RankingOverlay.IsVisible) RankingOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && HistoryOverlay.IsVisible) HistoryOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && MuralOverlay.IsVisible) MuralOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && StarsNagOverlay.IsVisible) CloseStarsNag();
             else if (e.Key == Key.Escape && DonateOverlay.IsVisible) DonateOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PreloadOverlay.IsVisible) PreloadOverlay.IsVisible = false;
@@ -824,6 +829,7 @@ public partial class MainWindow : Window
                 When = before?.Tag == rel.Tag ? before.When : DateTime.Now,
             }, port);
             _settings.Save();
+            ApplySidebarVendor(); // o port acabou de ser instalado: entra na lista da barra lateral
             RefreshWhiplashGeneration(wasWhiplashV2);
             ApplyDefaultPreset(); // port novo: já com o preset de todos os ports
             if (IsDonnie) _ = RefreshDonnieMenuAsync(); // as opções do F1 da versão instalada

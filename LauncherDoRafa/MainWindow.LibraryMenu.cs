@@ -188,6 +188,7 @@ public partial class MainWindow
             _settings.RemoveInstalled(game, port);
             _settings.PinnedVersion.Remove(port);
             _settings.Save();
+            ApplySidebarVendor(); // desinstalado: sai da lista da barra lateral
             SetStatus(F("{0} desinstalado. Os saves e as configurações ficaram.", InfoOf(port).Name), Green);
             if (port == PortKey) { RefreshPath(); await CheckAndUpdateAsync(); }
             if (LibraryShown) { BuildLibrary(); RefreshContinue(); }
