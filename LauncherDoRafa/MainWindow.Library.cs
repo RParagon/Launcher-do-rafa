@@ -366,7 +366,7 @@ public partial class MainWindow
         // embaixo da capa: o nome e uma linha de estado com a bolinha (o que mais importa para a pessoa primeiro)
         var vendor = VendorOf(port);
         var wrongCard = mine is not null && vendor != "both" && vendor != mine;
-        var unstable = known && h.Rate >= 0.25;
+        var unstable = known && HealthBad(h.Rate); // o vermelho do painel
         var pct = known ? Math.Round(100 * (1 - h.Rate)) : 0;
         var (status, color) = noMesh ? (T("Sua placa não roda"), "#FF8A8A")
             : unstable ? (F("{0}% sem cair", pct), "#FF6B7A")

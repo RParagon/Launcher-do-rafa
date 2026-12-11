@@ -36,8 +36,8 @@ def dividir(pacote, saida):
                 leve.writestr(zipfile.ZipInfo(nome, item.date_time), dados, zipfile.ZIP_DEFLATED, 9)
     if len({a["caminho"].lower() for a in arquivos}) != len(arquivos):
         raise SystemExit("o pacote tem arquivos repetidos")
-    if not any(a["leve"] and a["caminho"].lower().endswith(("larp.exe", "vodka.exe")) for a in arquivos):
-        raise SystemExit("o pacote não tem o larp.exe (nem o vodka.exe)")
+    if not any(a["leve"] and a["caminho"].lower().endswith(("larp.exe", "vodka.exe", "clancy.exe")) for a in arquivos):
+        raise SystemExit("o pacote não tem o larp.exe (nem o vodka.exe ou o clancy.exe)")
     (saida / "larp-leve.json").write_text(json.dumps({"formato": 1, "arquivos": arquivos}, indent=0), encoding="utf-8")
     return arquivos
 

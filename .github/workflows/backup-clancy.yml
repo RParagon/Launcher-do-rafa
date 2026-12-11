@@ -1,0 +1,170 @@
+# Backup do Clancy (github.com/ka1qux/clancy-larp, feito sobre o larp-amd do iceboerg; AMD, NVIDIA e Intel Arc): confere
+# as últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem, já com os runtimes:
+#   tag v1.7.5, Clancy-1.7.5.zip  ->  release "clancy-v1.7.5", clancy-windows.zip
+#
+# O zip deles traz o "Clancy Launcher.exe", o bin\clancy.exe e a bin\shader-replace, mas não as DLLs de terceiros: o
+# launcher deles baixa cada uma da fonte (Microsoft, AMD, NVIDIA) e confere o SHA-256 fixado no código. Aqui o
+# .github/scripts/clancy_runtimes.py faz o mesmo com as constantes do deps.rs daquela tag (D3D12, FSR e DLSS) e os
+# arquivos entram em bin\D3D12, bin\fsr e bin\dlss. Os opcionais que o launcher deles só baixa a pedido (XeSS, SDL3,
+# Streamline) ficam de fora.
+#
+# Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no backup-codigo.yml). O Clancy é
+# GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar.
+name: Backup do Clancy
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-clancy.yml', '.github/scripts/clancy_runtimes.py']
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: ka1qux/clancy-larp
+  PREFIX: clancy-
+  PACKAGE: clancy-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          SCRIPTS="$PWD/.github/scripts"
+          if ! gh api "repos/$UPSTREAM/releases?per_page=8" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do Clancy não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          # só as versões estáveis v<número>.<número>... (as de teste "-test.N" e as de Linux "-linux.N" ficam de fora),
+          # com o zip do Windows "Clancy-<versão>.zip"
+          jq -r '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | test("^v[0-9]{1,2}([.][0-9]+)+$")) | . as $r
+            | [.assets[] | select(.name | test("^Clancy-[0-9][0-9A-Za-z.]*[.]zip$"))][0] | select(. != null)
+            | [$r.tag_name, .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" name="$2" size="$3" sha="$4" mine="$PREFIX$1"
+            if gh release view "$mine" -R "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+              echo "Backup $mine já existe."
+              return 0
+            fi
+            work=$(mktemp -d)
+            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
+            # o pacote deles, com a bin\clancy.exe (na raiz ou dentro de uma pasta só: ela sai)
+            mkdir "$work/pkg"
+            python3 -I - "$work/$name" "$work/pkg" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = sys.argv[1], pathlib.Path(sys.argv[2])
+          with zipfile.ZipFile(src) as z:
+              names = [i.filename for i in z.infolist()]
+              top = ""
+              if "bin/clancy.exe" not in names:
+                  tops = {n.split("/", 1)[0] for n in names}
+                  if len(tops) != 1 or f"{next(iter(tops))}/bin/clancy.exe" not in names:
+                      sys.exit("O pacote não tem a bin/clancy.exe (nem numa pasta só).")
+                  top = next(iter(tops)) + "/"
+              for i in z.infolist():
+                  rest = i.filename[len(top):]
+                  if not rest or i.is_dir():
+                      continue
+                  if "\\" in rest or ":" in rest or rest.startswith("/") or ".." in rest.split("/"):
+                      sys.exit(f"caminho estranho no pacote: {i.filename}")
+                  out = dst / rest
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(z.read(i))
+          PY
+            # o código daquela tag: vai junto no backup, e é dele que saem os endereços e o SHA-256 dos runtimes
+            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            python3 -I - "$work/$mine-source.zip" "$work/deps.rs" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              found = [n for n in z.namelist() if n.endswith("/apps/clancy-launcher/src/deps.rs")]
+              if len(found) != 1:
+                  sys.exit("O código desta versão não tem o apps/clancy-launcher/src/deps.rs.")
+              open(sys.argv[2], "wb").write(z.read(found[0]))
+          PY
+            python3 -I "$SCRIPTS/clancy_runtimes.py" "$work/deps.rs" "$work/pkg/bin"
+            for f in D3D12/D3D12Core.dll fsr/amd_fidelityfx_loader_dx12.dll dlss/nvngx_dlss.dll; do
+              [ -f "$work/pkg/bin/$f" ] || { echo "Faltou o runtime $f."; return 1; }
+            done
+            python3 -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                  z.write(f, f.relative_to(src).as_posix())
+          PY
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [Clancy](https://github.com/$UPSTREAM) do ka1qux, feito pelo Launcher do Rafa. O pacote é o \`$name\` deles"
+              echo "> com o D3D12 (Agility SDK), o FSR e o DLSS que o launcher deles baixaria, cada arquivo vindo da fonte e"
+              echo "> conferido com o SHA-256 fixado no código desta versão (veja \`bin/RUNTIMES-ORIGEM.txt\`). O Clancy é software"
+              echo "> livre sob a GPL-3.0-or-later; o código-fonte desta versão está anexado. Nenhum arquivo do jogo está"
+              echo "> incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "Clancy ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          export SCRIPTS
+          failed=0
+          while IFS=$'\t' read -r tag name size sha; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh clancy- clancy-windows.zip
