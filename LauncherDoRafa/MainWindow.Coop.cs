@@ -23,6 +23,8 @@ public partial class MainWindow
         NavCoopBtn.Click += (_, _) => OpenPage(CoopOverlay, OpenCoop);
         CoopHelpBtn.Click += (_, _) => CoopHelpBox.IsVisible = !CoopHelpBox.IsVisible;
         CoopCloseBtn.Click += (_, _) => CoopOverlay.IsVisible = false;
+        // o co-op na mesma tela é um port à parte (o 4 Players Co-op): a página dele, com o INSTALAR e o JOGAR
+        CoopLocalBtn.Click += async (_, _) => { ClosePages(); RefreshNav(); ShowPortView(); await SwitchVendorAsync(Larp.Coop4Key); };
         CoopName.Text = _settings.CoopName;
         CoopCreateBtn.Click += async (_, _) => await CreateCoopAsync();
         CoopJoinBtn.Click += (_, _) => JoinCoop();

@@ -390,6 +390,28 @@ static class PortwatchTests
         var csrc = PortSource.Clancy(new Config());
         check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
 
+        // 4 Players Co-op (vyksav/4PlayersCoop): o larp v1.2.4 com o bin\larp-coop.exe e o ScriptHook VI do mod em runtime\shvi
+        var c4 = Larp.Of(Larp.Coop4Key);
+        check(Larp.Is(Larp.Coop4Key) && c4 == Larp.Coop4Port && c4.Coop4 && !c4.Nvidia && c4.ExeFile == "larp-coop.exe" && Path.GetFileName(c4.DefaultHome) == "coop4", "4 Players Co-op: its own larp port, larp-coop.exe");
+        var c4exe = Path.Combine(game, "coop4", "bin", "larp-coop.exe");
+        Put(game, "coop4/bin/larp-coop.exe", "x");
+        Put(game, "coop4/bin/larp.exe", "x");
+        Put(game, "coop4/runtime/shvi/probe_status.txt", "old");
+        check(c4.Exe(game, null) == c4exe && LarpPort.PackageDir(c4exe) == Path.Combine(game, "coop4"), "4 Players Co-op: opens larp-coop.exe, not the larp.exe beside it");
+        var c4p = c4.PlayInfo(c4exe, game, new Dictionary<string, string> { ["LP_FPS"] = "40" });
+        check(string.Join(' ', c4p.ArgumentList.Skip(2)) == "--execute --console series-s -- -skipToIIS" && c4p.ArgumentList[0] == "run", "4 Players Co-op: arguments, Series S by default: " + string.Join(' ', c4p.ArgumentList));
+        check(c4p.Environment["VICTORY_SCRIPTHOOK"] == "1" && c4p.Environment["VICTORY_SCRIPTHOOK_DIR"] == Path.Combine(game, "coop4", "runtime") && c4p.Environment["LARP_NO_MODS"] == "1"
+              && c4p.Environment["LARP_CONTROLS"] == "pad" && c4p.Environment["LARP_DS_TRIGGERS"] == "1" && c4p.Environment["LARP_PROMPTS"] == "auto" && c4p.Environment["LARP_FRAME_RATE"] == "40"
+              && c4p.Environment["LARP_DATA_DIR"] == c4.DataDir && c4p.Environment["LARP_CACHE_DIR"] == c4.CacheDir && !c4p.Environment.ContainsKey("LARP_TRAINER")
+              && c4p.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "coop4", "bin", "dlss") && c4p.Environment["LARP_FSR_PATH"] == Path.Combine(game, "coop4", "bin", "fsr")
+              && !File.Exists(Path.Combine(game, "coop4", "runtime", "shvi", "probe_status.txt")), "4 Players Co-op: the environment of their launch-coop.ps1");
+        var c4x = c4.PlayInfo(c4exe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_INTRO"] = "1", ["LP_BUDGET"] = "2000" });
+        check(string.Join(' ', c4x.ArgumentList.Skip(2)) == "--execute --stream-budget 2000 --", "4 Players Co-op: Series X when asked: " + string.Join(' ', c4x.ArgumentList));
+        check(!c4.Options.Any(o => o.Var is "LP_HEAP" or "LP_SOMBRA" or "LP_MOUSE" or "LP_FG_MODS") && c4.Options.Any(o => o.Var == "LP_CONSOLE") && c4.HeapWanted(new Dictionary<string, string>()) is null
+              && !ModMenu.Ports.Contains(Larp.Coop4Key) && !ExtraMods.Ports.Contains(Larp.Coop4Key), "4 Players Co-op: its own options, no driver changes, no mod menu");
+        var c4src = PortSource.Coop4(new Config());
+        check(c4src.MirrorOnly && c4src.SubDir == "coop4" && c4src.ExeName == "larp-coop.exe" && c4src.MirrorPrefix == "coop4-", "4 Players Co-op: installs from the backups here");
+
         var mx = Path.Combine(game, MiniVi.Folder, MiniVi.ExeName);
         Put(game, MiniVi.Folder + "/" + MiniVi.ExeName, "x");
         var x = MiniVi.PlayInfo(mx, game, new Dictionary<string, string> { ["MX_CONSOLE"] = "x", ["MX_RES"] = "1440p", ["MX_DLSS"] = "quality", ["MX_FG"] = "2", ["MX_RT"] = "0" });

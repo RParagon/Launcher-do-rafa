@@ -25,6 +25,7 @@ const PORTS = [
   { key: "larpdilih", name: "larp DILIH", color: "var(--p-larpdilih)" },
   { key: "vodka", name: "VODKA", color: "var(--p-vodka)" },
   { key: "clancy", name: "Clancy", color: "var(--p-clancy)" },
+  { key: "coop4", name: "4 Players Co-op", color: "var(--p-coop4)" },
   { key: "sixmoon3", name: "sixmoon 3", color: "var(--p-sixmoon3)" },
   { key: "donniealpha", name: "Donnie Alpha", color: "var(--p-donniealpha)" },
   { key: "donniealphaamd", name: "Donnie Alpha AMD", color: "var(--p-donniealphaamd)" },
