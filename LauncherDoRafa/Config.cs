@@ -55,6 +55,14 @@ public sealed class Config
     /// <summary>false = não procura nova versão do launcher ao abrir.</summary>
     public bool SelfUpdate { get; set; } = true;
 
+    /// <summary>
+    /// A chave pública da assinatura do launcher (ECDSA P-256: X e Y, 64 bytes em base64; sai do
+    /// chave-assinatura.ps1). Com ela, o launcher só troca o próprio .exe por um que venha com o
+    /// LauncherDoRafa.exe.sig feito com a chave privada, que fica só com quem publica (fora do GitHub). Assim, quem
+    /// conseguir mexer nas releases do repositório não consegue empurrar um .exe para todo mundo. Vazio = só o SHA-256.
+    /// </summary>
+    public string LauncherSignKey { get; set; } = "";
+
     // ---- RAZDA4A XEN (placas AMD): não tem releases, a versão pronta é o branch main
     public string AmdOwner { get; set; } = "crossducking";
     public string AmdRepo { get; set; } = "RAZDA4A-XEN";

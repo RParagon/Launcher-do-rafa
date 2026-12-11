@@ -3103,5 +3103,8 @@ public static partial class Tr
         // Discord Rich Presence
         ["Mostrar no meu Discord que estou jogando (o port e a versão)"] = ("Show on my Discord that I'm playing (the port and the version)", "Mostrar en mi Discord que estoy jugando (el port y la versión)", "Показывать в моём Discord, что я играю (порт и версия)"),
         ["Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."] = ("Shows on your Discord profile while the game is open, and goes away when it closes. Only works with Discord open on this PC.", "Aparece en tu perfil de Discord mientras el juego está abierto, y desaparece al cerrarlo. Solo funciona con Discord abierto en este PC.", "Показывается в вашем профиле Discord, пока игра открыта, и исчезает при закрытии. Работает только при запущенном Discord на этом ПК."),
+        // assinatura do launcher
+        ["A versão nova do launcher veio sem assinatura. O launcher atual continua."] = ("The new launcher version came without a signature. The current launcher stays.", "La versión nueva del launcher vino sin firma. El launcher actual continúa.", "Новая версия лаунчера пришла без подписи. Остаётся текущий лаунчер."),
+        ["A assinatura da versão nova do launcher não confere. O launcher atual continua."] = ("The signature of the new launcher version doesn't match. The current launcher stays.", "La firma de la versión nueva del launcher no coincide. El launcher actual continúa.", "Подпись новой версии лаунчера не совпадает. Остаётся текущий лаунчер."),
     };
 }

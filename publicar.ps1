@@ -256,6 +256,21 @@ if ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $OutLinux "LauncherDoRafa")))
 $hash = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLower()
 $ShaFile = Join-Path $Out "LauncherDoRafa.exe.sha256"
 [IO.File]::WriteAllText($ShaFile, "$hash  LauncherDoRafa.exe`n")
+# assinatura (opcional): com a chave privada do chave-assinatura.ps1 em LDR_SIGN_KEY_FILE, sai o LauncherDoRafa.exe.sig
+# (ECDSA P-256 com SHA-256). O launcher confere com a chave pública do Config (LauncherSignKey) antes de se atualizar.
+$Assinatura = @()
+if ($env:LDR_SIGN_KEY_FILE) {
+    if (-not (Test-Path $env:LDR_SIGN_KEY_FILE)) { Falha "LDR_SIGN_KEY_FILE aponta para um arquivo que não existe." }
+    $blob = [Convert]::FromBase64String(([IO.File]::ReadAllText($env:LDR_SIGN_KEY_FILE)).Trim())
+    $cng = [Security.Cryptography.CngKey]::Import($blob, [Security.Cryptography.CngKeyBlobFormat]::Pkcs8PrivateBlob)
+    $ec = New-Object Security.Cryptography.ECDsaCng $cng
+    $ec.HashAlgorithm = [Security.Cryptography.CngAlgorithm]::Sha256
+    $sig = $ec.SignData([IO.File]::ReadAllBytes($Exe))
+    $SigFile = Join-Path $Out "LauncherDoRafa.exe.sig"
+    [IO.File]::WriteAllText($SigFile, [Convert]::ToBase64String($sig))
+    $Assinatura = @($SigFile)
+    Write-Host "Assinado: LauncherDoRafa.exe.sig" -ForegroundColor Green
+}
 $Notes = Join-Path $Out "notes.md"
 $mudou = ""
 if ($novidades.Count -gt 0) { $mudou = "### O que mudou`n`n" + ($novidades -join "`n") + "`n`n" }
@@ -271,9 +286,9 @@ SHA-256: ``$hash``
 Write-Host ("Enviando para o GitHub ({0:N1} MB)..." -f ($tamanho / 1MB)) -ForegroundColor Cyan
 if ($Beta) {
     # pré-lançamento: não vira a "latest" (a estável continua sendo a que todo mundo recebe)
-    gh release create $Tag $Exe $ShaFile @Extras -R $Repo --title "Launcher do Rafa v$Versao (beta)" --notes-file $Notes --prerelease --latest=false
+    gh release create $Tag $Exe $ShaFile @Assinatura @Extras -R $Repo --title "Launcher do Rafa v$Versao (beta)" --notes-file $Notes --prerelease --latest=false
 } else {
-    gh release create $Tag $Exe $ShaFile @Extras -R $Repo --title "Launcher do Rafa v$Versao" --notes-file $Notes --latest
+    gh release create $Tag $Exe $ShaFile @Assinatura @Extras -R $Repo --title "Launcher do Rafa v$Versao" --notes-file $Notes --latest
 }
 if ($LASTEXITCODE -ne 0) { Falha "Não foi possível criar a release." }
 

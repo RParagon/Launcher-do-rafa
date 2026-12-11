@@ -15,6 +15,21 @@ static class RankingTests
 
     public static void Run(Action<bool, string> check)
     {
+        // assinatura do .exe do launcher (ECDSA P-256, chave pública X+Y e assinatura r+s em base64)
+        using (var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256))
+        {
+            var q = ec.ExportParameters(false).Q;
+            var pub = Convert.ToBase64String(q.X!.Concat(q.Y!).ToArray());
+            var exe = System.Text.Encoding.UTF8.GetBytes("o .exe novo");
+            var sig = Convert.ToBase64String(ec.SignData(exe, System.Security.Cryptography.HashAlgorithmName.SHA256));
+            check(SelfUpdater.SignatureOk(pub, sig + "\n", new MemoryStream(exe)), "assinatura certa confere");
+            check(!SelfUpdater.SignatureOk(pub, sig, new MemoryStream(System.Text.Encoding.UTF8.GetBytes("o .exe trocado"))), "arquivo trocado não confere");
+            using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+            check(!SelfUpdater.SignatureOk(pub, Convert.ToBase64String(other.SignData(exe, System.Security.Cryptography.HashAlgorithmName.SHA256)), new MemoryStream(exe)), "assinatura de outra chave não confere");
+            check(!SelfUpdater.SignatureOk(pub, "", new MemoryStream(exe)) && !SelfUpdater.SignatureOk("lixo", sig, new MemoryStream(exe)) && !SelfUpdater.SignatureOk(pub, "<html>404</html>", new MemoryStream(exe)),
+                "sem assinatura, chave quebrada ou página de erro: não confere");
+        }
+
         // Discord Rich Presence: o formato das mensagens do pipe
         var frame = DiscordPresence.Frame(1, "{\"á\":1}");
         check(frame.Length == 8 + 8 && frame[0] == 1 && frame[1] == 0 && frame[4] == 8 && frame[7] == 0 && frame[8] == (byte)'{', "mensagem do Discord: código, tamanho em bytes (UTF-8) e o JSON");
