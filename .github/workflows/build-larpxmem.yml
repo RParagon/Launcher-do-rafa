@@ -1,0 +1,183 @@
+# Compila o larp-xmem (DekompileDisDih/larp-xmem) para o Launcher do Rafa no Linux.
+#
+# O larp-xmem é o larp para Linux com placa AMD (RDNA 2 a 4), no RADV e no Proton comuns, sem Mesa nem Wine
+# modificados. O repositório saiu do GitHub em 09/12/2026 e ficou parado nesse dia; o código continua na cópia
+# só de leitura em git.gtahub.st, sem nenhum pacote pronto (o AppImage deles foi junto com o GitHub). Por isso o
+# pacote é compilado aqui, como o próprio linux/build.sh deles faz (larp.exe para Windows, que roda pelo Proton, e os
+# shaders trocados), e sai numa release "larpxmem-v<versão>" (não vira a "latest" do launcher):
+#
+#   larp-xmem-linux.zip   bin/larp.exe, bin/shader-replace/*.dxil e linux/ (os scripts setup.sh, run.sh e common.sh
+#                         deles, que já conhecem esse formato de pacote), a licença e o README
+#   larp-xmem-codigo.zip  o código-fonte inteiro do commit compilado (GPL-3.0)
+#   SHA256SUMS.txt
+#
+# O commit é fixado pelo hash: o git confere cada objeto, então o código é o mesmo venha da cópia do gtahub ou do
+# backup daqui (release "codigo-larp-xmem", do backup-codigo.yml). Nenhum arquivo do jogo.
+#
+# Segurança: o código de fora é compilado num job só de leitura; a release é publicada por outro job, a partir do pacote.
+#
+# Roda à mão (Actions > "Compilar o larp-xmem"). Um push num branch claude/... que muda este arquivo só compila.
+name: Compilar o larp-xmem
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/build-larpxmem.yml']
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar a release (o launcher no Linux passa a oferecer esta versão)'
+        type: boolean
+        default: false
+      forcar:
+        description: 'Publicar de novo mesmo se a release já existe (troca os arquivos)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MIRROR: https://git.gtahub.st/github/DekompileDisDih--larp-xmem.git
+  # a tag 1.6.1 deles, a última antes de o repositório parar
+  VERSION: '1.6.1'
+  COMMIT: 7312db6f2a6b34a49f57a4084fa93ce79d8a07c9
+  TAG: larpxmem-v1.6.1
+  BACKUP_TAG: codigo-larp-xmem
+
+jobs:
+  # só leitura: o código de fora roda aqui (o build.sh deles, os build.rs do larp), sem o token de escrita
+  build:
+    # o mesmo do workflow deles: os cabeçalhos da STL do MSVC pedem o Clang 19 ou mais novo
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar o código no commit fixado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git init -q src
+          if git -C src fetch -q --depth 1 "$MIRROR" "$COMMIT"; then
+            echo "commit $COMMIT de $MIRROR"
+          else
+            # a cópia do gtahub não respondeu: o backup daqui (o bundle mais novo tem o repositório inteiro)
+            mkdir bk
+            last=$(gh release view "$BACKUP_TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -E '\.bundle$' | sort | tail -1)
+            gh release download "$BACKUP_TAG" -R "$GITHUB_REPOSITORY" -p "$last" -D bk
+            git -C src fetch -q "$PWD/bk/$last" '+refs/heads/*:refs/remotes/bk/*' '+refs/tags/*:refs/tags/*'
+            echo "commit $COMMIT do backup $last"
+          fi
+          test "$(git -C src cat-file -t "$COMMIT")" = commit
+          git -C src -c advice.detachedHead=false checkout -q --detach "$COMMIT"
+          test "$(git -C src rev-parse HEAD)" = "$COMMIT"
+
+      - name: Ferramentas (clang, lld, dxc, cargo-xwin)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm zip
+          # o Ubuntu instala clang-cl-<versão> sem o nome simples (o workflow deles faz o mesmo)
+          command -v clang-cl >/dev/null || sudo ln -sf "$(command -v clang)" /usr/local/bin/clang-cl
+          command -v lld-link >/dev/null || sudo ln -sf "$(command -v ld.lld)" /usr/local/bin/lld-link
+          mkdir -p "$RUNNER_TEMP/dxc"
+          # o dxc (compilador de shaders da Microsoft), da release mais nova deles, como no workflow do larp-xmem
+          gh release download -R microsoft/DirectXShaderCompiler --pattern 'linux_dxc_*.tar.gz' -D "$RUNNER_TEMP/dxc"
+          sha256sum "$RUNNER_TEMP/dxc"/linux_dxc_*.tar.gz | tee "$RUNNER_TEMP/dxc.sha256"
+          tar -xzf "$RUNNER_TEMP/dxc"/linux_dxc_*.tar.gz -C "$RUNNER_TEMP/dxc"
+          "$RUNNER_TEMP/dxc/bin/dxc" --version
+          echo "$RUNNER_TEMP/dxc/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/dxc/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+      - name: Cache do cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-xwin
+            ~/.cache/cargo-xwin
+          key: larpxmem-cargo-${{ env.COMMIT }}
+          restore-keys: larpxmem-cargo-
+
+      - name: cargo-xwin
+        run: command -v cargo-xwin >/dev/null || cargo install cargo-xwin --locked
+
+      - name: Compilar (o linux/build.sh deles)
+        working-directory: src
+        run: |
+          set -euo pipefail
+          ./linux/build.sh --install-toolchain -- --locked
+          test -f target/x86_64-pc-windows-msvc/release/larp.exe
+          test "$(find target/shader-replace -maxdepth 1 -name '*.dxil' | wc -l)" -gt 0
+
+      - name: Montar o pacote
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/pkg" out="$RUNNER_TEMP/out"
+          mkdir -p "$pkg/bin/shader-replace" "$pkg/linux" "$out"
+          cp src/target/x86_64-pc-windows-msvc/release/larp.exe "$pkg/bin/larp.exe"
+          cp src/target/shader-replace/*.dxil "$pkg/bin/shader-replace/"
+          cp src/linux/common.sh src/linux/setup.sh src/linux/run.sh src/linux/config.example.env "$pkg/linux/"
+          chmod +x "$pkg/linux/setup.sh" "$pkg/linux/run.sh"
+          cp src/LICENSE src/README.md "$pkg/"
+          {
+            echo "larp-xmem $VERSION para o Launcher do Rafa (Linux)"
+            echo "Origem: github.com/DekompileDisDih/larp-xmem (fora do GitHub desde 09/12/2026)"
+            echo "Cópia do código: ${MIRROR%.git}"
+            echo "Commit: $COMMIT"
+            echo "Licença: GPL-3.0 (LICENSE). O código-fonte deste commit está em larp-xmem-codigo.zip, na mesma release."
+            echo "Compilado pelo linux/build.sh deles, sem mudança no código. Nenhum arquivo do jogo."
+            echo "larp.exe SHA-256: $(sha256sum "$pkg/bin/larp.exe" | cut -d' ' -f1)"
+            echo "Shaders trocados: $(ls "$pkg/bin/shader-replace" | wc -l)"
+            echo "dxc: $(basename "$(cut -d' ' -f3 "$RUNNER_TEMP/dxc.sha256")") SHA-256 $(cut -d' ' -f1 "$RUNNER_TEMP/dxc.sha256")"
+          } > "$pkg/ORIGEM.txt"
+          cat "$pkg/ORIGEM.txt"
+          # os scripts deles têm de aceitar o formato de pacote: confere com o próprio run.sh (sem Proton nem jogo,
+          # ele para depois de achar o larp.exe do pacote)
+          bash -n "$pkg/linux/common.sh" "$pkg/linux/setup.sh" "$pkg/linux/run.sh"
+          (cd "$pkg" && zip -q -r -X "$out/larp-xmem-linux.zip" .)
+          git -C src archive --format=zip --prefix="larp-xmem-$VERSION/" -o "$out/larp-xmem-codigo.zip" "$COMMIT"
+          (cd "$out" && sha256sum larp-xmem-linux.zip larp-xmem-codigo.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cp "$pkg/ORIGEM.txt" "$out/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larp-xmem
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publicar:
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: larp-xmem
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.forcar }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$FORCE" != "true" ]; then echo "A release $TAG já existe. Para trocar os arquivos, rode com \"forcar\"."; exit 1; fi
+            gh release upload "$TAG" larp-xmem-linux.zip larp-xmem-codigo.zip SHA256SUMS.txt -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" larp-xmem-linux.zip larp-xmem-codigo.zip SHA256SUMS.txt -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --latest=false --title "larp-xmem $VERSION (Linux)" --notes-file ORIGEM.txt
+          fi
