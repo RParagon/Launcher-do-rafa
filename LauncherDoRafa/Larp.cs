@@ -227,6 +227,15 @@ public sealed class LarpPort
         }
         else psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
+        if (Vodka)
+        {
+            // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
+            if (Larp.VodkaResolutions.Contains(V("LP_RES"))) psi.Environment["LARP_RESOLUTION"] = V("LP_RES");
+            if (V("LP_VSYNC") == "1") psi.Environment["LARP_VSYNC"] = "1";
+            if (V("LP_OVERLAY") == "1") psi.Environment["LARP_PERF_OVERLAY"] = "1";
+            if (V("LP_BANNER") == "hide") psi.Environment["LARP_HIDE_PIPELINE_BANNER"] = "1";
+            if (V("LP_LANG") is { Length: > 0 } lang && Larp.VodkaLanguages.Any(l => l.Value == lang)) psi.Environment["LARP_GAME_LANGUAGE"] = lang;
+        }
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
         // o Clancy pula o vídeo de abertura por variável (o "-skipToIIS" é do jogo; o launcher deles usa esta)
@@ -733,8 +742,35 @@ public static class Larp
     /// </summary>
     public static readonly VictoryOption[] DilihOptions = Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").ToArray();
 
-    /// <summary>As mesmas do DILIH: o shader heap do VODKA é gravado sozinho no JOGAR (vodka.exe nvprofile).</summary>
-    public static readonly VictoryOption[] VodkaOptions = DilihOptions;
+    /// <summary>As resoluções que o VODKA aceita no LARP_RESOLUTION (a lista do próprio jogo, com as 16:10 da v0.5.5).</summary>
+    public static readonly string[] VodkaResolutions =
+        ["3840x2400", "3840x2160", "2560x1600", "2560x1440", "1920x1200", "1920x1080", "1680x1050", "1664x936", "1280x800", "1280x720"];
+
+    /// <summary>Os idiomas que o VODKA aceita no LARP_GAME_LANGUAGE (v0.5.5).</summary>
+    public static readonly (string Value, string Label)[] VodkaLanguages =
+    [
+        ("", "O do Windows (padrão)"), ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"), ("en-US", "English"),
+        ("es-ES", "Español (España)"), ("es-MX", "Español (México)"), ("fr-FR", "Français"), ("de-DE", "Deutsch"), ("it-IT", "Italiano"),
+        ("ru-RU", "Русский"), ("pl-PL", "Polski"), ("ko-KR", "한국어"), ("zh-CN", "简体中文"), ("zh-TW", "繁體中文"),
+    ];
+
+    /// <summary>
+    /// As do DILIH (o shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile) e as que o launcher do
+    /// VODKA passa só na abertura do jogo, que não existem no menu F10: a resolução, o V-Sync, o idioma do jogo, a faixa
+    /// "Compiling pipelines" e o painel de desempenho (report 104, 11/12: "não dá para trocar a resolução aqui").
+    /// </summary>
+    public static readonly VictoryOption[] VodkaOptions =
+    [
+        .. DilihOptions.TakeWhile(o => o.Var != "LP_FPS"),
+        new("LP_RES", "Resolução", "O tamanho em que o jogo desenha a tela. Só vale ao abrir o jogo (no F10 não tem). Menor = mais fps. No padrão, é a do console: 1080p no Series S e 4K no Series X. As 16:10 (1920x1200, 2560x1600...) precisam do VODKA v0.5.5 ou mais novo.",
+            [("", "A do console (padrão)"), .. VodkaResolutions.Select(r => (r, r))]),
+        new("LP_VSYNC", "V-Sync", "Trava os quadros na frequência do monitor, para a imagem não rasgar. Pode aumentar o atraso do controle.", OffDefault),
+        .. DilihOptions.SkipWhile(o => o.Var != "LP_FPS"),
+        new("LP_OVERLAY", "Painel de desempenho", "Mostra o fps e o tempo de cada quadro num canto, desde o começo do jogo.", OffDefault),
+        new("LP_BANNER", "Faixa \"Compiling pipelines\"", "A faixa no alto da tela enquanto o jogo monta os pipelines. Escondida, ele continua montando do mesmo jeito. Precisa do VODKA v0.5.5 ou mais novo.",
+            [("", "Mostrar (padrão)"), ("hide", "Esconder")]),
+        new("LP_LANG", "Idioma do jogo", "O idioma dos textos e legendas do jogo. No padrão, o jogo usa o idioma do Windows. Precisa do VODKA v0.5.5 ou mais novo.", VodkaLanguages, Section: "JOGO"),
+    ];
 
     /// <summary>
     /// As do larp sem a câmera no mouse 1:1 (no Clancy ela já é o padrão com teclado e mouse), com a memória para texturas

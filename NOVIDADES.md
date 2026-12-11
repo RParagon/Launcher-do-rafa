@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🍸 **VODKA**: o CONFIGURAR ganhou as opções que só o launcher deles tinha: **resolução** (720p até 4K, com as 16:10), **V-Sync**, **idioma do jogo**, o painel de desempenho e esconder a faixa "Compiling pipelines".
 - 🩺 Quando o jogo fecha por faltar arquivo .rpf na pasta do jogo, o aviso agora **diz quais arquivos faltam** (antes dizia "o nome deles está no erro" sem mostrar nenhum).
 - 🔧 Depois de se atualizar sozinho, o launcher às vezes **não abria de novo** (a versão antiga caía ao fechar e segurava a nova por uns segundos). Agora a versão nova espera a antiga sair e abre sempre; daqui para frente a antiga também fecha sem cair.
 ## v3.1.37 · 11/12/2026
