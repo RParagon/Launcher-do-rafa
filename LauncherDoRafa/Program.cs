@@ -17,6 +17,27 @@ internal static class Program
     /// </summary>
     public static readonly ManualResetEventSlim UiReady = new(false);
 
+    /// <summary>A trava de "uma instância só" (presa na thread principal, que é a da interface).</summary>
+    private static Mutex? _instance;
+    private static bool _instanceReleased;
+
+    /// <summary>
+    /// A auto-atualização já trocou o .exe e abriu a versão nova: este processo só está fechando. Depois da troca, o .exe
+    /// deste processo não está mais no caminho dele (virou ".old"), e uma parte que ainda não tinha sido carregada (a do
+    /// Discord, ao fechar) não acha mais o arquivo: FileNotFoundException no fechamento. Com isso ligado, um erro desses
+    /// só encerra o processo, sem guardar "o launcher caiu" e sem o Windows gravar o crash (que levava ~14 s segurando a
+    /// trava, e a versão nova desistia de abrir: "depois de atualizar, ele não abre mais", 11/12).
+    /// </summary>
+    public static bool Restarting { get; private set; }
+
+    /// <summary>Chamado na thread da interface logo depois de abrir a versão nova: solta a trava para ela abrir na hora.</summary>
+    public static void HandOverToNewVersion()
+    {
+        Restarting = true;
+        if (_instance is null || _instanceReleased) return;
+        try { _instance.ReleaseMutex(); _instanceReleased = true; } catch { /* não era desta thread: a nova espera fechar */ }
+    }
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -27,12 +48,16 @@ internal static class Program
         Coop.SaveInvite(args); // aberto pelo botão de um convite do co-op: a janela (desta ou da que já roda) pega o código
         using var show = OperatingSystem.IsWindows() ? new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal) : null;
         using var mutex = new Mutex(false, InstanceName);
+        _instance = mutex;
         var mine = false;
         try { mine = mutex.WaitOne(0); } catch (AbandonedMutexException) { mine = true; }
         if (!mine)
         {
             show?.Set();
-            try { mine = mutex.WaitOne(TimeSpan.FromSeconds(4)); } catch (AbandonedMutexException) { mine = true; }
+            // a outra é a versão antiga fechando depois de se atualizar (o .exe dela virou ".old"): espera ela sair,
+            // mesmo se cair no fechamento (versões até a 3.1.37 caíam, e o Windows segura o processo gravando o crash)
+            var wait = OldVersionClosing() ? TimeSpan.FromSeconds(60) : TimeSpan.FromSeconds(4);
+            try { mine = mutex.WaitOne(wait); } catch (AbandonedMutexException) { mine = true; }
             if (!mine) return; // a outra está viva e já apareceu
         }
         var listener = new Thread(() =>
@@ -47,6 +72,7 @@ internal static class Program
         // Se o launcher cair, guarda o erro: na próxima vez que abrir, ele vai para o canal de erros (ErrorReports)
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
+            if (Restarting) Environment.Exit(0); // fechando para a versão nova: não é queda (veja Restarting)
             SaveCrash(e.ExceptionObject as Exception);
             if (MissingPart(e.ExceptionObject as Exception)) ShowBrokenLauncher(); // ex.: MonoTorrent faltando ao abrir o presente
         };
@@ -66,7 +92,29 @@ internal static class Program
             ShowUnsupportedSystem();
         }
         catch (Exception ex) { SaveCrash(ex); throw; }
-        finally { try { mutex.ReleaseMutex(); } catch { /* já liberado */ } }
+        finally { if (!_instanceReleased) try { mutex.ReleaseMutex(); } catch { /* já liberado */ } }
+    }
+
+    /// <summary>
+    /// A versão anterior fechando depois da atualização: há um "<este .exe>.old" ao lado e outro Launcher do Rafa roda do
+    /// mesmo caminho deste .exe. O Windows mostra o caminho de quando o processo abriu, não o ".old" de depois da troca.
+    /// </summary>
+    private static bool OldVersionClosing()
+    {
+        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exe) return false;
+        if (!File.Exists(exe + ".old")) return false;
+        try
+        {
+            var me = Environment.ProcessId;
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
+                using (p)
+                {
+                    try { if (p.Id != me && string.Equals(p.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
+                    catch { /* sem acesso a esse processo */ }
+                }
+        }
+        catch { /* sem como listar: espera o normal */ }
+        return false;
     }
 
     /// <summary>Faltou um arquivo do próprio launcher (Avalonia, MonoTorrent...): o .exe está incompleto ou foi mexido.</summary>

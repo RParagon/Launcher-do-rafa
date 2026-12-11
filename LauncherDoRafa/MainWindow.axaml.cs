@@ -771,6 +771,7 @@ public partial class MainWindow : Window
                 StatusText.Text = F("Atualizando o launcher para v{0}  ·  {1} de {2} MB", rel.Version.ToString(3), Mb(p.done), Mb(p.total));
             });
             await _selfUpdater.ApplyAsync(rel, progress, _cts.Token);
+            Program.HandOverToNewVersion(); // a versão nova já abriu: ela pega a trava agora, e uma queda daqui não conta
             SetBusy(F("Launcher atualizado para v{0}. Reabrindo...", rel.Version.ToString(3)), true);
             await Task.Delay(800);
             Close();
