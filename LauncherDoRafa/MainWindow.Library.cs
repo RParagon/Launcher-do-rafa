@@ -394,7 +394,9 @@ public partial class MainWindow
         more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
         layers.Children.Add(more);
 
-        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14) };
+        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14), Tag = port };
+        // botão direito (ou a tecla de menu do teclado) no card: o mesmo menu do "⋯"
+        card.ContextRequested += (_, e) => { e.Handled = true; OpenCardMenu(more, port, PlacementMode.BottomEdgeAlignedRight); };
         card.Classes.Set("selected", port == PortKey);
         card.Content = new StackPanel { Children = { cover, meta } };
         // o que ficava em selo por cima da capa vai para a dica (a capa fica limpa)

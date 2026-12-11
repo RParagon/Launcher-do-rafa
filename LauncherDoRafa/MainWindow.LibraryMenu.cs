@@ -24,23 +24,99 @@ public partial class MainWindow
         b.Click += (_, e) =>
         {
             e.Handled = true; // não deixa o clique chegar no card (que abriria o port)
-            var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
-            fly.Content = CardMenu(port, fly);
-            fly.ShowAt(b);
+            OpenCardMenu(b, port, PlacementMode.BottomEdgeAlignedRight);
         };
         return b;
     }
 
-    private static Button MenuItem(string text, Action click, string? color = null)
+    /// <summary>O menu de opções aberto agora (o "⋯", o botão direito ou o LT do controle) e de onde ele abriu.</summary>
+    private Flyout? _cardMenu;
+    private Control? _cardMenuAnchor;
+
+    /// <summary>
+    /// Abre o menu de opções de um port ao lado de <paramref name="anchor"/>. Um só por vez. O controle anda nele como
+    /// numa janela de cima (PadLayer): o direcional escolhe, A confirma, B fecha e a seleção volta para onde estava.
+    /// </summary>
+    private void OpenCardMenu(Control anchor, string port, PlacementMode place)
     {
-        var b = new Button
-        {
-            Classes = { "ghost" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(10, 7), BorderThickness = new Thickness(0), Background = Brushes.Transparent,
-            Content = new TextBlock { Text = text, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse(color ?? "#E6FFFFFF")) },
-        };
+        _cardMenu?.Hide();
+        var fly = new Flyout { Placement = place, FlyoutPresenterClasses = { "bare" } };
+        fly.Content = MenuShell(CardMenu(port, fly));
+        fly.Closed += (_, _) => { if (ReferenceEquals(_cardMenu, fly)) _cardMenu = null; };
+        _cardMenu = fly;
+        _cardMenuAnchor = anchor;
+        fly.ShowAt(anchor);
+    }
+
+    /// <summary>A moldura do menu: o mesmo fundo escuro, a borda e a sombra das janelas de cima.</summary>
+    private static Border MenuShell(Control content) => new()
+    {
+        Classes = { "menushell" },
+        Child = content,
+    };
+
+    // ícones de traço (24x24), no lugar dos emojis: a mesma cor do texto de cada linha
+    private const string IcoArchive = "M3,4 H21 V8 H3 Z M5,8 V20 H19 V8 M10,12 H14";
+    private const string IcoUnarchive = "M5,20 H19 M12,16 V4 M7,9 L12,4 L17,9";
+    private const string IcoRemove = "M5,12 H19";
+    private const string IcoOpen = "M5,12 H19 M13,6 L19,12 L13,18";
+    private const string IcoPin = "M7,11 V8 A5,5 0 0 1 17,8 V11 M5,11 H19 V21 H5 Z";
+    private const string IcoAuto = "M20,12 A8,8 0 1 1 17.5,6.2 M20,4 V9 H15";
+    private const string IcoBack = "M9,7 L4,12 L9,17 M4,12 H14 A6,6 0 0 1 14,24";
+    private const string IcoVersions = "M12,3 L21,8 L12,13 L3,8 Z M3,12 L12,17 L21,12 M3,16 L12,21 L21,16";
+    private const string IcoFolder = "M3,6 H10 L12,8 H21 V19 H3 Z";
+    private const string IcoTrash = "M4,7 H20 M9,7 V4 H15 V7 M6,7 L7,21 H17 L18,7 M10,11 V17 M14,11 V17";
+
+    /// <summary>Uma linha do menu: ícone e texto. Os emojis do começo dos textos antigos saem (o ícone fica no lugar).</summary>
+    private static Button MenuItem(string text, Action click, string? color = null, string? icon = null)
+    {
+        var start = 0;
+        while (start < text.Length && !char.IsLetterOrDigit(text[start])) start++;
+        var fg = new SolidColorBrush(Color.Parse(color ?? "#E6FFFFFF"));
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("26,*") };
+        if (icon is not null)
+            row.Children.Add(new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse(icon), Width = 14, Height = 14, Stretch = Stretch.Uniform, Stroke = fg, StrokeThickness = 1.6,
+                StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Opacity = 0.85,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+            });
+        var label = new TextBlock { Text = start < text.Length ? text[start..] : text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(label, 1);
+        row.Children.Add(label);
+        var b = new Button { Classes = { "menurow" }, Content = row };
+        if (color is not null) b.Classes.Add("danger");
         b.Click += (_, e) => { e.Handled = true; click(); };
         return b;
+    }
+
+    private static Border MenuLine() => new() { Height = 1, Background = new SolidColorBrush(Color.Parse("#1AFFFFFF")), Margin = new Thickness(8, 5) };
+
+    /// <summary>O cabeçalho do menu: a capa do port, o nome e o estado dele com a bolinha.</summary>
+    private Control MenuHeader(string port, string status, string dotColor)
+    {
+        var donnie = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey;
+        var thumb = new Border
+        {
+            Width = 36, Height = 36, CornerRadius = new CornerRadius(9), ClipToBounds = true, VerticalAlignment = VerticalAlignment.Top,
+            Child = new Grid
+            {
+                Children =
+                {
+                    new Image { Source = donnie ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill },
+                    new Border { Background = new SolidColorBrush(Color.Parse(PortTileColor(port))) { Opacity = donnie ? 0 : 0.35 } },
+                },
+            },
+        };
+        var name = new TextBlock { Text = InfoOf(port).Name, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis };
+        var dot = new Avalonia.Controls.Shapes.Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.Parse(dotColor)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, 6, 0) };
+        var line = new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A8FFFFFF")), TextWrapping = TextWrapping.Wrap };
+        var statusRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { dot, line } };
+        Grid.SetColumn(line, 1);
+        var texts = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { name, statusRow } };
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(8, 6, 8, 8), Children = { thumb, texts } };
+        Grid.SetColumn(texts, 1);
+        return head;
     }
 
     private Control CardMenu(string port, Flyout fly)
@@ -48,48 +124,51 @@ public partial class MainWindow
         var info = InfoOf(port);
         var rec = HasFolder ? _settings.InstalledFor(_settings.GamePath, port) : null;
         var pinned = _settings.PinnedVersion.GetValueOrDefault(port) is { Length: > 0 } p ? p : null;
-        var box = new StackPanel { Width = 250, Spacing = 2 };
-        box.Children.Add(new TextBlock { Text = info.Name, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(10, 4, 10, 2) });
-        box.Children.Add(new TextBlock
-        {
-            Text = rec?.Tag is { Length: > 0 } tag ? (pinned is null ? F("Instalado: {0} · atualiza sozinho", tag) : F("Fixo na {0} · não atualiza sozinho", pinned)) : T("Não instalado nesta pasta do jogo"),
-            FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#99FFFFFF")), Margin = new Thickness(10, 0, 10, 6), TextWrapping = TextWrapping.Wrap,
-        });
+        var box = new StackPanel { Width = 264, Spacing = 1 };
+        box.Children.Add(MenuHeader(port,
+            rec?.Tag is { Length: > 0 } tag ? (pinned is null ? F("Instalado: {0} · atualiza sozinho", tag) : F("Fixo na {0} · não atualiza sozinho", pinned)) : T("Não instalado nesta pasta do jogo"),
+            rec?.Tag is { Length: > 0 } ? (pinned is null ? "#3DDC97" : "#FFC857") : "#8A8496"));
+        box.Children.Add(MenuLine());
         AddSidebarPlaceItems(box, port, fly);
         if (rec is null)
         {
-            box.Children.Add(MenuItem(T("Abrir o port para instalar"), async () => { fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); }));
+            box.Children.Add(MenuItem(T("Abrir o port para instalar"), async () => { fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); }, icon: IcoOpen));
             return box;
         }
         if (port != "amd" && rec.Tag is { Length: > 0 } installed) // o XEN segue as waves pela tela VERSÕES
             box.Children.Add(pinned is null
-                ? MenuItem(F("Parar de atualizar sozinho (ficar na {0})", installed), () => { fly.Hide(); SetPortPin(port, installed); })
-                : MenuItem(T("Voltar a atualizar sozinho"), () => { fly.Hide(); SetPortPin(port, null); }));
+                ? MenuItem(F("Parar de atualizar sozinho (ficar na {0})", installed), () => { fly.Hide(); SetPortPin(port, installed); }, icon: IcoPin)
+                : MenuItem(T("Voltar a atualizar sozinho"), () => { fly.Hide(); SetPortPin(port, null); }, icon: IcoAuto));
         if (PreviousOf(port) is { Length: > 0 } prev)
-            box.Children.Add(MenuItem(F("Voltar para a {0} (a de antes)", prev), async () => { fly.Hide(); await RollbackAsync(port); }));
+            box.Children.Add(MenuItem(F("Voltar para a {0} (a de antes)", prev), async () => { fly.Hide(); await RollbackAsync(port); }, icon: IcoBack));
         box.Children.Add(MenuItem(T("Escolher a versão…"), async () =>
         {
             fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); await OpenVersionsAsync();
-        }));
+        }, icon: IcoVersions));
         if (PortProgramDir(port) is { } dir && Directory.Exists(dir))
-            box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }));
-        box.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.Parse("#1FFFFFFF")), Margin = new Thickness(6, 4) });
-        box.Children.Add(MenuItem(T("Desinstalar…"), () => fly.Content = UninstallConfirm(port, fly), "#FF9AA5"));
+            box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }, icon: IcoFolder));
+        box.Children.Add(MenuLine());
+        box.Children.Add(MenuItem(T("Desinstalar…"), () =>
+        {
+            fly.Content = MenuShell(UninstallConfirm(port, fly));
+            // pelo controle (ou teclado): a seleção vai para o CANCELAR, e não some com as linhas que saíram
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (fly.Content is Control c && PadTargets(c).FirstOrDefault() is { } first) PadFocus(first); }, Avalonia.Threading.DispatcherPriority.Background);
+        }, "#FF9AA5", IcoTrash));
         return box;
     }
 
     private Control UninstallConfirm(string port, Flyout fly)
     {
-        var box = new StackPanel { Width = 250, Spacing = 8, Margin = new Thickness(6) };
+        var box = new StackPanel { Width = 252, Spacing = 10, Margin = new Thickness(6) };
         box.Children.Add(new TextBlock
         {
             Text = F("Desinstalar o {0}? Os saves, o cache e as configurações ficam: se instalar de novo, está tudo lá.", InfoOf(port).Name),
-            FontSize = 11.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap,
+            FontSize = 12, LineHeight = 17, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap,
         });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button { Classes = { "ghost" }, Content = T("CANCELAR"), Padding = new Thickness(12, 5) };
         cancel.Click += (_, _) => fly.Hide();
-        var ok = new Button { Classes = { "ghost" }, Content = T("DESINSTALAR"), Padding = new Thickness(12, 5), Background = new SolidColorBrush(Color.Parse("#55FF2A6D")), BorderBrush = new SolidColorBrush(Color.Parse("#FF2A6D")) };
+        var ok = new Button { Classes = { "ghost" }, Content = T("DESINSTALAR"), Padding = new Thickness(12, 5), Background = new SolidColorBrush(Color.Parse("#55FF2A6D")), BorderBrush = new SolidColorBrush(Color.Parse("#FF2A6D")), Foreground = Brushes.White };
         ok.Click += async (_, _) => { fly.Hide(); await UninstallPortAsync(port); };
         row.Children.Add(cancel);
         row.Children.Add(ok);

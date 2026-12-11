@@ -252,9 +252,7 @@ public partial class MainWindow
             {
                 e.Handled = true;
                 var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort == Larp.AlphaKey && IsAlphaAmd ? Larp.AlphaAmdKey : menuPort; // o AMD (beta e Alpha) divide o botão
-                var fly = new Avalonia.Controls.Flyout { Placement = Avalonia.Controls.PlacementMode.RightEdgeAlignedTop };
-                fly.Content = CardMenu(target, fly);
-                fly.ShowAt(b);
+                OpenCardMenu(b, target, Avalonia.Controls.PlacementMode.RightEdgeAlignedTop);
             };
             _cards[port] = new PortCard(b, cover, dot);
         }
@@ -486,11 +484,11 @@ public partial class MainWindow
         if (IsTopKey(port)) return;
         var archived = IsArchived(port);
         if (IsWanted(port) && !IsPortInstalled(port))
-            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }));
+            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }, icon: IcoRemove));
         box.Children.Add(archived
-            ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); })
-            : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }));
-        box.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.Parse("#1FFFFFFF")), Margin = new Thickness(6, 4) });
+            ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); }, icon: IcoUnarchive)
+            : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }, icon: IcoArchive));
+        box.Children.Add(MenuLine());
     }
 
     private Border? _mainHeader;

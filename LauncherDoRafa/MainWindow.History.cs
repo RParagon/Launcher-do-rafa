@@ -24,6 +24,7 @@ public partial class MainWindow
         // a linha SUA ÚLTIMA PARTIDA da tela do port leva para cá, já no port
         LastSessionBox.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
         LastSessionBox.PointerPressed += (_, _) => { _historyPort = PortKey; OpenPage(HistoryOverlay, ShowHistory); };
+        PadClickable(LastSessionBox, () => { _historyPort = PortKey; OpenPage(HistoryOverlay, ShowHistory); });
     }
 
     private void OpenHistory()

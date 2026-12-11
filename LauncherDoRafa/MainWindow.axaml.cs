@@ -291,6 +291,7 @@ public partial class MainWindow : Window
         DiscordBtn.Click += (_, _) => OpenUrl(_cfg.DiscordInvite);
         // a faixa da Tropa do Juvitando em cima do sol: clicar abre o canal dele no YouTube
         JuvitandoBanner.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left) OpenUrl(JuvitandoUrl); };
+        PadClickable(JuvitandoBanner, () => OpenUrl(JuvitandoUrl));
         if (_settings.InstallId.Length != 32) { _settings.InstallId = Guid.NewGuid().ToString("N"); _settings.Save(); }
         StartOnline();
         Closed += (_, _) => { if (Online.Enabled(_cfg) && _settings.InstallId.Length > 0) Online.Bye(_cfg, _settings.InstallId); };
@@ -316,6 +317,7 @@ public partial class MainWindow : Window
         VersionsXBtn.Click += (_, _) => VersionsOverlay.IsVisible = false;
         VersionsLatestBtn.Click += async (_, _) => await ChooseVersionAsync(null);
         LauncherVersion.PointerPressed += (_, e) => { e.Handled = true; OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false); };
+        PadClickable(LauncherVersion, () => OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false));
         ReadySaveTipUseBtn.Click += async (_, _) => await UseReadySaveFromTipAsync();
         SavesAllPortsBtn.Click += async (_, _) => await ReadySaveToOtherPortsAsync();
         ReadySaveTipHideBtn.Click += (_, _) => HideReadySaveTip();
@@ -8769,6 +8771,18 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("ESCOLHER PASTA"), FolderIcon, null);
                 DemoLibrary(false);
+                break;
+            case "cardmenu" or "cardmenuconfirm": // o menu de opções de um port (o "⋯"), posto na janela para a prévia
+                ShowLibrary();
+                DemoLibrary(false);
+                {
+                    var demoFly = new Flyout();
+                    var menu = MenuShell(state == "cardmenu" ? CardMenu(Larp.Key, demoFly) : UninstallConfirm(Larp.Key, demoFly));
+                    menu.HorizontalAlignment = HorizontalAlignment.Left;
+                    menu.VerticalAlignment = VerticalAlignment.Top;
+                    menu.Margin = new Thickness(430, 150, 0, 0);
+                    ((Grid)((Border)Content!).Child!).Children.Add(menu);
+                }
                 break;
             case "library" or "librarymin":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

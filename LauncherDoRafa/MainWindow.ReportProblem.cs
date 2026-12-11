@@ -48,7 +48,8 @@ public partial class MainWindow
         ReportSendBtn.Click += async (_, _) => await SendReportAsync();
         ReportMineRefreshBtn.Click += async (_, _) => await LoadMyReportsAsync(markSeen: true);
 
-        // os prints: clicar escolhe, arrastar solta, Ctrl+V cola
+        // os prints: clicar escolhe, arrastar solta, Ctrl+V cola (pelo controle ou teclado: A / Enter na caixa)
+        PadClickable(ReportDrop, async () => await PickReportPrintsAsync());
         ReportDrop.PointerReleased += async (_, e) =>
         {
             if (e.InitialPressMouseButton != MouseButton.Left || e.Source is Button || IsInsideButton(e.Source)) return;
