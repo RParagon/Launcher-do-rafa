@@ -90,6 +90,7 @@ static class TrueKeysTests
         check(TrueKeys.Env(Larp.Key).Contains(("LARP_CONTROLS", "mnk")) && TrueKeys.Env("nvidia").Contains(("VICTORY_MNK", "1")), "The port delivers the mouse");
         check(new[] { Larp.VodkaKey, "vamd", JaxeNvidia.Key, SandBar.Key, OldWolf.Key, "xmem", "foxhound", "revictory" }.All(p => TrueKeys.Supported(p, false) && TrueKeys.Env(p).Length > 0)
               && TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MNK", "1")) && TrueKeys.Env("vamd").Contains(("JAXE_CONTROLS", "mnk")), "VODKA, jaxe and the VIctory ports get truekeys too");
+        check(TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MOUSE_RAW_THREAD", "0")), "VODKA's own raw-input thread is off with truekeys, so the game window keeps the mouse WM_INPUT");
         var novo = new Settings();
         var first = novo.ApplyTrueKeysDefault();
         novo.TrueKeys = "";

@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🖱️ Corrigido: no VODKA v0.5.3 com o truekeys ligado, o mouse não virava a câmera. O VODKA novo passou a ler o mouse por conta própria e o truekeys ficava sem ele; o launcher agora pede para o VODKA deixar o mouse com a janela do jogo.
+
 ## v3.1.33 · 10/12/2026
 
 - 🌙 Novo port em teste: **sixmoon 3**, a terceira geração do sixmoon (do srmoon), refeita sobre o motor do larp e bem mais leve que o sixmoon 1. Só NVIDIA, com 10 GB de vídeo ou mais. Na primeira partida, o próprio sixmoon baixa o DLSS da NVIDIA e o D3D12 da Microsoft.
