@@ -407,6 +407,8 @@ public sealed class Settings
     public bool PortWatchNudgeDone { get; set; }
     /// <summary>Os perfis de mods de cada port (a página MODS): um nome e os mods que ficam ligados nele.</summary>
     public Dictionary<string, List<ModProfile>> ModProfiles { get; set; } = new();
+    /// <summary>JOGADORES (página dos saves): quem está jogando em cada port. Sem entrada = ninguém marcado.</summary>
+    public Dictionary<string, string> SavePlayer { get; set; } = new();
     /// <summary>Quantas vezes o alerta já apareceu depois do "JÁ DEI ESTRELA" (os lembretes de agradecimento).</summary>
     public int StarsNagAfterDone { get; set; }
     /// <summary>Depois do "JÁ DEI ESTRELA": quantas vezes o launcher abriu desde o último alerta (volta a cada 5).</summary>

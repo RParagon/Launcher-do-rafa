@@ -319,6 +319,8 @@ public partial class MainWindow : Window
         SavesCloseBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesDoneBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesNowBtn.Click += async (_, _) => await BackupNowAsync();
+        PlayerSaveBtn.Click += async (_, _) => await PlayerActionAsync("store", PlayerNameBox.Text);
+        PlayerNewBtn.Click += async (_, _) => await PlayerActionAsync("switch", PlayerNameBox.Text);
         SavesImportBtn.Click += (_, _) =>
         {
             SavesImportChoice.IsVisible = !SavesImportChoice.IsVisible;
@@ -6704,6 +6706,7 @@ public partial class MainWindow : Window
         SavesNowBtn.IsEnabled = !_savesBusy && SaveBackups.HasSomething(src);
 
         ShowMySaves(src);
+        RenderPlayers();
 
         // os saves da pessoa nos outros ports
         OtherSavesList.Children.Clear();

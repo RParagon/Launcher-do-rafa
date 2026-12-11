@@ -2058,6 +2058,17 @@
                 <TextBlock x:Name="MySavesTitle" Text="SEUS SAVES NESTE PORT" FontSize="10" FontWeight="Bold" LetterSpacing="2"
                            Foreground="#FF7AA2" Margin="0,4,0,0" IsVisible="False"/>
                 <StackPanel x:Name="MySavesList" Spacing="4"/>
+                <!-- mais de uma pessoa (ou campanha) no mesmo PC: cada jogador com o save dele -->
+                <TextBlock Text="JOGADORES" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2" Margin="0,4,0,0"/>
+                <TextBlock x:Name="PlayersHint" FontSize="10.5" Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
+                <StackPanel x:Name="PlayersList" Spacing="6"/>
+                <Grid ColumnDefinitions="*,Auto,Auto" x:Name="PlayersNewRow">
+                  <TextBox x:Name="PlayerNameBox" MaxLength="24" FontSize="12" Watermark="Nome do jogador" VerticalAlignment="Center"/>
+                  <Button Grid.Column="1" x:Name="PlayerSaveBtn" Classes="ghost" FontSize="10.5" Padding="10,6" Margin="6,0,0,0" Content="ESTE SAVE É DELE"
+                          ToolTip.Tip="Guarda o save atual como o save deste jogador"/>
+                  <Button Grid.Column="2" x:Name="PlayerNewBtn" Classes="ghost" FontSize="10.5" Padding="10,6" Margin="6,0,0,0" Content="COMEÇAR DO ZERO"
+                          ToolTip.Tip="Jogador novo, sem save. O save atual é guardado antes"/>
+                </Grid>
                 <!-- os saves que a pessoa tem nos outros ports (todos guardam no mesmo formato): trazer para o port escolhido -->
                 <TextBlock x:Name="OtherSavesTitle" Text="SEUS SAVES NOS OUTROS PORTS" FontSize="10" FontWeight="Bold" LetterSpacing="2"
                            Foreground="#FF7AA2" Margin="0,4,0,0" IsVisible="False"/>
