@@ -44,6 +44,8 @@ public partial class MainWindow
             T("Runtime próprio com a engine baseada no Victory NVIDIA, para NVIDIA e AMD, com DLSS, geração de quadros e importação de save do PS5."), "#FF2D95"),
         "xmem" => new("xmem", "VIctory xmem", "lobomfz", "VIctory-xmem", "GPL-3.0", ["Linux", "AMD", "FSR 4", T("EM TESTE")],
             T("O VIctory no Linux com placa AMD: um driver Mesa modificado põe a memória do jogo direto na placa, como o console. Roda pelo Wine ou pelo Proton. O launcher baixa e prepara tudo pelo setup.sh dele."), "#2EC4B6"),
+        LarpXmem.Key => new(LarpXmem.Key, LarpXmem.Name, "DekompileDisDih", "larp-xmem", "GPL-3.0", ["Linux", "AMD", "FSR 4", "Frame Gen", T("EM TESTE")],
+            T("O larp no Linux com placa AMD (RX 6000 ou mais nova), no driver e no Proton comuns, sem nada modificado. Pede o umu-launcher e um Proton (o do Steam serve). O projeto saiu do GitHub e parou na 1.6.1: o launcher compila essa versão a partir da cópia do código."), "#F25F5C"),
         "revictory" => new("revictory", "ReVIctory", _cfg.ReVictoryOwner, _cfg.ReVictoryRepo, "GPL-3.0", ["AMD RX 9000", "FSR 4", "Frame Gen"],
             T("Fork do VIctory feito para placas AMD RX 9000 (RDNA 4), mirando 30 fps firmes, com FSR 4, geração de quadros e ray tracing. Pede 32 GB de RAM ou mais. Compilado pelo launcher a partir do código dele."), "#9B5CFF"),
         OldWolf.Key => new(OldWolf.Key, "Old Wolf", _cfg.OldWolfOwner, _cfg.OldWolfRepo, "GPL-3.0", ["RX 580", "Sem mesh shaders", T("EM TESTE")],
@@ -104,8 +106,8 @@ public partial class MainWindow
         [Belobug.Key] = Larp.AmdKey,
     };
 
-    /// <summary>Os ports deste sistema: no Linux, só o VIctory xmem; no Windows, todos os outros.</summary>
-    internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem"] : WindowsPorts;
+    /// <summary>Os ports deste sistema: no Linux, o VIctory xmem e o larp-xmem; no Windows, todos os outros.</summary>
+    internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem", LarpXmem.Key] : WindowsPorts;
 
     private static Bitmap? _mandyLogo;
     /// <summary>A logo do mandy (do README deles): no banner e na miniatura da barra lateral.</summary>
@@ -177,7 +179,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorClancyBtn, Larp.ClancyKey), (VendorCoop4Btn, Larp.Coop4Key), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorClancyBtn, Larp.ClancyKey), (VendorCoop4Btn, Larp.Coop4Key), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"), (VendorLarpXmemBtn, LarpXmem.Key),
         };
         foreach (var (b, port) in buttons)
         {
@@ -373,7 +375,7 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem"];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo

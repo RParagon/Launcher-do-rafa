@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🐧 **Port novo no Linux: larp-xmem.** É o larp para Linux com placa AMD (RX 6000 ou mais nova), no driver e no Proton comuns, sem nada modificado. Escolha **LARP-XMEM** na lista de ports; o launcher baixa o pacote e prepara o Proton sozinho. Precisa do **umu-launcher**, do **cabextract** e de um **Proton** (o do Steam serve). O projeto saiu do GitHub e parou na 1.6.1, então o launcher compila essa versão a partir da cópia do código. Em teste.
 - 🧪 **Donnie Alpha**: opções novas para o **Donnie Alpha 1.1.0** (em CONFIGURAR, na seção EM TESTE): **Zerar memória sem engasgo** (mais FPS nos processadores Intel) e **Segurar os shaders com pouca memória** (para quem vê o jogo fechar enquanto faz os shaders). As duas vêm desligadas: o painel compara quem liga com quem não liga antes de alguma virar padrão.
 - 🧠 No Donnie Alpha, a **Memória para texturas** não vai mais abaixo de 2000 MB: com menos que isso o jogo parava no carregamento (no painel, quem jogava com 1500 MB caía quase o dobro). Quem tinha 1500 MB guardado passa a jogar com o padrão, que o Alpha 1.1.0 escolhe pelo tamanho da placa.
 

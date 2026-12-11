@@ -35,6 +35,7 @@ public partial class MainWindow
         Larp.Sixmoon3Key => ["SIXMOON_"],
         Larp.ClancyKey => ["CLANCY_", "MIMALLOC_"],
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
+        LarpXmem.Key => null, // as opções vão pelo CONFIGURAR (o run.sh só recebe as LARP_* que o launcher escolhe)
         "xmem" => null, // o run.sh dele tira as VICTORY_* que herda: as opções vão pelo CONFIGURAR (VAR=valor)
         _ => ["VICTORY_", "MIMALLOC_"], // Victory NVIDIA, XEN, cool_fox, foxhound (no foxhound sem o prefixo também vale)
     };

@@ -26,6 +26,7 @@ Launcher open-source que deixa a sua versão do port sempre atualizada, para pla
 | **Placas de 8 a 16 GB, NVIDIA e AMD** (em teste) | [MiniXS](https://github.com/Androtim/MiniXS) (o antigo MiniVI, refeito sobre o larp) | compilado pelo launcher: só o `MiniXS.exe`, do código deles (`build-minivi.yml`, a tag mais nova a cada 6 horas), com o D3D12 Agility SDK e o FSR 3 da AMD |
 | **NVIDIA RTX 20 com 6 GB e 16 GB de RAM** (em teste) | [VIctory-Turing](https://github.com/AirKyzzZ/VIctory-Turing) | compilado pelo launcher: só o `victory.exe`, do commit mais novo deles (`build-turing.yml`, a cada 12 horas: eles não têm releases), com o D3D12 Agility SDK e o FSR 3 da AMD |
 | **Linux, AMD** (em teste) | [VIctory xmem](https://github.com/lobomfz/VIctory-xmem) | branch `main`, preparado no seu PC pelo `setup.sh` dele |
+| **Linux, AMD** (em teste) | [larp-xmem](https://git.gtahub.st/github/DekompileDisDih--larp-xmem) | versão 1.6.1, compilada pelo launcher a partir da cópia do código |
 
 Você abre, ele confere o GitHub, baixa a versão nova se tiver e é só clicar em **JOGAR**.
 
@@ -80,12 +81,27 @@ Se a pasta não tiver o `game_scarlett_master.exe`, o launcher instala o port me
 
 ## Linux (placa AMD)
 
-No Linux o launcher mostra só o **VIctory xmem**, o único port que roda nele (os outros são programas de Windows). Ele usa um driver Mesa modificado que põe a memória do jogo direto na placa AMD, e roda o jogo pelo Wine ou pelo Proton.
+No Linux o launcher mostra os dois ports que rodam nele, **VIctory xmem** e **larp-xmem** (os outros são programas de Windows).
+
+### VIctory xmem
+
+Ele usa um driver Mesa modificado que põe a memória do jogo direto na placa AMD, e roda o jogo pelo Wine ou pelo Proton.
 
 1. Baixe o `LauncherDoRafa-linux-x64` na [última release](https://github.com/RParagon/Launcher-do-rafa/releases/latest), rode `chmod +x LauncherDoRafa-linux-x64` e abra.
 2. Em **PASTA DO JOGO**, escolha a pasta do seu dump.
 3. O launcher baixa o xmem (pelo `git`) em `~/.local/share/LauncherDoRafa/xmem` e roda o `setup.sh` dele, que compila o Mesa, o vkd3d-proton, um wineserver e o VIctory. **Na primeira vez demora bastante.** Se faltar alguma ferramenta no sistema (clang, mingw, wine...), o launcher mostra quais instalar.
 4. **JOGAR** roda o `run.sh play`; **PRÉ-COMPILAR**, o `run.sh shaders` e o `warm`; **CONFIGURAR** tem as opções do README dele (console, resolução de saída, FSR 4, geração de quadros, ray tracing, pular os vídeos, preparar os pipelines antes, RAM livre, sem som). Saves, cache e logs ficam na pasta `local` dele.
+
+### larp-xmem
+
+O [larp-xmem](https://git.gtahub.st/github/DekompileDisDih--larp-xmem) é o larp para Linux com placa AMD (RX 6000 ou mais nova), no driver (RADV) e no Proton comuns, sem nada modificado. O projeto saiu do GitHub em 09/12/2026 e parou na versão 1.6.1, sem pacote pronto: o launcher compila essa versão a partir da cópia do código (workflow `build-larpxmem.yml`) e guarda o repositório inteiro no backup.
+
+1. Instale no sistema o **umu-launcher** (`umu-run`), o **cabextract** e o **curl**, e tenha um **Proton** (o Proton Experimental do Steam serve; um GE-Proton novo também).
+2. No launcher, escolha **LARP-XMEM** na lista de ports e, em **PASTA DO JOGO**, a pasta do seu dump.
+3. O launcher baixa o pacote em `~/.local/share/LauncherDoRafa/larp-xmem` e roda o `linux/setup.sh` dele, que prepara o prefixo do Proton e baixa o `d3dcompiler_47.dll` e as DLLs do FSR. Leva alguns minutos na primeira vez. Se faltar alguma ferramenta ou o Proton, o launcher diz o que instalar.
+4. **JOGAR** roda o `linux/run.sh`; **CONFIGURAR** tem as opções do launcher dele (console, FSR, geração de quadros, HDR, limite de fps, memória para texturas, GameMode, MangoHud, gamescope). No jogo, **F10** abre as configurações e **F9** o painel de desempenho. Prefixo, saves, cache e o `play.log` ficam em `~/.local/share/LauncherDoRafa/larp-xmem-dados`.
+
+Em teste: foi compilado e os scripts foram conferidos com o pacote, mas ainda não foi jogado por nós num PC com Linux.
 
 A auto-atualização do launcher ainda é só no Windows: no Linux, baixe a versão nova na página de releases.
 
