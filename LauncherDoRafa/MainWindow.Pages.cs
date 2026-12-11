@@ -12,7 +12,7 @@ namespace LauncherDoRafa;
 /// </summary>
 public partial class MainWindow
 {
-    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (RankingOverlay, NavRankingBtn), (HistoryOverlay, NavHistoryBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavCoopBtn), (ReportsOverlay, NavReportsBtn), (MuralOverlay, NavMuralBtn)];
+    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (RankingOverlay, NavMuralBtn), (HistoryOverlay, NavHistoryBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavCoopBtn), (ReportsOverlay, NavMuralBtn), (MuralOverlay, NavMuralBtn)];
 
     private void InitPages()
     {
@@ -30,6 +30,7 @@ public partial class MainWindow
             page.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) RefreshNav(); };
         }
         PlacePages();
+        InitCommunity();
     }
 
     /// <summary>As páginas ocupam só a área de conteúdo (à direita da barra lateral e abaixo da barra de cima).</summary>
@@ -57,8 +58,9 @@ public partial class MainWindow
     private void RefreshNav()
     {
         var open = Pages.FirstOrDefault(p => p.Page.IsVisible);
-        foreach (var (page, nav) in Pages)
-            if (nav is not null && nav != ModsBtn) nav.Classes.Set("selected", page.IsVisible);
+        // Mural, Ranking e Reports dividem o item Comunidade: ele acende com qualquer um dos três aberto
+        foreach (var group in Pages.Where(p => p.Nav is not null && p.Nav != ModsBtn).GroupBy(p => p.Nav!))
+            group.Key.Classes.Set("selected", group.Any(p => p.Page.IsVisible));
         NavHomeBtn.Classes.Set("selected", open.Page is null && LibraryShown);
     }
 }

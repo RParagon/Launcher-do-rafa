@@ -11,6 +11,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 - 📚 A lista de ports do menu lateral ficou mais curta: o **Donnie** continua fixo no topo, e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
 - 🔤 Na lista, cada port agora tem as **iniciais dele numa cor própria** (antes todos tinham a mesma capa). O Donnie fica com a arte dele.
+- 💬 Item novo no menu: **Comunidade**. Junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas (eram itens separados), abrindo pelo Mural. No Mural, o botão da caixinha ficou em destaque.
+- ⚙️ **Pastas** virou **Configurações** e foi para o pé do menu, que ficou com 6 itens.
 - ⌨️ **Esc** (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
 - ✨ As janelas (Configurações, Versões, Teclas, O que mudou...) ganharam sombra, para se destacarem do fundo, e o brilho dos botões principais ficou igual em todas as telas.
 

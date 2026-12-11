@@ -34,10 +34,8 @@ public partial class MainWindow
 
     private void InitMural()
     {
-        NavMuralBtn.IsVisible = Online.Enabled(_cfg) || DonateOn;
-        NavMuralBtn.Click += (_, _) => OpenPage(MuralOverlay, OpenMural);
+        MuralLeaveGoBtn.Click += (_, _) => OpenDonate();
         MuralCloseBtn.Click += (_, _) => MuralOverlay.IsVisible = false;
-        MuralLeaveBtn.Click += (_, _) => OpenDonate();
         MuralScroll.ScrollChanged += (_, _) => UpdateMuralFade();
         // depois de cada arranjo da lista (os recados chegaram, a janela mudou): a conta é só uma subtração
         MuralScroll.LayoutUpdated += (_, _) => { if (MuralOverlay.IsVisible) UpdateMuralFade(); };

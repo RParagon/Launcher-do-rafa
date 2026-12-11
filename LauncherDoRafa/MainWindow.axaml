@@ -655,6 +655,13 @@
                       StrokeThickness="1.5" Width="12" Height="10" Stretch="Uniform"/>
               </Button>
             </Grid>
+            <!-- Configurações (era "Pastas", no meio do menu): as opções do launcher, embaixo, como nos outros programas -->
+            <Button x:Name="NavFoldersBtn" DockPanel.Dock="Bottom" Classes="nav" Margin="0,4,0,0" ToolTip.Tip="Opções do launcher, pastas e espaço em disco">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Path Width="14" Height="12" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,2 C0,0.9 0.9,0 2,0 L6,0 L8,2 L14,2 C15.1,2 16,2.9 16,4 L16,11 C16,12.1 15.1,13 14,13 L2,13 C0.9,13 0,12.1 0,11 Z"/>
+                <TextBlock Text="Configurações" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
+              </StackPanel>
+            </Button>
             <!-- o topo (logo, navegação, presente) fica fixo; só a lista dos ports rola -->
             <StackPanel DockPanel.Dock="Top" Spacing="2">
               <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,2,0,10">
@@ -681,13 +688,7 @@
                   <TextBlock Text="Mods" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavFoldersBtn" Classes="nav" ToolTip.Tip="Pastas: saves, configurações, logs e cache do port">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Path Width="14" Height="12" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,2 C0,0.9 0.9,0 2,0 L6,0 L8,2 L14,2 C15.1,2 16,2.9 16,4 L16,11 C16,12.1 15.1,13 14,13 L2,13 C0.9,13 0,12.1 0,11 Z"/>
-                  <TextBlock Text="Pastas" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
-                </StackPanel>
-              </Button>
-              <Button x:Name="NavRankingBtn" Classes="nav" ToolTip.Tip="O ranking dos ports no PortWatch: nota, FPS na sua placa e quais servem no seu PC">
+              <Button x:Name="NavRankingBtn" Classes="nav" IsVisible="False" ToolTip.Tip="O ranking dos ports no PortWatch: nota, FPS na sua placa e quais servem no seu PC">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,9 L4,9 L4,16 L0,16 Z M6,0 L10,0 L10,16 L6,16 Z M12,5 L16,5 L16,16 L12,16 Z"/>
                   <TextBlock Text="Ranking" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
@@ -715,13 +716,13 @@
                   <TextBlock Text="Co-op" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavReportsBtn" Classes="nav" ToolTip.Tip="Reportar um problema (com prints), ver as respostas e os problemas mais comuns de cada port">
+              <Button x:Name="NavReportsBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Reportar um problema (com prints), ver as respostas e os problemas mais comuns de cada port">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,0 L2,0 L2,16 L0,16 Z M3,1 L15,1 L12,5.5 L15,10 L3,10 Z"/>
                   <TextBlock Text="Reports" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavMuralBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Recados de quem ajudou o projeto: reaja com um clique">
+              <Button x:Name="NavMuralBtn" Classes="nav" ToolTip.Tip="Comunidade: o mural de quem apoia, os vídeos, o ranking e os reports">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Panel>
                     <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M2,0 L14,0 C15.1,0 16,0.9 16,2 L16,10 C16,11.1 15.1,12 14,12 L6,12 L2,15.5 L2,12 C0.9,12 0,11.1 0,10 L0,2 C0,0.9 0.9,0 2,0 Z"/>
@@ -731,7 +732,7 @@
                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0"/>
                     </Panel>
                   </Panel>
-                  <TextBlock Text="Mural" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
+                  <TextBlock Text="Comunidade" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                   <!-- menu aberto: quantos recados novos -->
                   <Panel x:Name="MuralBadge" IsVisible="False" VerticalAlignment="Center">
                     <Border Classes="navlabel" Background="#FF2A6D" CornerRadius="8" MinWidth="18" Height="16" Padding="5,0">
@@ -1969,14 +1970,10 @@
             </StackPanel>
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
               <TextBlock x:Name="MuralNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-              <Button Grid.Column="1" x:Name="MuralLeaveBtn" Classes="ghost" Padding="12,5" FontSize="11" IsVisible="False"
-                      ToolTip.Tip="Abre a caixinha: depois do Pix dá para deixar o seu recado aqui">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Path Width="11" Height="10" Stretch="Uniform" Fill="#FF7AA2" VerticalAlignment="Center"
-                        Data="M8,15 L1.5,8.5 C-0.5,6.5 -0.5,3.2 1.5,1.3 C3.4,-0.5 6.4,-0.4 8,1.6 C9.6,-0.4 12.6,-0.5 14.5,1.3 C16.5,3.2 16.5,6.5 14.5,8.5 Z"/>
-                  <TextBlock Text="Deixar um recado" VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
+              <Border Grid.Column="1" x:Name="MuralLeaveBtn" IsVisible="False" CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
+                <Button x:Name="MuralLeaveGoBtn" Classes="primary" Height="34" CornerRadius="10" FontSize="11.5" FontWeight="Black"
+                        Content="DOAR E DEIXAR UM RECADO" ToolTip.Tip="Abre a caixinha: depois do Pix dá para deixar o seu recado aqui"/>
+              </Border>
             </Grid>
             <!-- a sombra embaixo (como na página dos vídeos): mostra que tem mais recado e some quando chega ao fim -->
             <Panel>
