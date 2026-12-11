@@ -2929,5 +2929,6 @@ public static partial class Tr
         ["Não achei o sixmoon.exe do sixmoon 3. Clique em tentar de novo para baixar outra vez."] = "sixmoon.exe مربوط به sixmoon 3 پیدا نشد. برای دانلود دوباره روی تلاش مجدد بزنید.",
         ["A janela do sixmoon 3 abriu: o login da nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações ficam nela. Para jogar sem ela, use JOGAR DIRETO."] = "پنجره‌ی sixmoon 3 باز شد: ورود به ابر، دستاوردها و رتبه‌بندی، فروشگاه ماد، تقلب‌ها و تنظیمات آنجاست. برای بازی بدون آن، «بازی مستقیم» را بزنید.",
         ["Não deu para abrir a janela do sixmoon 3: {0}"] = "پنجره‌ی sixmoon 3 باز نشد: {0}",
+        ["Com mod instalado, deixe o mod menu do launcher desligado: os dois juntos não foram testados."] = "وقتی ماد نصب است، منوی ماد لانچر را خاموش بگذارید: این دو با هم آزمایش نشده‌اند.",
     };
 }

@@ -53,6 +53,7 @@ public partial class MainWindow
     private void OpenCoop()
     {
         CoopHelpBox.IsVisible = false; // os passos ficam sempre à vista; o resto da ajuda abre pelo link
+        CoopName.Watermark = T("Como os amigos vão te ver"); // aqui, e não no XAML: o tradutor não passa no Watermark
         CoopOverlay.IsVisible = true;
         RefreshCoop();
     }
