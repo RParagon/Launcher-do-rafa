@@ -2502,6 +2502,13 @@ public static partial class Tr
         ["anfitrião"] = "میزبان",
         ["no jogo"] = "در بازی",
         ["fora do jogo"] = "بیرون از بازی",
+        // ---- Donnie Alpha 1.1.0: as opções dele
+        ["Pela placa (padrão)"] = "بر اساس کارت گرافیک (پیش‌فرض)",
+        ["Zerar memória sem engasgo (em teste)"] = "صفر کردن حافظه بدون لگ (در حال آزمایش)",
+        ["Segurar os shaders com pouca memória (em teste)"] = "نگه داشتن شیدرها وقتی حافظه کم است (در حال آزمایش)",
+        ["Quanto da memória da placa o jogo usa para texturas e geometria. No padrão, o Donnie Alpha escolhe pelo tamanho da placa. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber. Abaixo de 2000 MB o jogo para no carregamento, por isso não há valor menor."] = "بازی چه مقدار از حافظهٔ کارت گرافیک را برای بافت‌ها و هندسه استفاده کند. در حالت پیش‌فرض، Donnie Alpha آن را بر اساس اندازهٔ کارت انتخاب می‌کند. اگر خط VRAM پنل (F9) پر می‌شود و بازی گیر می‌کند، کمترش کنید: بازی جزئیات بافت‌ها را کم می‌کند تا جا شود. زیر ۲۰۰۰ مگابایت بازی هنگام بارگذاری می‌ایستد، برای همین مقدار کمتری وجود ندارد.",
+        ["A partir do Donnie Alpha 1.1.0. Nos processadores Intel, o jogo usa uma instrução que só os AMD têm para zerar memória, e cada uso custa um tropeço (uns 30 mil por segundo no mundo aberto). Ligado, o Alpha troca isso por escritas comuns: o Clancy mediu 9% mais FPS num Intel. Num processador AMD não muda nada. Em teste: se o jogo passar a fechar, desligue."] = "از Donnie Alpha 1.1.0 به بعد. در پردازنده‌های اینتل، بازی برای صفر کردن حافظه از دستوری استفاده می‌کند که فقط پردازنده‌های AMD دارند و هر بار استفاده یک مکث کوچک دارد (حدود ۳۰ هزار بار در ثانیه در جهان باز). با روشن بودن، Alpha آن را با نوشتن معمولی جایگزین می‌کند: Clancy روی یک اینتل ۹٪ FPS بیشتر اندازه گرفت. در پردازندهٔ AMD چیزی تغییر نمی‌کند. در حال آزمایش: اگر بازی شروع به بسته شدن کرد، خاموشش کنید.",
+        ["A partir do Donnie Alpha 1.1.0. Enquanto o jogo faz os shaders parado no menu e a memória do Windows está acabando, só dois compiladores seguem e os outros esperam ela voltar. Para quem vê \"O Windows ficou sem memória\" ou o jogo fechar durante os shaders. Fazer os shaders pode demorar mais."] = "از Donnie Alpha 1.1.0 به بعد. وقتی بازی در منو ایستاده و شیدرها را می‌سازد و حافظهٔ ویندوز رو به اتمام است، فقط دو کامپایلر ادامه می‌دهند و بقیه صبر می‌کنند تا حافظه برگردد. برای کسانی که «حافظهٔ ویندوز تمام شد» را می‌بینند یا بازی هنگام ساخت شیدرها بسته می‌شود. ساخت شیدرها ممکن است بیشتر طول بکشد.",
         // ---- larp iceboerg, MiniXS, missão nos saves e a página MODS
         ["O do F10 (padrão)"] = "همان F10 (پیش‌فرض)",
         ["Engasgos ao dirigir"] = "لگ هنگام رانندگی",

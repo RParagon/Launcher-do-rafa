@@ -28,8 +28,9 @@ public sealed class LarpPort
     /// <summary>O fork do iceboerg00 (larp-amd): os mesmos comandos, com os padrões do launch.ps1 dele.</summary>
     public bool Ice { get; init; }
     /// <summary>
-    /// O Donnie Alpha (github.com/RParagon/Donnie, pasta alpha/): o larp v1.3.0 com as correções do painel e a marca do
-    /// Donnie. Os mesmos comandos e opções do larp; o programa é o donnie-alpha.exe, e só abre com LAUNCHERDORAFA_DONNIE=1.
+    /// O Donnie Alpha (github.com/RParagon/Donnie, pasta alpha/): o larp (v1.3.1-rc.4 desde o Alpha 1.1.0) com as correções do
+    /// painel, o melhor do Clancy e a marca do Donnie. Os mesmos comandos do larp e as opções dele mais as do Alpha
+    /// (Larp.AlphaNvidiaOptions); o programa é o donnie-alpha.exe, e só abre com LAUNCHERDORAFA_DONNIE=1.
     /// </summary>
     public bool Alpha { get; init; }
     /// <summary>
@@ -102,7 +103,7 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
         Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
@@ -191,7 +192,13 @@ public sealed class LarpPort
         try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o larp diz por quê */ }
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
-        if (Alpha) psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
+        if (Alpha)
+        {
+            psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
+            // as duas chaves do Alpha 1.1.0 que vêm desligadas (um Alpha mais antigo não lê nenhuma das duas)
+            if (V("LP_ZERO") == "1") psi.Environment["DONNIE_ALPHA_ZERO_LOOPS"] = "1";
+            if (V("LP_GUARD") == "1") psi.Environment["DONNIE_ALPHA_COMPILE_GUARD"] = "1";
+        }
         if (Clancy)
         {
             // como o launcher deles: a pasta do jogo e a imagem no tamanho do monitor (sem isso ela sai em 4K esticado)
@@ -247,8 +254,9 @@ public sealed class LarpPort
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add("series-s");
         }
-        // o Clancy não aceita menos de 2000 MB: abaixo disso o próprio jogo para no carregamento (+0x2279daa)
-        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!Clancy || int.Parse(mb) >= 2000))
+        // o Clancy não aceita menos de 2000 MB: abaixo disso o próprio jogo para no carregamento (+0x2279daa). No Donnie
+        // Alpha vale o mesmo: no painel, quem joga o larp com 1500 MB cai em 21% das partidas, contra 12% com a do jogo
+        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
         {
             psi.ArgumentList.Add("--stream-budget");
             psi.ArgumentList.Add(mb);
@@ -720,6 +728,27 @@ public static class Larp
     ];
 
     public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
+
+    /// <summary>
+    /// As do larp, com a memória para texturas a partir de 2000 MB (abaixo disso o jogo para no carregamento) e as duas
+    /// chaves do Donnie Alpha 1.1.0 que vêm desligadas: ficam aqui para o painel medir quem liga contra quem não liga
+    /// (/api/opcoes) antes de virarem padrão. Um Alpha mais antigo não lê nenhuma das duas.
+    /// </summary>
+    private static VictoryOption[] AlphaOf(VictoryOption[] larp) =>
+    [
+        .. larp.Select(x => x.Var == "LP_BUDGET" ? x with
+        {
+            Help = "Quanto da memória da placa o jogo usa para texturas e geometria. No padrão, o Donnie Alpha escolhe pelo tamanho da placa. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber. Abaixo de 2000 MB o jogo para no carregamento, por isso não há valor menor.",
+            Values = [("", "Pela placa (padrão)"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB")],
+        } : x),
+        new("LP_ZERO", "Zerar memória sem engasgo (em teste)", "A partir do Donnie Alpha 1.1.0. Nos processadores Intel, o jogo usa uma instrução que só os AMD têm para zerar memória, e cada uso custa um tropeço (uns 30 mil por segundo no mundo aberto). Ligado, o Alpha troca isso por escritas comuns: o Clancy mediu 9% mais FPS num Intel. Num processador AMD não muda nada. Em teste: se o jogo passar a fechar, desligue.",
+            OffDefault, Section: "EM TESTE"),
+        new("LP_GUARD", "Segurar os shaders com pouca memória (em teste)", "A partir do Donnie Alpha 1.1.0. Enquanto o jogo faz os shaders parado no menu e a memória do Windows está acabando, só dois compiladores seguem e os outros esperam ela voltar. Para quem vê \"O Windows ficou sem memória\" ou o jogo fechar durante os shaders. Fazer os shaders pode demorar mais.",
+            OffDefault),
+    ];
+
+    public static readonly VictoryOption[] AlphaNvidiaOptions = AlphaOf(NvidiaOptions);
+    public static readonly VictoryOption[] AlphaAmdOptions = AlphaOf(AmdOptions);
 
     /// <summary>
     /// As do 4 Players Co-op: as do larp sem a câmera no mouse (cada jogador escolhe o aparelho no menu F8) e sem a da

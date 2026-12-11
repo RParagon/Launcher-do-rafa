@@ -11,6 +11,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 - 🩺 Quando o jogo fecha por faltar arquivo .rpf na pasta do jogo, o aviso agora **diz quais arquivos faltam** (antes dizia "o nome deles está no erro" sem mostrar nenhum).
 - 🔧 Depois de se atualizar sozinho, o launcher às vezes **não abria de novo** (a versão antiga caía ao fechar e segurava a nova por uns segundos). Agora a versão nova espera a antiga sair e abre sempre; daqui para frente a antiga também fecha sem cair.
+- 🧪 **Donnie Alpha**: opções novas para o **Donnie Alpha 1.1.0** (em CONFIGURAR, na seção EM TESTE): **Zerar memória sem engasgo** (mais FPS nos processadores Intel) e **Segurar os shaders com pouca memória** (para quem vê o jogo fechar enquanto faz os shaders). As duas vêm desligadas: o painel compara quem liga com quem não liga antes de alguma virar padrão.
+- 🧠 No Donnie Alpha, a **Memória para texturas** não vai mais abaixo de 2000 MB: com menos que isso o jogo parava no carregamento (no painel, quem jogava com 1500 MB caía quase o dobro). Quem tinha 1500 MB guardado passa a jogar com o padrão, que o Alpha 1.1.0 escolhe pelo tamanho da placa.
 ## v3.1.37 · 11/12/2026
 
 - 🆕 **Co-op na mesma tela**: o **4 Players Co-op** (do vyksav) entrou como port. De 2 a 4 pessoas jogam o modo história no mesmo PC, cada uma com o seu controle; de longe, dá para jogar pelo Parsec. Está na Biblioteca e na página **Co-op** (botão "VER O PORT DO CO-OP"). No jogo, **F8** abre o menu dele.
