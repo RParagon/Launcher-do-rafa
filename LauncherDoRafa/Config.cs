@@ -203,6 +203,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v1.7.5 vira clancy-v1.7.5).</summary>
     public string ClancyMirrorTagPrefix { get; set; } = "clancy-";
 
+    // ---- 4 Players Co-op (vyksav/4PlayersCoop, o co-op na mesma tela sobre o larp v1.2.4): o backup-coop4.yml guarda aqui o pacote pronto
+    public string Coop4Owner { get; set; } = "vyksav";
+    public string Coop4Repo { get; set; } = "4PlayersCoop";
+    public string Coop4AssetName { get; set; } = "coop4-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v1.0.0 vira coop4-v1.0.0).</summary>
+    public string Coop4MirrorTagPrefix { get; set; } = "coop4-";
+
     // ---- sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon; vitrine em github.com/srmooon/sixmoon3): o backup-sixmoon3.yml guarda aqui o pacote
     public string Sixmoon3Owner { get; set; } = "srmooon";
     public string Sixmoon3Repo { get; set; } = "sixmoon3";

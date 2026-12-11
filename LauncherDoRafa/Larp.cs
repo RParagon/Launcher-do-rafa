@@ -61,9 +61,17 @@ public sealed class LarpPort
     /// O shader heap do driver da NVIDIA é o "clancy.exe nv-profile --mb 2048" (o README deles pede 2048 em toda NVIDIA).
     /// </summary>
     public bool Clancy { get; init; }
+    /// <summary>
+    /// O 4 Players Co-op (github.com/vyksav/4PlayersCoop, GPL-3.0-or-later): o co-op do modo história na mesma tela, de 2
+    /// a 4 pessoas num PC só (os amigos são clones do personagem, cada um com o seu controle). É o larp v1.2.4 com o
+    /// larp-coop.exe dele em bin\ (o larp com a página dos 4 controles e a câmera dividida) e o ScriptHook VI dele em
+    /// runtime\shvi, com o plugin story_probe.asi. Abre como o scripts\launch-coop.ps1 deles. O backup-coop4.yml junta
+    /// o pacote do larp v1.2.4 guardado aqui com a release deles (conferida pelo SHA-256 que o BUILD.md deles publica).
+    /// </summary>
+    public bool Coop4 { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Clancy ? Larp.ClancyExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -94,10 +102,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -206,7 +214,18 @@ public sealed class LarpPort
             else psi.Environment["NO_COLOR"] = "1";
             psi.Environment["LARP_PROMPTS"] = "auto";
         }
-        psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
+        if (Coop4)
+        {
+            // como o launch-coop.ps1 deles: sem os mods do larp, tudo pelo controle (o teclado e o mouse cada jogador
+            // escolhe no menu F8), e o ScriptHook VI do pacote (runtime\shvi) ligado pelo próprio larp-coop.exe
+            var runtime = Path.Combine(PackageDir(exe), "runtime");
+            psi.Environment["LARP_NO_MODS"] = "1";
+            psi.Environment["LARP_CONTROLS"] = "pad";
+            psi.Environment["VICTORY_SCRIPTHOOK"] = "1";
+            psi.Environment["VICTORY_SCRIPTHOOK_DIR"] = runtime;
+            try { File.Delete(Path.Combine(runtime, "shvi", "probe_status.txt")); } catch { /* sem ele, tudo bem */ }
+        }
+        else psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
@@ -223,7 +242,7 @@ public sealed class LarpPort
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add(IceSeriesS(o) ? "series-s" : "series-x");
         }
-        else if (Ice ? IceSeriesS(o) : SeriesS(o))
+        else if (Coop4 ? V("LP_CONSOLE") != "x" : Ice ? IceSeriesS(o) : SeriesS(o)) // o 4 Players Co-op: Series S, como o Play-Coop.cmd deles
         {
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add("series-s");
@@ -634,6 +653,9 @@ public static class Larp
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
+    /// <summary>O 4 Players Co-op (github.com/vyksav/4PlayersCoop), guardado pelo backup-coop4.yml sobre o larp v1.2.4.</summary>
+    public const string Coop4Key = "coop4";
+    public const string Coop4ExeName = "larp-coop.exe";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
     public const string Sixmoon3Key = "sixmoon3";
     public const string Sixmoon3ExeName = "sixmoon.exe";
@@ -648,11 +670,12 @@ public static class Larp
     public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
+    public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -660,6 +683,7 @@ public static class Larp
         DilihKey => DilihPort,
         VodkaKey => VodkaPort,
         ClancyKey => ClancyPort,
+        Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
         AmdKey => AmdPort,
         AlphaKey => AlphaPort,
@@ -696,6 +720,12 @@ public static class Larp
     ];
 
     public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
+
+    /// <summary>
+    /// As do 4 Players Co-op: as do larp sem a câmera no mouse (cada jogador escolhe o aparelho no menu F8) e sem a da
+    /// geração de quadros com o mod menu (aqui não há mod menu). O console padrão é o Series S, como o Play-Coop.cmd deles.
+    /// </summary>
+    public static readonly VictoryOption[] Coop4Options = Common("Series S (como o mod pede)").Where(o => o.Var is not ("LP_MOUSE" or "LP_FG_MODS")).ToArray();
 
     /// <summary>
     /// As do larp, sem as de DRIVER (o larp.exe do DILIH não grava o shader heap) e sem a câmera no mouse 1:1 (o

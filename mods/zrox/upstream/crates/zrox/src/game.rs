@@ -79,6 +79,8 @@ pub(crate) struct State {
     pub(crate) textures: Vec<(i32, Vec<u8>)>,
     /// Images on screen: `(id, img:// path, where)`.
     pub(crate) images: Vec<(u32, alloc::string::String, crate::textures::ImageRect)>,
+    /// Text labels on screen ([`Game::show_label`]): `(id, x, y, rgb, text)`.
+    pub(crate) labels: Vec<(u32, i32, i32, u32, alloc::string::String)>,
     /// A text prompt asked for ([`Game::ask_text`]), and whether one is on screen.
     pub(crate) prompt_request: Option<crate::prompt::Request>,
     pub(crate) prompt_open: bool,

@@ -195,6 +195,18 @@ pub(crate) fn image_spec(state: &crate::game::State) -> alloc::string::String {
     s
 }
 
+/// The label set for the movie: one per line, `id \t x \t y \t RRGGBB \t text`.
+pub(crate) fn label_spec(state: &crate::game::State) -> alloc::string::String {
+    let mut s = alloc::string::String::new();
+    for (id, x, y, rgb, text) in &state.labels {
+        if !s.is_empty() {
+            s.push('\n');
+        }
+        s += &alloc::format!("{id}\t{x}\t{y}\t{:06X}\t{text}", rgb & 0xFF_FFFF);
+    }
+    s
+}
+
 /// A texture swapped by [`Game::replace_texture`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Replacement {
@@ -233,6 +245,33 @@ impl Game<'_> {
         st.images.retain(|(i, _, _)| *i != id);
         st.images.push((id, path, at));
         Ok(())
+    }
+
+    /// Shows a small text label on screen under id `id` (showing another with the same id replaces or
+    /// moves it), through the game's UI: `x` is its middle and `y` its bottom edge, in the UI's
+    /// 1920 x 1080 pixels; `rgb` is the colour of its accent bar. It stays until
+    /// [`Game::hide_label`], and goes away by itself when the mod stops running (the movie drops
+    /// labels that stop being refreshed). Only the LDR Menu's movie draws labels.
+    pub fn show_label(&self, id: u32, text: &str, x: f32, y: f32, rgb: u32) -> Result<()> {
+        if !x.is_finite() || !y.is_finite() {
+            return Err(Error::InvalidArgument("the label needs a finite position"));
+        }
+        let text: alloc::string::String = text.chars().filter(|c| !c.is_control()).take(40).collect();
+        if text.is_empty() {
+            return Err(Error::InvalidArgument("the label needs a text"));
+        }
+        let mut st = self.state().borrow_mut();
+        let new = (id, (x + 0.5) as i32, (y + 0.5) as i32, rgb, text); // no_std: sem f32::round
+        match st.labels.iter_mut().find(|l| l.0 == id) {
+            Some(l) => *l = new,
+            None => st.labels.push(new),
+        }
+        Ok(())
+    }
+
+    /// Takes label `id` off the screen.
+    pub fn hide_label(&self, id: u32) {
+        self.state().borrow_mut().labels.retain(|l| l.0 != id);
     }
 
     /// Takes image `id` off the screen.

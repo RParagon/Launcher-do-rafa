@@ -23,6 +23,10 @@ public partial class MainWindow
         NavCoopBtn.Click += (_, _) => OpenPage(CoopOverlay, OpenCoop);
         CoopHelpBtn.Click += (_, _) => CoopHelpBox.IsVisible = !CoopHelpBox.IsVisible;
         CoopCloseBtn.Click += (_, _) => CoopOverlay.IsVisible = false;
+        // o co-op na mesma tela é um port à parte (o 4 Players Co-op): a página dele, com o INSTALAR e o JOGAR
+        CoopLocalBtn.Click += async (_, _) => { ClosePages(); RefreshNav(); ShowPortView(); await SwitchVendorAsync(Larp.Coop4Key); };
+        // ...e também liga em qualquer port, pelo Carregador do Rafa, no lugar do mod menu (ModMenu.EngineCoop4)
+        CoopLocalHereBtn.Click += (_, _) => UseLocalCoopHere();
         CoopName.Text = _settings.CoopName;
         CoopCreateBtn.Click += async (_, _) => await CreateCoopAsync();
         CoopJoinBtn.Click += (_, _) => JoinCoop();
@@ -81,6 +85,23 @@ public partial class MainWindow
         if (name.Length > 20) name = name[..20].Trim();
         if (name != _settings.CoopName) { _settings.CoopName = name; _settings.Save(); }
         return name.Length > 0 ? name : T("Amigo");
+    }
+
+    /// <summary>
+    /// O co-op na mesma tela no port escolhido: fica escolhido no MOD MENU e ligado para o próximo JOGAR. Num port sem o
+    /// Carregador do Rafa (ou no próprio 4 Players Co-op, que já é isso), só explica.
+    /// </summary>
+    private void UseLocalCoopHere()
+    {
+        ClosePages(); RefreshNav(); ShowPortView();
+        if (PortKey == Larp.Coop4Key) { SetStatus(T("Este port já é o co-op na mesma tela: é só clicar em JOGAR."), Green); return; }
+        if (!ModMenu.Supported(PortKey))
+        {
+            SetStatus(T("Este port não abre com o co-op na mesma tela. Escolha outro port, ou use o port 4 Players Co-op."), Yellow);
+            return;
+        }
+        SetModEngine(ModMenu.EngineCoop4);
+        if (ModToggle.IsChecked != true) ModToggle.IsChecked = true;
     }
 
     /// <summary>O co-op é do LDR Menu: entrar numa sala já deixa ele escolhido e ligado para o próximo JOGAR.</summary>
