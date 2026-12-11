@@ -148,6 +148,25 @@ public partial class MainWindow
         return _banner;
     }
 
+    private static readonly string[] PortColors = ["#FF2A6D", "#2E9BFF", "#FF8F3D", "#18B8A6", "#E0457B", "#C9A227", "#7C5CFF", "#3DDC97"];
+
+    /// <summary>A cor do port na lista (pela posição dele na ordem de sempre: vizinhos nunca repetem a cor).</summary>
+    internal static string PortTileColor(string port)
+    {
+        var i = Array.IndexOf(DefaultPortOrder, port);
+        if (i < 0) i = port.Aggregate(0, (a, c) => a + c);
+        return PortColors[i % PortColors.Length];
+    }
+
+    /// <summary>As iniciais do port: "Victory NVIDIA" → VN, "sixmoon 3" → S3, "larp" → LA.</summary>
+    internal static string PortInitials(string name)
+    {
+        var words = name.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return "?";
+        var text = words.Length == 1 ? (words[0].Length > 1 ? words[0][..2] : words[0]) : $"{words[0][0]}{words[1][0]}";
+        return text.ToUpperInvariant();
+    }
+
     /// <summary>A lista dos ports na barra lateral (os botões continuam os mesmos: clique, controle e "selected").</summary>
     private void BuildPortCards()
     {
@@ -182,7 +201,19 @@ public partial class MainWindow
                 cover.Opacity = 1;
                 thumb.Child = cover;
             }
-            else thumb.Child = cover;
+            else
+            {
+                // os outros ports usavam todos a mesma capa do jogo, e na lista (e na barra recolhida) não dava para
+                // saber qual era qual: agora cada um tem as iniciais dele numa cor própria. O Donnie fica com a arte.
+                thumb.Width = 26; thumb.Height = 26;
+                thumb.BorderThickness = new Thickness(0);
+                thumb.Background = new SolidColorBrush(Color.Parse(PortTileColor(port)));
+                thumb.Child = new TextBlock
+                {
+                    Text = PortInitials(info.Name), FontSize = 10, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#0C0915")),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                };
+            }
             grid.Children.Add(thumb);
             var name = new TextBlock
             {
@@ -318,7 +349,8 @@ public partial class MainWindow
                 ? F("Nos últimos 14 dias, de quem joga pelo launcher: {0} partidas, {1}% caíram ou não abriram (fechar o jogo cedo não conta).",
                     dh.Sessions.ToString("N0", Tr.Culture), Math.Round(100 * dh.Rate))
                 : T("Ainda não há partidas suficientes deste pacote no painel do launcher: a estabilidade aparece aqui assim que chegarem."));
-            PortPageTags.Children.Add(pill);
+            pill.Margin = new Thickness(0, 0, 6, 2);
+            PortPageTags.Children.Insert(0, pill);
         }
         else if (_portHealth.TryGetValue(PortKey, out var health))
         {
@@ -452,8 +484,10 @@ public partial class MainWindow
     {
         if (IsTopKey(port)) return;
         var archived = IsArchived(port);
+        if (IsWanted(port) && !IsPortInstalled(port))
+            box.Children.Add(MenuItem(T("➖ Tirar do menu (continua na Biblioteca)"), () => { fly.Hide(); Unwant(port); }));
         box.Children.Add(archived
-            ? MenuItem(T("📤 Desarquivar (voltar para PRINCIPAIS)"), () => { fly.Hide(); SetArchived(port, false); })
+            ? MenuItem(T("📤 Desarquivar (voltar para INSTALADOS)"), () => { fly.Hide(); SetArchived(port, false); })
             : MenuItem(T("🗄️ Arquivar"), () => { fly.Hide(); SetArchived(port, true); }));
         box.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.Parse("#1FFFFFFF")), Margin = new Thickness(6, 4) });
     }
@@ -461,6 +495,8 @@ public partial class MainWindow
     private Border? _mainHeader;
     private Border? _moreHeader;
     private TextBlock? _moreHeaderText;
+    private Panel? _emptyHint;
+    private Button? _addPortsBtn;
 
     /// <summary>Os títulos PRINCIPAIS e ARQUIVADOS da lista (feitos uma vez).</summary>
     private void MakeSidebarHeaders()
@@ -468,10 +504,39 @@ public partial class MainWindow
         if (_mainHeader is not null) return;
         TextBlock Label(string text) => new()
         {
-            Text = text, FontSize = 9, FontWeight = FontWeight.Black, LetterSpacing = 1.6, Foreground = new SolidColorBrush(Color.Parse("#806F6780")),
+            Text = text, FontSize = 10, FontWeight = FontWeight.Black, LetterSpacing = 1.6, Foreground = new SolidColorBrush(Color.Parse("#9A93AB")),
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         };
-        _mainHeader = new Border { Classes = { "navlabel" }, Margin = new Thickness(8, 8, 4, 2), Child = Label(T("PRINCIPAIS")) };
+        _mainHeader = new Border { Classes = { "navlabel" }, Margin = new Thickness(8, 8, 4, 2), Child = Label(T("INSTALADOS")) };
+        // dentro de um painel: quem liga e desliga é o painel, e o texto continua sumindo com a barra recolhida (a
+        // classe navlabel), o que um IsVisible posto direto nele impediria
+        _emptyHint = new Panel
+        {
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = T("Os ports que você instalar pela Biblioteca aparecem aqui."), FontSize = 11, LineHeight = 15, TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")), Margin = new Thickness(8, 8, 4, 2), Classes = { "navlabel" },
+                },
+            },
+        };
+        var pink = new SolidColorBrush(Color.Parse("#FF7AA2"));
+        _addPortsBtn = new Button
+        {
+            Classes = { "nav" }, Margin = new Thickness(0, 2, 0, 0),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 10,
+                Children =
+                {
+                    new Avalonia.Controls.Shapes.Path { Width = 14, Height = 14, Stretch = Stretch.Uniform, Stroke = pink, StrokeThickness = 1.8, Data = Geometry.Parse("M7,1 L7,13 M1,7 L13,7") },
+                    new TextBlock { Text = T("Adicionar ports"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = pink, VerticalAlignment = VerticalAlignment.Center, Classes = { "navlabel" } },
+                },
+            },
+        };
+        ToolTip.SetTip(_addPortsBtn, T("Os outros ports ficam na Biblioteca: instale um e ele aparece aqui."));
+        _addPortsBtn.Click += (_, _) => { _libFilter = "all"; ShowLibrary(); };
         _moreHeaderText = Label("");
         _moreHeaderText.Foreground = new SolidColorBrush(Color.Parse("#B3FF7AA2"));
         var more = new Button
@@ -495,7 +560,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// A barra lateral: o Donnie, PRINCIPAIS e ARQUIVADOS, cada parte do mais estável para o menos
+    /// A barra lateral: o Donnie, INSTALADOS e ARQUIVADOS, cada parte do mais estável para o menos
     /// (os mesmos botões, só mudam de lugar).
     /// </summary>
     private void SortSidebarPorts()
@@ -510,10 +575,12 @@ public partial class MainWindow
         wanted.Add(_mainHeader!);
         // PRINCIPAIS na ordem do ranking (jogadores e estabilidade), os fixados junto, cada um no lugar dele
         wanted.AddRange(MainOrder(main.Where(p => !IsTopKey(p) && _cards.ContainsKey(p))).Select(p => _cards[p].Button));
+        wanted.Add(_emptyHint!);
+        wanted.Add(_addPortsBtn!);
         wanted.Add(_moreHeader!);
         wanted.AddRange(ranked.Where(IsArchived).Select(p => _cards[p].Button));
         // os botões fora da ordem (o xmem no Windows, escondido) ficam no fim, como estavam
-        wanted.AddRange(list.Children.OfType<Button>().Where(b => !wanted.Contains(b)));
+        wanted.AddRange(list.Children.OfType<Button>().Where(b => !wanted.Contains(b)).ToList());
         ApplySidebarVendor();
         if (list.Children.SequenceEqual(wanted)) return;
         list.Children.Clear();
@@ -525,18 +592,30 @@ public partial class MainWindow
     /// esconde os botões: o port aberto agora fica sempre à vista, e a biblioteca continua com todos. O Donnie (NVIDIA e
     /// AMD), o port principal do launcher, fica sempre no topo, seja qual for o filtro (pedido do Rafa, 04/12).
     /// </summary>
+    /// <summary>O port tem uma versão instalada na pasta do jogo escolhida.</summary>
+    private bool IsPortInstalled(string port) => HasFolder && _settings.InstalledFor(_settings.GamePath, port) is not null;
+
     private void ApplySidebarVendor()
     {
-        var want = _settings.SidebarVendor;
+        // a lista só tem o Donnie e os instalados: o filtro por placa (TODOS / NVIDIA / AMD) saiu do menu e fica na Biblioteca
+        var want = "";
+        var installedShown = 0;
+        var wantedShown = 0;
         bool ByCard(string port) => want is not ("nvidia" or "amd") || IsTopKey(port) || port == PortKey || VendorOf(port) is "both" || VendorOf(port) == want;
         var open = _settings.SidebarMoreOpen;
         var more = 0;
         foreach (var (port, card) in _cards)
         {
             // só os ports deste sistema (no Windows, o xmem, que é de Linux, voltou a aparecer com o filtro novo da 3.0.98)
-            var shown = AllPorts.Contains(port) && ByCard(port);
+            // Fora o Donnie (fixo no topo), a lista só tem os ports instalados: com 29 ports ela ficava cheia de port que
+            // a pessoa nunca abriu (pedido do Rafa, 11/12). Os outros ficam na Biblioteca; o port aberto agora continua
+            // à vista enquanto a página dele está aberta, mesmo sem instalar.
+            var here = IsTopKey(port) || IsPortInstalled(port) || IsWanted(port) || (port == PortKey && !LibraryShown);
+            var shown = AllPorts.Contains(port) && ByCard(port) && here;
             var inMore = IsArchived(port);
+            if (shown && !inMore && !IsTopKey(port)) installedShown++;
             if (shown && inMore) more++;
+            if (shown && !inMore && IsWanted(port) && !IsPortInstalled(port)) wantedShown++;
             // em ARQUIVADOS recolhido, só o port aberto agora continua à vista
             card.Button.IsVisible = shown && (!inMore || open || port == PortKey);
         }
@@ -545,6 +624,13 @@ public partial class MainWindow
             _moreHeaderText.Text = (open ? "▾ " : "▸ ") + T("ANTIGOS") + $" · {more}";
             _moreHeader.IsVisible = more > 0;
         }
+        if (_mainHeader?.Child is { } mainLabel)
+        {
+            mainLabel.IsVisible = installedShown > 0;
+            // com algum port marcado na escolha e ainda não instalado, "INSTALADOS" seria mentira
+            if (mainLabel is TextBlock label) label.Text = wantedShown > 0 ? T("NA SUA LISTA") : T("INSTALADOS");
+        }
+        if (_emptyHint is not null) _emptyHint.IsVisible = installedShown == 0 && more == 0;
         SidebarVendorText.Text = want switch { "nvidia" => "NVIDIA ▾", "amd" => "AMD ▾", _ => T("TODOS ▾") };
         ToolTip.SetTip(SidebarVendorBtn, want switch
         {

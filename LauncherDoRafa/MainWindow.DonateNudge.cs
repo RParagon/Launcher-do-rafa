@@ -41,7 +41,8 @@ public partial class MainWindow
         catch { return; } // sem servidor, sem número: não inventa conta
         await Task.Delay(TimeSpan.FromSeconds(12)); // deixa a pessoa olhar a tela antes
         if (!DonateOn || pcs < 50 || goal <= 0) return;
-        if (SaveBackups.GameRunning() || IntroOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible || Progress.IsVisible) return;
+        if (SaveBackups.GameRunning() || IntroOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible || Progress.IsVisible || _askedThisRun) return;
+        _askedThisRun = true; // um pedido por abertura (MainWindow.StarsNag.cs)
         ShowDonateNudge(pcs, goal);
         _settings.DonateNudgeLast = DateTime.Now;
         _settings.Save();

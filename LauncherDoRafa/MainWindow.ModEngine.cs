@@ -24,9 +24,9 @@ public partial class MainWindow
         var engine = ModMenuEngine;
         ModEngineText.Text = engine switch
         {
-            ModMenu.EngineLrafa => "LDR MENU",
+            ModMenu.EngineLrafa => "LDR Menu",
             ModMenu.EngineZrox => "Z-ROX",
-            _ => T("MENU DO RAFA"),
+            _ => T("Menu do Rafa"),
         };
         ToolTip.SetTip(ModPlayBtn, engine switch
         {

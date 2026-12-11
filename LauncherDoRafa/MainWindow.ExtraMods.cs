@@ -18,11 +18,19 @@ public partial class MainWindow
     {
         NavExtraModsBtn.Click += (_, _) => OpenPage(ExtraModsOverlay, OpenExtraMods);
         CoopMenyooBtn.Click += (_, _) => OpenPage(ExtraModsOverlay, OpenExtraMods);
-        ExtraModsCloseBtn.Click += (_, _) => ExtraModsOverlay.IsVisible = false;
+        ExtraModsPortBox.SelectionChanged += (_, _) =>
+        {
+            if (_extraModsFilling || ExtraModsPortBox.SelectedItem is not ComboBoxItem { Tag: string p } || p == _extraModsPort) return;
+            _extraModsPort = p; ExtraModsNote.Text = ""; RefreshExtraMods(); _ = CheckExtraModsAsync(p);
+        };
+        ExtraModsNoneBtn.Click += (_, _) => { if (_extraModsPort is { } p) _ = ApplyModSetAsync(p, [], T("SEM MODS")); };
     }
 
     private ExtraMods.Folders? ExtraModsFolders(string port) =>
         PreviewMode ? new ExtraMods.Folders("", "", "") : HasFolder ? ExtraMods.FoldersOf(port, _settings.GamePath) : null;
+
+    private bool _extraModsFilling;
+    private bool _trueKeysPortsOpen;
 
     private void OpenExtraMods()
     {
@@ -55,7 +63,10 @@ public partial class MainWindow
 
     private void RefreshExtraMods()
     {
-        ExtraModsPorts.Children.Clear();
+        _extraModsFilling = true;
+        ExtraModsPortBox.Items.Clear();
+        _extraModsFilling = false;
+        ExtraModsNoneBtn.IsVisible = false;
         ExtraModsList.Children.Clear();
         if (PreviewMode || OperatingSystem.IsWindows()) ExtraModsList.Children.Add(TrueKeysCard()); // vale para quase todos os ports
         var ports = ExtraMods.Ports.Where(p => ExtraModsFolders(p) is not null).ToList();
@@ -68,19 +79,24 @@ public partial class MainWindow
             });
             return;
         }
+        // o seletor de port (eram dez botões em duas linhas)
+        _extraModsFilling = true;
+        ExtraModsPortBox.IsEnabled = !_extraModsBusy;
         foreach (var p in ports)
         {
-            var b = new Button { Content = PortName(p), Padding = new Thickness(12, 6), FontSize = 11, IsEnabled = !_extraModsBusy, Margin = new Thickness(0, 0, 6, 4) };
-            b.Classes.Add("ghost");
-            if (p == port) { b.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); b.BorderBrush = Pink; }
-            b.Click += (_, _) => { _extraModsPort = p; ExtraModsNote.Text = ""; RefreshExtraMods(); _ = CheckExtraModsAsync(p); };
-            ExtraModsPorts.Children.Add(b);
+            var item = new ComboBoxItem { Content = PortName(p), Tag = p, FontSize = 12 };
+            ExtraModsPortBox.Items.Add(item);
+            if (p == port) ExtraModsPortBox.SelectedItem = item;
         }
+        _extraModsFilling = false;
         Dictionary<string, ExtraMods.ModRecord> have;
         if (PreviewMode) have = new() { ["kerosene"] = new() { Version = "v0.9.2-alpha" }, ["vise"] = new() { Version = "v0.5.0", Off = true } };
         else
             try { have = ExtraMods.Installed(folders); }
             catch (Exception ex) { ExtraModsNote.Foreground = Red; ExtraModsNote.Text = ex.Message; return; }
+        // SEM MODS fica no cabeçalho: desliga todos com um clique (só aparece com algum mod ligado)
+        ExtraModsNoneBtn.IsVisible = have.Any(h => !h.Value.Off);
+        ExtraModsNoneBtn.IsEnabled = !_extraModsBusy;
         ExtraModsList.Children.Add(ImportCard(port, folders, have));
         if (have.Count > 0) ExtraModsList.Children.Add(ModProfilesCard(port, have));
         foreach (var mod in ExtraMods.All.Where(m => m.On(port))) ExtraModsList.Children.Add(ExtraModCard(mod, port, folders, have));
@@ -93,14 +109,15 @@ public partial class MainWindow
         TextBlock Line(string text, IBrush brush, double size = 11) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
         var text = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = T("Importar um mod"), FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
-        text.Children.Add(Line(F("Escolha o .zip que você baixou (ou o .asi, .dll ou .luau): o launcher põe cada arquivo na pasta certa do {0} e anota tudo para o REMOVER.", PortName(port)), Brushes.White, 12));
-        text.Children.Add(Line(T("Só importe mods de quem você confia: eles rodam dentro do jogo. Programas e instaladores do mod (.exe, .cmd) ficam de fora."), Yellow));
+        var how = Line(T("Escolha o arquivo do mod que você baixou. O launcher guarda o seu save antes de instalar."), new SolidColorBrush(Color.Parse("#D5CFE2")), 12);
+        ToolTip.SetTip(how, F("Escolha o .zip que você baixou (ou o .asi, .dll ou .luau): o launcher põe cada arquivo na pasta certa do {0} e anota tudo para o REMOVER.", PortName(port)) + "\n\n"
+            + T("Só importe mods de quem você confia: eles rodam dentro do jogo. Programas e instaladores do mod (.exe, .cmd) ficam de fora."));
+        text.Children.Add(how);
         var imported = PreviewMode ? new() { ["import:meu-mod"] = new() { Version = "importado", Name = "Meu-Mod-1.0" } }
             : have.Where(h => ExtraMods.IsImported(h.Key)).ToDictionary();
         var buttons = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), MinWidth = 110 };
-        var import = new Button { Content = T("IMPORTAR MOD"), Padding = new Thickness(12, 7), FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Stretch,
-                                  HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = !_extraModsBusy,
-                                  Background = new SolidColorBrush(Color.Parse("#55FF2A6D")), BorderBrush = Pink };
+        var import = new Button { Content = T("ESCOLHER ARQUIVO"), Padding = new Thickness(14, 0), Height = 30, FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Stretch,
+                                  HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = !_extraModsBusy };
         import.Classes.Add("ghost");
         import.Click += (_, _) => _ = ImportExtraModAsync(port);
         buttons.Children.Add(import);

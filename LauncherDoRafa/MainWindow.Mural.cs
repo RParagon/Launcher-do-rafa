@@ -34,10 +34,9 @@ public partial class MainWindow
 
     private void InitMural()
     {
-        NavMuralBtn.IsVisible = Online.Enabled(_cfg) || DonateOn;
-        NavMuralBtn.Click += (_, _) => OpenPage(MuralOverlay, OpenMural);
+        MuralLeaveGoBtn.Click += (_, _) => OpenDonate();
+        MuralStarBtn.Click += (_, _) => OpenUrl(RepoUrl);
         MuralCloseBtn.Click += (_, _) => MuralOverlay.IsVisible = false;
-        MuralLeaveBtn.Click += (_, _) => OpenDonate();
         MuralScroll.ScrollChanged += (_, _) => UpdateMuralFade();
         // depois de cada arranjo da lista (os recados chegaram, a janela mudou): a conta é só uma subtração
         MuralScroll.LayoutUpdated += (_, _) => { if (MuralOverlay.IsVisible) UpdateMuralFade(); };
@@ -160,14 +159,15 @@ public partial class MainWindow
     /// <summary>O quadro do topo: "R$ 1.234 arrecadados de R$ 5.000", quantas doações e a barra até a meta.</summary>
     private void ShowMuralRaised()
     {
-        if (_muralRaised is not { } raised || raised <= 0) { MuralRaisedBox.IsVisible = false; return; }
+        if (_muralRaised is not { } raised || raised <= 0) { MuralRaisedBox.IsVisible = false; MuralRaisedCount.Text = ""; return; }
         var money = Tr.Culture.Name.StartsWith("pt") ? new System.Globalization.CultureInfo("pt-BR") : Tr.Culture;
         MuralRaisedText.Text = "R$ " + raised.ToString(raised >= 100 ? "N0" : "N2", money);
-        MuralRaisedGoal.Text = F("arrecadados de R$ {0}", _muralGoal.ToString("N0", money));
-        MuralRaisedCount.Text = _muralDonations == 1 ? T("1 doação") : F("{0} doações", _muralDonations.ToString("N0", Tr.Culture));
+        MuralRaisedGoal.Text = F("de R$ {0}", _muralGoal.ToString("N0", money));
+        MuralRaisedCount.Text = (_muralDonations == 1 ? T("1 doação") : F("{0} doações", _muralDonations.ToString("N0", Tr.Culture))) + ". ";
         MuralRaisedBar.Value = Math.Clamp(raised * 100 / _muralGoal, 2, 100);
         ToolTip.SetTip(MuralRaisedBox, T("O que já chegou para o projeto. Obrigado a todo mundo que ajudou! 💜"));
         MuralRaisedBox.IsVisible = true;
+        return;
     }
 
     /// <summary>A sombra de baixo: aparece enquanto tem recado para baixo e some ao chegar no fim.</summary>
@@ -177,10 +177,32 @@ public partial class MainWindow
         MuralFadeBottom.Opacity = max > 1 ? Math.Clamp((max - MuralScroll.Offset.Y) / 40, 0, 1) : 0;
     }
 
+    /// <summary>Os valores rápidos da caixinha no Mural (só no Pix, em reais): o escolhido já vai marcado na janela da doação.</summary>
+    private void BuildMuralAmounts()
+    {
+        MuralAmounts.Children.Clear();
+        MuralAmounts.IsVisible = Tr.Lang == "pt";
+        if (!MuralAmounts.IsVisible) return;
+        foreach (var v in DonateValues)
+        {
+            var b = new Button
+            {
+                Classes = { "libfilter" }, Content = Money(v), CornerRadius = new CornerRadius(8), Height = 28, Padding = new Thickness(0), FontSize = 11.5,
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(v == DonateValues[0] ? 0 : 6, 0, 0, 0),
+            };
+            b.Classes.Set("selected", v == _donateValue);
+            b.Click += (_, _) => { _donateValue = v; BuildMuralAmounts(); };
+            MuralAmounts.Children.Add(b);
+        }
+    }
+
     private void OpenMural()
     {
         MuralOverlay.IsVisible = true;
         MuralLeaveBtn.IsVisible = DonateOn;
+        BuildMuralAmounts();
+        MuralStarsText.Text = StarsCount.Text is { Length: > 0 } n ? F("{0} estrelas no GitHub", n) : T("O launcher no GitHub");
         // os que eram novos ganham o NOVO nesta abertura (depois contam como vistos)
         _muralNew = _mural.Where(m => m.Ts > _settings.MuralSeenTs + 0.001).Select(m => m.Id).ToHashSet();
         MarkMuralSeen();
@@ -219,14 +241,9 @@ public partial class MainWindow
     {
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(new TextBlock { Text = it.Nick, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#FFD166")) });
-        head.Children.Add(new TextBlock { Text = Ago(it.Ts), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#66FFFFFF")), VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Text = Ago(it.Ts), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")), VerticalAlignment = VerticalAlignment.Center });
         if (_muralNew.Contains(it.Id))
-            head.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#FF2A6D")), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 1),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = T("NOVO"), FontSize = 9, FontWeight = FontWeight.Black, Foreground = Brushes.White, LetterSpacing = 1 },
-            });
+            head.Children.Add(VersionPill(T("NOVO"), "#FF7AA2"));
         var reactions = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         foreach (var emoji in _muralReactions) reactions.Children.Add(ReactionChip(it, emoji));
         var box = new StackPanel { Spacing = 3 };
@@ -235,7 +252,7 @@ public partial class MainWindow
         box.Children.Add(reactions);
         return new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#D90D0619")), BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF")),
+            Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10), Child = box,
         };
     }

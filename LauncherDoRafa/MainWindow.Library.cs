@@ -15,6 +15,7 @@ namespace LauncherDoRafa;
 public partial class MainWindow
 {
     private string _libFilter = "all";
+    private string _libSearch = "";
     private readonly Dictionary<string, Border> _libCovers = [];
 
     private void InitLibrary()
@@ -29,14 +30,13 @@ public partial class MainWindow
         SidebarToggleBtn.Click += (_, _) => { _settings.SidebarCollapsed = !_settings.SidebarCollapsed; _settings.Save(); AnimateSidebar(); };
         LibraryScroll.SizeChanged += (_, _) => SizeLibraryCovers();
         LibraryScroll.ScrollChanged += (_, _) => UpdateLibraryFades();
-        // a roda do mouse (para cima e para baixo) anda a fileira para o lado, deslizando
-        LibraryScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        LibrarySearch.Watermark = T("Buscar port ou autor");
+        LibrarySearch.PropertyChanged += (_, e) =>
         {
-            var d = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y;
-            if (d == 0) return;
-            ScrollLibraryBy(-d * 220);
-            e.Handled = true;
-        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            if (e.Property != TextBox.TextProperty) return;
+            _libSearch = (LibrarySearch.Text ?? "").Trim();
+            if (LibraryShown) { BuildLibrary(); LibraryScroll.Offset = new Vector(0, 0); }
+        };
         BuildLibraryFilters();
         ApplySidebar();
         // o status e a barra da tela do port, espelhados no "continuar jogando" (atualizações, downloads, preparo)
@@ -59,9 +59,9 @@ public partial class MainWindow
         RefreshContinue();
         LibraryView.IsVisible = true;
         PortScroll.IsVisible = false;
-        _libTarget = 0;
         LibraryScroll.Offset = new Vector(0, 0); // começa pelo último usado
         NavHomeBtn.Classes.Set("selected", true);
+        ApplySidebarVendor(); // um port aberto sem instalar sai da lista ao voltar para a biblioteca
     }
 
     private void ShowPortView()
@@ -69,6 +69,7 @@ public partial class MainWindow
         LibraryView.IsVisible = false;
         PortScroll.IsVisible = true;
         NavHomeBtn.Classes.Set("selected", false);
+        ApplySidebarVendor();
     }
 
     // ------------------------------------------------------------------ barra lateral recolhida
@@ -131,7 +132,7 @@ public partial class MainWindow
         LeftColumn.Margin = collapsed ? new Thickness(10, 10, 10, 10) : new Thickness(12, 10, 12, 10);
         SidebarToggleIcon.Data = Geometry.Parse(collapsed ? "M0,0 L6,5 L0,10 M6,0 L12,5 L6,10" : "M6,0 L0,5 L6,10 M12,0 L6,5 L12,10");
         ToolTip.SetTip(SidebarToggleBtn, collapsed ? T("Abrir o menu") : T("Recolher o menu"));
-        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavExtraModsBtn, NavFoldersBtn, NavRankingBtn, NavHistoryBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn })
+        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavExtraModsBtn, NavFoldersBtn, NavRankingBtn, NavHistoryBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn, NavMuralBtn })
             b.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         ModsBtn.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         // a seta: recolhida, no meio da coluna (alinhada com os ícones); aberta, no canto direito ao lado da versão
@@ -158,7 +159,9 @@ public partial class MainWindow
         ContinueLogo.Source = mandy ? MandyLogo() : null;
         ContinueLogo.IsVisible = ContinueLogo.Source is not null;
         ContinueTitle.IsVisible = donnieArt is null;
-        ContinueMeta.Text = info.Name + "  ·  " + F("por {0}", info.Owner) + (Installed?.Tag is { Length: > 0 } tag ? "  ·  " + tag : "  ·  " + T("ainda não instalado"));
+        ContinueMeta.Text = info.Name + (Installed?.Tag is { Length: > 0 } tag
+            ? "  ·  " + tag + "  ·  " + (_victoryNew is not null ? T("atualização disponível") : T("atualizado"))
+            : "  ·  " + T("ainda não instalado"));
         ContinueText.Text = PrimaryText.Text;
         // texto longo ("ESCOLHER PASTA", "TENTAR NOVAMENTE"): letra e espaçamento menores, como no botão do port
         var longText = (ContinueText.Text ?? "").Length > 10;
@@ -167,15 +170,7 @@ public partial class MainWindow
         ContinueIcon.Data = PrimaryIcon.Data;
         ContinueIcon.IsVisible = PrimaryIcon.IsVisible;
         ContinuePlayBtn.IsEnabled = PrimaryBtn.IsEnabled;
-        if (_portHealth.TryGetValue(PortKey, out var h))
-        {
-            var (color, label) = HealthLook(h.Rate, h.Sessions);
-            ContinueHealth.Text = label;
-            ContinueHealthDot.Fill = new SolidColorBrush(Color.Parse(color));
-            ContinueHealthBox.Background = new SolidColorBrush(Color.Parse(color)) { Opacity = 0.16 };
-            ContinueHealthBox.IsVisible = true;
-        }
-        else ContinueHealthBox.IsVisible = false;
+        ContinueHealthBox.IsVisible = false; // a saúde de cada port está na grade, embaixo da capa
     }
 
     private void MirrorStatus()
@@ -200,7 +195,13 @@ public partial class MainWindow
         else if (_libFilter == "backup") _libFilter = "all";
         foreach (var (key, label) in filters)
         {
-            var b = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = label } };
+            var count = key switch
+            {
+                "all" => AllPorts.Length,
+                "installed" => HasFolder ? AllPorts.Count(x => _settings.InstalledFor(_settings.GamePath, x) is not null) : 0,
+                _ => -1,
+            };
+            var b = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = count >= 0 ? label + " · " + count : label } };
             b.Classes.Set("selected", key == _libFilter);
             b.Click += (_, _) => { _libFilter = key; BuildLibraryFilters(); BuildLibrary(); };
             LibraryFilters.Children.Add(b);
@@ -252,6 +253,14 @@ public partial class MainWindow
             if (_libFilter == "installed" && !installed) continue;
             if (_libFilter is "nvidia" or "amd" && vendor != _libFilter && vendor != "both") continue;
             if (_libFilter == "backup" && !OnlyBackup(port)) continue;
+            if (_libSearch.Length > 0)
+            {
+                // a busca olha o nome e o autor, e acha também os arquivados
+                var found = InfoOf(port);
+                if (!found.Name.Contains(_libSearch, StringComparison.OrdinalIgnoreCase) && !found.Owner.Contains(_libSearch, StringComparison.OrdinalIgnoreCase)) continue;
+                LibraryRow.Children.Add(BuildLibraryCard(port, installed, mine, recommended == port));
+                continue;
+            }
             if (sections && IsArchived(port) && port != PortKey)
             {
                 rest.Add((port, installed));
@@ -266,6 +275,8 @@ public partial class MainWindow
                 foreach (var (port, installed) in rest)
                     LibraryRow.Children.Add(BuildLibraryCard(port, installed, mine, recommended == port));
         }
+        LibraryEmpty.IsVisible = LibraryRow.Children.Count == 0;
+        LibraryEmpty.Text = _libSearch.Length > 0 ? F("Nenhum port com \"{0}\". Confira o nome ou troque o filtro.", _libSearch) : T("Nenhum port neste filtro.");
         SizeLibraryCovers();
     }
 
@@ -275,31 +286,31 @@ public partial class MainWindow
         var open = _settings.SidebarMoreOpen;
         var text = new StackPanel
         {
-            Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10, 0),
+            Spacing = 3, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0),
             Children =
             {
-                new TextBlock { Text = open ? "◂" : "▸", FontSize = 26, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFA45C")) },
+                new TextBlock { Text = open ? "◂" : "▸", FontSize = 18, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFA45C")) },
                 new TextBlock
                 {
-                    Text = T("ANTIGOS"), FontSize = 12, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
+                    Text = T("ANTIGOS"), FontSize = 11, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
                     TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#FF6FA6")),
                 },
                 new TextBlock
                 {
-                    Text = open ? T("Recolher") : F("Ver mais {0}", count), FontSize = 11, TextAlignment = TextAlignment.Center,
+                    Text = open ? T("Recolher") : F("Ver mais {0}", count), FontSize = 10.5, TextAlignment = TextAlignment.Center,
                     Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
                 },
             },
         };
         var tile = new Button
         {
-            Width = 132, Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Stretch,
+            Width = 93, Margin = new Thickness(0, 0, 12, 14), Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Top,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
             Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
             Content = new Border
             {
-                CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Color.Parse("#4DFF6FA6")),
-                Background = new SolidColorBrush(Color.Parse("#B307020F")), Margin = new Thickness(0, 0, 0, 52), Child = text,
+                CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Color.Parse("#4DFF6FA6")),
+                Background = new SolidColorBrush(Color.Parse("#B307020F")), Child = text,
             },
         };
         ToolTip.SetTip(tile, T("Os ports que você arquivou (botão direito > Arquivar). Clique para mostrar ou esconder."));
@@ -313,8 +324,8 @@ public partial class MainWindow
         var testing = info.Tags.Contains(T("EM TESTE"));
         var cover = new Border
         {
-            Classes = { "libcover" }, CornerRadius = new CornerRadius(14), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 220,
-            BoxShadow = BoxShadows.Parse("0 10 26 0 #8C000000"),
+            Classes = { "libcover" }, CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 104,
+            BoxShadow = BoxShadows.Parse("0 6 16 0 #73000000"),
         };
         var layers = new Grid();
         var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
@@ -329,13 +340,12 @@ public partial class MainWindow
                 GradientStops = { new GradientStop(Color.Parse("#F507020F"), 0), new GradientStop(Color.Parse("#9907020F"), 0.24), new GradientStop(Color.Parse("#0007020F"), 0.5) },
             },
         });
-        var bottom = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 10, 11), Spacing = 2 };
-        if (port == "mandy" && MandyLogo() is { } logo)
-            bottom.Children.Add(new Image { Source = logo, Height = 30, HorizontalAlignment = HorizontalAlignment.Left, Stretch = Stretch.Uniform });
-        bottom.Children.Add(new TextBlock
+        // o nome do port na capa, com o degradê do título (pedido do Rafa: como era antes); o estado fica embaixo
+        layers.Children.Add(new TextBlock
         {
-            Text = info.Name, FontSize = info.Name.Length > 12 ? 17 : 21, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
-            TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 18 : 22,
+            Text = info.Name, FontSize = info.Name.Length > 12 ? 12.5 : 15.5, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
+            TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 13.5 : 16.5,
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 7),
             Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
@@ -343,58 +353,55 @@ public partial class MainWindow
             },
             Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
         });
-        layers.Children.Add(bottom);
         // placa sem mesh shaders (GTX 10, RX 5000, RX 580...): nenhum port roda nela; avisa no cartão, antes de tentar
         // (menos o Old Wolf, feito justamente para essas placas: ele emula os mesh shaders)
         var noMesh = port != OldWolf.Key && _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var mesh) && !mesh;
         var backup = OnlyBackup(port);
         var newName = NewNameOf(port);
-        // SÓ BACKUP e o nome novo na paleta do jogo (o laranja do título), como os avisos da página do port
-        var badge = noMesh ? (T("SUA PLACA NÃO RODA"), "#FF8A8A") : backup ? (T("SÓ BACKUP"), "#FFA45C")
-            : recommended ? (T("PARA SUA PLACA"), "#7EF0BD") : newName is not null ? (F("AGORA: {0}", newName.ToUpperInvariant()), "#FFA45C")
-            : testing ? (T("EM TESTE"), "#FFD166") : ((string, string)?)null;
-        if (badge is { } bd)
-            layers.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#CC07020F")), CornerRadius = new CornerRadius(7), Padding = new Thickness(7, 3),
-                Margin = new Thickness(8, 8, 24, 8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                BorderBrush = new SolidColorBrush(Color.Parse(bd.Item2)) { Opacity = 0.45 }, BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = bd.Item1, FontSize = 9, FontWeight = FontWeight.Black, LetterSpacing = 0.4, Foreground = new SolidColorBrush(Color.Parse(bd.Item2)), TextTrimming = TextTrimming.CharacterEllipsis },
-            });
         var hasHealth = _portHealth.TryGetValue(port, out var h);
-        if (hasHealth && h.Sessions >= 20)
-            layers.Children.Add(new Ellipse
-            {
-                Width = 10, Height = 10, Margin = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Fill = new SolidColorBrush(Color.Parse(HealthLook(h.Rate, h.Sessions).Color)), Stroke = new SolidColorBrush(Color.Parse("#99000000")), StrokeThickness = 2,
-            });
+        var known = hasHealth && h.Sessions >= 20;
         cover.Child = layers;
         _libCovers[port] = cover;
 
-        // embaixo: o estado para a pessoa e a saúde
+        // embaixo da capa: o nome e uma linha de estado com a bolinha (o que mais importa para a pessoa primeiro)
         var vendor = VendorOf(port);
         var wrongCard = mine is not null && vendor != "both" && vendor != mine;
-        var unstable = hasHealth && h.Sessions >= 20 && h.Rate >= 0.25;
-        var (status, color) = unstable ? (T("Instável agora"), "#FF9AA5")
+        var unstable = known && h.Rate >= 0.25;
+        var pct = known ? Math.Round(100 * (1 - h.Rate)) : 0;
+        var (status, color) = noMesh ? (T("Sua placa não roda"), "#FF8A8A")
+            : unstable ? (F("{0}% sem cair", pct), "#FF6B7A")
+            : installed ? (known ? F("Instalado · {0}%", pct) : T("Instalado"), "#3DDC97")
             : wrongCard ? (vendor == "amd" ? T("Para placas AMD") : T("Para placas NVIDIA"), "#FFD166")
-            : installed ? (T("Pronto para jogar"), "#7EF0BD")
-            : (T("Instalar"), "#B7AFC6");
-        // a mesma saúde da bolinha (verde, amarelo ou vermelho) e o mesmo texto da lista de ports e da página do port
-        var (healthColor, healthLabel) = hasHealth && h.Sessions >= 20 ? HealthLook(h.Rate, h.Sessions) : ("#99B0A8C0", T("Poucos dados ainda"));
-        var small = healthLabel;
-        var lines = new StackPanel { Spacing = 0 };
-        lines.Children.Add(new TextBlock { Text = status, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse(color)), TextTrimming = TextTrimming.CharacterEllipsis });
-        lines.Children.Add(new TextBlock { Text = small, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(healthColor)) { Opacity = 0.85 }, TextTrimming = TextTrimming.CharacterEllipsis });
-        var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(4, 8, 0, 0) };
-        meta.Children.Add(lines);
-        var more = BuildCardMenuButton(port); // o ⋯: atualizar sozinho, versão, pasta, desinstalar
-        Grid.SetColumn(more, 1);
-        meta.Children.Add(more);
+            : recommended ? (T("Para sua placa"), "#3DDC97")
+            : known ? (F("{0}% sem cair", pct), HealthLook(h.Rate, h.Sessions).Color)
+            : (T("Poucos dados"), "#8A8496");
+        var statusLine = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
+            Children =
+            {
+                new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.Parse(color)), VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(installed && !noMesh && !unstable ? "#3DDC97" : "#A39DB0")), TextTrimming = TextTrimming.CharacterEllipsis },
+            },
+        };
+        var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(2, 6, 0, 0) };
+        Grid.SetColumnSpan(statusLine, 2);
+        meta.Children.Add(statusLine);
+        // o ⋯ (atualizar sozinho, versão, pasta, desinstalar) no canto da capa: o nome fica com a largura toda
+        var more = BuildCardMenuButton(port);
+        more.Width = 22; more.Height = 16; more.Margin = new Thickness(0, 5, 5, 0); more.CornerRadius = new CornerRadius(6);
+        more.Background = new SolidColorBrush(Color.Parse("#9907020F"));
+        more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
+        layers.Children.Add(more);
 
-        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 14, 0) };
+        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14) };
         card.Classes.Set("selected", port == PortKey);
         card.Content = new StackPanel { Children = { cover, meta } };
-        ToolTip.SetTip(card, backup ? info.About + "\n\n" + OnlyBackupTip(port) : info.About);
+        // o que ficava em selo por cima da capa vai para a dica (a capa fica limpa)
+        var extra = backup ? T("SÓ BACKUP") : newName is not null ? F("AGORA: {0}", newName.ToUpperInvariant()) : testing ? T("EM TESTE") : null;
+        var health = known ? HealthLook(h.Rate, h.Sessions).Label : T("Poucos dados ainda");
+        var tipHead = info.Name + (extra is null ? "" : "  ·  " + extra) + "\n" + health + "\n\n";
+        ToolTip.SetTip(card, tipHead + (backup ? info.About + "\n\n" + OnlyBackupTip(port) : info.About));
         card.Click += async (_, e) =>
         {
             if (e.Source != card) return; // o clique veio do ⋯ (ou de algo dentro do card): continua na biblioteca
@@ -404,58 +411,35 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// As capas do tamanho que a altura deixa (embaixo vão o estado, a saúde e a barra de rolagem), no formato da arte
-    /// do jogo (669 x 739, quase quadrada): a imagem aparece inteira, sem cortar o logo nem os lados.
+    /// A grade: quantas colunas cabem na largura (5 na janela padrão; mais numa janela larga), com as capas no formato
+    /// da arte do jogo (669 x 739, quase quadrada). Era uma fileira só, que mostrava 5 dos 29 ports e não tinha busca.
     /// </summary>
     private void SizeLibraryCovers()
     {
-        var room = LibraryScroll.Bounds.Height > 0 ? LibraryScroll.Bounds.Height - 18 - 52 - 12 : 240;
-        var height = Math.Clamp(room, 150, 330);
-        var width = Math.Round(height * 669 / 739);
+        const double gap = 12, bar = 10;
+        var room = LibraryScroll.Bounds.Width > 0 ? LibraryScroll.Bounds.Width - bar : 738;
+        var cols = Math.Max(3, (int)Math.Floor(room / (106 + gap))); // 6 na janela padrão (o nome cabe na capa); cada cartão leva a margem dele à direita
+        var width = Math.Floor(room / cols) - gap;
+        var height = Math.Round(width * 739 / 669);
         foreach (var c in _libCovers.Values)
         {
             c.Height = height;
             if (c.Parent?.Parent is Button card) card.Width = width;
         }
+        // o cartão ANTIGOS, do tamanho de uma capa
+        foreach (var tile in LibraryRow.Children.OfType<Button>().Where(b => !b.Classes.Contains("libcard")))
+        {
+            tile.Width = width;
+            tile.Height = height;
+        }
         Avalonia.Threading.Dispatcher.UIThread.Post(UpdateLibraryFades, Avalonia.Threading.DispatcherPriority.Background);
     }
 
-    // ------------------------------------------------------------------ rolar para o lado
-
-    private double _libTarget;
-    private int _libScrollAnim;
-
-    /// <summary>Anda a fileira para o lado, deslizando até o ponto (cada giro da roda soma ao destino).</summary>
-    private void ScrollLibraryBy(double dx)
-    {
-        var max = Math.Max(0, LibraryScroll.Extent.Width - LibraryScroll.Viewport.Width);
-        if (max <= 0) return;
-        var from = LibraryScroll.Offset.X;
-        // continua de onde a animação anterior ia parar (giros seguidos aceleram, sem tranco)
-        var baseX = _libScrollAnim > 0 && Math.Abs(_libTarget - from) > 1 ? _libTarget : from;
-        _libTarget = Math.Clamp(baseX + dx, 0, max);
-        var to = _libTarget;
-        var run = ++_libScrollAnim;
-        TimeSpan? t0 = null;
-        void Frame(TimeSpan now)
-        {
-            if (run != _libScrollAnim) return;
-            t0 ??= now;
-            var t = Math.Clamp((now - t0.Value).TotalMilliseconds / 260, 0, 1);
-            var e = 1 - Math.Pow(1 - t, 3);
-            LibraryScroll.Offset = new Vector(from + (to - from) * e, 0);
-            if (t < 1) RequestAnimationFrame(Frame);
-        }
-        RequestAnimationFrame(Frame);
-    }
-
-    /// <summary>As sombras nas pontas: aparecem quando tem card escondido daquele lado.</summary>
+    /// <summary>A sombra embaixo: aparece enquanto tem port escondido para baixo.</summary>
     private void UpdateLibraryFades()
     {
-        var max = LibraryScroll.Extent.Width - LibraryScroll.Viewport.Width;
-        var x = LibraryScroll.Offset.X;
-        LibraryFadeLeft.Opacity = max > 1 ? Math.Clamp(x / 40, 0, 1) : 0;
-        LibraryFadeRight.Opacity = max > 1 ? Math.Clamp((max - x) / 40, 0, 1) : 0;
+        var max = LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height;
+        LibraryFadeBottom.Opacity = max > 1 ? Math.Clamp((max - LibraryScroll.Offset.Y) / 40, 0, 1) : 0;
     }
 
     /// <summary>Para as prévias: o clique na seta (a transição de verdade).</summary>

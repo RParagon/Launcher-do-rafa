@@ -21,6 +21,7 @@ public partial class MainWindow
     {
         NavCoopBtn.IsVisible = PreviewMode || (Coop.Supported && Online.Enabled(_cfg));
         NavCoopBtn.Click += (_, _) => OpenPage(CoopOverlay, OpenCoop);
+        CoopHelpBtn.Click += (_, _) => CoopHelpBox.IsVisible = !CoopHelpBox.IsVisible;
         CoopCloseBtn.Click += (_, _) => CoopOverlay.IsVisible = false;
         CoopName.Text = _settings.CoopName;
         CoopCreateBtn.Click += async (_, _) => await CreateCoopAsync();
@@ -51,6 +52,9 @@ public partial class MainWindow
 
     private void OpenCoop()
     {
+        // a ajuda aberta só na primeira vez
+        CoopHelpBox.IsVisible = !_settings.CoopHelpSeen;
+        if (!_settings.CoopHelpSeen && !PreviewMode) { _settings.CoopHelpSeen = true; _settings.Save(); }
         CoopOverlay.IsVisible = true;
         RefreshCoop();
     }

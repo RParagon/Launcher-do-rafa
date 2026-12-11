@@ -22,7 +22,6 @@ public partial class MainWindow
     {
         NavRankingBtn.Click += (_, _) => OpenPage(RankingOverlay, OpenRanking);
         RankingCloseBtn.Click += (_, _) => RankingOverlay.IsVisible = false;
-        RankingSiteBtn.Click += (_, _) => OpenUrl(PortWatch.SiteUrl);
         RankingRefreshBtn.Click += (_, _) => _ = LoadRankingAsync(force: true);
     }
 
@@ -41,9 +40,9 @@ public partial class MainWindow
     private void BuildRankingFilters()
     {
         RankingFilters.Children.Clear();
-        foreach (var (key, label) in new[] { ("meu", T("PARA O MEU PC")), ("launcher", T("NO LAUNCHER")), ("todos", T("TODOS")) })
+        foreach (var (key, label) in new[] { ("meu", T("Para o meu PC")), ("launcher", T("No launcher")), ("todos", T("Todos")) })
         {
-            var b = new Button { Classes = { "libfilter" }, Content = label, Margin = new Thickness(0, 0, 6, 0) };
+            var b = new Button { Classes = { "libfilter" }, Content = label, Margin = new Thickness(0, 0, 6, 0), FontSize = 11.5, Padding = new Thickness(13, 5) };
             b.Classes.Set("selected", key == _rankFilter);
             b.Click += (_, _) => { _rankFilter = key; BuildRankingFilters(); RenderRanking(); };
             RankingFilters.Children.Add(b);
@@ -110,13 +109,15 @@ public partial class MainWindow
             RankingList.Children.Add(Line(T("Nenhum port do ranking bate com este filtro. Veja em TODOS."), 12, "#B3FFFFFF"));
         foreach (var (b, n, port, why) in shown) RankingList.Children.Add(RankingRow(b, n, port, why, vendor));
 
-        var pc = vendor is null ? T("não deu para ler a sua placa: nada é cortado pela marca")
-            : F("sua placa: {0}{1}", vendor == "amd" ? "AMD" : "NVIDIA", vram is { } v ? F(", {0} GB de vídeo", Math.Round(v)) : "");
-        var note = F("{0} testers e {1} relatos no PortWatch · {2}", rank.Testers.ToString("N0", Tr.Culture), rank.Reports.ToString("N0", Tr.Culture), pc);
-        if (rank.Updated is { } up) note += " · " + F("dados de {0}", up.ToLocalTime().ToString("g", Tr.Culture));
+        // a placa e a data dos dados ficam na linha dos filtros; a fonte, no rodapé
+        var pc = vendor is null ? T("Não deu para ler a sua placa: nada é cortado pela marca")
+            : F("Sua placa: {0}{1}", vendor == "amd" ? "AMD" : "NVIDIA", vram is { } v ? F(", {0} GB", Math.Round(v)) : "");
+        if (rank.Updated is { } up) pc += " · " + F("dados de {0}", up.ToLocalTime().ToString("g", Tr.Culture));
+        RankingPcText.Text = pc;
+        var note = F("A nota vem dos relatos dos testers do PortWatch Lab. O launcher só lê a lista pública do site: {0} testers e {1} relatos.", rank.Testers.ToString("N0", Tr.Culture), rank.Reports.ToString("N0", Tr.Culture));
         if (_rankStale || failed) note = T("Sem internet: mostrando a última lista guardada.") + " " + note;
         RankingNote.Text = note;
-        RankingNote.Foreground = _rankStale || failed ? Yellow : new SolidColorBrush(Color.Parse("#80FFFFFF"));
+        RankingNote.Foreground = _rankStale || failed ? Yellow : new SolidColorBrush(Color.Parse("#B8B2C6"));
     }
 
     private Control RankingRow(PortWatch.Build b, int place, string? port, string why, string? vendor)
@@ -133,8 +134,8 @@ public partial class MainWindow
         head.Children.Add(new TextBlock { Text = port is not null ? InfoOf(port).Name : b.Name, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
         if (port is not null && !string.Equals(InfoOf(port).Name, b.Name, StringComparison.OrdinalIgnoreCase))
             head.Children.Add(new TextBlock { Text = b.Name, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")), VerticalAlignment = VerticalAlignment.Center });
-        if (port is not null) head.Children.Add(RankingTag(T("NO LAUNCHER"), "#3DDC97"));
-        if (b.Retired) head.Children.Add(RankingTag(T("PARADO"), "#99B0A8C0"));
+        if (port is not null) head.Children.Add(VersionPill(T("NO LAUNCHER"), "#3DDC97"));
+        if (b.Retired) head.Children.Add(VersionPill(T("PARADO"), "#B8B2C6"));
         info.Children.Add(head);
 
         var parts = new List<string>();
@@ -143,10 +144,10 @@ public partial class MainWindow
                 ? F("{0} FPS nas {1}", fps.ToString("0.#", Tr.Culture), vendor == "amd" ? "AMD" : "NVIDIA")
                 : F("{0} FPS", fps.ToString("0.#", Tr.Culture)));
         if (b.Works is { } w) parts.Add(F("funciona em {0}%", Math.Round(100 * w)));
-        if (b.CrashesPerHour is { } c) parts.Add(c < 0.05 ? T("quase não cai") : F("{0} quedas por hora", c.ToString("0.#", Tr.Culture)));
-        if (b.VramGb is { } vr) parts.Add(F("{0} GB de vídeo", Math.Round(vr)));
+        if (b.CrashesPerHour is { } c) parts.Add(c < 0.05 ? T("quase não cai") : F("{0} quedas/h", c.ToString("0.#", Tr.Culture)));
+        if (b.VramGb is { } vr) parts.Add(F("{0} GB", Math.Round(vr)));
         parts.Add(F("{0} testers", b.Testers.ToString("N0", Tr.Culture)));
-        info.Children.Add(new TextBlock { Text = string.Join("  ·  ", parts), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")), TextWrapping = TextWrapping.Wrap });
+        info.Children.Add(new TextBlock { Text = string.Join(" · ", parts), FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#D5CFE2")), TextWrapping = TextWrapping.Wrap });
         var whyText = why switch
         {
             "marca" => vendor == "amd" ? T("Sem nenhum relato em placa AMD.") : T("Sem nenhum relato em placa NVIDIA."),
@@ -163,19 +164,17 @@ public partial class MainWindow
         var s = b.Score ?? 0;
         score.Children.Add(new TextBlock
         {
-            Text = s.ToString("0.0", Tr.Culture), FontSize = 18, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Right,
+            Text = s.ToString("0.0", Tr.Culture), FontSize = 22, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Right,
             Foreground = new SolidColorBrush(Color.Parse(s >= 80 ? "#3DDC97" : s >= 60 ? "#FFD166" : "#FF9AA5")),
         });
         score.Children.Add(new TextBlock { Text = T("NOTA"), FontSize = 8.5, FontWeight = FontWeight.Bold, LetterSpacing = 1.5, HorizontalAlignment = HorizontalAlignment.Right, Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")) });
         Grid.SetColumn(score, 2);
         grid.Children.Add(score);
 
-        var btn = new Button { Classes = { "ghost" }, Padding = new Thickness(12, 6), FontSize = 10.5, MinWidth = 128, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var btn = new Button { Classes = { "ghost" }, Height = 30, Padding = new Thickness(12, 0), FontSize = 10.5, MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         if (port is not null)
         {
             btn.Content = port == PortKey ? T("ABRIR") : T("ABRIR NO LAUNCHER");
-            btn.FontWeight = FontWeight.Bold;
-            btn.Background = new SolidColorBrush(Color.Parse("#55FF2A6D"));
             btn.Click += async (_, _) => await OpenPortFromPageAsync(port);
         }
         else
@@ -188,17 +187,12 @@ public partial class MainWindow
 
         return new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#D90D0619")), BorderBrush = new SolidColorBrush(Color.Parse(port is not null ? "#403DDC97" : "#26FFFFFF")),
+            Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10), Child = grid,
             Opacity = why.Length > 0 ? 0.72 : 1,
         };
     }
 
-    private static Border RankingTag(string text, string color) => new()
-    {
-        Background = new SolidColorBrush(Color.Parse("#14FFFFFF")), CornerRadius = new CornerRadius(7), Padding = new Thickness(6, 1), VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock { Text = text, FontSize = 8.5, FontWeight = FontWeight.Black, LetterSpacing = 1, Foreground = new SolidColorBrush(Color.Parse(color)) },
-    };
 
     /// <summary>Sai da página e abre a tela do port (o mesmo caminho do card da biblioteca).</summary>
     private async Task OpenPortFromPageAsync(string port)

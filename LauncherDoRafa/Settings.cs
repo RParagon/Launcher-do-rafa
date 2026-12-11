@@ -200,6 +200,10 @@ public sealed class Settings
     public Dictionary<string, string> XenOptions { get; set; } = new();
     /// <summary>Já perguntamos sobre os atalhos (área de trabalho / Menu Iniciar)? Pergunta uma vez só.</summary>
     public bool ShortcutsAsked { get; set; }
+    /// <summary>A escolha "quais ports você quer testar?" da primeira abertura já foi feita (ou pulada).</summary>
+    public bool PortsPicked { get; set; }
+    /// <summary>Os ports marcados nessa escolha: ficam no menu lateral mesmo sem instalar.</summary>
+    public List<string> WantedPorts { get; set; } = new();
     /// <summary>VIctory AMD: a v3.1.10/v3.1.11 já pôs uma vez Qualidade e detalhe Alto (a "imagem de antes", desfeita).</summary>
     public bool VamdLookRestored { get; set; }
     /// <summary>VIctory AMD: já desfez uma vez o Qualidade/Alto da v3.1.10 (VamdSettings.UndoRestoredLook).</summary>
@@ -211,6 +215,8 @@ public sealed class Settings
     public Dictionary<string, string> VideoPix { get; set; } = new();
     /// <summary>Mostra a introdução animada ao abrir.</summary>
     public bool IntroEnabled { get; set; } = true;
+    /// <summary>A ajuda do Co-op já foi vista: nas próximas vezes ela abre recolhida.</summary>
+    public bool CoopHelpSeen { get; set; }
     /// <summary>Última versão do launcher aberta (para mostrar "O QUE MUDOU" uma vez a cada versão nova).</summary>
     public string LastVersionSeen { get; set; } = "";
     /// <summary>A sirene na introdução ao abrir.</summary>

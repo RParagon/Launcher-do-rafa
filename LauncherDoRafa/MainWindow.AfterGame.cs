@@ -190,6 +190,8 @@ public partial class MainWindow
         if (_settings.Sessions.Count > KeepSessions) _settings.Sessions.RemoveRange(0, _settings.Sessions.Count - KeepSessions);
         _settings.Save();
         ShowLastSession();
+        // o pedido de estrela só depois de uma partida de verdade que fechou normal (nunca na abertura)
+        if (s.Result == "ok" && s.Minutes >= 10) _ = MaybeShowStarsNagAsync();
     }
 
     /// <summary>SUA ÚLTIMA PARTIDA do port escolhido, no card NA SUA PLACA. Sem partida nesse port: escondido.</summary>
@@ -209,7 +211,7 @@ public partial class MainWindow
             "nao_abriu" => T("não abriu"),
             _ => T("fechou normal"),
         });
-        LastSessionText.Text = string.Join("  ·  ", parts);
+        LastSessionText.Text = F("Última partida: {0}", string.Join(", ", parts));
         LastSessionText.Foreground = last.Result == "ok" ? new SolidColorBrush(Color.Parse("#D9FFFFFF")) : Yellow;
         ToolTip.SetTip(LastSessionText, LastSessionText.Text + "\n\n" + F("Versão {0}. O FPS é medido com o jogo na frente e você jogando (sem menus e telas de carregamento); o mínimo é a média dos 10% piores momentos. Fica só no seu PC.",
             last.Version.Length > 0 ? last.Version : "?"));
@@ -245,7 +247,18 @@ public partial class MainWindow
     private void SetLastSessionVisible(bool on)
     {
         LastSessionBox.IsVisible = on;
-        HeroTagline.IsVisible = !on;
+        UpdateTagline();
+    }
+
+    /// <summary>
+    /// A linha de baixo do card NA SUA PLACA: o recado do port (para que placa é, onde ficam as configurações). Some com
+    /// a última partida no card e quando é só o genérico "Sempre na última versão.", que não diz nada de novo.
+    /// </summary>
+    private void UpdateTagline()
+    {
+        var text = HeroTagline.Text ?? "";
+        HeroTagline.IsVisible = !LastSessionBox.IsVisible && text.Length > 0 && text != T("Sempre na última versão.");
+        ToolTip.SetTip(HeroTagline, text);
     }
 
     private static (int Sessions, double Rate) Crashes(List<SessionLog> list, string version)
@@ -314,6 +327,7 @@ public partial class MainWindow
 
     private void InitAfterGame()
     {
+        HeroTagline.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) UpdateTagline(); };
         StatusAction2Btn.Click += async (_, _) =>
         {
             var fix = _statusFix2;

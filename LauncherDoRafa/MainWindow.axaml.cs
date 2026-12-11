@@ -225,6 +225,7 @@ public partial class MainWindow : Window
         ShortcutsBtn.Click += (_, _) => OpenShortcuts(firstTime: false);
         ShortcutsCancelBtn.Click += (_, _) => CloseShortcuts();
         ShortcutsSaveBtn.Click += (_, _) => SaveShortcuts();
+        InitPickPorts();
         ModsBtn.Click += (_, _) => OpenPage(ModsOverlay, OpenMods);
         ModsCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
         ModsDlCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
@@ -280,7 +281,10 @@ public partial class MainWindow : Window
         FoldersBtn.Click += (_, _) => OpenPage(FoldersOverlay, OpenFolders);
         SetupEasterEgg();
         WhatsNewOkBtn.Click += (_, _) => WhatsNewOverlay.IsVisible = false;
+        WhatsNewXBtn.Click += (_, _) => WhatsNewOverlay.IsVisible = false;
+        WhatsNewOlderBtn.Click += (_, _) => OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false);
         VersionsBtn.Click += async (_, _) => await OpenVersionsAsync();
+        ChangelogAllBtn.Click += async (_, _) => await OpenVersionsAsync();
         DiscordBtn.Click += (_, _) => OpenUrl(_cfg.DiscordInvite);
         // a faixa da Tropa do Juvitando em cima do sol: clicar abre o canal dele no YouTube
         JuvitandoBanner.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left) OpenUrl(JuvitandoUrl); };
@@ -306,6 +310,7 @@ public partial class MainWindow : Window
         };
         SetupChannelPicker();
         VersionsCloseBtn.Click += (_, _) => VersionsOverlay.IsVisible = false;
+        VersionsXBtn.Click += (_, _) => VersionsOverlay.IsVisible = false;
         VersionsLatestBtn.Click += async (_, _) => await ChooseVersionAsync(null);
         LauncherVersion.PointerPressed += (_, e) => { e.Handled = true; OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false); };
         ReadySaveTipUseBtn.Click += async (_, _) => await UseReadySaveFromTipAsync();
@@ -324,10 +329,28 @@ public partial class MainWindow : Window
         InstallLaterBtn.Click += (_, _) => CloseInstall();
         InstallBtn.Click += async (_, _) => await RunInstallAsync();
         FoldersCloseBtn.Click += (_, _) => CloseFolders();
+        ConfigLangBtn.Click += (_, _) => LanguageBtn.Flyout?.ShowAt(LanguageBtn);
+        ConfigShortcutsBtn.Click += (_, _) => OpenShortcuts(firstTime: false);
+        ConfigIntroToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (!FoldersOverlay.IsVisible) return;
+            _settings.IntroEnabled = ConfigIntroToggle.IsChecked == true;
+            _settings.Save();
+        };
+        ConfigOpenBaseBtn.Click += (_, _) => { Directory.CreateDirectory(Settings.Dir); OpenFolder(Settings.Dir); };
+        ConfigOpenBackupsBtn.Click += (_, _) => { Directory.CreateDirectory(SaveDest); OpenFolder(SaveDest); };
         FoldersDoneBtn.Click += (_, _) => CloseFolders();
         SavesCloseBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesDoneBtn.Click += (_, _) => SavesOverlay.IsVisible = false;
         SavesNowBtn.Click += async (_, _) => await BackupNowAsync();
+        PlayersNewLink.Click += (_, _) => { PlayerNameBox.IsVisible = true; PlayerNameBox.Focus(); };
+        SavesPortBox.SelectionChanged += (_, _) =>
+        {
+            // trocar o port aqui é o mesmo que escolher ele no menu, só que a página de Saves continua aberta
+            if (_savesPortFilling || SavesPortBox.SelectedItem is not ComboBoxItem { Tag: string port } || port == _settings.Gpu) return;
+            _ = SwitchVendorAsync(port);
+            OpenPage(SavesOverlay, OpenSaves);
+        };
         PlayerSaveBtn.Click += async (_, _) => await PlayerActionAsync("store", PlayerNameBox.Text);
         PlayerNewBtn.Click += async (_, _) => await PlayerActionAsync("switch", PlayerNameBox.Text);
         SavesImportBtn.Click += (_, _) =>
@@ -369,7 +392,8 @@ public partial class MainWindow : Window
         AddHandler(PointerPressedEvent, OnCapturePointer, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
+            if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && InstallOverlay.IsVisible) CloseInstall();
@@ -378,6 +402,10 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
+            // Ranking, Histórico e Mural não fechavam com Esc (nem com o B do controle, que manda Esc)
+            else if (e.Key == Key.Escape && RankingOverlay.IsVisible) RankingOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && HistoryOverlay.IsVisible) HistoryOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && MuralOverlay.IsVisible) MuralOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && StarsNagOverlay.IsVisible) CloseStarsNag();
             else if (e.Key == Key.Escape && DonateOverlay.IsVisible) DonateOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PreloadOverlay.IsVisible) PreloadOverlay.IsVisible = false;
@@ -534,6 +562,7 @@ public partial class MainWindow : Window
         if (!_settings.NoticeSeen) ShowNotice();
         else if (!_settings.InstallAsked && Installer.Drives().Count > 0) OpenInstall(firstTime: true); // uma vez, também para quem já usava
         else if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
         ShowWhatsNewIfUpdated(); // por cima das outras: quem atualizou vê o que mudou primeiro
         ShowPersianWelcomeOnce(); // em persa: as boas-vindas, uma vez, por cima de tudo
 
@@ -614,7 +643,9 @@ public partial class MainWindow : Window
             if (HasFolder && ResolveLaunchExe() != null)
             {
                 if (!await EnsureExtrasAsync()) return;
-                SetReady(T("Sem conexão com o GitHub. Usando a versão instalada."), warn: true);
+                // o erro diz o que ainda funciona e qual é o próximo passo
+                SetReady(T("Sem conexão com o GitHub. Dá para jogar a versão instalada."), warn: true);
+                ShowStatusAction(FixAction.Retry, T("TENTAR DE NOVO"));
             }
             else if (ex is NoReleaseYetException) // o Donnie antes da primeira release: não é falta de internet
             {
@@ -824,6 +855,7 @@ public partial class MainWindow : Window
                 When = before?.Tag == rel.Tag ? before.When : DateTime.Now,
             }, port);
             _settings.Save();
+            ApplySidebarVendor(); // o port acabou de ser instalado: entra na lista da barra lateral
             RefreshWhiplashGeneration(wasWhiplashV2);
             ApplyDefaultPreset(); // port novo: já com o preset de todos os ports
             if (IsDonnie) _ = RefreshDonnieMenuAsync(); // as opções do F1 da versão instalada
@@ -1049,11 +1081,13 @@ public partial class MainWindow : Window
         HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka ? "" : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
         HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && (donAmd || DonnieBanner() is null)) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
         VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : "VICTORY";
+        VersionLabel.Text = T("VERSÃO"); // o nome do port já está no título
         SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
         ToolTip.SetTip(SettingsBtn, amd ? T("Configurações do RAZDA4A XEN") : six ? T("Configurações do sixmoon (as mesmas do F1)") : donAmd ? T("Configurações do Donnie AMD") : don ? T("Configurações do Donnie (as mesmas do F1)") : dar ? T("Configurações do Darner (as mesmas do F1)") : fox ? T("Perfil do cool_fox") : mandy ? T("Configurações do mandy") : jnv ? T("Configurações do jaxe NVIDIA") : sand ? T("Configurações do SandBar (as mesmas do F1)") : mini ? T("Configurações do MiniXS") : turing ? T("Configurações do Turing (as mesmas do F1)") : T("Configurações do Victory (as mesmas do F1)"));
         SettingsTitle.Text = amd ? T("CONFIGURAÇÕES DO RAZDA4A XEN") : six ? T("CONFIGURAÇÕES DO SIXMOON") : donAmd ? T("CONFIGURAÇÕES DO DONNIE AMD") : don ? T("CONFIGURAÇÕES DO DONNIE") : dar ? T("CONFIGURAÇÕES DO DARNER") : fox ? T("CONFIGURAÇÕES DO COOL FOX") : mandy ? T("CONFIGURAÇÕES DO MANDY") : jnv ? T("CONFIGURAÇÕES DO JAXE NVIDIA")
             : hound ? T("CONFIGURAÇÕES DO FOXHOUND") : vamd ? T("CONFIGURAÇÕES DO VICTORY AMD") : scarlett ? T("CONFIGURAÇÕES DO SCARLETTPORT") : rev ? T("CONFIGURAÇÕES DO REVICTORY") : wolf ? T("CONFIGURAÇÕES DO OLD WOLF") : belo ? T("CONFIGURAÇÕES DO BELOBUG") : bogdy ? T("CONFIGURAÇÕES DO VICTORY BOGDY") : IsAlpha ? T("CONFIGURAÇÕES DO DONNIE ALPHA") : larp ? T("CONFIGURAÇÕES DO LARP") : sand ? T("CONFIGURAÇÕES DO SANDBAR") : mini ? T("CONFIGURAÇÕES DO MINIXS") : turing ? T("CONFIGURAÇÕES DO TURING") : leila ? T("CONFIGURAÇÕES DO LEILA") : whip ? (whipNv ? T("CONFIGURAÇÕES DO WHIPLASH NVIDIA") : T("CONFIGURAÇÕES DO WHIPLASH AMD")) : xmem ? T("CONFIGURAÇÕES DO VICTORY XMEM") : T("CONFIGURAÇÕES DO VICTORY");
+        SettingsTitle.Text = F("Configurações do {0}", InfoOf(PortKey).Name); // título de janela: uma frase, sem caixa alta
         SettingsSub.Text = IsWhiplashV2
             ? IsWhipNv ? T("Whiplash NVIDIA v2: opções de abertura. No jogo, F10 abre as opções gráficas e F9 mostra o desempenho.") : T("Whiplash AMD v2: opções de abertura com os padrões da equipe. O cache e as configurações ficam separados da versão anterior.")
             : scarlett
@@ -1094,7 +1128,7 @@ public partial class MainWindow : Window
             : T("São as mesmas opções do menu F1. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu completo, F3 mostra o painel de estatísticas.");
         SettingsResetBtn.Content = amd ? T("PADRÃO DO XEN") : six ? T("PADRÃO DO SIXMOON") : don ? T("PADRÃO DO DONNIE") : dar ? T("PADRÃO DO DARNER") : fox ? T("PADRÃO DO COOL FOX") : mandy ? T("PADRÃO DO MANDY")
             : whip ? T("PADRÃO DO WHIPLASH") : hound || vamd || jnv || scarlett || rev || wolf || belo || bogdy || larp || sand || mini || turing || leila || xmem ? T("PADRÃO") : T("PADRÃO DO VICTORY");
-        BindingsOpenBtn.Content = hound || vlike ? T("JANELA DO PORT") : T("TECLAS E MOUSE");
+        BindingsOpenBtn.Content = hound || vlike ? T("Janela do port") : T("Teclas e mouse");
         ToolTip.SetTip(BindingsOpenBtn, hound || vlike ? T("Abre a janela do próprio port: opções avançadas, teclas, consertar shaders, logs") : T("Escolher as teclas do mouse e teclado do Victory"));
         ToolTip.SetTip(SettingsResetBtn, amd ? T("Volta todas as opções do XEN ao padrão (perfil Principal)")
             : fox ? T("Volta para o perfil automático (pela placa) e tira as opções escolhidas aqui")
@@ -1123,8 +1157,8 @@ public partial class MainWindow : Window
         var mismatch = suggested is not null && suggested != PortVendor;
         GpuHint.Text = name.Length == 0 ? ""
             : mismatch ? (amd || vlike ? F("⚠ Sua placa: {0}. Para NVIDIA, escolha NVIDIA.", name) : F("⚠ Sua placa: {0}. Para AMD, escolha AMD.", name))
-            : F("Sua placa: {0}", name);
-        GpuHint.Foreground = mismatch ? Yellow : new SolidColorBrush(Color.Parse("#80FFFFFF"));
+            : name;
+        GpuHint.Foreground = mismatch ? Yellow : Brushes.White;
         GpuHint.IsVisible = name.Length > 0;
         ToolTip.SetTip(VendorNvidiaBtn, T("Victory NVIDIA: para placas GeForce RTX e GTX 16"));
         ToolTip.SetTip(VendorAmdBtn, T("RAZDA4A XEN: para placas Radeon RX 6000, 7000 e 9000 (RDNA2 ou mais nova)"));
@@ -1762,7 +1796,6 @@ public partial class MainWindow : Window
 
     private void OpenFolders()
     {
-        FoldersTitle.Text = F("PASTAS · {0}", PortDisplayName.ToUpperInvariant());
         FoldersNote.Text = "";
         FoldersList.Children.Clear();
         _foldersCts?.Cancel();
@@ -1775,8 +1808,13 @@ public partial class MainWindow : Window
             first = false;
             FoldersList.Children.Add(FolderRow(item, ct));
         }
-        FoldersPortTitle.Text = F("PORT ESCOLHIDO · {0}", PortDisplayName.ToUpperInvariant());
-        FoldersTitle.Text = T("PASTAS E ESPAÇO");
+        FoldersPortTitle.Text = F("PASTAS DO PORT · {0}", PortDisplayName.ToUpperInvariant());
+        FoldersTitle.Text = T("Configurações");
+        ConfigLangText.Text = Tr.Culture.NativeName is { Length: > 0 } lang ? char.ToUpper(lang[0], Tr.Culture) + lang[1..] : "";
+        ConfigIntroToggle.IsChecked = _settings.IntroEnabled;
+        ConfigShortcutsRow.IsVisible = Shortcuts.Supported || PreviewMode;
+        ConfigBaseText.Text = Settings.Dir;
+        ConfigBackupsText.Text = SaveDest;
         BuildSpaceSummary(ct);
         FoldersOverlay.IsVisible = true;
     }
@@ -1870,6 +1908,7 @@ public partial class MainWindow : Window
         _settings.InstallAsked = true; // depois dá pelo PASTAS
         _settings.Save();
         if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
     }
 
     private async Task RunInstallAsync()
@@ -4311,12 +4350,12 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task OpenVersionsAsync()
     {
-        VersionsTitle.Text = F("VERSÕES DO {0}", EngineName.ToUpperInvariant());
+        VersionsTitle.Text = F("Versões do {0}", EngineName);
         VersionsSub.Text = IsAmd
             ? T("Uma wave nova não abriu o jogo? Escolha uma anterior: o launcher instala essa e não troca sozinho até você voltar para a mais recente.")
             : T("Uma versão nova não abriu o jogo? Escolha uma anterior: o launcher instala essa e não troca sozinho até você voltar para a mais recente.");
         VersionsLatestBtn.IsVisible = PinnedTag is not null;
-        VersionsNote.Text = PinnedTag is { } p ? F("Fixada na {0}.", p) : T("Agora: sempre a mais recente.");
+        VersionsNote.Text = PinnedTag is { } p ? F("Você está fixado na {0}.", p) : T("Agora: sempre a mais recente.");
         VersionsList.Children.Clear();
         VersionsList.Children.Add(new TextBlock { Text = T("Carregando as versões..."), FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")) });
         VersionsOverlay.IsVisible = true;
@@ -4364,46 +4403,70 @@ public partial class MainWindow : Window
         foreach (var v in list.Take(40))
         {
             var tags = new List<string>();
-            if (v.Tag == newest) tags.Add(T("a mais recente"));
-            if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
+                        if (v.Tag == latest && latest != newest) tags.Add(T("a marcada como estável pelo autor"));
             if (v.Preview) tags.Add(T("versão de teste"));
             if (IsAmd || mirrorOnly && !originGone) { } // no XEN, as waves antigas só ficam no backup mesmo
             else if (!v.Official) tags.Add(T("só no backup (a origem apagou)"));
             else if (v.Backup) tags.Add(T("com backup"));
             var mine = v.Tag == installed;
+            var pinned = PinnedTag == v.Tag;
+            // a linha em destaque é a que está em uso: a instalada (ou, sem nada instalado ainda, a fixada)
+            var current = mine || (installed is null && pinned);
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock
-            {
-                Text = v.Tag + (PinnedTag == v.Tag ? "  📌" : ""), FontSize = 13, FontWeight = FontWeight.Bold,
-                Foreground = mine ? Green : Brushes.White,
-            });
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            head.Children.Add(new TextBlock { Text = v.Tag, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+            if (v.Tag == newest) head.Children.Add(VersionPill(T("MAIS RECENTE"), "#3DDC97"));
+            if (pinned) head.Children.Add(VersionPill(T("FIXADA"), "#FF7AA2"));
+            text.Children.Add(head);
             var date = v.Published?.ToLocalTime().ToString("g", Tr.Culture);
             text.Children.Add(new TextBlock
             {
                 Text = string.Join("  ·  ", new[] { date }.Concat(tags).Where(x => !string.IsNullOrEmpty(x))),
-                FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#99FFFFFF")), TextWrapping = TextWrapping.Wrap,
+                FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")), TextWrapping = TextWrapping.Wrap,
             });
             row.Children.Add(text);
             // instalada mas não fixada (o launcher quer trocar por outra, ex.: a mais nova que não baixa): dá para ficar nela
-            var keep = mine && PinnedTag != v.Tag && v.Tag != latest;
-            var btn = new Button
+            var keep = mine && !pinned && v.Tag != latest;
+            Control side;
+            if (current && !keep)
+                side = new TextBlock
+                {
+                    Text = T("EM USO"), FontSize = 11, FontWeight = FontWeight.Black, LetterSpacing = 1, Width = 110, TextAlignment = TextAlignment.Center,
+                    Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")), VerticalAlignment = VerticalAlignment.Center,
+                };
+            else
             {
-                Content = keep ? T("FICAR NESTA") : mine ? T("INSTALADA") : T("USAR ESTA"), IsEnabled = !mine || keep, Classes = { "ghost" },
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
-            };
-            var tag = v.Tag;
-            // só a "Latest" da origem desfixa (volta ao "sempre a mais recente"); qualquer outra fica fixada
-            btn.Click += async (_, _) => await ChooseVersionAsync(tag == latest ? null : tag);
-            Grid.SetColumn(btn, 1);
-            row.Children.Add(btn);
+                var btn = new Button
+                {
+                    Content = keep ? T("FICAR NESTA") : T("USAR ESTA"), Classes = { "ghost" }, Width = 110, Height = 28, Padding = new Thickness(0),
+                    HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                var tag = v.Tag;
+                // só a "Latest" da origem desfixa (volta ao "sempre a mais recente"); qualquer outra fica fixada
+                btn.Click += async (_, _) => await ChooseVersionAsync(tag == latest ? null : tag);
+                side = btn;
+            }
+            side.Margin = new Thickness(10, 0, 0, 0);
+            Grid.SetColumn(side, 1);
+            row.Children.Add(side);
             VersionsList.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.Parse(mine ? "#1A3DDC97" : "#0FFFFFFF")), CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 8), Child = row,
+                Background = new SolidColorBrush(Color.Parse(current ? "#2EFF2A6D" : "#0AFFFFFF")), CornerRadius = new CornerRadius(8),
+                BorderBrush = new SolidColorBrush(Color.Parse(current ? "#FF2A6D" : "#1FFFFFFF")), BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 7), Child = row,
             });
         }
     }
+
+    /// <summary>Etiqueta de contorno (MAIS RECENTE, FIXADA, NOVO...): a mesma em toda tela.</summary>
+    internal static Border VersionPill(string text, string color) => new()
+    {
+        BorderBrush = new SolidColorBrush(Color.Parse(color)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9),
+        Height = 18, Padding = new Thickness(8, 0), VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = text, FontSize = 9.5, FontWeight = FontWeight.Bold, LetterSpacing = 1, Foreground = new SolidColorBrush(Color.Parse(color)), VerticalAlignment = VerticalAlignment.Center },
+    };
 
     /// <summary>Fixa a versão (null = volta para a mais recente) e já instala.</summary>
     private async Task ChooseVersionAsync(string? tag)
@@ -4423,8 +4486,9 @@ public partial class MainWindow : Window
     {
         VersionLatest.Text = rel.Tag;
         UpdateVersionRow();
-        ChangelogTitle.Text = rel.FromMirror ? F("NOVIDADES  ·  {0}  ·  BACKUP", rel.Tag) : F("NOVIDADES  ·  {0}", rel.Tag);
-        ChangelogDate.Text = rel.Published?.ToLocalTime().ToString("d", Tr.Culture) ?? "";
+        ChangelogTitle.Text = T("NOVIDADES");
+        var relDate = rel.Published?.ToLocalTime().ToString("d", Tr.Culture) ?? "";
+        ChangelogDate.Text = rel.Tag + (relDate.Length > 0 ? " · " + relDate : "") + (rel.FromMirror ? " · " + T("backup") : "");
         var notes = CleanMarkdown(MirrorNotes.WithoutHeader(rel.Notes));
         ChangelogText.Text = string.IsNullOrWhiteSpace(notes) ? T("Sem notas para esta versão.") : notes;
     }
@@ -4742,43 +4806,76 @@ public partial class MainWindow : Window
     {
         var help = new SolidColorBrush(Color.Parse("#8CFFFFFF"));
         SettingsList.Children.Clear();
+        SettingsTabs.Children.Clear();
+        _settingsRows.Clear();
+        _settingsPanels.Clear();
         _settingsCombos.Clear();
         _presetButtons.Clear();
         if (BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
-        var first = true;
+        // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
+        StackPanel? panel = null;
+        StackPanel Section(string title)
+        {
+            var p = new StackPanel();
+            _settingsPanels.Add(p);
+            SettingsList.Children.Add(p);
+            var index = _settingsPanels.Count - 1;
+            var tab = new Button { Classes = { "settab" }, Content = new TextBlock { Text = TabTitle(title), TextWrapping = TextWrapping.Wrap } };
+            tab.Click += (_, _) => SelectSettingsTab(index);
+            SettingsTabs.Children.Add(tab);
+            return p;
+        }
         foreach (var opt in CurrentOptions)
         {
-            if (opt.Section is { } section)
-            {
-                SettingsList.Children.Add(new TextBlock
-                {
-                    Text = T(section), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
-                    Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")), Margin = new Thickness(0, first ? 0 : 10, 0, 0)
-                });
-            }
-            first = false;
+            if (opt.Section is { } section) panel = Section(T(section));
+            panel ??= Section(T("Opções"));
             var combo = new ComboBox
             {
                 ItemsSource = opt.Values.Select(v => T(v.Label)).ToList(),
-                Width = 210, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                Width = 190, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12, Tag = opt
             };
             combo.SelectionChanged += (_, _) => OnSettingChanged(opt.Var);
             _settingsCombos[opt.Var] = combo;
 
-            var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             text.Children.Add(new TextBlock { Text = T(opt.Label), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White });
             if (opt.Help.Length > 0)
-                text.Children.Add(new TextBlock { Text = T(opt.Help), FontSize = 10.5, Foreground = help, TextWrapping = TextWrapping.Wrap });
+                text.Children.Add(new TextBlock { Text = T(opt.Help), FontSize = 11, Foreground = help, TextWrapping = TextWrapping.Wrap });
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Tag = opt };
             row.Children.Add(text);
             Grid.SetColumn(combo, 1);
             row.Children.Add(combo);
-            SettingsList.Children.Add(row);
+            // uma linha por opção, com o filete embaixo
+            var line = new Border { Child = row, Tag = opt, Padding = new Thickness(0, 7), BorderBrush = new SolidColorBrush(Color.Parse("#14FFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1) };
+            _settingsRows.Add(line);
+            panel.Children.Add(line);
         }
-        if (BuildExtraEnvRow() is { } extra) SettingsList.Children.Add(extra); // AVANÇADO: variáveis extras do port
+        if (BuildExtraEnvRow() is { } extra) Section(T("Avançado")).Children.Add(extra); // variáveis extras do port
+        SettingsTabs.IsVisible = _settingsPanels.Count > 1;
+        SelectSettingsTab(0);
+    }
+
+    private readonly List<Border> _settingsRows = [];
+    private readonly List<StackPanel> _settingsPanels = [];
+
+    /// <summary>"DESEMPENHO" vira "Desempenho": o nome da seção como aba.</summary>
+    private static string TabTitle(string section) =>
+        section.Length == 0 ? section : char.ToUpper(section[0], Tr.Culture) + section[1..].ToLower(Tr.Culture);
+
+    private void SelectSettingsTab(int index)
+    {
+        for (var k = 0; k < _settingsPanels.Count; k++)
+        {
+            _settingsPanels[k].IsVisible = k == index;
+            if (k < SettingsTabs.Children.Count && SettingsTabs.Children[k] is Button tab) tab.Classes.Set("selected", k == index);
+        }
+        // o recomendado e os presets abrem a primeira seção; nas outras, só as opções dela
+        foreach (var c in SettingsList.Children)
+            if (c is not StackPanel sp || !_settingsPanels.Contains(sp)) c.IsVisible = index == 0;
+        SettingsScroll.Offset = default;
     }
 
     /// <summary>Preenchendo as listas ao abrir: não conta como mudança.</summary>
@@ -5238,6 +5335,7 @@ public partial class MainWindow : Window
         _settings.Save();
         if (!_settings.InstallAsked && Installer.Drives().Count > 0) OpenInstall(firstTime: true);
         else if (!_settings.ShortcutsAsked && Shortcuts.Supported) OpenShortcuts(firstTime: true);
+        else OfferPickPorts();
     }
 
     /// <summary>
@@ -5281,7 +5379,7 @@ public partial class MainWindow : Window
     {
         if (_settingsCombos.Count < CurrentOptions.Length) return;
         var sel = SelectedSettings();
-        foreach (var row in SettingsList.Children.OfType<Grid>())
+        foreach (var row in _settingsRows)
         {
             if (row.Tag is not VictoryOption opt) continue;
             row.IsVisible = opt.OnlyWhenVar is null || sel.GetValueOrDefault(opt.OnlyWhenVar) == opt.OnlyWhenValue;
@@ -6681,8 +6779,26 @@ public partial class MainWindow : Window
         SavesAllPortsBtn.IsVisible = false;
         SavesNote.Text = "";
         SavesAutoCheck.IsChecked = _settings.AutoSaveBackup;
+        PlayerNameBox.IsVisible = false;
+        FillSavesPorts();
         RefreshSaves();
         SavesOverlay.IsVisible = true;
+    }
+
+    private bool _savesPortFilling;
+
+    /// <summary>O seletor de port da página de Saves: o port aberto e os instalados.</summary>
+    private void FillSavesPorts()
+    {
+        _savesPortFilling = true;
+        SavesPortBox.Items.Clear();
+        foreach (var port in AllPorts.Where(p => p == _settings.Gpu || IsPortInstalled(p)))
+        {
+            var item = new ComboBoxItem { Content = InfoOf(port).Name, Tag = port, FontSize = 12 };
+            SavesPortBox.Items.Add(item);
+            if (port == _settings.Gpu) SavesPortBox.SelectedItem = item;
+        }
+        _savesPortFilling = false;
     }
 
     /// <summary>A missão e a porcentagem do save mais novo, lidas fora da tela (some se não der para ler).</summary>
@@ -6714,12 +6830,14 @@ public partial class MainWindow : Window
         MySavesTitle.IsVisible = list.Count > 0;
         foreach (var s in list)
         {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            row.Children.Add(new TextBlock { Text = s.Text, FontSize = 12.5, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
-            var when = new TextBlock { Text = s.When.ToString("g", Tr.Culture), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(when, 1);
-            row.Children.Add(when);
-            MySavesList.Children.Add(new Border { Child = row, Background = new SolidColorBrush(Color.Parse("#0FFFFFFF")), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6) });
+            var row = new StackPanel { Spacing = 1 };
+            row.Children.Add(new TextBlock { Text = s.Text, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Text = s.When.ToString("g", Tr.Culture), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")) });
+            MySavesList.Children.Add(new Border
+            {
+                Child = row, Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#14FFFFFF")),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6),
+            });
         }
     }
 
@@ -6915,7 +7033,7 @@ public partial class MainWindow : Window
     {
         if (_eggBitmap is null || _eggTimer is not null) return;
         // não atrapalha: nem com uma tela aberta por cima, nem durante a introdução
-        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || CoopOverlay.IsVisible || StarsNagOverlay.IsVisible || DonateOverlay.IsVisible
+        if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || CoopOverlay.IsVisible || DonateOverlay.IsVisible
             || InstallOverlay.IsVisible || NoticeOverlay.IsVisible || WhatsNewOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible || PcCheckOverlay.IsVisible) return;
         EasterEggBox.IsVisible = true;
         _eggStart = DateTime.Now;
@@ -6974,17 +7092,19 @@ public partial class MainWindow : Window
     private void OpenWhatsNew(List<ChangelogSection> sections, bool updated)
     {
         if (sections.Count == 0) return;
-        WhatsNewTitle.Text = updated ? F("O QUE MUDOU NA v{0}", Changelog.Current.ToString(3)) : T("NOVIDADES DO LAUNCHER");
-        WhatsNewSub.Text = updated ? T("O launcher se atualizou sozinho. Veja o que tem de novo:") : T("O que mudou nas últimas versões:");
+        WhatsNewTitle.Text = updated ? F("O que mudou na v{0}", Changelog.Current.ToString(3)) : T("Novidades do launcher");
+        WhatsNewSub.Text = updated ? T("O LAUNCHER SE ATUALIZOU") : T("AS ÚLTIMAS VERSÕES");
+        WhatsNewOlderBtn.IsVisible = updated;
+        WhatsNewHint.Text = updated ? "" : T("Para ver de novo: clique no número da versão, lá em cima.");
         WhatsNewList.Children.Clear();
         foreach (var sec in sections)
         {
-            var box = new StackPanel { Spacing = 5 };
+            var box = new StackPanel { Spacing = 9 };
             if (sections.Count > 1 || !updated)
                 box.Children.Add(new TextBlock { Text = sec.Title.ToUpperInvariant(), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
                                                  Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
             foreach (var item in sec.Items)
-                box.Children.Add(new TextBlock { Text = item, FontSize = 12.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, LineHeight = 19 });
+                box.Children.Add(WhatsNewItem(item));
             WhatsNewList.Children.Add(box);
         }
         WhatsNewOverlay.IsVisible = true;
@@ -7385,7 +7505,7 @@ public partial class MainWindow : Window
         {
             var done = SetRevealAt((DateTime.Now - _revealStart).TotalSeconds);
             if (!done) RequestAnimationFrame(Frame);
-            else { var nag = MaybeShowStarsNagAsync(); var nudge = MaybeShowDonateNudgeAsync(); var pw = MaybeShowPortWatchNudgeAsync(); } // a campanha das estrelas, o aviso da caixinha e o do PortWatch, depois da entrada
+            else { var nudge = MaybeShowDonateNudgeAsync(); var pw = MaybeShowPortWatchNudgeAsync(); } // o aviso da caixinha e o do PortWatch, depois da entrada (a estrela: só depois de uma partida)
         }
         RequestAnimationFrame(Frame);
     }
@@ -8046,6 +8166,7 @@ public partial class MainWindow : Window
         if (_settings.ShortcutsAsked) return;
         _settings.ShortcutsAsked = true;
         _settings.Save();
+        OfferPickPorts(); // o último passo da primeira abertura
     }
 
     private void SaveShortcuts()
@@ -8235,7 +8356,7 @@ public partial class MainWindow : Window
         ApplyVendorUi();
         if (IsMandy || IsJaxeNv || IsBogdy || IsLarpAny || IsWhipNv && IsWhiplashV2) RefreshPreloadStatus();
         GpuHint.IsVisible = true;
-        GpuHint.Text = amd ? F("Sua placa: {0}", "AMD Radeon RX 7600") : F("Sua placa: {0}", "NVIDIA GeForce RTX 4070");
+        GpuHint.Text = amd ? "AMD Radeon RX 7600" : "NVIDIA GeForce RTX 4070";
         var rel = IsWhiplash
             ? new ReleaseInfo(IsWhiplashV2 ? "v2.0.0" : "v2026.11.29-b1", (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") + (IsWhiplashV2 ? " v2.0.0" : " 2026.11.29-b1"),
                 "## Whiplash 2026.11.29-b1\n> Compilado pelo Launcher do Rafa a partir do código-fonte do Whiplash (torrent oficial, conferido peça por peça).",
@@ -8460,10 +8581,10 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 _settings.PinnedVersion[_settings.Gpu] = "v2026.11.29.01";
                 if (HasFolder) _settings.SetInstalled(_settings.GamePath, new InstallRecord { Tag = "v2026.11.29.01" }, _settings.Gpu);
-                VersionsTitle.Text = F("VERSÕES DO {0}", EngineName.ToUpperInvariant());
+                VersionsTitle.Text = F("Versões do {0}", EngineName);
                 VersionsSub.Text = T("Uma versão nova não abriu o jogo? Escolha uma anterior: o launcher instala essa e não troca sozinho até você voltar para a mais recente.");
                 VersionsLatestBtn.IsVisible = true;
-                VersionsNote.Text = F("Fixada na {0}.", "v2026.11.29.01");
+                VersionsNote.Text = F("Você está fixado na {0}.", "v2026.11.29.01");
                 if (IsAmd)
                 {
                     var pin = "Wave 14 · f4d804c";
@@ -8566,6 +8687,12 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 ReadySaveTip.IsVisible = true;
+                break;
+            case "pickports":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                OpenPickPorts();
                 break;
             case "install":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

@@ -9,6 +9,24 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 📚 Menu lateral mais curto: o **Donnie** fica fixo no topo e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
+- 🔤 Iniciais coloridas: cada port tem as **iniciais dele numa cor própria** no menu e na Biblioteca. O Donnie fica com a arte dele.
+- 💬 Comunidade: junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas, abrindo pelo Mural. A **caixinha** fica ao lado dos recados, com a meta e os valores.
+- ⚙️ Configurações: a antiga tela **Pastas** virou **Configurações**, no pé do menu, com idioma, abertura animada, atalhos, privacidade e as pastas.
+- 🧭 Primeira abertura: a tela **Quais ports você quer testar?** mostra as capas dos ports da sua placa. Os escolhidos vão para o menu, prontos para instalar. Quem já tem port instalado não vê essa tela.
+- 🗂️ Biblioteca em grade: vários ports por linha, com o **nome na capa** e o estado embaixo dela (instalado, % sem cair), **busca** por port ou autor e filtros com a contagem.
+- 🎮 Página do port: a **estabilidade** virou a primeira etiqueta, e **JOGAR**, **MOD MENU**, **CONFIGURAR** e **VÍDEOS** ficam na mesma linha. O cartão de novidades ganhou o link **Ver todas as versões**.
+- 🔔 Aviso de versão nova: agora é uma **faixa em cima do banner**, com lugar próprio, e não cobre mais nada.
+- 🌐 Sem conexão: o aviso diz que dá para jogar a versão instalada e tem o botão **TENTAR DE NOVO**.
+- 🛠️ Configurações do port: janela mais larga, com as seções (Imagem, Desempenho, Controles...) em **abas à esquerda**.
+- 💾 Saves e Mods: viraram páginas com o port numa lista no topo. Em Mods, o **truekeys** ficou num cartão só, com a chave de ligar.
+- 🕘 Versões: a que você usa aparece como **EM USO**, a mais nova como **MAIS RECENTE** e a fixada como **FIXADA**.
+- 🩺 Seu PC está pronto?: começa com o resumo (problemas, avisos e itens certos), e os itens certos ficam recolhidos.
+- 📰 O que mudou: cada linha tem uma etiqueta (**NOVO**, **MELHOROU** ou **CORRIGIDO**), um título e a explicação.
+- ⭐ Pedido de estrela: virou um **aviso pequeno no canto**, só depois de uma partida, e não trava mais o launcher. Os pedidos (estrela, nota do port, doação) aparecem **no máximo um por abertura**.
+- ⌨️ Esc: (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
+- ✨ Visual: as janelas têm o mesmo título, o mesmo **✕** e um só botão principal, com sombra para se destacarem do fundo.
+
 ## v3.1.34 · 10/12/2026
 
 - 🖱️ Corrigido: no VODKA v0.5.3 com o truekeys ligado, o mouse não virava a câmera. O VODKA novo passou a ler o mouse por conta própria e o truekeys ficava sem ele; o launcher agora pede para o VODKA deixar o mouse com a janela do jogo.

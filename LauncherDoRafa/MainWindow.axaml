@@ -156,6 +156,7 @@
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -341,7 +342,164 @@
       <Setter Property="BorderBrush" Value="#38FFFFFF"/>
     </Style>
     <!-- cartões de baixo -->
+    <!-- as sombras do launcher, em níveis: cartão (só o filete claro em cima), flutuante (avisos) e janela.
+         O brilho rosa (0 10 28 #66FF2A6D) fica só no botão principal da tela. -->
+    <!-- ===== sistema visual (canvas de 11/12): três níveis de botão, títulos e abas iguais em toda tela ===== -->
+    <!-- ação principal da tela ou da janela: uma só por tela -->
+    <Style Selector="Button.cta">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="16,0"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Black"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#FF2A6D"/>
+          <GradientStop Offset="1" Color="#FF8F3D"/>
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Button.cta /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="0 8 22 0 #59FF2A6D"/>
+    </Style>
+    <Style Selector="Button.cta:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#FF4F88"/>
+          <GradientStop Offset="1" Color="#FFAA5C"/>
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Button.cta:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="#E0245F"/>
+    </Style>
+    <Style Selector="Button.cta:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2AFFFFFF"/>
+      <Setter Property="Foreground" Value="#99FFFFFF"/>
+      <Setter Property="BoxShadow" Value="none"/>
+    </Style>
+    <!-- ação de apoio em texto (Ver todas as versões, Recarregar, Pular) -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="2,2"/>
+      <Setter Property="Foreground" Value="#FF7AA2"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#FFD166"/>
+    </Style>
+    <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <!-- o X das janelas: sempre no canto de cima, do mesmo tamanho -->
+    <!-- as seções de um modal com abas à esquerda (configurações do port) -->
+    <Style Selector="Button.settab">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#B3FFFFFF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.settab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#14FFFFFF"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.settab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#40FF2A6D"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.xclose">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Background" Value="#1FFFFFFF"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.xclose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#55FF2A6D"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <!-- título de página (20), título de janela (16), linha de apoio (12) e rótulo de seção (11) -->
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="20"/>
+      <Setter Property="FontWeight" Value="Black"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="ExtraBold"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#B8B2C6"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.eyebrow">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="LetterSpacing" Value="2"/>
+      <Setter Property="Foreground" Value="#FF7AA2"/>
+    </Style>
+    <!-- abas de página (Comunidade) -->
+    <Style Selector="Button.pagetab">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0,0,0,2"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#B8B2C6"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="14,0"/>
+      <Setter Property="CornerRadius" Value="0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.pagetab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.pagetab.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="#FF2A6D"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <!-- cartão de página: nível 0 (sem sombra, borda de 1 px e filete claro no topo) -->
+    <Style Selector="Border.pagecard">
+      <Setter Property="Background" Value="#0AFFFFFF"/>
+      <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="14,12"/>
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #14FFFFFF"/>
+    </Style>
+    <Style Selector="Border.modal">
+      <Setter Property="BoxShadow" Value="0 24 64 0 #B3000000"/>
+    </Style>
     <Style Selector="Border.infocard">
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #14FFFFFF"/>
       <Setter Property="Background" Value="#E6140F1E"/>
       <Setter Property="BorderBrush" Value="#26FFFFFF"/>
       <Setter Property="BorderThickness" Value="1"/>
@@ -411,6 +569,7 @@
       <Setter Property="MinHeight" Value="44"/>
     </Style>
     <Style Selector="Path.rowIcon">
+      <Setter Property="IsVisible" Value="False"/>
       <Setter Property="Width" Value="14"/>
       <Setter Property="Height" Value="14"/>
       <Setter Property="Stretch" Value="Uniform"/>
@@ -638,17 +797,25 @@
       <!-- ===================== TELA (estilo biblioteca): barra lateral com os ports | banner do port + cartões ===================== -->
       <Grid x:Name="ShellGrid" ColumnDefinitions="196,*">
         <!-- barra lateral: logo, navegação, o presente em destaque e a lista dos ports -->
-        <Border x:Name="Sidebar" Background="#F20C0915" BorderBrush="#1FFFFFFF" BorderThickness="0,0,1,0">
+        <Border x:Name="Sidebar" ZIndex="1" Background="#F20C0915" BorderBrush="#1FFFFFFF" BorderThickness="0,0,1,0" BoxShadow="8 0 24 0 #59000000">
           <DockPanel x:Name="LeftColumn" Margin="12,10,12,10">
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-              <TextBlock x:Name="LauncherVersion" Classes="navlabel" Text="v3.0.0" FontSize="10" Foreground="#66FFFFFF" Margin="8,0,0,2" Cursor="Hand"
-                         VerticalAlignment="Center" ToolTip.Tip="O que mudou nas últimas versões"/>
-              <!-- recolher a barra (só os ícones) -->
-              <Button Grid.Column="1" x:Name="SidebarToggleBtn" Classes="win" Width="30" Height="24" ToolTip.Tip="Recolher o menu">
+            <!-- o pé do menu: Configurações (era "Pastas", no meio do menu), a versão e o recolher -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+              <Button x:Name="SidebarToggleBtn" Classes="win" Width="30" Height="22" HorizontalAlignment="Right" ToolTip.Tip="Recolher o menu">
                 <Path x:Name="SidebarToggleIcon" Data="M6,0 L0,5 L6,10 M12,0 L6,5 L12,10" Stroke="{Binding $parent[Button].Foreground}"
                       StrokeThickness="1.5" Width="12" Height="10" Stretch="Uniform"/>
               </Button>
-            </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <Button x:Name="NavFoldersBtn" Classes="nav" ToolTip.Tip="Opções do launcher, pastas e espaço em disco">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M8,0 L9.4,0.2 L9.8,2.1 C10.4,2.3 10.9,2.6 11.4,3 L13.2,2.3 L14.2,3.3 L13.5,5.1 C13.9,5.6 14.2,6.2 14.4,6.8 L16.3,7.2 L16.3,8.8 L14.4,9.2 C14.2,9.8 13.9,10.4 13.5,10.9 L14.2,12.7 L13.2,13.7 L11.4,13 C10.9,13.4 10.4,13.7 9.8,13.9 L9.4,15.8 L7.8,15.8 L7.4,13.9 C6.8,13.7 6.2,13.4 5.7,13 L3.9,13.7 L2.9,12.7 L3.6,10.9 C3.2,10.4 2.9,9.8 2.7,9.2 L0.8,8.8 L0.8,7.2 L2.7,6.8 C2.9,6.2 3.2,5.6 3.6,5.1 L2.9,3.3 L3.9,2.3 L5.7,3 C6.2,2.6 6.8,2.3 7.4,2.1 L7.8,0.2 Z M8.6,5.2 A2.8,2.8 0 1 0 8.6,10.8 A2.8,2.8 0 1 0 8.6,5.2 Z"/>
+                    <TextBlock Text="Configurações" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
+                  </StackPanel>
+                </Button>
+                <TextBlock Grid.Column="1" x:Name="LauncherVersion" Classes="navlabel" Text="v3.0.0" FontSize="10.5" Foreground="#9A93AB" Margin="6,0,4,0" Cursor="Hand"
+                           VerticalAlignment="Center" ToolTip.Tip="O que mudou nas últimas versões"/>
+              </Grid>
+            </StackPanel>
             <!-- o topo (logo, navegação, presente) fica fixo; só a lista dos ports rola -->
             <StackPanel DockPanel.Dock="Top" Spacing="2">
               <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,2,0,10">
@@ -675,16 +842,20 @@
                   <TextBlock Text="Mods" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavFoldersBtn" Classes="nav" ToolTip.Tip="Pastas: saves, configurações, logs e cache do port">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Path Width="14" Height="12" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,2 C0,0.9 0.9,0 2,0 L6,0 L8,2 L14,2 C15.1,2 16,2.9 16,4 L16,11 C16,12.1 15.1,13 14,13 L2,13 C0.9,13 0,12.1 0,11 Z"/>
-                  <TextBlock Text="Pastas" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
-                </StackPanel>
-              </Button>
-              <Button x:Name="NavRankingBtn" Classes="nav" ToolTip.Tip="O ranking dos ports no PortWatch: nota, FPS na sua placa e quais servem no seu PC">
+              <Button x:Name="NavRankingBtn" Classes="nav" IsVisible="False" ToolTip.Tip="O ranking dos ports no PortWatch: nota, FPS na sua placa e quais servem no seu PC">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,9 L4,9 L4,16 L0,16 Z M6,0 L10,0 L10,16 L6,16 Z M12,5 L16,5 L16,16 L12,16 Z"/>
                   <TextBlock Text="Ranking" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="NavCoopBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Jogar com amigos: crie uma sala e mande o link">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Panel>
+                    <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M5,0 A3,3 0 1 1 4.99,0 Z M0,14 C0,9.5 2,8 5,8 C8,8 10,9.5 10,14 Z M11.5,1.5 A2.5,2.5 0 1 1 11.49,1.5 Z M11.5,14 C11.5,11 11,9.2 9.9,8.1 C13.6,7.2 16,9.4 16,14 Z"/>
+                    <Ellipse x:Name="CoopDot" IsVisible="False" Width="8" Height="8" Fill="#3DDC97" Stroke="#0C0915" StrokeThickness="1.5"
+                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0"/>
+                  </Panel>
+                  <TextBlock Text="Co-op" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
               <Button x:Name="NavHistoryBtn" Classes="nav" ToolTip.Tip="As suas partidas: tempo de jogo, FPS e quedas de cada port, lado a lado">
@@ -699,23 +870,13 @@
                   <TextBlock Text="Configurações" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavCoopBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Jogar com amigos: crie uma sala e mande o link">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Panel>
-                    <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M5,0 A3,3 0 1 1 4.99,0 Z M0,14 C0,9.5 2,8 5,8 C8,8 10,9.5 10,14 Z M11.5,1.5 A2.5,2.5 0 1 1 11.49,1.5 Z M11.5,14 C11.5,11 11,9.2 9.9,8.1 C13.6,7.2 16,9.4 16,14 Z"/>
-                    <Ellipse x:Name="CoopDot" IsVisible="False" Width="8" Height="8" Fill="#3DDC97" Stroke="#0C0915" StrokeThickness="1.5"
-                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0"/>
-                  </Panel>
-                  <TextBlock Text="Co-op" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
-                </StackPanel>
-              </Button>
-              <Button x:Name="NavReportsBtn" Classes="nav" ToolTip.Tip="Reportar um problema (com prints), ver as respostas e os problemas mais comuns de cada port">
+              <Button x:Name="NavReportsBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Reportar um problema (com prints), ver as respostas e os problemas mais comuns de cada port">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M0,0 L2,0 L2,16 L0,16 Z M3,1 L15,1 L12,5.5 L15,10 L3,10 Z"/>
                   <TextBlock Text="Reports" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                 </StackPanel>
               </Button>
-              <Button x:Name="NavMuralBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Recados de quem ajudou o projeto: reaja com um clique">
+              <Button x:Name="NavMuralBtn" Classes="nav" ToolTip.Tip="Comunidade: o mural de quem apoia, os vídeos, o ranking e os reports">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Panel>
                     <Path Width="14" Height="14" Stretch="Uniform" Fill="{Binding $parent[Button].Foreground}" Data="M2,0 L14,0 C15.1,0 16,0.9 16,2 L16,10 C16,11.1 15.1,12 14,12 L6,12 L2,15.5 L2,12 C0.9,12 0,11.1 0,10 L0,2 C0,0.9 0.9,0 2,0 Z"/>
@@ -725,7 +886,7 @@
                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-4,0"/>
                     </Panel>
                   </Panel>
-                  <TextBlock Text="Mural" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
+                  <TextBlock Text="Comunidade" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Classes="navlabel"/>
                   <!-- menu aberto: quantos recados novos -->
                   <Panel x:Name="MuralBadge" IsVisible="False" VerticalAlignment="Center">
                     <Border Classes="navlabel" Background="#FF2A6D" CornerRadius="8" MinWidth="18" Height="16" Padding="5,0">
@@ -754,8 +915,8 @@
               <!-- SEUS PORTS e o filtro por placa (Todos / NVIDIA / AMD): report #27 do painel, 04/12 -->
               <Border Classes="navlabel" Margin="8,10,4,4">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="SEUS PORTS" FontSize="9.5" FontWeight="Black" LetterSpacing="2" Foreground="#806F6780" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" x:Name="SidebarVendorBtn" Background="Transparent" BorderThickness="0" Padding="6,1" Cursor="Hand"
+                <TextBlock Text="DONNIE · FIXO" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#9A93AB" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" x:Name="SidebarVendorBtn" IsVisible="False" Background="Transparent" BorderThickness="0" Padding="6,1" Cursor="Hand"
                         ToolTip.Tip="Mostrar todos os ports, ou só os da sua placa">
                   <TextBlock x:Name="SidebarVendorText" Text="TODOS ▾" FontSize="9" FontWeight="Black" LetterSpacing="1" Foreground="#B3FF7AA2"/>
                 </Button>
@@ -798,9 +959,10 @@
           </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="44,*">
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+          <StackPanel>
           <!-- barra de cima (arrastar): estrelas, online, ferramentas, janela -->
-          <Grid x:Name="TopBar" Background="Transparent" ColumnDefinitions="*,Auto,Auto">
+          <Grid x:Name="TopBar" Height="44" Background="Transparent" ColumnDefinitions="*,Auto,Auto">
             <StackPanel Orientation="Horizontal" Margin="18,0,12,0" Spacing="6" VerticalAlignment="Center" ClipToBounds="True">
               <Button x:Name="StarsBtn" Classes="stars" Margin="0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -866,10 +1028,31 @@
               </Button>
             </StackPanel>
           </Grid>
+          <!-- AVISO: VERSÃO NOVA (do launcher ou do port), versão que cai muito, shaders desatualizados. Uma faixa com lugar
+               reservado em cima do conteúdo: aparece sem cobrir nada, em qualquer tela -->
+          <Border x:Name="UpdateBanner" IsVisible="False" Margin="16,2,16,6" Padding="12,6,6,6" CornerRadius="10"
+                  BorderBrush="#80FF2A6D" BorderThickness="1">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Offset="0" Color="#33FF2A6D"/>
+                <GradientStop Offset="1" Color="#14FF8A3D"/>
+              </LinearGradientBrush>
+            </Border.Background>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+              <TextBlock x:Name="UpdateBannerTitle" FontSize="12.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" x:Name="UpdateBannerText" FontSize="12" Foreground="#A6FFFFFF" VerticalAlignment="Center" Margin="10,0"
+                         TextTrimming="CharacterEllipsis"/>
+              <Button Grid.Column="2" x:Name="UpdateBannerBtn" Classes="cta" Content="ATUALIZAR" VerticalAlignment="Center"/>
+              <Button Grid.Column="3" x:Name="UpdateBannerClose" Classes="xclose" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip.Tip="Depois">
+                <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="8" Height="8"/>
+              </Button>
+            </Grid>
+          </Border>
+          </StackPanel>
 
           <!-- ===================== BIBLIOTECA: continuar jogando e a grade dos ports (abre a tela do port) ===================== -->
           <Grid x:Name="LibraryView" Grid.Row="1" Margin="16,4,16,14" RowDefinitions="Auto,Auto,*" IsVisible="False">
-            <Border x:Name="ContinueCard" Height="222" CornerRadius="16" ClipToBounds="True" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#120E1A">
+            <Border x:Name="ContinueCard" Height="124" CornerRadius="16" ClipToBounds="True" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#120E1A">
               <Grid>
                 <Image x:Name="ContinueArt" Source="/Assets/banner.jpg" Stretch="UniformToFill" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 <Border>
@@ -881,12 +1064,21 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <StackPanel Margin="24,16,20,16" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="CONTINUAR JOGANDO" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#FF7AA2"/>
+                <Grid Margin="22,10,20,10" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                <StackPanel Spacing="2" VerticalAlignment="Center" MaxWidth="340">
                   <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Image x:Name="ContinueLogo" IsVisible="False" Height="52" Stretch="Uniform" VerticalAlignment="Bottom" Margin="0,0,0,-2"
+                    <TextBlock Text="CONTINUAR JOGANDO" FontSize="10" FontWeight="Black" LetterSpacing="2" Foreground="#FF7AA2" VerticalAlignment="Center"/>
+                    <Border x:Name="ContinueHealthBox" CornerRadius="11" Padding="9,3" VerticalAlignment="Center" IsVisible="False">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse x:Name="ContinueHealthDot" Width="7" Height="7" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ContinueHealth" FontSize="10.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Image x:Name="ContinueLogo" IsVisible="False" Height="40" Stretch="Uniform" VerticalAlignment="Bottom" Margin="0,0,0,-2"
                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                    <TextBlock x:Name="ContinueTitle" Text="VICTORY" FontSize="52" FontWeight="Black" FontStyle="Italic" LetterSpacing="-2" Margin="-2,0,0,-6">
+                    <TextBlock x:Name="ContinueTitle" Text="VICTORY" FontSize="40" FontWeight="Black" FontStyle="Italic" LetterSpacing="-1.5" Margin="-2,0,0,-4">
                       <TextBlock.Foreground>
                         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                           <GradientStop Offset="0" Color="#FF3D8B"/>
@@ -900,7 +1092,9 @@
                     </TextBlock>
                   </StackPanel>
                   <TextBlock x:Name="ContinueMeta" FontSize="11.5" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis"/>
-                  <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2" Margin="22,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
                     <Border CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                       <Button x:Name="ContinuePlayBtn" Classes="primary" Height="40" MinWidth="150">
                         <StackPanel Orientation="Horizontal" Spacing="10">
@@ -910,49 +1104,38 @@
                       </Button>
                     </Border>
                     <Button x:Name="ContinueOpenBtn" Classes="ghost" Content="ABRIR O PORT" Height="40" Padding="14,0" VerticalContentAlignment="Center"/>
-                    <Border x:Name="ContinueHealthBox" CornerRadius="11" Padding="9,3" VerticalAlignment="Center" IsVisible="False">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse x:Name="ContinueHealthDot" Width="7" Height="7" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="ContinueHealth" FontSize="10.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                      </StackPanel>
-                    </Border>
                   </StackPanel>
                   <!-- o mesmo status da tela do port (baixando, atualizando, preparando...): não some na biblioteca -->
-                  <StackPanel x:Name="ContinueStatusBox" Spacing="5" Margin="0,4,0,0" MaxWidth="460" HorizontalAlignment="Left">
+                  <StackPanel x:Name="ContinueStatusBox" Spacing="5" Margin="0,6,0,0" MaxWidth="330" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                       <Ellipse x:Name="ContinueStatusDot" Width="7" Height="7" VerticalAlignment="Center"/>
-                      <TextBlock x:Name="ContinueStatusText" FontSize="11" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="440"/>
+                      <TextBlock x:Name="ContinueStatusText" FontSize="11" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="315"/>
                     </StackPanel>
-                    <ProgressBar x:Name="ContinueProgress" Classes="neon" Minimum="0" Maximum="100" Width="440" HorizontalAlignment="Left"/>
+                    <ProgressBar x:Name="ContinueProgress" Classes="neon" Minimum="0" Maximum="100" Width="330" HorizontalAlignment="Left"/>
                   </StackPanel>
                 </StackPanel>
+                </Grid>
               </Grid>
             </Border>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,12,0,10">
-              <StackPanel Spacing="1">
-                <TextBlock Text="Biblioteca" FontSize="19" FontWeight="Black" Foreground="White"/>
-                <TextBlock Text="Clique no port para abrir. A bolinha mostra como ele anda, pelos dados de quem joga pelo launcher." FontSize="11" Foreground="#99FFFFFF"
-                           TextTrimming="CharacterEllipsis"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" x:Name="LibraryFilters" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom"/>
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" Margin="2,12,0,10">
+              <TextBlock Text="Biblioteca" FontSize="19" FontWeight="Black" Foreground="White" VerticalAlignment="Center"/>
+              <!-- a busca: com 29 ports, achar um pelo nome (ou pelo autor) sem rolar -->
+              <TextBox Grid.Column="1" x:Name="LibrarySearch" Watermark="Buscar port ou autor" Width="210" Height="30" MinHeight="30" FontSize="12"
+                       Margin="14,0,0,0" Padding="10,5" CornerRadius="9" VerticalContentAlignment="Center" MaxLength="30"
+                       ToolTip.Tip="Digite o nome do port ou de quem fez"/>
+              <StackPanel Grid.Column="3" x:Name="LibraryFilters" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"/>
             </Grid>
-            <!-- uma fileira que rola para o lado (roda do mouse também), o último port usado primeiro; as sombras nas pontas
-                 mostram que tem mais para lá -->
+            <!-- a grade: rola para baixo, com o último port usado primeiro; a sombra embaixo mostra que tem mais -->
             <Panel Grid.Row="2">
-              <ScrollViewer x:Name="LibraryScroll" Classes="slim" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto">
-                <StackPanel x:Name="LibraryRow" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,12"/>
+              <ScrollViewer x:Name="LibraryScroll" Classes="slim" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                  <WrapPanel x:Name="LibraryRow" Orientation="Horizontal" Margin="0,6,0,12"/>
+                  <TextBlock x:Name="LibraryEmpty" IsVisible="False" FontSize="12.5" Foreground="#B8B2C6" Margin="4,18,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
               </ScrollViewer>
-              <Border x:Name="LibraryFadeLeft" Width="46" HorizontalAlignment="Left" IsHitTestVisible="False" Opacity="0">
+              <Border x:Name="LibraryFadeBottom" Height="40" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0" Margin="0,0,10,0">
                 <Border.Background>
-                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                    <GradientStop Offset="0" Color="#F00B0912"/>
-                    <GradientStop Offset="1" Color="#000B0912"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-              </Border>
-              <Border x:Name="LibraryFadeRight" Width="46" HorizontalAlignment="Right" IsHitTestVisible="False" Opacity="0">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,0%">
+                  <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
                     <GradientStop Offset="0" Color="#F00B0912"/>
                     <GradientStop Offset="1" Color="#000B0912"/>
                   </LinearGradientBrush>
@@ -1020,17 +1203,15 @@
                 <!-- modo terminal (JOGAR, PRÉ-COMPILAR): o banner escurece e o terminal aparece no lugar dos botões -->
                 <Border x:Name="HeroDim" IsVisible="False" IsHitTestVisible="False" Background="#D905010C"/>
                 <StackPanel x:Name="HeroContent" VerticalAlignment="Bottom" Margin="24,0,22,18" Spacing="6">
-                  <StackPanel Orientation="Horizontal">
-                    <WrapPanel x:Name="PortPageTags" VerticalAlignment="Center"/>
-                    <!-- VÍDEOS de quem joga o port (selo clicável, ao lado das etiquetas) -->
-                    <Button x:Name="VideosBtn" Padding="9,2" Margin="0,0,0,2" CornerRadius="9" VerticalAlignment="Center" Cursor="Hand"
-                            Background="#40FF2A6D" BorderBrush="#FF7AA2" BorderThickness="1"
-                            ToolTip.Tip="Vídeos de quem joga este port, com o PC de cada um (e mande o seu)">
-                      <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Width="7" Height="8" Stretch="Uniform" Fill="White" Data="M0,0 L10,6 L0,12 Z" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="VideosBtnText" Text="VÍDEOS" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                  <StackPanel x:Name="PortPageTagsRow" Orientation="Horizontal">
+                    <!-- a estabilidade do port: a primeira etiqueta (MainWindow.PortPage) -->
+                    <Border x:Name="PortPageHealthBox" CornerRadius="9" Padding="8,2" Margin="0,0,6,2" VerticalAlignment="Center" Background="#1A3DDC97" IsVisible="False">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse x:Name="PortPageHealthDot" Width="7" Height="7" Fill="#3DDC97" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PortPageHealth" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                       </StackPanel>
-                    </Button>
+                    </Border>
+                    <WrapPanel x:Name="PortPageTags" VerticalAlignment="Center"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <!-- a logo do port, quando ele tem uma (o mandy) -->
@@ -1084,15 +1265,9 @@
                   </Border>
                   <!-- os botões quebram para a linha de baixo numa janela estreita (o Donnie tem uma caixa a mais: o CONFIGURAR ficava cortado) -->
                   <DockPanel x:Name="HeroButtons" Margin="0,6,0,-6">
-                    <Border DockPanel.Dock="Right" x:Name="PortPageHealthBox" CornerRadius="10" Padding="10,5" Margin="0,0,0,6" VerticalAlignment="Center" Background="#1A3DDC97" IsVisible="False">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse x:Name="PortPageHealthDot" Width="8" Height="8" Fill="#3DDC97" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="PortPageHealth" FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                      </StackPanel>
-                    </Border>
                     <WrapPanel Orientation="Horizontal">
-                    <Border CornerRadius="12" BoxShadow="0 12 36 0 #73FF2A6D" Margin="0,0,10,6">
-                      <Button x:Name="PrimaryBtn" Classes="primary" Height="50" MinWidth="200">
+                    <Border CornerRadius="12" BoxShadow="0 10 28 0 #66FF2A6D" Margin="0,0,10,6">
+                      <Button x:Name="PrimaryBtn" Classes="primary" Height="50" MinWidth="168">
                         <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
                           <Path x:Name="PrimaryIcon" Width="14" Height="16" Stretch="Uniform" Fill="White" Data="M0,0 L14,8 L0,16 Z" VerticalAlignment="Center"/>
                           <TextBlock x:Name="PrimaryText" Text="AGUARDE" FontSize="21" FontWeight="Black" FontStyle="Italic" LetterSpacing="4" VerticalAlignment="Center"/>
@@ -1104,17 +1279,15 @@
                             Background="#1FFFFFFF" BorderBrush="#38FFFFFF" BorderThickness="1"
                             ToolTip.Tip="Ligado, o JOGAR abre com o mod menu (EM TESTE, modo história): no jogo, F4 ou RB + seta esquerda no controle abre o menu. Pode travar o jogo: se acontecer, conte no Discord.">
                       <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                        <Path Width="20" Height="14" Stretch="Uniform" VerticalAlignment="Center" Fill="#FFD0DE"
-                              Data="M5,0 L17,0 C20,0 22,2.5 22,6 L22,9 C22,12.5 20,15 17.5,15 C16,15 15,14 14,12.5 L13.2,11 L8.8,11 L8,12.5 C7,14 6,15 4.5,15 C2,15 0,12.5 0,9 L0,6 C0,2.5 2,0 5,0 Z M5.5,4 L5.5,5.5 L4,5.5 L4,7.5 L5.5,7.5 L5.5,9 L7.5,9 L7.5,7.5 L9,7.5 L9,5.5 L7.5,5.5 L7.5,4 Z M16,4 A1.2,1.2 0 1 0 16,6.4 A1.2,1.2 0 1 0 16,4 Z M18,6.6 A1.2,1.2 0 1 0 18,9 A1.2,1.2 0 1 0 18,6.6 Z"/>
                         <!-- qual mod menu: clicar no nome escolhe entre o LDR Menu, o Menu do Rafa e o Z-ROX -->
                         <Button x:Name="ModEngineBtn" Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Center" Cursor="Hand"
                                 ToolTip.Tip="Escolher o mod menu: o LDR Menu, o Menu do Rafa ou o Z-ROX">
                           <StackPanel Spacing="3">
                             <TextBlock x:Name="ModPlayText" Text="MOD MENU" FontSize="11" FontWeight="Black" Foreground="White"/>
                             <!-- o mod menu escolhido, num botãozinho que parece botão (antes era um texto de 8 px que mal se via) -->
-                            <Border x:Name="ModEngineChip" CornerRadius="7" Padding="7,2,6,2" Background="#33FFD166" BorderBrush="#99FFD166" BorderThickness="1">
+                            <Border x:Name="ModEngineChip" Background="Transparent">
                               <StackPanel Orientation="Horizontal" Spacing="5">
-                                <TextBlock x:Name="ModEngineText" Text="LDR MENU" FontSize="10" FontWeight="Black" LetterSpacing="0.5" Foreground="#FFD166" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ModEngineText" Text="LDR Menu" FontSize="10.5" FontWeight="Bold" Foreground="#FFD166" VerticalAlignment="Center"/>
                                 <Path Width="7" Height="5" Stretch="Uniform" Fill="#FFD166" Data="M0,0 L6,0 L3,4 Z" VerticalAlignment="Center"/>
                               </StackPanel>
                             </Border>
@@ -1148,6 +1321,10 @@
                         <Path x:Name="SettingsHintIcon" Width="12" Height="12" Stretch="Uniform" Fill="#FF7AA2"/>
                         <TextBlock Text="CONFIGURAR" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                       </StackPanel>
+                    </Button>
+                    <Button x:Name="VideosBtn" Classes="ghost herobtn" Margin="0,0,10,6"
+                            ToolTip.Tip="Vídeos de quem joga este port, com o PC de cada um (e mande o seu)">
+                      <TextBlock x:Name="VideosBtnText" Text="VÍDEOS" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                     </Button>
                     <!-- o sixmoon 3: o JOGAR abre a janela dele (nuvem, conquistas, mods); este abre o jogo sem ela -->
                     <Button x:Name="PlayDirectBtn" Classes="ghost herobtn" Margin="0,0,10,6" IsVisible="False"
@@ -1240,10 +1417,11 @@
                       </Grid>
                     </Border>
                   </StackPanel>
-                  <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                    <TextBlock x:Name="ChangelogTitle" Text="NOVIDADES" Classes="cardTitle" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                    <TextBlock Grid.Column="1" x:Name="ChangelogDate" FontSize="10.5" Foreground="#80FFFFFF"/>
-                  </Grid>
+                  <StackPanel DockPanel.Dock="Top" Spacing="3" Margin="0,0,0,6">
+                    <TextBlock x:Name="ChangelogTitle" Text="NOVIDADES" Classes="cardTitle"/>
+                    <TextBlock x:Name="ChangelogDate" FontSize="11" Foreground="#80FFFFFF" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <Button DockPanel.Dock="Bottom" x:Name="ChangelogAllBtn" Classes="link" Content="Ver todas as versões" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                   <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <TextBlock x:Name="ChangelogText" Text="Carregando notas da versão..." FontSize="11.5" LineHeight="17" Foreground="#D9FFFFFF" TextWrapping="Wrap"/>
                   </ScrollViewer>
@@ -1252,30 +1430,30 @@
               <Border Grid.Column="1" Classes="infocard" Margin="10,0">
                 <StackPanel Spacing="5">
                   <TextBlock Text="NA SUA PLACA" Classes="cardTitle"/>
-                  <Grid ColumnDefinitions="*,Auto" Margin="0">
-                    <TextBlock x:Name="GpuHint" FontSize="11" Foreground="#B3FFFFFF" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                  <StackPanel Spacing="5">
+                    <TextBlock x:Name="GpuHint" FontSize="12" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <!-- "Seu PC está pronto?": verde, amarelo ou vermelho; abre a checagem (MainWindow.Checks) -->
-                    <Button Grid.Column="1" x:Name="PcCheckBtn" IsVisible="False" Classes="ghost" FontSize="9.5" Padding="8,2" Margin="8,0,0,0"
-                            VerticalAlignment="Center" ToolTip.Tip="Seu PC está pronto? O que mais derruba o jogo, conferido no seu PC"/>
-                  </Grid>
+                    <Button x:Name="PcCheckBtn" IsVisible="False" Classes="ghost" FontSize="9.5" Padding="8,2" HorizontalAlignment="Left"
+                            ToolTip.Tip="Seu PC está pronto? O que mais derruba o jogo, conferido no seu PC"/>
+                  </StackPanel>
                   <TextBlock x:Name="CompatHint" IsVisible="False" FontSize="10.5" Margin="0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="PortPageStats" FontSize="11" Foreground="#B3FFFFFF" TextWrapping="Wrap"/>
                   <!-- a última partida neste port (fica só no PC): MainWindow.AfterGame -->
                   <StackPanel x:Name="LastSessionBox" IsVisible="False" Spacing="2" Margin="0,4,0,0">
-                    <TextBlock Text="SUA ÚLTIMA PARTIDA" FontSize="9.5" FontWeight="Bold" LetterSpacing="1.5" Foreground="#FF7AA2"/>
                     <!-- uma linha cada (na janela pequena o card não tem espaço): o texto inteiro fica na dica -->
-                    <TextBlock x:Name="LastSessionText" FontSize="11" Foreground="#D9FFFFFF" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="LastSessionText" FontSize="11" Foreground="#D9FFFFFF" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="LastSessionCompare" IsVisible="False" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
-                  <TextBlock x:Name="HeroTagline" Text="Sempre na última versão." FontSize="11" Foreground="#80FFFFFF" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="HeroTagline" IsVisible="False" Text="Sempre na última versão." FontSize="11" Foreground="#80FFFFFF" TextWrapping="Wrap"
+                             MaxLines="4" TextTrimming="CharacterEllipsis"/>
                   <TextBlock x:Name="SettingsHintText" Text="F1 no jogo, ou configure já aqui:" IsVisible="False" FontSize="11" Foreground="#80FFFFFF" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
-              <Border Grid.Column="2" Classes="infocard" Padding="12,4">
+              <Border Grid.Column="2" Classes="infocard" Padding="14,4">
                 <StackPanel>
                   <Border>
                     <StackPanel>
-                      <Grid Classes="statusRow" ColumnDefinitions="26,*,Auto">
+                      <Grid Classes="statusRow" ColumnDefinitions="0,*,Auto">
                         <Path Classes="rowIcon" Data="M0,2 C0,0.9 0.9,0 2,0 L6,0 L8,2 L14,2 C15.1,2 16,2.9 16,4 L16,11 C16,12.1 15.1,13 14,13 L2,13 C0.9,13 0,12.1 0,11 Z"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                           <TextBlock Classes="rowLabel" Text="PASTA DO JOGO"/>
@@ -1284,7 +1462,7 @@
                         <Button Grid.Column="2" x:Name="ChangeFolderBtn" Classes="ghost rowBtn" Content="ALTERAR"/>
                       </Grid>
                       <Rectangle Classes="rowLine"/>
-                      <Grid Classes="statusRow" ColumnDefinitions="26,*,Auto">
+                      <Grid Classes="statusRow" ColumnDefinitions="0,*,Auto">
                         <Path Classes="rowIcon" Data="M8,0 L16,9 L11,9 L11,16 L5,16 L5,9 L0,9 Z"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                           <TextBlock x:Name="VersionLabel" Classes="rowLabel" Text="VICTORY"/>
@@ -1297,7 +1475,7 @@
                                 ToolTip.Tip="Escolher outra versão (por exemplo, voltar para uma que funcionava)"/>
                       </Grid>
                       <Rectangle x:Name="PreloadRowLine" Classes="rowLine"/>
-                      <Grid x:Name="PreloadRow" Classes="statusRow" ColumnDefinitions="26,*,Auto">
+                      <Grid x:Name="PreloadRow" Classes="statusRow" ColumnDefinitions="0,*,Auto">
                         <Path Classes="rowIcon" Data="M6,0 L0,9 L4.5,9 L3.5,16 L10,6 L5.5,6 Z"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                           <TextBlock Classes="rowLabel" Text="SHADERS"/>
@@ -1307,7 +1485,7 @@
                                 ToolTip.Tip="Prepara os shaders antes de jogar, para o jogo não travar montando eles durante a partida"/>
                       </Grid>
                       <Rectangle Classes="rowLine"/>
-                      <Grid Classes="statusRow" ColumnDefinitions="26,*,Auto">
+                      <Grid Classes="statusRow" ColumnDefinitions="0,*,Auto">
                         <Path x:Name="ControllerIcon" Classes="rowIcon"
                               Data="M4,0 L12,0 C14.5,0 16,2 16,5 L16,7 C16,9 14.8,10 13.6,10 C12.6,10 12,9.4 11.4,8.6 L10.6,7.6 L5.4,7.6 L4.6,8.6 C4,9.4 3.4,10 2.4,10 C1.2,10 0,9 0,7 L0,5 C0,2 1.5,0 4,0 Z"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
@@ -1412,66 +1590,48 @@
 
 
 
-      <!-- ===================== AVISO: VERSÃO NOVA (conferido com o launcher aberto) ===================== -->
-      <Border x:Name="UpdateBanner" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,46,0,0"
-              Background="#F2140826" BorderBrush="#FF2A6D" BorderThickness="1" CornerRadius="12" Padding="14,8"
-              BoxShadow="0 10 30 0 #99000000">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Border Width="26" Height="26" CornerRadius="13" Background="#33FF2A6D" VerticalAlignment="Center">
-            <Path Width="11" Height="12" Stretch="Uniform" Fill="#FF7AA2" Data="M5,0 L10,5 L6.6,5 L6.6,12 L3.4,12 L3.4,5 L0,5 Z"/>
-          </Border>
-          <StackPanel VerticalAlignment="Center" Spacing="1">
-            <TextBlock x:Name="UpdateBannerTitle" FontSize="12.5" FontWeight="Bold" Foreground="White"/>
-            <TextBlock x:Name="UpdateBannerText" FontSize="11" Foreground="#A6FFFFFF"/>
-          </StackPanel>
-          <Button x:Name="UpdateBannerBtn" Classes="ghost" Content="ATUALIZAR" VerticalAlignment="Center"
-                  Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
-          <Button x:Name="UpdateBannerClose" Classes="win close" Width="28" Height="28" VerticalAlignment="Center" ToolTip.Tip="Depois">
-            <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="8" Height="8"/>
-          </Button>
-        </StackPanel>
-      </Border>
 
       <!-- ===================== CONFIGURAÇÕES (mesmas do F1) ===================== -->
       <Border x:Name="SettingsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
+        <Border Classes="modal" Width="720" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="22,18,22,20" HorizontalAlignment="Center">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock x:Name="SettingsTitle" Text="CONFIGURAÇÕES DO VICTORY" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="SettingsCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock x:Name="SettingsSub" FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="São as mesmas opções do menu F1. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu completo, F3 mostra o painel de estatísticas."/>
-            </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
-              <Button x:Name="SettingsResetBtn" Classes="ghost" Content="PADRÃO DO VICTORY"
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+              <StackPanel Spacing="3" Margin="0,0,12,0">
+                <TextBlock x:Name="SettingsTitle" Classes="h2" Text="Configurações do Victory"/>
+                <TextBlock x:Name="SettingsSub" Classes="sub" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           Text="Salva sozinho. As mesmas opções do F1 no jogo."/>
+              </StackPanel>
+              <Button Grid.Column="1" x:Name="SettingsCloseBtn" Classes="xclose" Content="✕" ToolTip.Tip="Fechar"/>
+            </Grid>
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+              <Button x:Name="SettingsResetBtn" Classes="ghost" Content="PADRÃO DO VICTORY" Height="32"
                       ToolTip.Tip="Apaga o victory-settings.txt e volta tudo ao padrão (inclusive as opções avançadas do F1)"/>
               <TextBlock Grid.Column="1" x:Name="SettingsNote" FontSize="11" Foreground="#3DDC97" VerticalAlignment="Center"
                          Margin="12,0" TextTrimming="CharacterEllipsis"/>
-              <Button Grid.Column="2" x:Name="BindingsOpenBtn" Classes="ghost" Content="TECLAS E MOUSE" Margin="0,0,8,0"
-                      ToolTip.Tip="Escolher as teclas do mouse e teclado do Victory"/>
-              <Button Grid.Column="3" x:Name="SettingsSaveBtn" Classes="ghost" Content="PRONTO"
-                      Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button Grid.Column="2" x:Name="SettingsSaveBtn" Classes="cta" Content="PRONTO" MinWidth="110" Height="32"/>
             </Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="SettingsList" Spacing="10" Margin="0,0,12,0"/>
+            <!-- à esquerda, as seções (Imagem, Desempenho...) e as teclas; à direita, as opções da seção -->
+            <StackPanel DockPanel.Dock="Left" Width="140" Margin="0,0,16,0" Spacing="2">
+              <StackPanel x:Name="SettingsTabs" Spacing="2"/>
+              <Button x:Name="BindingsOpenBtn" Classes="settab" Content="Teclas e mouse"
+                      ToolTip.Tip="Escolher as teclas do mouse e teclado do Victory"/>
+            </StackPanel>
+            <ScrollViewer x:Name="SettingsScroll" Classes="slim" VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="SettingsList" Spacing="8" Margin="0,0,12,0"/>
             </ScrollViewer>
           </DockPanel>
         </Border>
       </Border>
       <!-- ===================== TECLAS E MOUSE (bindings.ini do Victory) ===================== -->
       <Border x:Name="BindingsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border x:Name="BindingsCard" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" x:Name="BindingsCard" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="TECLAS E MOUSE" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="BindingsCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
+                <TextBlock Classes="h2" Text="Teclas e mouse"/>
+                <Button Grid.Column="1" x:Name="BindingsCloseBtn" Classes="xclose" ToolTip.Tip="Fechar">
                   <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
                 </Button>
               </Grid>
@@ -1496,8 +1656,7 @@
               <Button Grid.Column="3" x:Name="BindingsPortBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="TROCAR NA JANELA DO FOXHOUND"/>
               <Button Grid.Column="4" x:Name="BindingsFileBtn" Classes="ghost" IsVisible="False" Margin="0,0,8,0" Content="ARQUIVO COMPLETO"
                       ToolTip.Tip="Abre o truekeys.ini inteiro no Bloco de Notas, para mexer em tudo"/>
-              <Button Grid.Column="5" x:Name="BindingsDoneBtn" Classes="ghost" Content="PRONTO"
-                      Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button Grid.Column="5" x:Name="BindingsDoneBtn" Classes="cta" Content="PRONTO"/>
             </Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Spacing="6" Margin="0,0,12,0">
@@ -1519,11 +1678,11 @@
       </Border>
       <!-- ===================== PRÉ-COMPILAR SHADERS ===================== -->
       <Border x:Name="PreloadOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="520" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="520" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="PRÉ-COMPILAR SHADERS" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+              <TextBlock Classes="h2" Text="Pré-compilar shaders"/>
               <TextBlock Grid.Column="1" x:Name="PreloadElapsed" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center"/>
             </Grid>
             <TextBlock x:Name="PreloadIntro" FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
@@ -1545,8 +1704,7 @@
               <TextBlock x:Name="PreloadNote" FontSize="11" Foreground="#3DDC97" VerticalAlignment="Center" TextWrapping="Wrap"
                          Margin="0,0,12,0"/>
               <Button Grid.Column="1" x:Name="PreloadCloseBtn" Classes="ghost" Content="FECHAR" Margin="0,0,8,0"/>
-              <Button Grid.Column="2" x:Name="PreloadStartBtn" Classes="ghost" Content="COMEÇAR"
-                      Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button Grid.Column="2" x:Name="PreloadStartBtn" Classes="cta" Content="COMEÇAR"/>
             </Grid>
           </StackPanel>
         </Border>
@@ -1587,12 +1745,12 @@
       </Border>
       <!-- ===================== CAIXINHA DE NATAL (Pix com o valor escolhido; ninguém é obrigado) ===================== -->
       <Border x:Name="DonateOverlay" IsVisible="False" Background="#CC05010C" ZIndex="30">
-        <Border Width="640" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FA0E0620" BorderBrush="#55FF6B9D"
+        <Border Classes="modal" Width="640" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FA0E0620" BorderBrush="#55FF6B9D"
                 BorderThickness="1" CornerRadius="16" Padding="22,16,22,18">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="CAIXINHA DE NATAL" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2" VerticalAlignment="Center"/>
-              <Button Grid.Column="1" x:Name="DonateCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
+              <TextBlock Classes="h2" Text="Caixinha de Natal" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" x:Name="DonateCloseBtn" Classes="xclose" ToolTip.Tip="Fechar">
                 <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
               </Button>
             </Grid>
@@ -1625,8 +1783,7 @@
                     <TextBlock Text="Quer deixar um recado no mural? Todo mundo vê na caixinha." FontSize="11.5" Foreground="#B3FFFFFF" TextWrapping="Wrap" TextAlignment="Center"/>
                     <TextBox x:Name="DonateNick" Watermark="Seu apelido (opcional)" MaxLength="20" FontSize="12"/>
                     <TextBox x:Name="DonateMsg" Watermark="Sua mensagem (até 120 letras)" MaxLength="120" FontSize="12" Height="64" TextWrapping="Wrap" AcceptsReturn="False"/>
-                    <Button x:Name="DonateSendBtn" Classes="ghost" Content="DEIXAR NO MURAL" HorizontalAlignment="Center" Padding="16,7"
-                            Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+                    <Button x:Name="DonateSendBtn" Classes="cta" Content="DEIXAR NO MURAL" HorizontalAlignment="Center" Padding="16,7"/>
                     <TextBlock x:Name="DonateSendNote" FontSize="10.5" Foreground="#99FFFFFF" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
                                Text="Links e palavrões saem sozinhos. O valor não aparece."/>
                   </StackPanel>
@@ -1646,76 +1803,35 @@
         </Border>
       </Border>
       <!-- ===================== CAMPANHA DAS ESTRELAS (depois da abertura, por um tempo) ===================== -->
-      <Border x:Name="StarsNagOverlay" IsVisible="False" Background="#E605010C" ZIndex="31">
-        <Border Width="600" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#FA0E0620" BorderBrush="#FFC857"
-                BorderThickness="1.5" CornerRadius="18" Padding="30,24,30,22" BoxShadow="0 0 60 0 #66FF2A6D">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="ALERTA DE PROCURADO" FontSize="11" FontWeight="Black" LetterSpacing="3" Foreground="#FF7AA2" VerticalAlignment="Center"/>
-              <Button Grid.Column="1" x:Name="StarsNagCloseBtn" Classes="win close" Width="32" Height="28" IsEnabled="False" ToolTip.Tip="Fechar">
-                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-              </Button>
-            </Grid>
-            <StackPanel x:Name="StarsNagStars" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-            <TextBlock x:Name="StarsNagTitle" Text="O LAUNCHER PRECISA DE VOCÊ!" FontSize="30" FontWeight="Black" FontStyle="Italic"
-                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" LetterSpacing="-0.5">
-              <TextBlock.Foreground>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                  <GradientStop Offset="0" Color="#FF3D8B"/>
-                  <GradientStop Offset="0.55" Color="#FF8A3D"/>
-                  <GradientStop Offset="1" Color="#FFD45C"/>
-                </LinearGradientBrush>
-              </TextBlock.Foreground>
-              <TextBlock.Effect>
-                <DropShadowEffect BlurRadius="30" OffsetX="0" OffsetY="0" Color="#FF2A6D" Opacity="0.5"/>
-              </TextBlock.Effect>
-            </TextBlock>
-            <TextBlock x:Name="StarsNagFact" FontSize="15" FontWeight="Bold" Foreground="White" TextAlignment="Center" TextWrapping="Wrap"
-                       HorizontalAlignment="Center"/>
-            <StackPanel Spacing="5" Margin="0,2,0,0">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock x:Name="StarsNagProgressText" FontSize="11" FontWeight="Bold" Foreground="#FFD166"/>
-                <TextBlock Grid.Column="1" x:Name="StarsNagGoalText" FontSize="11" FontWeight="Bold" Foreground="#99FFFFFF"/>
-              </Grid>
-              <ProgressBar x:Name="StarsNagBar" Height="10" Minimum="0" Maximum="100" Value="30" CornerRadius="5" Background="#26FFFFFF">
-                <ProgressBar.Foreground>
-                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                    <GradientStop Offset="0" Color="#FF3D8B"/>
-                    <GradientStop Offset="0.6" Color="#FF8A3D"/>
-                    <GradientStop Offset="1" Color="#FFD45C"/>
-                  </LinearGradientBrush>
-                </ProgressBar.Foreground>
-              </ProgressBar>
-            </StackPanel>
-            <TextBlock x:Name="StarsNagWhy" FontSize="12" Foreground="#CCFFFFFF" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                       Text="O launcher é de graça e feito na raça. Cada estrela faz ele aparecer pra mais gente no GitHub e dá gás pra quem faz os ports continuar. É grátis e leva 10 segundos."/>
-            <TextBlock x:Name="StarsNagSteps" FontSize="11" Foreground="#99FFFFFF" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                       Text="1. Clique no botão  ·  2. Entre no GitHub (criar conta é grátis)  ·  3. Clique em &quot;Star&quot;"/>
-            <!-- quem já deu estrela: o convite que vai ser copiado, à vista -->
-            <Border x:Name="StarsNagInvite" IsVisible="False" Background="#14FFFFFF" BorderBrush="#33FFD166" BorderThickness="1" CornerRadius="10"
-                    Padding="14,10" Margin="10,0">
-              <Grid ColumnDefinitions="Auto,*">
-                <TextBlock Text="“" FontSize="30" FontWeight="Black" Foreground="#FFD166" VerticalAlignment="Top" Margin="0,-6,8,0"/>
-                <TextBlock Grid.Column="1" x:Name="StarsNagInviteText" FontSize="12" FontStyle="Italic" Foreground="#D9FFFFFF" TextWrapping="Wrap"/>
-              </Grid>
-            </Border>
-            <Border CornerRadius="12" BoxShadow="0 12 36 0 #73FF2A6D" HorizontalAlignment="Center" Margin="0,4,0,0">
-              <Button x:Name="StarsNagGoBtn" Classes="primary" Height="52" MinWidth="320" Padding="28,0" RenderTransformOrigin="50%,50%">
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
-                  <Path x:Name="StarsNagGoIcon" Width="18" Height="18" Stretch="Uniform" Fill="#FFE27A" VerticalAlignment="Center"
-                        Data="M8,0 L10.4,5.2 L16,5.8 L11.8,9.6 L13,15.2 L8,12.3 L3,15.2 L4.2,9.6 L0,5.8 L5.6,5.2 Z"/>
-                  <TextBlock x:Name="StarsNagGoText" Text="DAR MINHA ESTRELA" FontSize="19" FontWeight="Black" FontStyle="Italic" LetterSpacing="2"
-                             VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
-            </Border>
-            <!-- os dois de baixo juntos, no meio, do mesmo tamanho -->
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,2,0,0">
-              <Button x:Name="StarsNagDoneBtn" Classes="ghost" Content="JÁ DEI ESTRELA ✓" MinWidth="170" HorizontalContentAlignment="Center" Padding="14,7"/>
-              <Button x:Name="StarsNagLaterBtn" Classes="ghost" Content="Agora não" MinWidth="170" HorizontalContentAlignment="Center" Padding="14,7" IsEnabled="False"/>
-            </StackPanel>
-          </StackPanel>
-        </Border>
+      <!-- o pedido de estrela: um aviso no canto, depois de uma partida que fechou normal. Nunca em tela cheia e nunca
+           travando o launcher: dá para continuar usando tudo com ele aberto (MainWindow.StarsNag) -->
+      <Border x:Name="StarsNagOverlay" IsVisible="False" ZIndex="31" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,14"
+              Width="320" Background="#FA160B28" BorderBrush="#99FFC857" BorderThickness="1" CornerRadius="14" Padding="16,12,12,14"
+              BoxShadow="0 12 36 0 #B3000000">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Width="15" Height="15" Stretch="Uniform" Fill="#FFD166" VerticalAlignment="Center" Margin="0,0,9,0"
+                  Data="M8,0 L10.4,5.2 L16,5.8 L11.8,9.6 L13,15.2 L8,12.3 L3,15.2 L4.2,9.6 L0,5.8 L5.6,5.2 Z"/>
+            <TextBlock Grid.Column="1" x:Name="StarsNagTitle" Text="Curtiu a partida?" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" x:Name="StarsNagCloseBtn" Classes="xclose" Content="✕" ToolTip.Tip="Fechar"/>
+          </Grid>
+          <TextBlock x:Name="StarsNagFact" FontSize="12" Foreground="#D9FFFFFF" TextWrapping="Wrap" Margin="0,0,6,0"/>
+          <ProgressBar x:Name="StarsNagBar" Height="5" MinHeight="5" Minimum="0" Maximum="100" Value="30" CornerRadius="3" Background="#26FFFFFF" Margin="0,0,6,0">
+            <ProgressBar.Foreground>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Offset="0" Color="#FF3D8B"/>
+                <GradientStop Offset="1" Color="#FF8A3D"/>
+              </LinearGradientBrush>
+            </ProgressBar.Foreground>
+          </ProgressBar>
+          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2,6,0">
+            <Button x:Name="StarsNagDoneBtn" Classes="link" Content="Já dei" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+            <Button Grid.Column="1" x:Name="StarsNagLaterBtn" Classes="ghost" Content="AGORA NÃO" Height="30" Margin="0,0,8,0"/>
+            <Button Grid.Column="2" x:Name="StarsNagGoBtn" Classes="cta" Height="30">
+              <TextBlock x:Name="StarsNagGoText" Text="DAR ESTRELA"/>
+            </Button>
+          </Grid>
+        </StackPanel>
       </Border>
       <!-- ===================== RELATÓRIOS (os problemas mais comuns do port, juntos e anônimos) ===================== -->
       <Border x:Name="ReportsOverlay" IsVisible="False" Background="#CC05010C">
@@ -1737,9 +1853,7 @@
                 </Button>
                 <Button x:Name="ReportsTabCommon" Classes="libfilter" Content="PROBLEMAS COMUNS"/>
               </StackPanel>
-              <Button Grid.Column="1" x:Name="ReportsCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-              </Button>
+              <Button Grid.Column="1" x:Name="ReportsCloseBtn" IsVisible="False"/>
             </Grid>
             <Panel>
               <!-- ===== REPORTAR UM PROBLEMA ===== -->
@@ -1751,7 +1865,7 @@
                       <TextBlock x:Name="ReportNote" FontSize="11.5" Foreground="#B3FFFFFF" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="400"
                                  Text="Quanto mais detalhe, mais rápido a gente resolve."/>
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 8 22 0 #55FF2A6D">
+                    <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                       <Button x:Name="ReportSendBtn" Classes="primary" Height="38" MinWidth="170">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Path Width="13" Height="13" Stretch="Uniform" Fill="White" Data="M0,7 L16,0 L11,16 L8,9 Z" VerticalAlignment="Center"/>
@@ -1826,14 +1940,14 @@
               <!-- ===== PROBLEMAS COMUNS (o que já existia) ===== -->
               <DockPanel x:Name="ReportsCommonPanel" IsVisible="False">
                 <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
-                  <TextBlock x:Name="ReportsTitle" Text="RELATÓRIOS" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+                  <TextBlock x:Name="ReportsTitle" Classes="h2" Text="Reports"/>
                   <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
                              Text="Os problemas mais comuns nos últimos 7 dias, de quem joga pelo launcher: juntos e sem nada de ninguém. Serve para ver se o seu problema é só seu e para os autores dos ports acharem a causa."/>
                   <WrapPanel x:Name="ReportsPorts" Margin="0,8,0,0"/>
                 </StackPanel>
                 <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                   <TextBlock x:Name="ReportsNote" FontSize="11" Foreground="#99FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-                  <Button Grid.Column="1" x:Name="ReportsDoneBtn" Classes="ghost" Content="PRONTO"/>
+                  <Button Grid.Column="1" x:Name="ReportsDoneBtn" IsVisible="False"/>
                 </Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                   <StackPanel x:Name="ReportsList" Spacing="8" Margin="0,0,12,0"/>
@@ -1849,14 +1963,11 @@
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Co-op" FontSize="20" FontWeight="Bold" Foreground="White"/>
-                <TextBlock FontSize="12.5" Foreground="#C8FFFFFF" TextWrapping="Wrap"
-                           Text="Jogue o modo história no mesmo mapa que os amigos, até 4 pessoas, pelo LDR Menu. Em teste."/>
+              <StackPanel Spacing="0">
+                <TextBlock Classes="h1" Text="Co-op"/>
+                <TextBlock Classes="sub" Text="Jogue o modo história no mesmo mapa que os amigos, até 4 pessoas, pelo LDR Menu. Em teste."/>
               </StackPanel>
-              <Button Grid.Column="1" x:Name="CoopCloseBtn" Classes="win close" Width="32" Height="28" VerticalAlignment="Top" ToolTip.Tip="Fechar">
-                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-              </Button>
+              <Button Grid.Column="1" x:Name="CoopCloseBtn" IsVisible="False"/>
             </Grid>
             <ScrollViewer>
               <StackPanel Spacing="18" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,14,0">
@@ -1894,6 +2005,9 @@
                 </StackPanel>
                 <TextBlock x:Name="CoopNote" IsVisible="False" FontSize="13" TextWrapping="Wrap"/>
 
+                <!-- a ajuda: aberta na primeira vez; depois fica recolhida atrás deste link -->
+                <Button x:Name="CoopHelpBtn" Classes="link" Content="Como jogar e o que fazer se algo não der certo" HorizontalAlignment="Left"/>
+                <StackPanel x:Name="CoopHelpBox" Spacing="18">
                 <StackPanel Spacing="8">
                   <TextBlock Text="Como jogar" FontSize="15" FontWeight="Bold" Foreground="White"/>
                   <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="1. Um de vocês cria a sala, copia o link e manda para o amigo."/>
@@ -1917,6 +2031,7 @@
                   <TextBlock FontSize="13" LineHeight="19" Foreground="#D9FFFFFF" TextWrapping="Wrap" Text="No jogo, com o Menyoo: F7, Online. Na mesma casa, um escolhe Host Lobby e os outros entram em Nearby LAN Hosts. De longe, entrem todos na mesma rede do Hamachi, ZeroTier ou Tailscale e usem o IP dela."/>
                   <Button x:Name="CoopMenyooBtn" Classes="ghost" FontSize="12" HorizontalAlignment="Left" Content="VER O MENYOO EM MODS"/>
                 </StackPanel>
+                </StackPanel>
                 <TextBlock FontSize="12" LineHeight="18" Foreground="#A6FFFFFF" TextWrapping="Wrap"
                            Text="A sala funciona no PC de quem criou: os jogos se falam direto, com os dados criptografados. Por isso, quem criou a sala e cada amigo podem ver o IP um do outro: mande o link só para quem você conhece. Quando a rede não deixa, os dados passam pelo servidor do launcher, sem ficar guardados."/>
               </StackPanel>
@@ -1926,284 +2041,350 @@
       </Border>
       <!-- ===================== MURAL (recados de quem ajudou, com reações) ===================== -->
       <Border x:Name="MuralOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="680" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="MURAL" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" x:Name="MuralCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="Recados de quem ajudou o projeto pela caixinha. Gostou de algum? Reaja com um clique."/>
-              <!-- quanto a caixinha já arrecadou (do servidor: só os Pix pagos da caixinha), com a barra até a meta -->
-              <Border x:Name="MuralRaisedBox" IsVisible="False" Margin="0,10,0,0" CornerRadius="12" Padding="14,10"
-                      BorderBrush="#55FFD166" BorderThickness="1">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Offset="0" Color="#33FF2A6D"/>
-                    <GradientStop Offset="1" Color="#22FFD166"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-                <StackPanel Spacing="6">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                      <TextBlock Text="💜" FontSize="16" VerticalAlignment="Center" FontFamily="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji"/>
-                      <TextBlock x:Name="MuralRaisedText" FontSize="18" FontWeight="Black" Foreground="#FFD166" VerticalAlignment="Center"/>
-                      <TextBlock x:Name="MuralRaisedGoal" FontSize="11.5" Foreground="#B3FFFFFF" VerticalAlignment="Center"/>
+        <!-- Comunidade > Mural (canvas de 11/12): os recados à esquerda e a caixinha sempre ao lado. O cabeçalho
+             "Comunidade" e as abas entram por código (MainWindow.Community.cs) -->
+        <DockPanel Margin="16,4,16,14">
+          <Button DockPanel.Dock="Top" x:Name="MuralCloseBtn" IsVisible="False"/>
+          <Grid ColumnDefinitions="*,Auto">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" x:Name="MuralNote" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap" Margin="2,8,0,0"/>
+              <!-- a sombra embaixo (como na página dos vídeos): mostra que tem mais recado e some quando chega ao fim -->
+              <Panel>
+                <ScrollViewer x:Name="MuralScroll" VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="MuralList" Spacing="8" Margin="0,0,12,24"/>
+                </ScrollViewer>
+                <Border x:Name="MuralFadeBottom" Height="84" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0" Margin="0,0,12,0">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
+                      <GradientStop Offset="0" Color="#FF0B0912"/>
+                      <GradientStop Offset="0.35" Color="#D90B0912"/>
+                      <GradientStop Offset="1" Color="#000B0912"/>
+                    </LinearGradientBrush>
+                  </Border.Background>
+                </Border>
+              </Panel>
+            </DockPanel>
+            <!-- a caixinha: quanto já chegou, um valor rápido e o botão principal da tela -->
+            <Border Grid.Column="1" x:Name="MuralLeaveBtn" IsVisible="False" Width="250" Margin="0,0,0,0" CornerRadius="14" Padding="16,14"
+                    BorderBrush="#99FF6B9D" BorderThickness="1" BoxShadow="0 12 30 0 #8C000000">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Offset="0" Color="#3DFF2A6D"/>
+                  <GradientStop Offset="0.55" Color="#1AFF2A6D"/>
+                  <GradientStop Offset="1" Color="#0DFFFFFF"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <DockPanel>
+                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+                  <Border Grid.ColumnSpan="3" Height="1" Background="#1FFFFFFF" VerticalAlignment="Top"/>
+                  <TextBlock Text="★" FontSize="13" Foreground="#FFD166" VerticalAlignment="Center" Margin="0,10,8,0"/>
+                  <TextBlock Grid.Column="1" x:Name="MuralStarsText" FontSize="11.5" Foreground="#D5CFE2" VerticalAlignment="Center" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+                  <Button Grid.Column="2" x:Name="MuralStarBtn" Classes="link" Content="Dar estrela" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                </Grid>
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="eyebrow" Text="CAIXINHA DE NATAL"/>
+                  <StackPanel x:Name="MuralRaisedBox" IsVisible="False" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock x:Name="MuralRaisedText" FontSize="26" FontWeight="Black" Foreground="#FFD166" VerticalAlignment="Bottom"/>
+                      <TextBlock x:Name="MuralRaisedGoal" FontSize="11" Foreground="#B8B2C6" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" x:Name="MuralRaisedCount" FontSize="11" FontWeight="Bold" Foreground="#FF7AA2" VerticalAlignment="Center"/>
-                  </Grid>
-                  <ProgressBar x:Name="MuralRaisedBar" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="100"
-                               Background="#1FFFFFFF" Foreground="#FF7AA2"/>
+                    <ProgressBar x:Name="MuralRaisedBar" Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" Minimum="0" Maximum="100"
+                                 Background="#1FFFFFFF">
+                      <ProgressBar.Foreground>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                          <GradientStop Offset="0" Color="#FF2A6D"/>
+                          <GradientStop Offset="1" Color="#FF8F3D"/>
+                        </LinearGradientBrush>
+                      </ProgressBar.Foreground>
+                    </ProgressBar>
+                  </StackPanel>
+                  <TextBlock FontSize="11.5" Foreground="#D5CFE2" TextWrapping="Wrap" LineHeight="17">
+                    <Run x:Name="MuralRaisedCount"/><Run Text="Ninguém é obrigado: ajuda a montar um PC para testar os ports de perto."/>
+                  </TextBlock>
+                  <UniformGrid x:Name="MuralAmounts" Rows="1"/>
+                  <Button x:Name="MuralLeaveGoBtn" Classes="cta" Height="38" HorizontalAlignment="Stretch" FontSize="11.5"
+                          Content="DOAR E DEIXAR UM RECADO" ToolTip.Tip="Abre a caixinha: depois do Pix dá para deixar o seu recado aqui"/>
                 </StackPanel>
-              </Border>
-            </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-              <TextBlock x:Name="MuralNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-              <Button Grid.Column="1" x:Name="MuralLeaveBtn" Classes="ghost" Padding="12,5" FontSize="11" IsVisible="False"
-                      ToolTip.Tip="Abre a caixinha: depois do Pix dá para deixar o seu recado aqui">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Path Width="11" Height="10" Stretch="Uniform" Fill="#FF7AA2" VerticalAlignment="Center"
-                        Data="M8,15 L1.5,8.5 C-0.5,6.5 -0.5,3.2 1.5,1.3 C3.4,-0.5 6.4,-0.4 8,1.6 C9.6,-0.4 12.6,-0.5 14.5,1.3 C16.5,3.2 16.5,6.5 14.5,8.5 Z"/>
-                  <TextBlock Text="Deixar um recado" VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
-            </Grid>
-            <!-- a sombra embaixo (como na página dos vídeos): mostra que tem mais recado e some quando chega ao fim -->
-            <Panel>
-              <ScrollViewer x:Name="MuralScroll" VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="MuralList" Spacing="8" Margin="0,0,12,24"/>
-              </ScrollViewer>
-              <Border x:Name="MuralFadeBottom" Height="84" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0" Margin="0,0,12,0">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
-                    <GradientStop Offset="0" Color="#FF0E0620"/>
-                    <GradientStop Offset="0.35" Color="#D90E0620"/>
-                    <GradientStop Offset="1" Color="#000E0620"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-              </Border>
-            </Panel>
-          </DockPanel>
-        </Border>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </DockPanel>
       </Border>
       <Border x:Name="SavesOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="BACKUP DOS SAVES" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="SavesCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="Guarda uma cópia do seu progresso em zip. O launcher acha a pasta dos saves sozinho, mas dá para escolher outra. Para restaurar, o jogo precisa estar fechado: o save atual é guardado antes de trocar."/>
+        <!-- página (canvas de 11/12): título, o port e as ações em cima; saves e jogadores lado a lado; pastas no rodapé -->
+        <DockPanel Margin="16,4,16,14">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <StackPanel VerticalAlignment="Bottom" Margin="0,0,12,0">
+              <TextBlock Classes="h1" Text="Saves"/>
+              <TextBlock Classes="sub" Text="Cópias do seu progresso. Para restaurar, feche o jogo."
+                         ToolTip.Tip="Guarda uma cópia do seu progresso em zip. O launcher acha a pasta dos saves sozinho, mas dá para escolher outra. Para restaurar, o jogo precisa estar fechado: o save atual é guardado antes de trocar."/>
             </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
-              <StackPanel VerticalAlignment="Center" Spacing="6" Margin="0,0,12,0">
-                <TextBlock x:Name="SavesNote" FontSize="11" Foreground="#3DDC97" TextWrapping="Wrap"/>
-                <!-- save pronto: cada port tem os saves dele; um clique põe o mesmo nos outros ports instalados -->
-                <Button x:Name="SavesAllPortsBtn" IsVisible="False" Classes="ghost" FontSize="10" Padding="10,4" HorizontalAlignment="Left"/>
-                <!-- IMPORTAR SAVE: de onde vem (um .zip ou uma pasta) -->
-                <StackPanel x:Name="SavesImportChoice" IsVisible="False" Orientation="Horizontal" Spacing="6">
-                  <Button x:Name="SavesImportZipBtn" Classes="ghost" FontSize="10" Padding="10,4" Content="DE UM ARQUIVO .ZIP"/>
-                  <Button x:Name="SavesImportDirBtn" Classes="ghost" FontSize="10" Padding="10,4" Content="DE UMA PASTA"/>
-                </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+              <ComboBox x:Name="SavesPortBox" Width="160" Height="32" FontSize="12" VerticalAlignment="Center" ToolTip.Tip="De qual port são os saves"/>
+              <Button x:Name="SavesImportBtn" Classes="ghost" Content="IMPORTAR SAVE" Height="32" Padding="14,0"
+                      ToolTip.Tip="Trazer um save de fora: de outro PC, de outro launcher ou de um .zip que mandaram"/>
+              <Button x:Name="SavesNowBtn" Classes="cta" Content="FAZER BACKUP AGORA"/>
+              <Button x:Name="SavesCloseBtn" IsVisible="False"/>
+              <Button x:Name="SavesDoneBtn" IsVisible="False"/>
+            </StackPanel>
+          </Grid>
+          <!-- as pastas, no rodapé -->
+          <Border DockPanel.Dock="Bottom" Classes="pagecard" Padding="14,8" Margin="0,10,0,0">
+            <Grid ColumnDefinitions="*,Auto,24,*,Auto">
+              <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="rowLabel" Text="PASTA DOS SAVES"/>
+                <TextBlock x:Name="SavesSourceText" Classes="rowValue"/>
               </StackPanel>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="SavesImportBtn" Classes="ghost" Content="IMPORTAR SAVE" Margin="0,0,8,0"
-                        ToolTip.Tip="Trazer um save de fora: de outro PC, de outro launcher ou de um .zip que mandaram"/>
-                <Button x:Name="SavesNowBtn" Classes="ghost" Content="FAZER BACKUP AGORA" Margin="0,0,8,0"
-                        Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="SavesAutoBtn" Classes="ghost" Content="AUTOMÁTICA" Padding="10,6" FontSize="10.5"
+                        ToolTip.Tip="Volta para a pasta que o launcher acha sozinho"/>
+                <Button x:Name="SavesSourceBtn" Classes="ghost" Content="ALTERAR" Padding="10,6" FontSize="10.5"/>
               </StackPanel>
-              <Button Grid.Column="2" x:Name="SavesDoneBtn" Classes="ghost" Content="PRONTO"/>
+              <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="rowLabel" Text="PASTA DOS BACKUPS"/>
+                <TextBlock x:Name="SavesDestText" Classes="rowValue"/>
+              </StackPanel>
+              <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="SavesDestBtn" Classes="ghost" Content="ALTERAR" Padding="10,6" FontSize="10.5"/>
+                <Button x:Name="SavesOpenBtn" Classes="ghost" Content="ABRIR" Padding="14,6" FontSize="10.5"/>
+              </StackPanel>
             </Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Spacing="10" Margin="0,0,12,0">
-                <Border Background="#D90D0619" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,2">
-                  <StackPanel>
-                    <Grid Classes="statusRow" ColumnDefinitions="26,*,Auto">
-                      <Path Classes="rowIcon" Data="M0,2 C0,0.9 0.9,0 2,0 L6,0 L8,2 L14,2 C15.1,2 16,2.9 16,4 L16,11 C16,12.1 15.1,13 14,13 L2,13 C0.9,13 0,12.1 0,11 Z"/>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Classes="rowLabel" Text="PASTA DOS SAVES"/>
-                        <TextBlock x:Name="SavesSourceText" Classes="rowValue"/>
-                      </StackPanel>
-                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                        <Button x:Name="SavesAutoBtn" Classes="ghost" Content="AUTOMÁTICA" Padding="10,6" FontSize="10.5"
-                                ToolTip.Tip="Volta para a pasta que o launcher acha sozinho"/>
-                        <Button x:Name="SavesSourceBtn" Classes="ghost rowBtn" Content="ALTERAR"/>
-                      </StackPanel>
-                    </Grid>
-                    <Rectangle Classes="rowLine"/>
-                    <Grid Classes="statusRow" ColumnDefinitions="26,*,Auto">
-                      <Path Classes="rowIcon" Data="M2,0 L12,0 L16,4 L16,16 L0,16 L0,2 C0,0.9 0.9,0 2,0 Z M3,2 L3,6 L11,6 L11,2 Z M4,10 L12,10 L12,14 L4,14 Z"/>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Classes="rowLabel" Text="PASTA DOS BACKUPS"/>
-                        <TextBlock x:Name="SavesDestText" Classes="rowValue"/>
-                      </StackPanel>
-                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                        <Button x:Name="SavesOpenBtn" Classes="ghost" Content="ABRIR" Padding="10,6" FontSize="10.5"/>
-                        <Button x:Name="SavesDestBtn" Classes="ghost rowBtn" Content="ALTERAR"/>
-                      </StackPanel>
-                    </Grid>
+          </Border>
+          <!-- avisos da página e as escolhas que aparecem só quando precisa -->
+          <StackPanel DockPanel.Dock="Top" Spacing="6">
+            <TextBlock x:Name="SavesNote" FontSize="11.5" Foreground="#3DDC97" TextWrapping="Wrap" Margin="2,0,0,8"
+                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <!-- save pronto: cada port tem os saves dele; um clique põe o mesmo nos outros ports instalados -->
+            <Button x:Name="SavesAllPortsBtn" IsVisible="False" Classes="ghost" FontSize="10" Padding="10,4" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+            <!-- IMPORTAR SAVE: de onde vem (um .zip ou uma pasta) -->
+            <StackPanel x:Name="SavesImportChoice" IsVisible="False" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+              <Button x:Name="SavesImportZipBtn" Classes="ghost" FontSize="10" Padding="10,4" Content="DE UM ARQUIVO .ZIP"/>
+              <Button x:Name="SavesImportDirBtn" Classes="ghost" FontSize="10" Padding="10,4" Content="DE UMA PASTA"/>
+            </StackPanel>
+          </StackPanel>
+          <Grid ColumnDefinitions="1.2*,12,*">
+            <Border Classes="pagecard">
+              <DockPanel>
+                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                  <Border Grid.ColumnSpan="2" Height="1" Background="#1FFFFFFF" VerticalAlignment="Top"/>
+                  <StackPanel Margin="0,10,0,0" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="Backup automático ao clicar em JOGAR" FontSize="12.5" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Guarda os 10 últimos" FontSize="11" Foreground="#B8B2C6"/>
                   </StackPanel>
-                </Border>
-                <CheckBox x:Name="SavesAutoCheck" Foreground="White" FontSize="12.5"
-                          Content="Backup automático ao clicar em JOGAR (guarda os 10 últimos)"/>
-                <!-- os saves do port escolhido: a missão e a porcentagem que o jogo grava -->
-                <TextBlock x:Name="MySavesTitle" Text="SEUS SAVES NESTE PORT" FontSize="10" FontWeight="Bold" LetterSpacing="2"
-                           Foreground="#FF7AA2" Margin="0,4,0,0" IsVisible="False"/>
-                <StackPanel x:Name="MySavesList" Spacing="4"/>
-                <!-- mais de uma pessoa (ou campanha) no mesmo PC: cada jogador com o save dele -->
-                <TextBlock Text="JOGADORES" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2" Margin="0,4,0,0"/>
-                <TextBlock x:Name="PlayersHint" FontSize="10.5" Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
-                <StackPanel x:Name="PlayersList" Spacing="6"/>
-                <Grid ColumnDefinitions="*,Auto,Auto" x:Name="PlayersNewRow">
-                  <TextBox x:Name="PlayerNameBox" MaxLength="24" FontSize="12" Watermark="Nome do jogador" VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" x:Name="PlayerSaveBtn" Classes="ghost" FontSize="10.5" Padding="10,6" Margin="6,0,0,0" Content="ESTE SAVE É DELE"
-                          ToolTip.Tip="Guarda o save atual como o save deste jogador"/>
-                  <Button Grid.Column="2" x:Name="PlayerNewBtn" Classes="ghost" FontSize="10.5" Padding="10,6" Margin="6,0,0,0" Content="COMEÇAR DO ZERO"
-                          ToolTip.Tip="Jogador novo, sem save. O save atual é guardado antes"/>
+                  <ToggleSwitch Grid.Column="1" x:Name="SavesAutoCheck" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" Margin="0,10,0,0" VerticalAlignment="Center"/>
                 </Grid>
-                <!-- os saves que a pessoa tem nos outros ports (todos guardam no mesmo formato): trazer para o port escolhido -->
-                <TextBlock x:Name="OtherSavesTitle" Text="SEUS SAVES NOS OUTROS PORTS" FontSize="10" FontWeight="Bold" LetterSpacing="2"
-                           Foreground="#FF7AA2" Margin="0,4,0,0" IsVisible="False"/>
-                <StackPanel x:Name="OtherSavesList" Spacing="6"/>
-                <TextBlock Text="SAVES PRONTOS" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2" Margin="0,4,0,0"/>
-                <StackPanel x:Name="ReadySavesList" Spacing="6"/>
-                <TextBlock Text="BACKUPS" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2" Margin="0,4,0,0"/>
-                <StackPanel x:Name="SavesList" Spacing="6"/>
-              </StackPanel>
-            </ScrollViewer>
-          </DockPanel>
-        </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="8" Margin="0,0,12,0">
+                    <!-- os saves do port escolhido: a missão e a porcentagem que o jogo grava -->
+                    <TextBlock x:Name="MySavesTitle" Classes="eyebrow" Text="SEUS SAVES NESTE PORT" IsVisible="False"/>
+                    <StackPanel x:Name="MySavesList" Spacing="6"/>
+                    <TextBlock Classes="eyebrow" Text="BACKUPS" Margin="0,4,0,0"/>
+                    <StackPanel x:Name="SavesList" Spacing="6"/>
+                    <TextBlock Classes="eyebrow" Text="SAVES PRONTOS" Margin="0,4,0,0"/>
+                    <StackPanel x:Name="ReadySavesList" Spacing="6"/>
+                    <!-- os saves que a pessoa tem nos outros ports (todos guardam no mesmo formato): trazer para o port escolhido -->
+                    <TextBlock x:Name="OtherSavesTitle" Classes="eyebrow" Text="SEUS SAVES NOS OUTROS PORTS" Margin="0,4,0,0" IsVisible="False"/>
+                    <StackPanel x:Name="OtherSavesList" Spacing="6"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+            <!-- mais de uma pessoa (ou campanha) no mesmo PC: cada jogador com o save dele -->
+            <Border Grid.Column="2" Classes="pagecard">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+                  <TextBlock Classes="eyebrow" Text="JOGADORES"/>
+                  <TextBlock x:Name="PlayersHint" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+                  <Grid x:Name="PlayersNewRow" ColumnDefinitions="*,6,*" RowDefinitions="Auto,6,Auto">
+                    <TextBox Grid.ColumnSpan="3" x:Name="PlayerNameBox" MaxLength="24" FontSize="12" Watermark="Nome do jogador" IsVisible="False"/>
+                    <Button Grid.Row="2" x:Name="PlayerSaveBtn" Classes="ghost" FontSize="10" Padding="6,7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="ESTE SAVE É DELE"
+                            IsVisible="{Binding #PlayerNameBox.IsVisible}" ToolTip.Tip="Guarda o save atual como o save deste jogador"/>
+                    <Button Grid.Row="2" Grid.Column="2" x:Name="PlayerNewBtn" Classes="ghost" FontSize="10" Padding="6,7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="COMEÇAR DO ZERO"
+                            IsVisible="{Binding #PlayerNameBox.IsVisible}" ToolTip.Tip="Jogador novo, sem save. O save atual é guardado antes"/>
+                    <Button Grid.ColumnSpan="3" x:Name="PlayersNewLink" Classes="link" Content="Novo jogador" HorizontalAlignment="Left"
+                            IsVisible="{Binding !#PlayerNameBox.IsVisible}"/>
+                  </Grid>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="PlayersList" Spacing="6" Margin="0,0,10,0"/>
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </DockPanel>
       </Border>
       <!-- ===================== MODS de outros autores (larp e Darner), com um clique ===================== -->
       <Border x:Name="ExtraModsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="640" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="MODS" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" x:Name="ExtraModsCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="Feitos por outras pessoas, para o modo história. O launcher baixa do GitHub de cada autor, guarda o seu save antes e desfaz tudo em REMOVER."/>
-              <TextBlock FontSize="11" Foreground="#FFD166" TextWrapping="Wrap"
-                         Text="Instalado, o mod liga em todo JOGAR. Use com o mod menu do launcher desligado: os dois juntos não foram testados."/>
-              <WrapPanel x:Name="ExtraModsPorts"/>
+        <DockPanel Margin="16,4,16,14">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <StackPanel VerticalAlignment="Bottom" Margin="0,0,12,0">
+              <TextBlock Classes="h1" Text="Mods"/>
+              <TextBlock Classes="sub" Text="De outros autores, para o modo história. REMOVER desfaz tudo."
+                         ToolTip.Tip="Feitos por outras pessoas, para o modo história. O launcher baixa do GitHub de cada autor, guarda o seu save antes e desfaz tudo em REMOVER."/>
             </StackPanel>
-            <TextBlock DockPanel.Dock="Bottom" x:Name="ExtraModsNote" FontSize="11.5" Foreground="#3DDC97" TextWrapping="Wrap" Margin="0,12,0,0"/>
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="ExtraModsList" Spacing="8" Margin="0,0,12,0"/>
-            </ScrollViewer>
-          </DockPanel>
-        </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+              <ComboBox x:Name="ExtraModsPortBox" Width="150" Height="32" FontSize="12" VerticalAlignment="Center" ToolTip.Tip="Em qual port instalar os mods"/>
+              <Button x:Name="ExtraModsNoneBtn" Classes="ghost" Content="SEM MODS" Height="32" Padding="14,0" IsVisible="False"
+                      ToolTip.Tip="Desliga todos os mods deste port com um clique, sem remover. Caiu? Jogue uma vez assim para saber se era um mod."/>
+              <Button x:Name="ExtraModsCloseBtn" IsVisible="False"/>
+            </StackPanel>
+          </Grid>
+          <Border DockPanel.Dock="Top" Background="#14FFD166" BorderBrush="#66FFD166" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Ellipse Width="6" Height="6" Fill="#FFD166" VerticalAlignment="Center"/>
+              <TextBlock FontSize="12" Foreground="#FFD166" TextWrapping="Wrap" VerticalAlignment="Center"
+                         Text="Com mod instalado, deixe o mod menu do launcher desligado: os dois juntos não foram testados."/>
+            </StackPanel>
+          </Border>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="ExtraModsNote" FontSize="11.5" Foreground="#3DDC97" TextWrapping="Wrap" Margin="2,10,0,0"
+                     IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ExtraModsList" Spacing="10" Margin="0,0,12,0"/>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
       <!-- ===================== PASTAS (tudo do port escolhido num lugar só) ===================== -->
       <Border x:Name="FoldersOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="640" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock x:Name="FoldersTitle" Text="PASTAS" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="FoldersCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
+        <!-- Configurações (canvas de 11/12): as opções do launcher em dois cartões; o espaço usado e as pastas do port embaixo -->
+        <DockPanel Margin="16,4,16,14">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock x:Name="FoldersTitle" Classes="h1" Text="Configurações"/>
+            <TextBlock Classes="sub" Text="Opções do launcher. As do jogo ficam em CONFIGURAR, na página de cada port."/>
+            <Button x:Name="FoldersCloseBtn" IsVisible="False"/>
+            <Button x:Name="FoldersDoneBtn" IsVisible="False"/>
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="FoldersNote" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap" Margin="2,8,0,0"
+                     IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12" Margin="0,0,12,0">
+              <Grid ColumnDefinitions="*,12,*">
+                <Border Classes="pagecard" VerticalAlignment="Top">
+                  <StackPanel Spacing="14">
+                    <TextBlock Classes="eyebrow" Text="GERAL"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Idioma" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ConfigLangText" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="ConfigLangBtn" Classes="ghost" Content="MUDAR" Width="84" Height="28" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Abertura animada" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="A vinheta com som ao abrir o launcher" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="ConfigIntroToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" x:Name="ConfigShortcutsRow">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Atalhos" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Área de trabalho e Menu Iniciar" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="ConfigShortcutsBtn" Classes="ghost" Content="AJUSTAR" Width="84" Height="28" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Terminal do port" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Mostra o que o port escreve, sem janela preta" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="HideConsolesCheck" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Desligue se algum port não abrir direito assim: ele volta a abrir com a janela de console dele, como antes."/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="pagecard" VerticalAlignment="Top">
+                  <StackPanel Spacing="14">
+                    <TextBlock Classes="eyebrow" Text="PRIVACIDADE"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Mandar erros e quedas para a equipe" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Só o fim do log, sem o seu nome" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="ErrorReportsCheck" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Quando o jogo não abre, cai, ou o launcher dá erro, o fim do log vai para o canal de erros no Discord do Launcher do Rafa. Ajuda a consertar mais rápido."/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding #DiscordPresenceCheck.IsVisible}">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Mostrar no Discord que estou jogando" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="O port e a versão" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="DiscordPresenceCheck" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."/>
+                    </Grid>
+                    <TextBlock Classes="eyebrow" Text="PASTAS E ESPAÇO"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Launcher e dados dos ports" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ConfigBaseText" FontSize="11.5" Foreground="#B8B2C6" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="ConfigOpenBaseBtn" Classes="ghost" Content="ABRIR" Width="84" Height="28" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Backups dos saves" FontSize="13" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ConfigBackupsText" FontSize="11.5" Foreground="#B8B2C6" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="ConfigOpenBackupsBtn" Classes="ghost" Content="ABRIR" Width="84" Height="28" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
               </Grid>
-              <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="Onde fica cada coisa do port escolhido. O launcher não move nada: são as pastas que o próprio port usa. Para pedir ajuda com um erro, mande os arquivos da pasta de logs."/>
-            </StackPanel>
-            <!-- o visual do launcher: o clássico (a versão estável) ou o novo (a versão beta); trocar baixa a outra e reabre.
-                 Escondido: o visual novo foi direto para a versão estável. Fica pronto para uma próxima beta (IsVisible). -->
-            <Grid x:Name="ChannelRow" IsVisible="False" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
-              <StackPanel VerticalAlignment="Center" Spacing="1" Margin="0,0,10,0">
-                <TextBlock Text="VISUAL DO LAUNCHER" FontSize="10.5" FontWeight="Bold" LetterSpacing="1.5" Foreground="#FF7AA2"/>
-                <TextBlock x:Name="ChannelNote" FontSize="10.5" Foreground="#99FFFFFF" TextWrapping="Wrap"
-                           Text="O novo ainda está em teste (beta). Trocar baixa a outra versão e reabre o launcher."/>
-              </StackPanel>
-              <Button Grid.Column="1" x:Name="ChannelClassicBtn" Classes="ghost" Content="CLÁSSICO" Padding="12,6" FontSize="10.5"/>
-              <Button Grid.Column="2" x:Name="ChannelBetaBtn" Classes="ghost" Content="NOVO (BETA)" Padding="12,6" FontSize="10.5" Margin="6,0,0,0"/>
-            </Grid>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="DiscordPresenceCheck" IsVisible="False" Margin="0,8,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Mostrar no meu Discord que estou jogando (o port e a versão)"
-                      ToolTip.Tip="Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."/>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="HideConsolesCheck" Margin="0,8,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Abrir os ports sem janela preta (o que eles escrevem aparece no terminal do launcher)"
-                      ToolTip.Tip="Desligue se algum port não abrir direito assim: ele volta a abrir com a janela de console dele, como antes."/>
-            <CheckBox DockPanel.Dock="Bottom" x:Name="ErrorReportsCheck" Margin="0,12,0,0" FontSize="11.5" Foreground="#CCFFFFFF"
-                      Content="Mandar os erros e quedas para a equipe (com o fim do log, sem o seu nome)"
-                      ToolTip.Tip="Quando o jogo não abre, cai, ou o launcher dá erro, o fim do log vai para o canal de erros no Discord do Launcher do Rafa. Ajuda a consertar mais rápido."/>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
-              <TextBlock x:Name="FoldersNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-              <Button Grid.Column="1" x:Name="FoldersDoneBtn" Classes="ghost" Content="PRONTO"/>
-            </Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Spacing="12" Margin="0,0,12,0">
-                <!-- espaço usado: o total e cada port, com LIMPAR (gestão do espaço) -->
-                <Border Background="#D90D0619" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,12">
-                  <StackPanel x:Name="FoldersSummary" Spacing="8"/>
-                </Border>
-                <TextBlock x:Name="FoldersPortTitle" Text="PORT ESCOLHIDO" FontSize="10" FontWeight="Bold" LetterSpacing="2" Foreground="#FF7AA2"/>
-                <Border Background="#D90D0619" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,2">
+              <!-- o visual do launcher: o clássico (a versão estável) ou o novo (a versão beta); trocar baixa a outra e reabre.
+                   Escondido: o visual novo foi direto para a versão estável. Fica pronto para uma próxima beta (IsVisible). -->
+              <Grid x:Name="ChannelRow" IsVisible="False" ColumnDefinitions="*,Auto,Auto">
+                <StackPanel VerticalAlignment="Center" Spacing="1" Margin="0,0,10,0">
+                  <TextBlock Classes="eyebrow" Text="VISUAL DO LAUNCHER"/>
+                  <TextBlock x:Name="ChannelNote" FontSize="11" Foreground="#B8B2C6" TextWrapping="Wrap"
+                             Text="O novo ainda está em teste (beta). Trocar baixa a outra versão e reabre o launcher."/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="ChannelClassicBtn" Classes="ghost" Content="CLÁSSICO" Padding="12,6" FontSize="10.5"/>
+                <Button Grid.Column="2" x:Name="ChannelBetaBtn" Classes="ghost" Content="NOVO (BETA)" Padding="12,6" FontSize="10.5" Margin="6,0,0,0"/>
+              </Grid>
+              <!-- espaço usado: o total e cada port, com LIMPAR (gestão do espaço) -->
+              <Border Classes="pagecard">
+                <StackPanel x:Name="FoldersSummary" Spacing="8"/>
+              </Border>
+              <Border Classes="pagecard" Padding="14,10,14,2">
+                <StackPanel>
+                  <TextBlock x:Name="FoldersPortTitle" Classes="eyebrow" Text="PASTAS DO PORT ESCOLHIDO"/>
                   <StackPanel x:Name="FoldersList"/>
-                </Border>
-              </StackPanel>
-            </ScrollViewer>
-          </DockPanel>
-        </Border>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
       <!-- ===================== RANKING DO PORTWATCH ===================== -->
       <Border x:Name="RankingOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="720" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock x:Name="RankingTitle" Text="RANKING DO PORTWATCH" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="RankingCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock x:Name="RankingSub" FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="A nota de cada port pelos relatos dos testers do PortWatch Lab. O launcher só lê a lista pública do site."/>
-              <WrapPanel x:Name="RankingFilters" Margin="0,4,0,0"/>
-            </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
-              <TextBlock x:Name="RankingNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-              <Button Grid.Column="1" x:Name="RankingRefreshBtn" Classes="ghost" Content="RECARREGAR" Padding="12,6" FontSize="10.5"/>
-              <Button Grid.Column="2" x:Name="RankingSiteBtn" Classes="ghost" Content="ABRIR O PORTWATCH" Padding="12,6" FontSize="10.5" Margin="6,0,0,0"/>
-            </Grid>
-            <ScrollViewer x:Name="RankingScroll" VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="RankingList" Spacing="8" Margin="0,0,12,0"/>
-            </ScrollViewer>
-          </DockPanel>
-        </Border>
+        <!-- Comunidade > Ranking: os filtros e a placa numa linha, a lista, e a fonte dos dados no rodapé -->
+        <DockPanel Margin="16,4,16,14">
+          <StackPanel DockPanel.Dock="Top" IsVisible="False">
+            <TextBlock x:Name="RankingTitle"/>
+            <TextBlock x:Name="RankingSub"/>
+            <Button x:Name="RankingCloseBtn"/>
+          </StackPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+            <WrapPanel x:Name="RankingFilters" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="RankingPcText" FontSize="11.5" Foreground="#B8B2C6" VerticalAlignment="Center" TextAlignment="Right"
+                       TextTrimming="CharacterEllipsis" Margin="12,0,8,0"/>
+            <Button Grid.Column="2" x:Name="RankingRefreshBtn" Classes="link" Content="Recarregar" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="RankingNote" FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap" Margin="2,8,0,0"/>
+          <ScrollViewer x:Name="RankingScroll" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="RankingList" Spacing="8" Margin="0,0,12,0"/>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
       <!-- ===================== HISTÓRICO DE PARTIDAS ===================== -->
       <Border x:Name="HistoryOverlay" IsVisible="False" Background="#CC05010C">
         <Border Width="720" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock x:Name="HistoryTitle" Text="HISTÓRICO DE PARTIDAS" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-                <Button Grid.Column="1" x:Name="HistoryCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
-                  <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
-                </Button>
-              </Grid>
-              <TextBlock x:Name="HistorySub" FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
-                         Text="As suas partidas neste PC, de todos os ports. O FPS é medido com o jogo na frente e você jogando; o mínimo é a média dos 10% piores momentos. Nada disso sai do seu PC."/>
-              <WrapPanel x:Name="HistoryFilters" Margin="0,4,0,0"/>
+            <StackPanel DockPanel.Dock="Top" Spacing="0" Margin="0,0,0,12">
+              <TextBlock x:Name="HistoryTitle" Classes="h1" Text="Histórico"/>
+              <Button x:Name="HistoryCloseBtn" IsVisible="False"/>
+              <TextBlock x:Name="HistorySub" Classes="sub" Text="As suas partidas neste PC, de todos os ports. Nada disso sai do seu PC."
+                         ToolTip.Tip="O FPS é medido com o jogo na frente e você jogando; o mínimo é a média dos 10% piores momentos."/>
+              <WrapPanel x:Name="HistoryFilters" Margin="0,10,0,0"/>
             </StackPanel>
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
               <TextBlock x:Name="HistoryNote" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
@@ -2217,11 +2398,11 @@
       </Border>
       <!-- ===================== INSTALAR (onde fica o Launcher do Rafa) ===================== -->
       <Border x:Name="InstallOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="600" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
-              <TextBlock Text="ONDE INSTALAR O LAUNCHER DO RAFA" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+              <TextBlock Classes="h2" Text="Onde instalar o Launcher do Rafa"/>
               <TextBlock FontSize="11.5" Foreground="#A6FFFFFF" TextWrapping="Wrap"
                          Text="Escolha um disco com espaço. O launcher, os dados dos ports (o cache de shaders passa de 10 GB) e os backups dos saves ficam todos juntos numa pasta só. Dá para mudar depois no botão de pastas, lá em cima."/>
             </StackPanel>
@@ -2246,18 +2427,18 @@
             <Grid ColumnDefinitions="*,Auto,Auto">
               <TextBlock x:Name="InstallNote" FontSize="11" Foreground="#A6FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
               <Button Grid.Column="1" x:Name="InstallLaterBtn" Classes="ghost" Content="AGORA NÃO" Margin="0,0,8,0"/>
-              <Button Grid.Column="2" x:Name="InstallBtn" Classes="ghost" Content="INSTALAR AQUI" Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button Grid.Column="2" x:Name="InstallBtn" Classes="cta" Content="INSTALAR AQUI"/>
             </Grid>
           </StackPanel>
         </Border>
       </Border>
       <!-- ===================== ATALHOS (área de trabalho / Menu Iniciar) ===================== -->
       <Border x:Name="ShortcutsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="440" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="440" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
-              <TextBlock Text="ATALHOS DO LAUNCHER" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+              <TextBlock Classes="h2" Text="Atalhos do launcher"/>
               <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
                          Text="Para abrir o Launcher do Rafa sem procurar o arquivo. Dá para mudar depois no botão de atalhos, lá em cima."/>
             </StackPanel>
@@ -2270,10 +2451,33 @@
               <TextBlock x:Name="ShortcutsNote" FontSize="11" Foreground="#3DDC97" VerticalAlignment="Center"
                          Margin="0,0,12,0" TextWrapping="Wrap"/>
               <Button Grid.Column="1" x:Name="ShortcutsCancelBtn" Classes="ghost" Content="AGORA NÃO" Margin="0,0,8,0"/>
-              <Button Grid.Column="2" x:Name="ShortcutsSaveBtn" Classes="ghost" Content="SALVAR"
-                      Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button Grid.Column="2" x:Name="ShortcutsSaveBtn" Classes="cta" Content="SALVAR"/>
             </Grid>
           </StackPanel>
+        </Border>
+      </Border>
+      <!-- ===================== QUAIS PORTS VOCÊ QUER TESTAR? (primeira abertura) ===================== -->
+      <Border x:Name="PickPortsOverlay" IsVisible="False" Background="#CC05010C">
+        <Border Classes="modal" Width="740" MaxHeight="500" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="22,18,22,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+              <StackPanel Spacing="3">
+                <TextBlock Classes="eyebrow" Text="PRIMEIRA VEZ"/>
+                <TextBlock Classes="h2" FontSize="18" Text="Quais ports você quer testar?"/>
+                <TextBlock x:Name="PickPortsSub" Classes="sub" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" x:Name="PickPortsFilters" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="12,2,0,0"/>
+            </Grid>
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,10,0,0">
+              <TextBlock x:Name="PickPortsNote" FontSize="12" Foreground="#B3FFFFFF" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" x:Name="PickPortsSkipBtn" Classes="link" Content="Pular" Margin="0,0,14,0" VerticalAlignment="Center"/>
+              <Button Grid.Column="2" x:Name="PickPortsDoneBtn" Classes="cta" Content="CONTINUAR" MinWidth="130" Height="34"/>
+            </Grid>
+            <ScrollViewer Classes="slim" VerticalScrollBarVisibility="Auto">
+              <WrapPanel x:Name="PickPortsGrid" Margin="0,2,0,0"/>
+            </ScrollViewer>
+          </DockPanel>
         </Border>
       </Border>
       <!-- ===================== MODS E PACOTES (torrents da pasta Extras) ===================== -->
@@ -2285,9 +2489,9 @@
             <StackPanel x:Name="ModsOfferPanel" Spacing="14">
               <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="🎁 PRESENTE DE NATAL" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"
+                  <TextBlock Classes="h2" Text="🎁 Presente de Natal"
                              VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" x:Name="ModsCloseBtn" Classes="win close" Width="32" Height="28" ToolTip.Tip="Fechar">
+                  <Button Grid.Column="1" x:Name="ModsCloseBtn" Classes="xclose" ToolTip.Tip="Fechar">
                     <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
                   </Button>
                 </Grid>
@@ -2336,7 +2540,7 @@
                           VerticalAlignment="Center" Data="M1,7 L13,7 M8,2 L13,7 L8,12"/>
                   </StackPanel>
                 </Button>
-                <Button Grid.Column="2" x:Name="ModsDownloadBtn" Classes="ghost" Padding="16,10" Background="#55FF2A6D" BorderBrush="#FF2A6D">
+                <Button Grid.Column="2" x:Name="ModsDownloadBtn" Classes="cta" Padding="16,10">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Path Width="13" Height="11" Stretch="Uniform" Stroke="#3DDC97" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
                           VerticalAlignment="Center" Data="M1,6 L5,10 L13,1"/>
@@ -2350,10 +2554,10 @@
             <StackPanel x:Name="ModsProgressPanel" Spacing="12" IsVisible="False">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="3">
-                  <TextBlock x:Name="ModsDlTitle" Text="BAIXANDO" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
+                  <TextBlock x:Name="ModsDlTitle" Classes="h2" Text="Baixando"/>
                   <TextBlock x:Name="ModsDlName" FontSize="14" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-                <Button Grid.Column="1" x:Name="ModsDlCloseBtn" Classes="win close" Width="32" Height="28" VerticalAlignment="Top"
+                <Button Grid.Column="1" x:Name="ModsDlCloseBtn" Classes="xclose" VerticalAlignment="Top"
                         ToolTip.Tip="Esconder (o download continua)">
                   <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
                 </Button>
@@ -2452,7 +2656,7 @@
                          Text="Este é um projeto da comunidade: no fim das contas, somos pessoas comuns na internet. O que você roda e o que faz com isso é responsabilidade sua. O launcher e os ports vêm sem nenhuma garantia, e os autores não se responsabilizam por danos ou perdas causados pelo uso. Você precisa da sua própria cópia do jogo, obtida legalmente. Nada do jogo vem junto ou é distribuído aqui."/>
               <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
                 <TextBlock x:Name="NoticeVersion" Text="Launcher do Rafa" FontSize="11" Foreground="#66FFFFFF" VerticalAlignment="Center"/>
-                <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 8 24 0 #66FF2A6D">
+                <Border Grid.Column="1" CornerRadius="10" BoxShadow="0 10 28 0 #66FF2A6D">
                   <Button x:Name="NoticeOkBtn" Classes="primary" Height="42" Padding="28,0" HorizontalAlignment="Right">
                     <TextBlock Text="ENTENDI" FontSize="14" FontWeight="Black" LetterSpacing="1.5"/>
                   </Button>
@@ -2464,20 +2668,24 @@
       </Border>
       <!-- ===================== SEU PC ESTÁ PRONTO? (checagem; também antes do JOGAR quando tem algo vermelho) ===================== -->
       <Border x:Name="PcCheckOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Classes="modal" Width="720" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <TextBlock x:Name="PcCheckTitle" Text="SEU PC ESTÁ PRONTO?" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-              <TextBlock x:Name="PcCheckSub" FontSize="11.5" Foreground="#A6FFFFFF" TextWrapping="Wrap"/>
-            </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
-              <Button x:Name="PcCheckRecheckBtn" Classes="ghost" Content="CONFERIR DE NOVO" HorizontalAlignment="Left"/>
-              <Button Grid.Column="1" x:Name="PcCheckPlayBtn" Classes="ghost" Content="JOGAR MESMO ASSIM" Margin="0,0,8,0" IsVisible="False"
-                      ToolTip.Tip="Abre o jogo mesmo assim (e não pergunta de novo sobre estes avisos nesta placa e neste port)"/>
-              <Button Grid.Column="2" x:Name="PcCheckCloseBtn" Classes="ghost" Content="FECHAR"/>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+              <StackPanel Spacing="2" Margin="0,0,12,0">
+                <TextBlock x:Name="PcCheckTitle" Classes="h2" Text="Seu PC está pronto?"/>
+                <TextBlock x:Name="PcCheckSub" Classes="sub"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" x:Name="PcCheckCounts" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,5,12,0"/>
+              <Button Grid.Column="2" x:Name="PcCheckXBtn" Classes="xclose" Content="✕" ToolTip.Tip="Fechar"/>
             </Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="330">
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
+              <Button x:Name="PcCheckRecheckBtn" Classes="ghost" Content="CONFERIR DE NOVO" Height="32" Padding="14,0" HorizontalAlignment="Left"/>
+              <Button Grid.Column="1" x:Name="PcCheckCloseBtn" Classes="ghost" Content="FECHAR" Height="32" Padding="30,0"/>
+              <Button Grid.Column="2" x:Name="PcCheckPlayBtn" Classes="cta" Content="JOGAR MESMO ASSIM" Margin="8,0,0,0" IsVisible="False"
+                      ToolTip.Tip="Abre o jogo mesmo assim (e não pergunta de novo sobre estes avisos nesta placa e neste port)"/>
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="340">
               <StackPanel x:Name="PcCheckList" Spacing="8" Margin="0,0,12,0"/>
             </ScrollViewer>
           </DockPanel>
@@ -2486,18 +2694,21 @@
 
       <!-- ===================== VERSÕES (escolher e fixar uma versão do port) ===================== -->
       <Border x:Name="VersionsOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="580" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Classes="modal" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <TextBlock x:Name="VersionsTitle" Text="VERSÕES" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-              <TextBlock x:Name="VersionsSub" FontSize="11.5" Foreground="#A6FFFFFF" TextWrapping="Wrap"/>
-            </StackPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+              <StackPanel Spacing="2" Margin="0,0,12,0">
+                <TextBlock x:Name="VersionsTitle" Classes="h2" Text="Versões"/>
+                <TextBlock x:Name="VersionsSub" Classes="sub"/>
+              </StackPanel>
+              <Button Grid.Column="1" x:Name="VersionsXBtn" Classes="xclose" Content="✕" ToolTip.Tip="Fechar"/>
+            </Grid>
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
-              <TextBlock x:Name="VersionsNote" FontSize="10.5" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
-              <Button Grid.Column="1" x:Name="VersionsLatestBtn" Classes="ghost" Content="VOLTAR PARA A MAIS RECENTE" Margin="0,0,8,0"
+              <TextBlock x:Name="VersionsNote" FontSize="11" Foreground="#B8B2C6" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+              <Button Grid.Column="1" x:Name="VersionsCloseBtn" Classes="ghost" Content="FECHAR" Height="32" Padding="22,0" Margin="0,0,8,0"/>
+              <Button Grid.Column="2" x:Name="VersionsLatestBtn" Classes="cta" Content="VOLTAR PARA A MAIS RECENTE"
                       ToolTip.Tip="Tira a versão fixada: o launcher volta a instalar sempre a mais nova"/>
-              <Button Grid.Column="2" x:Name="VersionsCloseBtn" Classes="ghost" Content="FECHAR"/>
             </Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="330">
               <StackPanel x:Name="VersionsList" Spacing="6" Margin="0,0,12,0"/>
@@ -2507,17 +2718,20 @@
       </Border>
       <!-- ===================== O QUE MUDOU (versão nova do launcher) ===================== -->
       <Border x:Name="WhatsNewOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="560" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
-                CornerRadius="16" Padding="26,22" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Classes="modal" Width="600" Margin="0,52,0,24" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+                CornerRadius="16" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-              <TextBlock x:Name="WhatsNewTitle" Text="O QUE MUDOU" FontSize="13" FontWeight="Black" LetterSpacing="2.5" Foreground="#FF7AA2"/>
-              <TextBlock x:Name="WhatsNewSub" FontSize="11.5" Foreground="#A6FFFFFF" TextWrapping="Wrap"/>
-            </StackPanel>
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
-              <TextBlock FontSize="10.5" Foreground="#80FFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
-                         Text="Para ver de novo: clique no número da versão, lá em cima."/>
-              <Button Grid.Column="1" x:Name="WhatsNewOkBtn" Classes="ghost" Content="BORA!" Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+              <StackPanel Spacing="2" Margin="0,0,12,0">
+                <TextBlock x:Name="WhatsNewSub" Classes="eyebrow" FontSize="10" Text="O LAUNCHER SE ATUALIZOU"/>
+                <TextBlock x:Name="WhatsNewTitle" Classes="h2" FontSize="18" Text="O que mudou"/>
+              </StackPanel>
+              <Button Grid.Column="1" x:Name="WhatsNewXBtn" Classes="xclose" Content="✕" ToolTip.Tip="Fechar"/>
+            </Grid>
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+              <Button x:Name="WhatsNewOlderBtn" Classes="link" Content="Ver versões anteriores" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" x:Name="WhatsNewHint" FontSize="11" Foreground="#B8B2C6" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0,12,0"/>
+              <Button Grid.Column="2" x:Name="WhatsNewOkBtn" Classes="cta" Content="ENTENDI" Padding="30,0"/>
             </Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="330">
               <StackPanel x:Name="WhatsNewList" Spacing="14" Margin="0,0,12,0"/>
@@ -2527,13 +2741,12 @@
       </Border>
       <!-- ===================== MOD MENU: VERSÃO MAIS ESTÁVEL (pelos dados do servidor) ===================== -->
       <Border x:Name="ModVersionOverlay" IsVisible="False" Background="#CC05010C">
-        <Border Width="470" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
+        <Border Classes="modal" Width="480" Background="#F20E0620" BorderBrush="#55FF6B9D" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="VERSÃO MAIS ESTÁVEL PARA O MOD MENU" FontSize="13" FontWeight="Black" LetterSpacing="2" Foreground="#FF7AA2"
-                         VerticalAlignment="Center" TextWrapping="Wrap"/>
-              <Button Grid.Column="1" x:Name="ModVersionCloseBtn" Classes="win close" Width="28" Height="26" ToolTip.Tip="Fechar">
+              <TextBlock Classes="h2" Text="Versão mais estável para o mod menu" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" x:Name="ModVersionCloseBtn" Classes="xclose" ToolTip.Tip="Fechar">
                 <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="8" Height="8"/>
               </Button>
             </Grid>
@@ -2543,7 +2756,7 @@
                        Text="Trocar fixa essa versão também no JOGAR normal. Para voltar à mais recente: VERSÕES."/>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,4,0,0">
               <Button x:Name="ModVersionKeepBtn" Classes="ghost" Content="JOGAR COM A MINHA"/>
-              <Button x:Name="ModVersionUseBtn" Classes="ghost" Content="USAR E JOGAR" Background="#55FF2A6D" BorderBrush="#FF2A6D"/>
+              <Button x:Name="ModVersionUseBtn" Classes="cta" Content="USAR E JOGAR"/>
             </StackPanel>
           </StackPanel>
         </Border>

@@ -142,7 +142,7 @@ public partial class MainWindow
         HeroDim.IsVisible = on;
         ConsoleBox.IsVisible = on;
         HeroButtons.IsVisible = !on;
-        PortPageTags.IsVisible = !on;
+        PortPageTagsRow.IsVisible = !on; // as etiquetas e a estabilidade
         VideosBtn.IsVisible = VideosSection.IsVisible = !on; // jogando ou pré-compilando: o terminal fica sozinho na tela
         if (on) PortScroll.Offset = new Vector(0, 0);
         JuvitandoBanner.Opacity = on ? 0.25 : 1;
