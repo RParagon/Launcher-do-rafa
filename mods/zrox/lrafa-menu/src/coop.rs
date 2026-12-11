@@ -18,6 +18,7 @@ use core::ffi::c_void;
 use core::sync::atomic::{fence, Ordering};
 
 use zrox::appearance::{Item, Outfit};
+use zrox::commands::Args;
 use zrox::menu::{Event, Menu, Page, Row};
 use zrox::{Blip, BlipType, DamageType, DeathState, Flow, Gait, Ped, RelationshipGroup, ScriptHandle, Seat, Vec3, Vehicle};
 
@@ -60,6 +61,18 @@ const AMMO: u32 = 250;
 const SAME_CAR_M: f32 = 6.0;
 /// Depois de uma cena da história, quanto espera para os amigos voltarem a aparecer.
 const SCENE_MS: u64 = 2_000;
+/// O nome em cima do boneco do amigo: até que distância aparece, e quanto acima do meio do boneco fica (a pé e sentado
+/// num veículo; os mesmos valores do 4PlayersCoop, do vyksav, de onde veio a ideia).
+const TAG_M: f32 = 60.0;
+const TAG_UP: f32 = 1.05;
+const TAG_UP_SEATED: f32 = 0.95;
+const TAG_ID: u32 = 0x4C44_5200;
+/// Uma cor por lugar na sala (a faixa da etiqueta).
+const TAG_COLORS: [u32; 4] = [0xFF4F7B, 0x5CEBFF, 0xFFD45C, 0x7CFFB2];
+/// Sem o relógio do jogo andar por este tempo, o jogo está pausado: as etiquetas saem da tela.
+const TAG_PAUSE_MS: u64 = 250;
+/// GET_SCREEN_COORD_FROM_WORLD_COORD(Vec3, *x, *y) -> bool: o ponto do mundo na tela, de 0 a 1.
+const SCREEN_COORD: u64 = 0x3374_F139_34AF_2850;
 
 #[derive(Default)]
 pub(crate) struct Friend {
@@ -135,6 +148,9 @@ pub(crate) struct Coop {
     world: bool,
     world_at: u64,
     weather_set: Option<u32>,
+    /// O nome em cima do boneco de cada amigo (ligado por padrão), e o relógio do jogo visto por último, com a hora.
+    tags: bool,
+    tag_clock: (u32, u64),
 }
 
 impl Default for Coop {
@@ -163,6 +179,8 @@ impl Default for Coop {
             world: true,
             world_at: 0,
             weather_set: None,
+            tags: true,
+            tag_clock: (0, 0),
         }
     }
 }
@@ -272,6 +290,7 @@ pub(crate) fn start(g: &Game<'_>, coop: &CoopRef) {
         let mut c = coop.borrow_mut();
         c.world = g.store().get("coop_mundo").as_deref() != Some("0");
         c.plus.police = g.store().get("coop_policia").as_deref() == Some("1");
+        c.tags = g.store().get("coop_nomes").as_deref() != Some("0");
     }
     let c = coop.clone();
     g.every(TICK_MS, move |g| {
@@ -341,8 +360,10 @@ impl Coop {
             self.receive(g, i, now);
         }
         // sem personagem (carregando, trocando de jogo): nada a mostrar nem a mandar
-        let Ok(me) = g.player() else { return };
-        let Ok(here) = me.position() else { return };
+        let Some((me, here)) = g.player().ok().and_then(|me| me.position().ok().map(|at| (me, at))) else {
+            self.hide_tags(g);
+            return;
+        };
         self.take_over(g, &me, now);
         self.plus_step(g, &me, here, now);
         self.watch_shots(g, &me, now);
@@ -361,6 +382,7 @@ impl Coop {
             self.scene_until = now + SCENE_MS;
         }
         if now < self.scene_until {
+            self.hide_tags(g);
             self.ride = None;
             let mine = me.vehicle().ok().flatten().and_then(|v| v.entity().handle().ok());
             for i in 0..MAX_PLAYERS {
@@ -379,6 +401,7 @@ impl Coop {
             self.update_ped(g, i, here, now);
             self.update_blip(g, i, now);
         }
+        self.update_tags(g, here, now);
         self.update_ride(g, &me, now);
         if now >= self.world_at {
             self.world_at = now + WORLD_MS;
@@ -896,6 +919,35 @@ impl Coop {
         }
     }
 
+    /// O nome de cada amigo em cima do boneco dele, enquanto o boneco está perto e na tela.
+    fn update_tags(&mut self, g: &Game<'_>, here: Vec3, now: u64) {
+        let clock = zrox::commands::game_timer(g);
+        if clock != self.tag_clock.0 || self.tag_clock.1 == 0 {
+            self.tag_clock = (clock, now);
+        }
+        let on = self.tags && now - self.tag_clock.1 < TAG_PAUSE_MS;
+        for i in 0..MAX_PLAYERS {
+            let f = &self.friends[i];
+            let at = f.ped.filter(|_| on && !f.name.is_empty()).and_then(|h| g.ped_from_handle(h)).and_then(|p| {
+                let at = p.position().ok()?;
+                let up = if matches!(p.vehicle(), Ok(Some(_))) { TAG_UP_SEATED } else { TAG_UP };
+                (at.distance(here) < TAG_M).then(|| Vec3::new(at.x, at.y, at.z + up))
+            });
+            let id = TAG_ID + i as u32;
+            match at.and_then(|at| on_screen(g, at)) {
+                // em pixels da interface (1920 x 1080): o meio da etiqueta e a base dela
+                Some((x, y)) if g.show_label(id, &f.name, x * 1920.0, y * 1080.0, TAG_COLORS[i % TAG_COLORS.len()]).is_ok() => {}
+                _ => g.hide_label(id),
+            }
+        }
+    }
+
+    fn hide_tags(&self, g: &Game<'_>) {
+        for i in 0..MAX_PLAYERS {
+            g.hide_label(TAG_ID + i as u32);
+        }
+    }
+
     fn update_ride(&mut self, g: &Game<'_>, me: &Ped<'_>, now: u64) {
         let Some((i, until)) = self.ride else { return };
         if now > until || !self.friends[i].here {
@@ -946,6 +998,7 @@ impl Coop {
     }
 
     fn forget_friend(&mut self, g: &Game<'_>, i: usize, now: u64) {
+        g.hide_label(TAG_ID + i as u32);
         self.drop_ped(g, i);
         self.drop_car(g, i, now);
         if let Some(b) = self.friends[i].blip.take() {
@@ -968,6 +1021,18 @@ impl Coop {
         self.plus.pvp = false;
         self.room = 0;
     }
+}
+
+/// Onde um ponto do mundo cai na tela, de 0 a 1 (None fora dela, atrás da câmera ou colado na borda).
+fn on_screen(g: &Game<'_>, at: Vec3) -> Option<(f32, f32)> {
+    // o jogo escreve um f32 em cada um; as células são de 8 bytes, como as de um script
+    let (mut x, mut y) = (0u64, 0u64);
+    let mut a = Args::new();
+    a.vec3(at).ptr(&mut x as *mut u64).ptr(&mut y as *mut u64);
+    // SAFETY: (Vec3, *mut f32, *mut f32) com um resultado (bool); os dois ponteiros valem durante a chamada.
+    let ok = unsafe { g.call_by_hash(SCREEN_COORD, &a, 1) }.is_some_and(|r| r.bool());
+    let (x, y) = (f32::from_bits(x as u32), f32::from_bits(y as u32));
+    (ok && (0.02..=0.98).contains(&x) && (0.05..=0.96).contains(&y)).then_some((x, y))
 }
 
 /// Senta o boneco no banco certo, se estiver livre (num ocupado, o jogo tiraria quem está lá: o próprio jogador, até).
@@ -1068,7 +1133,8 @@ const ROOM_MESSAGES: usize = 2;
 const ROOM_RACE: usize = 3;
 const ROOM_POLICE: usize = 4;
 const ROOM_PVP: usize = 5;
-const ROOM_FIRST_FRIEND: usize = 6;
+const ROOM_NAMES: usize = 6;
+const ROOM_FIRST_FRIEND: usize = 7;
 const FRIEND_GO: usize = 0;
 const FRIEND_RIDE: usize = 1;
 const FRIEND_MARK: usize = 2;
@@ -1110,6 +1176,8 @@ impl Coop {
                 .description(t("When a friend near you gets stars, you get them too. Each one turns it on in their own game.")),
             Row::toggle(t("Friendly fire"), self.plus.pvp)
                 .description(t("Your shots and punches hurt friends who turned this on too, and theirs hurt you. Dying can fail a mission.")),
+            Row::toggle(t("Names above friends"), self.tags)
+                .description(t("Shows each friend's name above their character while they are near you.")),
         ];
         let here = g.player().and_then(|me| me.position()).ok();
         for i in self.list() {
@@ -1170,6 +1238,11 @@ impl LRafaMenu {
             Event::Toggled { page: COOP, row: ROOM_PVP, on } => {
                 c.plus.pvp = on;
                 say(g, &alloc::format!("{}: {}", t("Friendly fire"), on_off(on)));
+            }
+            Event::Toggled { page: COOP, row: ROOM_NAMES, on } => {
+                c.tags = on;
+                g.store().set("coop_nomes", if on { "1" } else { "0" })?;
+                say(g, &alloc::format!("{}: {}", t("Names above friends"), on_off(on)));
             }
             Event::Selected { page: COOP, row: ROOM_MESSAGES } if c.connected() => menu.push(coop_extra::messages_page()),
             Event::Selected { page: COOP, row: ROOM_RACE } if c.connected() => menu.push(c.race_page(g)),

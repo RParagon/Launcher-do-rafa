@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🆕 **Co-op na mesma tela**: o **4 Players Co-op** (do vyksav) entrou como port. De 2 a 4 pessoas jogam o modo história no mesmo PC, cada uma com o seu controle; de longe, dá para jogar pelo Parsec. Está na Biblioteca e na página **Co-op** (botão "VER O CO-OP NA MESMA TELA"). No jogo, **F8** abre o menu dele.
+- 👥 Co-op pelo LDR Menu (1.4): agora o **nome do amigo aparece em cima do personagem dele** quando ele está perto. Dá para desligar em F4 > Co-op > "Nome em cima dos amigos".
+
 ## v3.1.36 · 11/12/2026
 
 - 🆕 Port novo: **Clancy** (do ka1qux, feito sobre o larp AMD do iceboerg). Roda em placas **AMD, NVIDIA e Intel Arc** com 8 GB ou mais, com a imagem no tamanho do seu monitor, FSR, DLSS e geração de quadros. Está na Biblioteca; pede 32 GB de RAM.
