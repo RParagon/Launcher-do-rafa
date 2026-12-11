@@ -1,0 +1,64 @@
+using LauncherDoRafa;
+
+/// <summary>A página RANKING (o community.json do PortWatch) e as contas da página HISTÓRICO.</summary>
+static class RankingTests
+{
+    private const string Json = """
+        {"updated":"2026-12-10T23:54:57.103Z","totals":{"testers":4494,"reports":8137},"builds":{
+          "sem-nota":{"name":"Sem nota","repo":"a/b","status":"testing","testers":3,"reports":0},
+          "darner":{"name":"Darner","repo":null,"status":"retired","gta":{"fps":19,"vramGb":14,"ramGb":26},"lab":{"score":76.2,"playable":true},"testers":807,"worksShare":0.87,"crashesPerHour":0.78,"byVendor":{"NVIDIA":{"reports":600,"fps":19}}},
+          "cnf":{"name":"LarpCity","repo":"git.larpcity.xyz/larpcity/larp","status":"testing","gta":{"fps":29,"vramGb":10,"ramGb":12},"lab":{"score":90.4,"playable":true},"testers":1379,"worksShare":0.89,"crashesPerHour":0.69,"byVendor":{"NVIDIA":{"reports":539,"fps":28.1},"AMD":{"reports":88,"fps":30.3}}},
+          "so-amd":{"name":"Só\nAMD\u0007","repo":"x/y","status":"testing","gta":{"fps":"muito","vramGb":8},"lab":{"score":70,"playable":true},"testers":10,"byVendor":{"AMD":{"reports":9,"fps":22}}},
+          "menu":{"name":"Só menu","repo":"x/z","status":"testing","lab":{"score":30,"playable":false},"testers":5},
+          "lixo":"não é um objeto"}}
+        """;
+
+    public static void Run(Action<bool, string> check)
+    {
+        check(PortWatch.Parse("") is null && PortWatch.Parse("[]") is null && PortWatch.Parse("{\"builds\":{}}") is null && PortWatch.Parse("{\"builds\":7}") is null,
+            "community.json quebrado, vazio ou de outro formato não vira ranking");
+        var r = PortWatch.Parse(Json)!;
+        check(r is not null && r.Builds.Count == 5, "os 5 ports válidos entram (a entrada que não é objeto fica de fora)");
+        check(r!.Testers == 4494 && r.Reports == 8137 && r.Updated is { Year: 2026, Month: 12, Day: 10 }, "totais e a data dos dados");
+        check(string.Join(",", r.Builds.Select(b => b.Id)) == "cnf,darner,so-amd,menu,sem-nota", "do melhor para o pior, os sem nota no fim");
+        var cnf = r.Builds[0];
+        check(cnf.Score == 90.4 && cnf.FpsFor("nvidia") == 28.1 && cnf.FpsFor("amd") == 30.3 && cnf.FpsFor(null) == 29, "o FPS é o da marca da placa; sem saber a marca, o geral");
+        check(cnf.ReportsFor("amd") == 88 && cnf.ReportsFor(null) == 627 && !cnf.Retired && cnf.Playable, "relatos por marca");
+        var amdOnly = r.Builds[2];
+        check(amdOnly.Name == "SóAMD" && amdOnly.Fps is null && amdOnly.FpsFor("nvidia") is null && amdOnly.FpsFor("amd") == 22, "nome de fora limpo; número que veio como texto não conta");
+        check(r.Builds[1].Retired && r.Builds[1].Repo == "", "port parado e sem repositório");
+
+        check(PortWatch.WhyNot(cnf, "nvidia", 12, 32) == "" && PortWatch.WhyNot(cnf, null, null, null) == "", "serve; sem saber o PC, nada é cortado");
+        check(PortWatch.WhyNot(cnf, "nvidia", 8, 32) == "vram" && PortWatch.WhyNot(cnf, "nvidia", 9.2, 32) == "", "memória de vídeo, com 1 GB de folga");
+        check(PortWatch.WhyNot(r.Builds[1], "nvidia", 16, 16) == "ram", "RAM");
+        check(PortWatch.WhyNot(amdOnly, "nvidia", 16, 32) == "marca" && PortWatch.WhyNot(amdOnly, "amd", 16, 32) == "", "sem relato na marca da placa");
+        check(PortWatch.WhyNot(r.Builds[3], "nvidia", 16, 32) == "nao-joga", "o que ainda não é jogável não serve");
+        check(PortWatch.WhyNot(r.Builds[4], "amd", 4, 8) == "nao-joga", "sem relato nenhum");
+
+        check(PortWatch.LauncherPort("cnf", "nvidia") == Larp.Key && PortWatch.LauncherPort("cnf", "amd") == Larp.AmdKey && PortWatch.LauncherPort("cnf", null) == Larp.Key,
+            "o LarpCity abre o larp da marca da placa");
+        check(PortWatch.LauncherPort("larp-amd", "amd") == Larp.IceKey && PortWatch.LauncherPort("minixs", null) == MiniVi.Key && PortWatch.LauncherPort("gimmzy", null) is null,
+            "os ports do launcher e os que ele não tem");
+
+        // ---- HISTÓRICO
+        var t = new DateTime(2026, 12, 1);
+        var sessions = new List<SessionLog>
+        {
+            new() { Port = "a", Version = "v1", When = t, Minutes = 30, Avg = 40, Low = 20, Result = "ok" },
+            new() { Port = "a", Version = "v2", When = t.AddDays(1), Minutes = 90, Avg = 60, Low = 40, Result = "caiu" },
+            new() { Port = "a", Version = "v2", When = t.AddDays(2), Minutes = 500, Avg = 999, Result = "nao_abriu" },
+            new() { Port = "b", Version = "v9", When = t.AddDays(3), Minutes = 10, Result = "ok" },
+            new() { Port = "c", Version = "", When = t.AddDays(4), Minutes = 0.2, Avg = 70, Low = double.NaN, Result = "ok" },
+        };
+        var by = SessionStats.By(sessions, s => s.Port);
+        check(string.Join(",", by.Select(s => s.Key)) == "c,a,b", "os ports na ordem do FPS médio; sem FPS medido, no fim");
+        var a = by[1];
+        check(a.Count == 3 && a.Minutes == 120 && a.Crashed == 1 && a.NotOpened == 1 && Math.Abs(a.FailRate - 2 / 3.0) < 1e-9, "a partida que não abriu não soma tempo, só falha");
+        check(a.Avg == 55 && a.Low == 35 && a.Last == t.AddDays(2), "média pesada pelo tempo: (40*30 + 60*90) / 120");
+        check(by[2].Avg is null && by[2].Low is null && by[2].FailRate == 0, "sem FPS medido");
+        check(by[0].Avg == 70 && by[0].Low is null, "partida de segundos ainda conta; mínimo inválido fica de fora");
+        check(SessionStats.By([], s => s.Port).Count == 0, "sem partidas");
+        var versions = SessionStats.By(sessions.Where(s => s.Port == "a"), s => s.Version);
+        check(versions.Count == 2 && versions[0].Key == "v2" && versions[0].Avg == 60 && versions[1].Avg == 40, "por versão");
+    }
+}

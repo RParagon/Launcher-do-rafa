@@ -246,6 +246,8 @@ public partial class MainWindow : Window
         InitStarsNag();
         InitLibrary();
         InitReportProblem();
+        InitRanking();
+        InitHistory();
         InitPages();
         InitExtraMods();
         InitAfterGame();
@@ -8596,6 +8598,20 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoDonate(state == "donatepaypal"); // donatepaypal: a caixinha com Pix e PayPal (em inglês, abre no PayPal)
+                break;
+            case "ranking" or "rankingtodos":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoRanking(Environment.GetEnvironmentVariable("LAUNCHERDORAFA_RANKING") is { } rf && File.Exists(rf) ? File.ReadAllText(rf)
+                    : """{"updated":"2026-12-10T23:54:57Z","totals":{"testers":4494,"reports":8137},"builds":{"cnf":{"name":"LarpCity","repo":"git.larpcity.xyz/larpcity/larp","status":"testing","gta":{"fps":29,"vramGb":10,"ramGb":12},"lab":{"score":90.4,"playable":true},"testers":1379,"worksShare":0.89,"crashesPerHour":0.69,"byVendor":{"NVIDIA":{"reports":539,"fps":28.1},"AMD":{"reports":88,"fps":30.3}}},"vodka":{"name":"vodka","repo":"skuza-oss/vodka","status":"testing","gta":{"fps":27.6,"vramGb":9,"ramGb":12},"lab":{"score":89.8,"playable":true},"testers":61,"worksShare":0.79,"crashesPerHour":0,"byVendor":{"NVIDIA":{"reports":40,"fps":27.6}}},"larp-amd":{"name":"larp-amd","repo":"iceboerg00/larp-amd","status":"testing","gta":{"fps":28,"vramGb":10,"ramGb":12},"lab":{"score":88.6,"playable":true},"testers":640,"worksShare":0.87,"crashesPerHour":0.77,"byVendor":{"AMD":{"reports":300,"fps":28}}},"gimmzy":{"name":"Gimmzy","repo":"","status":"testing","gta":{"fps":23.5,"vramGb":11,"ramGb":14},"lab":{"score":85.8,"playable":true},"testers":80,"worksShare":0.96,"crashesPerHour":0.37,"byVendor":{"NVIDIA":{"reports":50,"fps":23.5}}},"darner":{"name":"Darner","repo":"","status":"retired","gta":{"fps":19,"vramGb":14,"ramGb":26},"lab":{"score":76.2,"playable":true},"testers":807,"worksShare":0.87,"crashesPerHour":0.78,"byVendor":{"NVIDIA":{"reports":600,"fps":19}}},"victory-hydra":{"name":"VIctory-Hydra","repo":"ToLIManl/VIctory-Hydra","status":"retired","gta":{"fps":15.6,"vramGb":16,"ramGb":30},"lab":{"score":67.5,"playable":true},"testers":50,"worksShare":0.67,"crashesPerHour":1.1,"byVendor":{"NVIDIA":{"reports":30,"fps":15.6}}}}}""",
+                    state == "rankingtodos" ? "todos" : "meu");
+                break;
+            case "historico" or "historicoport":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoHistory(state == "historicoport");
                 break;
             case "portwatch":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
