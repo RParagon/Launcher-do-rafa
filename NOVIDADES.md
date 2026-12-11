@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🖱️ Corrigido: no VODKA v0.5.3 com o truekeys ligado, o mouse não virava a câmera. O VODKA novo passou a ler o mouse por conta própria e o truekeys ficava sem ele; o launcher agora pede para o VODKA deixar o mouse com a janela do jogo.
 - 🏆 Página nova: **Ranking**. Os ports na ordem da nota do PortWatch, com o FPS nas placas da sua marca, em quantos PCs funciona, quanto cai e a memória de vídeo que pede. **PARA O MEU PC** mostra só os que servem na sua placa, e os que o launcher tem abrem com um clique.
 - 📊 Página nova: **Histórico**. Todas as suas partidas neste PC, com os ports lado a lado: partidas, tempo de jogo, FPS médio, mínimo e quanto caiu. Clique num port para comparar as versões dele. O launcher agora guarda as últimas 400 partidas (eram 60), e tudo fica só no seu PC.
 - 🧩 MODS: agora dá para **DESLIGAR** um mod sem remover (e **LIGAR** de volta sem baixar de novo). **SEM MODS** desliga todos com um clique, ótimo para descobrir se foi um mod que derrubou o jogo, e os **perfis de mods** guardam quais ficam ligados para trocar de conjunto na hora.

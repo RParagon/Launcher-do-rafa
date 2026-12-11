@@ -52,7 +52,9 @@ public static class TrueKeys
     public static (string Name, string Value)[] Env(string port) => port switch
     {
         Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.AlphaKey or Larp.AlphaAmdKey or MiniVi.Key => [("LARP_CONTROLS", "mnk"), ("LARP_PROMPTS", "xbox")],
-        Larp.VodkaKey => [("LARP_CONTROLS", "mnk"), ("LARP_MNK", "1"), ("LARP_PROMPTS", "xbox")], // o VODKA lê o LARP_MNK
+        // o VODKA lê o LARP_MNK. Da v0.5.3 em diante ele lê o mouse numa thread própria (RIDEV_INPUTSINK), que tira o
+        // WM_INPUT da janela do jogo, e é dali que o truekeys lê: a câmera não virava com o mouse (report #98, 11/12)
+        Larp.VodkaKey => [("LARP_CONTROLS", "mnk"), ("LARP_MNK", "1"), ("LARP_PROMPTS", "xbox"), ("LARP_MOUSE_RAW_THREAD", "0")],
         Larp.Sixmoon3Key => [("SIXMOON_CONTROLS", "mnk"), ("SIXMOON_PROMPTS", "xbox")], // as do larp, com o nome do sixmoon
         "vamd" or JaxeNvidia.Key => [("JAXE_CONTROLS", "mnk"), ("JAXE_MNK", "1"), ("JAXE_PROMPTS", "xbox")],
         SandBar.Key or OldWolf.Key or "xmem" or "foxhound" or "revictory" => [("VICTORY_MNK", "1"), ("VICTORY_PROMPTS", "xbox")],
