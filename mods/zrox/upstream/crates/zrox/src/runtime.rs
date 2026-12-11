@@ -541,7 +541,8 @@ impl Runtime {
         if let Some(p) = pad_share::page(now) {
             pad_share::set_open(p, false);
         }
-        self.images.render(String::new());
+        self.state.borrow_mut().labels.clear();
+        self.images.render(String::new(), String::new(), 0);
         if let Some(b) = &self.state.borrow().events.bus {
             b.set_exports(&[]);
         }
@@ -676,8 +677,11 @@ impl Runtime {
         }
         self.start_prompt(now);
         self.drive_menu(now);
-        let spec = crate::textures::image_spec(&self.state.borrow());
-        self.images.render(spec);
+        let (spec, labels) = {
+            let st = self.state.borrow();
+            (crate::textures::image_spec(&st), crate::textures::label_spec(&st))
+        };
+        self.images.render(spec, labels, now);
         let report = self.state.borrow_mut().profiler.due(now);
         if report {
             Game::new(&self.state, now).log_profile();
@@ -912,11 +916,21 @@ struct ImageRuntime {
     failed: bool,
     /// The image set the movie shows now.
     shown: String,
+    /// The label set the movie shows now, when it was last sent (the movie drops labels that stop
+    /// being refreshed), and whether the movie has no label layer (Z-ROX's own menu movie).
+    labels_shown: String,
+    labels_at: u64,
+    labels_failed: bool,
 }
 
+/// How often an unchanged label set is sent again: the movie drops labels after 700 ms without news.
+const LABEL_REFRESH_MS: u64 = 200;
+
 impl ImageRuntime {
-    fn render(&mut self, spec: String) {
-        if spec == self.shown || self.failed {
+    fn render(&mut self, spec: String, labels: String, now: u64) {
+        let labels_due = !self.labels_failed
+            && (labels != self.labels_shown || (!labels.is_empty() && now >= self.labels_at + LABEL_REFRESH_MS));
+        if (spec == self.shown && !labels_due) || self.failed {
             return;
         }
         if self.movie.is_none() {
@@ -943,13 +957,28 @@ impl ImageRuntime {
                 return;
             }
         }
-        match movie.invoke("root.zrox_images", &[ui::Arg::Str(&spec)]) {
-            None => {}
-            Some(ok) => {
-                if !ok {
-                    crate::log!("images: the movie didn't take the update");
+        if spec != self.shown {
+            match movie.invoke("root.zrox_images", &[ui::Arg::Str(&spec)]) {
+                None => {}
+                Some(ok) => {
+                    if !ok {
+                        crate::log!("images: the movie didn't take the update");
+                    }
+                    self.shown = spec;
                 }
-                self.shown = spec;
+            }
+        }
+        if labels_due {
+            match movie.invoke("root.zrox_labels", &[ui::Arg::Str(&labels)]) {
+                None => {}
+                Some(true) => {
+                    self.labels_shown = labels;
+                    self.labels_at = now;
+                }
+                Some(false) => {
+                    crate::log!("labels: this menu movie doesn't draw them");
+                    self.labels_failed = true;
+                }
             }
         }
     }

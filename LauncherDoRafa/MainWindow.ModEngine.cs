@@ -9,7 +9,8 @@ namespace LauncherDoRafa;
 /// A escolha do mod menu, no botão MOD MENU ao lado do JOGAR: o LDR Menu (o nosso, no SDK do Z-ROX), o Menu do Rafa
 /// (ScriptHook VI) ou o Z-ROX (mods/zrox), os dois do Z-ROX ligados de dentro do port pelo Carregador do Rafa. Os três
 /// vêm no mesmo pacote; a escolha fica nas preferências e cada partida vai para o painel com o mod menu usado
-/// ("engine"), para comparar os três com o tempo.
+/// ("engine"), para comparar os três com o tempo. O quarto cartão não é um mod menu: é o co-op na mesma tela (o 4 Players
+/// Co-op, do vyksav) ligado no port escolhido, no lugar do mod menu (ModMenu.EngineCoop4).
 /// </summary>
 public partial class MainWindow
 {
@@ -26,12 +27,14 @@ public partial class MainWindow
         {
             ModMenu.EngineLrafa => "LDR Menu",
             ModMenu.EngineZrox => "Z-ROX",
+            ModMenu.EngineCoop4 => T("Co-op na mesma tela"),
             _ => T("Menu do Rafa"),
         };
         ToolTip.SetTip(ModPlayBtn, engine switch
         {
             ModMenu.EngineLrafa => T("Ligado, o JOGAR abre com o LDR Menu (NOVO, modo história), no idioma do launcher: no jogo, F4 ou RB + seta esquerda no controle abre o menu. Atalhos: F5 veículo, F6 armas, F7 tira o procurado, F8 nunca procurado, F9 invencível."),
             ModMenu.EngineZrox => T("Ligado, o JOGAR abre com o Z-ROX (EM TESTE, modo história): no jogo, F4 ou RB + seta esquerda no controle abre o menu. Atalhos: F5 veículo, F6 armas, F7 tira o procurado, F8 nunca procurado, F9 invencível, F10 companheiro, F11 objeto."),
+            ModMenu.EngineCoop4 => T("Ligado, o JOGAR abre este port com o co-op na mesma tela (4 Players Co-op, EM TESTE, modo história): ligue de 2 a 4 controles antes de abrir; cada controle a mais vira um personagem. Ctrl + 6 liga a câmera que acompanha todo mundo. Sem mod menu nessa partida."),
             _ => T("Ligado, o JOGAR abre com o Menu do Rafa (EM TESTE, modo história): no jogo, F4 ou RB + seta esquerda no controle abre o menu. Pode travar o jogo: se acontecer, conte no Discord."),
         });
     }
@@ -55,6 +58,7 @@ public partial class MainWindow
             (ModMenu.EngineLrafa, "LDR MENU", T("RECOMENDADO"), "#3DDC97", T("O nosso mod menu completo, no idioma do launcher: Modo Deus, teleporte com lugares salvos, veículos, armas, procurado, personagens, roupas, clima, noclip.")),
             (ModMenu.EngineShvi, T("MENU DO RAFA"), "SCRIPTHOOK VI", "#9AA0FF", T("Pelo ScriptHook VI: em português, com controle e atalhos F5 a F9.")),
             (ModMenu.EngineZrox, "Z-ROX", T("EM TESTE"), "#FFD166", T("Trocar de personagem, roupas, companheiro, objetos, sem NPCs, noclip, pular missão. O menu é desenhado pelo próprio jogo.")),
+            (ModMenu.EngineCoop4, T("CO-OP NA MESMA TELA"), T("NOVO"), "#F58C1A", T("De 2 a 4 pessoas no mesmo PC, neste port: cada controle a mais vira um personagem (4 Players Co-op, do vyksav). Entra no lugar do mod menu. Para escolher o controle do protagonista, use o port 4 Players Co-op.")),
         })
         {
             var on = ModMenuEngine == engine;
@@ -127,6 +131,7 @@ public partial class MainWindow
         {
             ModMenu.EngineLrafa => T("Mod menu: LDR Menu. Ligue a chavinha e clique em JOGAR; no jogo, F4 abre o menu."),
             ModMenu.EngineZrox => T("Mod menu: Z-ROX (em teste). Ligue a chavinha e clique em JOGAR; no jogo, F4 abre o menu."),
+            ModMenu.EngineCoop4 => T("Co-op na mesma tela escolhido. Ligue os controles e a chavinha e clique em JOGAR: cada controle a mais vira um personagem."),
             _ => T("Mod menu: Menu do Rafa. Ligue a chavinha e clique em JOGAR; no jogo, F4 abre o menu."),
         }, Green);
     }

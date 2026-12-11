@@ -313,6 +313,105 @@ class ImageLayer extends Sprite {
 	}
 }
 
+/** Uma etiqueta: o fundo escuro, a faixa na cor do jogador e o texto. O ponto (0, 0) é o meio da base. */
+class Label extends Sprite {
+	static inline var H = 30.0;
+
+	public var shownText:String = null;
+	public var shownColor:Int = -1;
+
+	var bg:Shape;
+	var field:TextField;
+
+	public function new(font:String) {
+		super();
+		bg = new Shape();
+		addChild(bg);
+		field = new TextField();
+		field.embedFonts = true;
+		field.selectable = false;
+		field.defaultTextFormat = new TextFormat(font, 19, 0xF2F2F2, null, null, null, null, null, TextFormatAlign.CENTER);
+		field.x = -300;
+		field.y = -H + 4;
+		field.width = 600;
+		field.height = H;
+		addChild(field);
+	}
+
+	public function set(text:String, color:Int) {
+		if (text == shownText && color == shownColor) return;
+		shownText = text;
+		shownColor = color;
+		field.text = text;
+		var w = field.textWidth;
+		if (!(w > 0)) w = text.length * 12.5;
+		w += 26;
+		bg.graphics.clear();
+		bg.graphics.beginFill(0x0C0E12, 0.78);
+		bg.graphics.drawRect(-w / 2, -H, w, H);
+		bg.graphics.endFill();
+		bg.graphics.beginFill(color, 1);
+		bg.graphics.drawRect(-w / 2, -H, w, 3);
+		bg.graphics.drawRect(-1.5, 0, 3, 6);
+		bg.graphics.endFill();
+	}
+}
+
+/**
+ * Etiquetas de texto na tela (o nome do amigo em cima do boneco dele, no co-op), numa camada entre as imagens e o
+ * menu. O Z-ROX chama `root.zrox_labels(spec)` com o conjunto inteiro quando ele muda e, sem mudança, de tempos em
+ * tempos: uma etiqueta por linha, `id \t x \t y \t cor (RRGGBB em hexadecimal) \t texto`, em pixels do palco
+ * (1920x1080); x é o meio da etiqueta e y a base dela. Sem chamada nova por LABEL_MS (o jogo pausou, o mod saiu),
+ * as etiquetas somem sozinhas.
+ */
+class LabelLayer extends Sprite {
+	static inline var LABEL_MS = 700;
+
+	var shown:Map<String, Label> = new Map();
+	var count:Int = 0;
+	var last:Int = 0;
+	var font:String;
+
+	public function new() {
+		super();
+		Font.registerFont(MenuFontBold);
+		font = new MenuFontBold().fontName;
+		addEventListener(Event.ENTER_FRAME, function(_) {
+			if (count > 0 && flash.Lib.getTimer() - last > LABEL_MS) zrox_labels("");
+		});
+	}
+
+	@:keep public function zrox_labels(spec:String):Bool {
+		var keep = new Map<String, Bool>();
+		var lines = spec == null || spec == "" ? [] : spec.split("\n");
+		for (line in lines) {
+			var f = line.split("\t");
+			if (f.length < 5) continue;
+			var l = shown.get(f[0]);
+			if (l == null) {
+				l = new Label(font);
+				addChild(l);
+				shown.set(f[0], l);
+				count++;
+			}
+			keep.set(f[0], true);
+			var color = Std.parseInt("0x" + f[3]);
+			l.set(f[4], color == null ? 0xFF4F7B : color);
+			l.x = Std.parseFloat(f[1]);
+			l.y = Std.parseFloat(f[2]);
+		}
+		for (key in [for (k in shown.keys()) k]) {
+			if (!keep.exists(key)) {
+				removeChild(shown.get(key));
+				shown.remove(key);
+				count--;
+			}
+		}
+		last = flash.Lib.getTimer();
+		return true;
+	}
+}
+
 /** Entry point: the movie's root is Haxe's boot clip, so the menu is added to it. */
 class Menu {
 	static function main() {
@@ -321,13 +420,19 @@ class Menu {
 		var m = new MenuView();
 		var images = new ImageLayer();
 		var root:Dynamic = flash.Lib.current;
+		var labels = new LabelLayer();
 		root.addChild(images);
+		root.addChild(labels);
 		root.addChild(m);
 		root.zrox_images = images.zrox_images;
+		root.zrox_labels = labels.zrox_labels;
 		root.zrox_set = m.zrox_set;
 		root.zrox_hide = m.zrox_hide;
 		#if zrox_preview_images
 		images.zrox_images("https://example.org/x.png\t100\t100\t256\t256");
+		#end
+		#if zrox_preview_labels
+		labels.zrox_labels("1\t700\t400\tFF4F7B\tRafa\n2\t1100\t520\t5CEBFF\tАмиго do Zé");
 		#end
 		#if zrox_preview_main
 		m.zrox_set("\u0001pt\u0001LDR Menu", null, "1/3", "s\tCriar veículo\t\n1\tInvencível\t\n0\tModo Deus\t", 0, "Escolha um veículo para aparecer do seu lado.");

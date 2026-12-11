@@ -743,6 +743,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Vodka(Config c) =>
         new(c.VodkaOwner, c.VodkaRepo, c.VodkaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O 4 Players Co-op fica em &lt;pasta do jogo&gt;\coop4 (o larp v1.2.4 com o bin\larp-coop.exe e o runtime\shvi dele).</summary>
+    public static PortSource Coop4(Config c) =>
+        new(c.Coop4Owner, c.Coop4Repo, c.Coop4AssetName, LauncherDoRafa.Larp.Coop4ExeName, c.Coop4MirrorTagPrefix, LauncherDoRafa.Larp.Coop4Port.Folder) { MirrorOnly = true };
+
     /// <summary>O Clancy fica em &lt;pasta do jogo&gt;\clancy (o zip traz bin\clancy.exe, com os runtimes em bin\D3D12, bin\fsr e bin\dlss).</summary>
     public static PortSource Clancy(Config c) =>
         new(c.ClancyOwner, c.ClancyRepo, c.ClancyAssetName, LauncherDoRafa.Larp.ClancyExeName, c.ClancyMirrorTagPrefix, LauncherDoRafa.Larp.ClancyPort.Folder) { MirrorOnly = true };

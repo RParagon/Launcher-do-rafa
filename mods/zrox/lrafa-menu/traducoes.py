@@ -27,6 +27,8 @@ T = {
 "Delete a weapon kit": ("Apagar um kit de armas", "Borrar un kit de armas", "Удалить набор оружия"),
 "Every vehicle, grouped by who makes it.": ("Todos os veículos, separados por fabricante.", "Todos los vehículos, agrupados por fabricante.", "Весь транспорт по производителям."),
 "First person": ("Primeira pessoa", "Primera persona", "Вид от первого лица"),
+"Names above friends": ("Nome em cima dos amigos", "Nombre sobre los amigos", "Имена над друзьями"),
+"Shows each friend's name above their character while they are near you.": ("Mostra o nome de cada amigo em cima do personagem dele enquanto ele está perto de você.", "Muestra el nombre de cada amigo sobre su personaje mientras está cerca de ti.", "Показывает имя каждого друга над его персонажем, пока он рядом с вами."),
 "Friendly fire": ("Dano entre amigos", "Fuego amigo", "Урон по друзьям"),
 "GO!": ("JÁ!", "¡YA!", "СТАРТ!"),
 "The vehicle is next to you: get in": ("O veículo está do seu lado: entre nele", "El vehículo está a tu lado: súbete", "Транспорт рядом с вами: садитесь"),

@@ -980,6 +980,7 @@
                 <Button x:Name="VendorLarpDilihBtn" Classes="vendor portrow" Content="LARP DILIH"/>
                 <Button x:Name="VendorVodkaBtn" Classes="vendor portrow" Content="VODKA"/>
                 <Button x:Name="VendorClancyBtn" Classes="vendor portrow" Content="Clancy"/>
+                <Button x:Name="VendorCoop4Btn" Classes="vendor portrow" Content="4 Players Co-op"/>
                 <Button x:Name="VendorSixmoon3Btn" Classes="vendor portrow" Content="sixmoon 3"/>
                 <Button x:Name="VendorSandBarBtn" Classes="vendor portrow" Content="SANDBAR"/>
                 <Button x:Name="VendorMiniViBtn" Classes="vendor portrow" Content="MINIXS"/>
@@ -2003,6 +2004,21 @@
               </StackPanel>
               <Button Grid.Column="1" x:Name="CoopCloseBtn" IsVisible="False"/>
             </Grid>
+            <!-- o outro co-op: todo mundo na mesma tela, num PC só (o port "coop4", MainWindow.Coop.cs) -->
+            <Border DockPanel.Dock="Top" CornerRadius="12" Padding="14,10" Margin="0,0,0,12" Background="#14F58C1A" BorderBrush="#55F58C1A" BorderThickness="1">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                  <TextBlock Text="Todo mundo no mesmo PC?" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                  <TextBlock Text="O 4 Players Co-op põe de 2 a 4 pessoas na mesma tela, cada uma com o seu controle. Funciona em qualquer port, ou no port próprio dele (o mais completo). De longe, dá para jogar pelo Parsec." FontSize="11.5" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button x:Name="CoopLocalHereBtn" Classes="ghost" FontSize="12" Height="34" Content="USAR NO PORT ESCOLHIDO"
+                          ToolTip.Tip="Liga o co-op na mesma tela no port que está escolhido agora, no lugar do mod menu"/>
+                  <Button x:Name="CoopLocalBtn" Classes="ghost" FontSize="12" Height="34" Content="VER O PORT DO CO-OP"
+                          ToolTip.Tip="O port 4 Players Co-op: o mais completo, com a escolha do controle de cada jogador"/>
+                </StackPanel>
+              </Grid>
+            </Border>
             <!-- o aviso de privacidade no pé, sempre à vista -->
             <TextBlock DockPanel.Dock="Bottom" x:Name="CoopPrivacy" FontSize="11" LineHeight="16" Foreground="#8CFFFFFF" TextWrapping="Wrap" Margin="2,10,2,0"
                        Text="A sala funciona no PC de quem criou: os jogos se falam direto, com os dados criptografados. Por isso, quem criou a sala e cada amigo podem ver o IP um do outro: mande o link só para quem você conhece. Quando a rede não deixa, os dados passam pelo servidor do launcher, sem ficar guardados."/>
