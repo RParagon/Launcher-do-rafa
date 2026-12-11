@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.38 · 11/12/2026
+
 - 🩺 Quando o jogo fecha por faltar arquivo .rpf na pasta do jogo, o aviso agora **diz quais arquivos faltam** (antes dizia "o nome deles está no erro" sem mostrar nenhum).
 - 🔧 Depois de se atualizar sozinho, o launcher às vezes **não abria de novo** (a versão antiga caía ao fechar e segurava a nova por uns segundos). Agora a versão nova espera a antiga sair e abre sempre; daqui para frente a antiga também fecha sem cair.
 - 🧪 **Donnie Alpha**: opções novas para o **Donnie Alpha 1.1.0** (em CONFIGURAR, na seção EM TESTE): **Zerar memória sem engasgo** (mais FPS nos processadores Intel) e **Segurar os shaders com pouca memória** (para quem vê o jogo fechar enquanto faz os shaders). As duas vêm desligadas: o painel compara quem liga com quem não liga antes de alguma virar padrão.
