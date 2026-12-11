@@ -9,20 +9,23 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- 📚 A lista de ports do menu lateral ficou mais curta: o **Donnie** continua fixo no topo, e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
-- 🔤 Na lista, cada port agora tem as **iniciais dele numa cor própria** (antes todos tinham a mesma capa). O Donnie fica com a arte dele.
-- 💬 Item novo no menu: **Comunidade**. Junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas (eram itens separados), abrindo pelo Mural. No Mural, o botão da caixinha ficou em destaque.
-- ⚙️ **Pastas** virou **Configurações** e foi para o pé do menu, que ficou com 6 itens.
-- 🧭 Passo novo na primeira abertura: **Quais ports você quer testar?** Você marca os ports da sua placa que quer por perto e eles ficam no menu lateral, prontos para instalar; o resto continua na Biblioteca. Quem já tem port instalado não vê essa tela. Para tirar um da lista: botão direito > **Tirar do menu**.
-- 🕘 Em **Versões**, a que você está usando ganhou a etiqueta **EM USO** e a mais nova, **MAIS RECENTE**.
-- 🩺 O **Seu PC está pronto?** agora começa com um resumo: quantos problemas, avisos e itens certos.
-- ⚙️ Em **Configurações**, as opções do launcher vêm primeiro, antes do espaço usado e das pastas.
-- 🗂️ A **Biblioteca** virou uma grade: dá para ver vários ports de uma vez (antes era uma fila que rolava para o lado), com uma **busca** por nome do port ou do autor. O cartão **Continuar jogando** ficou mais baixo para sobrar espaço.
-- 🎮 Na página do port, o **CONFIGURAR** fica na mesma linha do JOGAR, e o atalho **VÍDEOS DA COMUNIDADE** não fica mais por cima do cartão do meio.
-- 📰 O **O que mudou** ficou mais fácil de ler: cada linha tem uma etiqueta (**NOVO**, **MELHOROU** ou **CORRIGIDO**) e o negrito aparece de verdade.
-- 🙋 Os pedidos do launcher (estrela, nota do port, doação) agora aparecem **no máximo um por vez que você abre o launcher**, e o da estrela não faz mais esperar para fechar.
-- ⌨️ **Esc** (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
-- ✨ As janelas (Configurações, Versões, Teclas, O que mudou...) ganharam sombra, para se destacarem do fundo, e o brilho dos botões principais ficou igual em todas as telas.
+- 📚 Menu lateral mais curto: o **Donnie** fica fixo no topo e os outros ports só aparecem ali **depois de instalados**. Todos continuam na **Biblioteca**, e o **Adicionar ports** leva até lá.
+- 🔤 Iniciais coloridas: cada port tem as **iniciais dele numa cor própria** no menu e na Biblioteca. O Donnie fica com a arte dele.
+- 💬 Comunidade: junta o **Mural**, os **Vídeos**, o **Ranking** e os **Reports** em abas, abrindo pelo Mural. A **caixinha** fica ao lado dos recados, com a meta e os valores.
+- ⚙️ Configurações: a antiga tela **Pastas** virou **Configurações**, no pé do menu, com idioma, abertura animada, atalhos, privacidade e as pastas.
+- 🧭 Primeira abertura: a tela **Quais ports você quer testar?** mostra as capas dos ports da sua placa. Os escolhidos vão para o menu, prontos para instalar. Quem já tem port instalado não vê essa tela.
+- 🗂️ Biblioteca em grade: **7 ports por linha**, com o nome e o estado embaixo da capa (instalado, % sem cair), **busca** por port ou autor e filtros com a contagem.
+- 🎮 Página do port: a **estabilidade** virou a primeira etiqueta, e **JOGAR**, **MOD MENU**, **CONFIGURAR** e **VÍDEOS** ficam na mesma linha. O cartão de novidades ganhou o link **Ver todas as versões**.
+- 🔔 Aviso de versão nova: agora é uma **faixa em cima do banner**, com lugar próprio, e não cobre mais nada.
+- 🌐 Sem conexão: o aviso diz que dá para jogar a versão instalada e tem o botão **TENTAR DE NOVO**.
+- 🛠️ Configurações do port: janela mais larga, com as seções (Imagem, Desempenho, Controles...) em **abas à esquerda**.
+- 💾 Saves e Mods: viraram páginas com o port numa lista no topo. Em Mods, o **truekeys** ficou num cartão só, com a chave de ligar.
+- 🕘 Versões: a que você usa aparece como **EM USO**, a mais nova como **MAIS RECENTE** e a fixada como **FIXADA**.
+- 🩺 Seu PC está pronto?: começa com o resumo (problemas, avisos e itens certos), e os itens certos ficam recolhidos.
+- 📰 O que mudou: cada linha tem uma etiqueta (**NOVO**, **MELHOROU** ou **CORRIGIDO**), um título e a explicação.
+- ⭐ Pedido de estrela: virou um **aviso pequeno no canto**, só depois de uma partida, e não trava mais o launcher. Os pedidos (estrela, nota do port, doação) aparecem **no máximo um por abertura**.
+- ⌨️ Esc: (e o **B** do controle) agora também fecha o Ranking, o Histórico, o Mural e a sugestão de versão do mod menu.
+- ✨ Visual: as janelas têm o mesmo título, o mesmo **✕** e um só botão principal, com sombra para se destacarem do fundo.
 
 ## v3.1.34 · 10/12/2026
 

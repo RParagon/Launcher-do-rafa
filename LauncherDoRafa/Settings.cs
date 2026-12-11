@@ -215,6 +215,8 @@ public sealed class Settings
     public Dictionary<string, string> VideoPix { get; set; } = new();
     /// <summary>Mostra a introdução animada ao abrir.</summary>
     public bool IntroEnabled { get; set; } = true;
+    /// <summary>A ajuda do Co-op já foi vista: nas próximas vezes ela abre recolhida.</summary>
+    public bool CoopHelpSeen { get; set; }
     /// <summary>Última versão do launcher aberta (para mostrar "O QUE MUDOU" uma vez a cada versão nova).</summary>
     public string LastVersionSeen { get; set; } = "";
     /// <summary>A sirene na introdução ao abrir.</summary>

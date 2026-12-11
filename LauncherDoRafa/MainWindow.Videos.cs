@@ -59,7 +59,7 @@ public partial class MainWindow
         };
         // a primeira tela da página do port (banner e cartões) tem a altura da janela; a galeria fica logo abaixo
         // 24 px a menos: o atalho VÍDEOS DA COMUNIDADE fica embaixo dos cartões, e não por cima do texto deles
-        PortScroll.SizeChanged += (_, e) => { ContentGrid.Height = Math.Max(0, e.NewSize.Height - 24); UpdateScrollHint(); };
+        PortScroll.SizeChanged += (_, e) => { ContentGrid.Height = e.NewSize.Height; UpdateScrollHint(); };
         // a sombra de baixo: mostra que a página continua (os vídeos), e some ao rolar
         PortScroll.ScrollChanged += (_, _) => UpdateScrollHint();
         PortScroll.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty || e.Property == Layoutable.MarginProperty) UpdateScrollHint(); };
@@ -78,7 +78,7 @@ public partial class MainWindow
         var show = PortScroll.IsVisible && below > 24;
         PortScrollHint.IsVisible = show || PortScrollHint.Opacity > 0.01 && PortScroll.IsVisible;
         PortScrollHint.Opacity = show ? (PortScroll.Offset.Y < 40 ? 1 : 0.55) : 0;
-        PortScrollHintBtn.IsVisible = show && PortScroll.Offset.Y < 40 && VideosSection.IsVisible; // o atalho só no topo
+        PortScrollHintBtn.IsVisible = false; // o atalho agora é o botão VÍDEOS, ao lado do CONFIGURAR
         PortScrollHintText.Text = T("VÍDEOS DA COMUNIDADE");
     }
 

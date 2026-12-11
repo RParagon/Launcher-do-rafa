@@ -159,7 +159,9 @@ public partial class MainWindow
         ContinueLogo.Source = mandy ? MandyLogo() : null;
         ContinueLogo.IsVisible = ContinueLogo.Source is not null;
         ContinueTitle.IsVisible = donnieArt is null;
-        ContinueMeta.Text = info.Name + "  ·  " + F("por {0}", info.Owner) + (Installed?.Tag is { Length: > 0 } tag ? "  ·  " + tag : "  ·  " + T("ainda não instalado"));
+        ContinueMeta.Text = info.Name + (Installed?.Tag is { Length: > 0 } tag
+            ? "  ·  " + tag + "  ·  " + (_victoryNew is not null ? T("atualização disponível") : T("atualizado"))
+            : "  ·  " + T("ainda não instalado"));
         ContinueText.Text = PrimaryText.Text;
         // texto longo ("ESCOLHER PASTA", "TENTAR NOVAMENTE"): letra e espaçamento menores, como no botão do port
         var longText = (ContinueText.Text ?? "").Length > 10;
@@ -168,15 +170,7 @@ public partial class MainWindow
         ContinueIcon.Data = PrimaryIcon.Data;
         ContinueIcon.IsVisible = PrimaryIcon.IsVisible;
         ContinuePlayBtn.IsEnabled = PrimaryBtn.IsEnabled;
-        if (_portHealth.TryGetValue(PortKey, out var h))
-        {
-            var (color, label) = HealthLook(h.Rate, h.Sessions);
-            ContinueHealth.Text = label;
-            ContinueHealthDot.Fill = new SolidColorBrush(Color.Parse(color));
-            ContinueHealthBox.Background = new SolidColorBrush(Color.Parse(color)) { Opacity = 0.16 };
-            ContinueHealthBox.IsVisible = true;
-        }
-        else ContinueHealthBox.IsVisible = false;
+        ContinueHealthBox.IsVisible = false; // a saúde de cada port está na grade, embaixo da capa
     }
 
     private void MirrorStatus()
@@ -201,7 +195,13 @@ public partial class MainWindow
         else if (_libFilter == "backup") _libFilter = "all";
         foreach (var (key, label) in filters)
         {
-            var b = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = label } };
+            var count = key switch
+            {
+                "all" => AllPorts.Length,
+                "installed" => HasFolder ? AllPorts.Count(x => _settings.InstalledFor(_settings.GamePath, x) is not null) : 0,
+                _ => -1,
+            };
+            var b = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = count >= 0 ? label + " · " + count : label } };
             b.Classes.Set("selected", key == _libFilter);
             b.Click += (_, _) => { _libFilter = key; BuildLibraryFilters(); BuildLibrary(); };
             LibraryFilters.Children.Add(b);
@@ -286,30 +286,30 @@ public partial class MainWindow
         var open = _settings.SidebarMoreOpen;
         var text = new StackPanel
         {
-            Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10, 0),
+            Spacing = 3, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0),
             Children =
             {
-                new TextBlock { Text = open ? "◂" : "▸", FontSize = 26, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFA45C")) },
+                new TextBlock { Text = open ? "◂" : "▸", FontSize = 18, FontWeight = FontWeight.Black, HorizontalAlignment = HorizontalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFA45C")) },
                 new TextBlock
                 {
-                    Text = T("ANTIGOS"), FontSize = 12, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
+                    Text = T("ANTIGOS"), FontSize = 11, FontWeight = FontWeight.Black, TextAlignment = TextAlignment.Center,
                     TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#FF6FA6")),
                 },
                 new TextBlock
                 {
-                    Text = open ? T("Recolher") : F("Ver mais {0}", count), FontSize = 11, TextAlignment = TextAlignment.Center,
+                    Text = open ? T("Recolher") : F("Ver mais {0}", count), FontSize = 10.5, TextAlignment = TextAlignment.Center,
                     Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
                 },
             },
         };
         var tile = new Button
         {
-            Width = 132, Margin = new Thickness(0, 0, 14, 14), Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Stretch,
+            Width = 93, Margin = new Thickness(0, 0, 12, 14), Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Top,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
             Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
             Content = new Border
             {
-                CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Color.Parse("#4DFF6FA6")),
+                CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Color.Parse("#4DFF6FA6")),
                 Background = new SolidColorBrush(Color.Parse("#B307020F")), Child = text,
             },
         };
@@ -324,14 +324,15 @@ public partial class MainWindow
         var testing = info.Tags.Contains(T("EM TESTE"));
         var cover = new Border
         {
-            Classes = { "libcover" }, CornerRadius = new CornerRadius(14), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 220,
-            BoxShadow = BoxShadows.Parse("0 10 26 0 #8C000000"),
+            Classes = { "libcover" }, CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 104,
+            BoxShadow = BoxShadows.Parse("0 6 16 0 #73000000"),
         };
         var layers = new Grid();
         var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
         RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
         layers.Children.Add(img);
-        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } }); // a cor do port, de leve
+        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#07020F")) { Opacity = 0.55 } }); // a arte fica de fundo
+        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.30 } }); // a cor do port
         layers.Children.Add(new Border
         {
             Background = new LinearGradientBrush
@@ -340,76 +341,66 @@ public partial class MainWindow
                 GradientStops = { new GradientStop(Color.Parse("#F507020F"), 0), new GradientStop(Color.Parse("#9907020F"), 0.24), new GradientStop(Color.Parse("#0007020F"), 0.5) },
             },
         });
-        var bottom = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 8, 9), Spacing = 2 };
-        if (port == "mandy" && MandyLogo() is { } logo)
-            bottom.Children.Add(new Image { Source = logo, Height = 30, HorizontalAlignment = HorizontalAlignment.Left, Stretch = Stretch.Uniform });
-        bottom.Children.Add(new TextBlock
+        // a capa limpa, com as iniciais do port (a arte é a mesma para todos): o nome e o estado ficam embaixo dela
+        layers.Children.Add(new TextBlock
         {
-            Text = info.Name, FontSize = info.Name.Length > 12 ? 14 : 17, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
-            TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 15 : 18,
-            Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.Parse("#FF6FA6"), 0), new GradientStop(Color.Parse("#FFA45C"), 0.55), new GradientStop(Color.Parse("#FFD45C"), 1) },
-            },
-            Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
+            Text = PortInitials(info.Name), FontSize = 24, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic, Foreground = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Effect = new DropShadowEffect { BlurRadius = 8, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
         });
-        layers.Children.Add(bottom);
         // placa sem mesh shaders (GTX 10, RX 5000, RX 580...): nenhum port roda nela; avisa no cartão, antes de tentar
         // (menos o Old Wolf, feito justamente para essas placas: ele emula os mesh shaders)
         var noMesh = port != OldWolf.Key && _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var mesh) && !mesh;
         var backup = OnlyBackup(port);
         var newName = NewNameOf(port);
-        // SÓ BACKUP e o nome novo na paleta do jogo (o laranja do título), como os avisos da página do port
-        var badge = noMesh ? (T("SUA PLACA NÃO RODA"), "#FF8A8A") : backup ? (T("SÓ BACKUP"), "#FFA45C")
-            : recommended ? (T("PARA SUA PLACA"), "#7EF0BD") : newName is not null ? (F("AGORA: {0}", newName.ToUpperInvariant()), "#FFA45C")
-            : testing ? (T("EM TESTE"), "#FFD166") : ((string, string)?)null;
-        if (badge is { } bd)
-            layers.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#CC07020F")), CornerRadius = new CornerRadius(7), Padding = new Thickness(7, 3),
-                Margin = new Thickness(8, 8, 24, 8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                BorderBrush = new SolidColorBrush(Color.Parse(bd.Item2)) { Opacity = 0.45 }, BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = bd.Item1, FontSize = 9, FontWeight = FontWeight.Black, LetterSpacing = 0.4, Foreground = new SolidColorBrush(Color.Parse(bd.Item2)), TextTrimming = TextTrimming.CharacterEllipsis },
-            });
         var hasHealth = _portHealth.TryGetValue(port, out var h);
-        if (hasHealth && h.Sessions >= 20)
-            layers.Children.Add(new Ellipse
-            {
-                Width = 10, Height = 10, Margin = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Fill = new SolidColorBrush(Color.Parse(HealthLook(h.Rate, h.Sessions).Color)), Stroke = new SolidColorBrush(Color.Parse("#99000000")), StrokeThickness = 2,
-            });
+        var known = hasHealth && h.Sessions >= 20;
         cover.Child = layers;
         _libCovers[port] = cover;
 
-        // embaixo: o estado para a pessoa e a saúde
+        // embaixo da capa: o nome e uma linha de estado com a bolinha (o que mais importa para a pessoa primeiro)
         var vendor = VendorOf(port);
         var wrongCard = mine is not null && vendor != "both" && vendor != mine;
-        var unstable = hasHealth && h.Sessions >= 20 && h.Rate >= 0.25;
-        var (status, color) = unstable ? (T("Instável agora"), "#FF9AA5")
+        var unstable = known && h.Rate >= 0.25;
+        var pct = known ? Math.Round(100 * (1 - h.Rate)) : 0;
+        var (status, color) = noMesh ? (T("Sua placa não roda"), "#FF8A8A")
+            : unstable ? (F("{0}% sem cair", pct), "#FF6B7A")
+            : installed ? (known ? F("Instalado · {0}%", pct) : T("Instalado"), "#3DDC97")
             : wrongCard ? (vendor == "amd" ? T("Para placas AMD") : T("Para placas NVIDIA"), "#FFD166")
-            : installed ? (T("Pronto para jogar"), "#7EF0BD")
-            : (T("Instalar"), "#B7AFC6");
-        // a mesma saúde da bolinha (verde, amarelo ou vermelho) e o mesmo texto da lista de ports e da página do port
-        var (healthColor, healthLabel) = hasHealth && h.Sessions >= 20 ? HealthLook(h.Rate, h.Sessions) : ("#99B0A8C0", T("Poucos dados ainda"));
-        var small = healthLabel;
-        var lines = new StackPanel { Spacing = 0 };
-        lines.Children.Add(new TextBlock { Text = status, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse(color)), TextTrimming = TextTrimming.CharacterEllipsis });
-        // a saúde na linha de baixo, na largura toda do cartão (ao lado do ⋯ ela cortava: "Estável · 94% sem c…")
-        var healthLine = new TextBlock { Text = small, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(healthColor)) { Opacity = 0.85 }, TextTrimming = TextTrimming.CharacterEllipsis };
-        var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(4, 8, 0, 0) };
-        meta.Children.Add(lines);
-        Grid.SetRow(healthLine, 1);
-        Grid.SetColumnSpan(healthLine, 2);
-        meta.Children.Add(healthLine);
-        var more = BuildCardMenuButton(port); // o ⋯: atualizar sozinho, versão, pasta, desinstalar
-        Grid.SetColumn(more, 1);
-        meta.Children.Add(more);
+            : recommended ? (T("Para sua placa"), "#3DDC97")
+            : known ? (F("{0}% sem cair", pct), HealthLook(h.Rate, h.Sessions).Color)
+            : (T("Poucos dados"), "#8A8496");
+        var name = new TextBlock { Text = info.Name, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        var statusLine = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
+            Children =
+            {
+                new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.Parse(color)), VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(installed && !noMesh && !unstable ? "#3DDC97" : "#A39DB0")), TextTrimming = TextTrimming.CharacterEllipsis },
+            },
+        };
+        var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(2, 6, 0, 0) };
+        meta.Children.Add(name);
+        Grid.SetRow(statusLine, 1);
+        Grid.SetColumnSpan(statusLine, 2);
+        meta.Children.Add(statusLine);
+        // o ⋯ (atualizar sozinho, versão, pasta, desinstalar) no canto da capa: o nome fica com a largura toda
+        var more = BuildCardMenuButton(port);
+        more.Width = 22; more.Height = 16; more.Margin = new Thickness(0, 5, 5, 0); more.CornerRadius = new CornerRadius(6);
+        more.Background = new SolidColorBrush(Color.Parse("#9907020F"));
+        more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
+        layers.Children.Add(more);
+        Grid.SetColumnSpan(name, 2);
 
-        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 14, 14) };
+        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14) };
         card.Classes.Set("selected", port == PortKey);
         card.Content = new StackPanel { Children = { cover, meta } };
-        ToolTip.SetTip(card, backup ? info.About + "\n\n" + OnlyBackupTip(port) : info.About);
+        // o que ficava em selo por cima da capa vai para a dica (a capa fica limpa)
+        var extra = backup ? T("SÓ BACKUP") : newName is not null ? F("AGORA: {0}", newName.ToUpperInvariant()) : testing ? T("EM TESTE") : null;
+        var health = known ? HealthLook(h.Rate, h.Sessions).Label : T("Poucos dados ainda");
+        var tipHead = info.Name + (extra is null ? "" : "  ·  " + extra) + "\n" + health + "\n\n";
+        ToolTip.SetTip(card, tipHead + (backup ? info.About + "\n\n" + OnlyBackupTip(port) : info.About));
         card.Click += async (_, e) =>
         {
             if (e.Source != card) return; // o clique veio do ⋯ (ou de algo dentro do card): continua na biblioteca
@@ -424,9 +415,9 @@ public partial class MainWindow
     /// </summary>
     private void SizeLibraryCovers()
     {
-        const double gap = 14, bar = 10;
+        const double gap = 12, bar = 10;
         var room = LibraryScroll.Bounds.Width > 0 ? LibraryScroll.Bounds.Width - bar : 738;
-        var cols = Math.Max(3, (int)Math.Floor(room / (132 + gap))); // cada cartão leva a margem dele à direita
+        var cols = Math.Max(3, (int)Math.Floor(room / (92 + gap))); // 7 na janela padrão; cada cartão leva a margem dele à direita
         var width = Math.Floor(room / cols) - gap;
         var height = Math.Round(width * 739 / 669);
         foreach (var c in _libCovers.Values)

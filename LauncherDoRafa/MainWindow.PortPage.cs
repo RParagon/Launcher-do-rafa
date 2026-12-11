@@ -349,7 +349,8 @@ public partial class MainWindow
                 ? F("Nos últimos 14 dias, de quem joga pelo launcher: {0} partidas, {1}% caíram ou não abriram (fechar o jogo cedo não conta).",
                     dh.Sessions.ToString("N0", Tr.Culture), Math.Round(100 * dh.Rate))
                 : T("Ainda não há partidas suficientes deste pacote no painel do launcher: a estabilidade aparece aqui assim que chegarem."));
-            PortPageTags.Children.Add(pill);
+            pill.Margin = new Thickness(0, 0, 6, 2);
+            PortPageTags.Children.Insert(0, pill);
         }
         else if (_portHealth.TryGetValue(PortKey, out var health))
         {
@@ -596,7 +597,8 @@ public partial class MainWindow
 
     private void ApplySidebarVendor()
     {
-        var want = _settings.SidebarVendor;
+        // a lista só tem o Donnie e os instalados: o filtro por placa (TODOS / NVIDIA / AMD) saiu do menu e fica na Biblioteca
+        var want = "";
         var installedShown = 0;
         var wantedShown = 0;
         bool ByCard(string port) => want is not ("nvidia" or "amd") || IsTopKey(port) || port == PortKey || VendorOf(port) is "both" || VendorOf(port) == want;

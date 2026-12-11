@@ -22,10 +22,11 @@ public partial class MainWindow
     {
         foreach (var page in new[] { MuralOverlay, RankingOverlay, ReportsOverlay })
         {
-            if (page.Child is not Border { Child: DockPanel dock }) continue;
-            var strip = CommunityStrip(page);
-            DockPanel.SetDock(strip, Dock.Top);
-            dock.Children.Insert(0, strip);
+            var dock = page.Child as DockPanel ?? (page.Child as Border)?.Child as DockPanel;
+            if (dock is null) continue;
+            var head = CommunityHeader(page);
+            DockPanel.SetDock(head, Dock.Top);
+            dock.Children.Insert(0, head);
         }
         NavMuralBtn.Click += (_, _) => OpenCommunity(_communityLast);
         NavRankingBtn.IsVisible = NavReportsBtn.IsVisible = false;
@@ -40,13 +41,16 @@ public partial class MainWindow
         OpenPage(page, page == RankingOverlay ? OpenRanking : page == ReportsOverlay ? OpenReports : OpenMural);
     }
 
-    /// <summary>A faixa de abas de uma das páginas (a aba da própria página fica acesa).</summary>
-    private Control CommunityStrip(Border owner)
+    /// <summary>
+    /// O cabeçalho das páginas da Comunidade: o título (o mesmo nome do menu), a frase da aba, a ação da aba à direita
+    /// e a faixa de abas, com a da própria página acesa.
+    /// </summary>
+    private Control CommunityHeader(Border owner)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
         Button Tab(string text, Border? page, Action click)
         {
-            var b = new Button { Classes = { "porttab" }, Content = text, FontSize = 13, Padding = new Thickness(10, 5), Margin = new Thickness(0, 0, 4, 0) };
+            var b = new Button { Classes = { "pagetab" }, Content = text };
             if (page == owner) b.Classes.Add("selected");
             b.Click += (_, _) => click();
             row.Children.Add(b);
@@ -58,11 +62,32 @@ public partial class MainWindow
         ToolTip.SetTip(videos, T("Os vídeos de quem joga ficam na página de cada port: abre a galeria do port escolhido."));
         Tab(T("Ranking"), RankingOverlay, () => OpenCommunity(RankingOverlay));
         Tab(T("Reports"), ReportsOverlay, () => OpenCommunity(ReportsOverlay));
-        return new Border
+
+        var title = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+        title.Children.Add(new TextBlock { Classes = { "h1" }, Text = T("Comunidade") });
+        title.Children.Add(new TextBlock
         {
-            BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1),
-            Margin = new Thickness(0, 0, 0, 12), Child = row,
-        };
+            Classes = { "sub" },
+            Text = owner == RankingOverlay ? T("Ranking do PortWatch, relatórios, recados e vídeos de quem joga.")
+                 : owner == ReportsOverlay ? T("Reporte um problema, acompanhe os seus e veja os mais comuns de cada port.")
+                 : T("Recados de quem apoia o projeto, vídeos, ranking e relatórios de quem joga."),
+        });
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 6) };
+        top.Children.Add(title);
+        if (owner == RankingOverlay)
+        {
+            var site = new Button
+            {
+                Classes = { "ghost" }, Content = T("ABRIR O PORTWATCH"), Height = 32, Padding = new Thickness(14, 0), VerticalAlignment = VerticalAlignment.Bottom,
+            };
+            site.Click += (_, _) => OpenUrl(PortWatch.SiteUrl);
+            Grid.SetColumn(site, 1);
+            top.Children.Add(site);
+        }
+        var box = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        box.Children.Add(top);
+        box.Children.Add(new Border { BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1), Child = row });
+        return box;
     }
 
     /// <summary>A aba Vídeos: a galeria do port escolhido, na página dele.</summary>

@@ -43,7 +43,7 @@ public partial class MainWindow
                 text.Children.Add(mine ? ProgressLine(() => SaveProgress.InFolder(folder)) : ProgressLine(() => SaveProgress.InZip(p.Path)));
             }
             if (!mine)
-                text.Children.Add(new TextBlock { Text = F("Guardado em {0}", p.When.ToString("g", Tr.Culture)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")) });
+                text.Children.Add(new TextBlock { Text = F("Guardado em {0}", p.When.ToString("g", Tr.Culture)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), TextWrapping = TextWrapping.Wrap });
             row.Children.Add(text);
 
             if (!mine)

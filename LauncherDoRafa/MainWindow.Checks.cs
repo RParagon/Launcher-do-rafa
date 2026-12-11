@@ -22,6 +22,7 @@ public partial class MainWindow
     {
         PcCheckBtn.Click += (_, _) => OpenPcCheck(beforePlay: false);
         PcCheckCloseBtn.Click += (_, _) => PcCheckOverlay.IsVisible = false;
+        PcCheckXBtn.Click += (_, _) => PcCheckOverlay.IsVisible = false;
         PcCheckRecheckBtn.Click += async (_, _) => { _settings.MeshShaderChecks.Remove(GpuInfo.Current); await RunPcCheckAsync(); };
         PcCheckPlayBtn.Click += async (_, _) =>
         {
@@ -143,52 +144,80 @@ public partial class MainWindow
 
     private void OpenPcCheck(bool beforePlay)
     {
-        PcCheckTitle.Text = beforePlay ? T("ANTES DE JOGAR") : T("SEU PC ESTÁ PRONTO?");
+        PcCheckTitle.Text = beforePlay ? T("Antes de jogar") : T("Seu PC está pronto?");
         PcCheckSub.Text = beforePlay
             ? T("Achamos algo que costuma impedir o jogo de rodar. Dá para resolver aqui, ou jogar mesmo assim.")
             : F("O que mais derruba o jogo, conferido no seu PC para o {0}.", PortDisplayName);
         PcCheckPlayBtn.IsVisible = beforePlay;
+        _pcOkOpen = false;
         FillPcCheck();
         PcCheckOverlay.IsVisible = true;
     }
 
+    /// <summary>Os itens sem problema ficam recolhidos numa linha só ("5 itens conferidos"); Mostrar abre.</summary>
+    private bool _pcOkOpen;
+
     private void FillPcCheck()
     {
         PcCheckList.Children.Clear();
+        PcCheckCounts.Children.Clear();
+        int bad = _pcItems.Count(i => i.Level == PcItem.Bad), warn = _pcItems.Count(i => i.Level == PcItem.Warn), ok = _pcItems.Count(i => i.Level == PcItem.Ok);
         // o resumo em cima: quantos problemas, avisos e itens certos, antes da lista
-        var sum = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(2, 0, 0, 2) };
-        void Count(int n, string one, string many, IBrush brush)
+        if (bad > 0) PcCheckCounts.Children.Add(VersionPill(bad == 1 ? T("1 PROBLEMA") : F("{0} PROBLEMAS", bad), "#FF6B6B"));
+        if (warn > 0) PcCheckCounts.Children.Add(VersionPill(warn == 1 ? T("1 AVISO") : F("{0} AVISOS", warn), "#FFD166"));
+        if (ok > 0) PcCheckCounts.Children.Add(VersionPill(F("{0} OK", ok), "#3DDC97"));
+        foreach (var item in _pcItems.Where(i => i.Level > PcItem.Ok || _pcOkOpen).OrderByDescending(i => i.Level))
+            PcCheckList.Children.Add(PcRow(item));
+        if (ok > 0 && !_pcOkOpen)
         {
-            if (n > 0) sum.Children.Add(new TextBlock { Text = n == 1 ? one : F(many, n), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = brush });
-        }
-        Count(_pcItems.Count(i => i.Level == PcItem.Bad), T("✕ 1 problema"), "✕ {0} problemas", Red);
-        Count(_pcItems.Count(i => i.Level == PcItem.Warn), T("⚠ 1 aviso"), "⚠ {0} avisos", Yellow);
-        Count(_pcItems.Count(i => i.Level == PcItem.Ok), T("✓ 1 item certo"), "✓ {0} itens certos", Green);
-        if (sum.Children.Count > 0) PcCheckList.Children.Add(sum);
-        foreach (var item in _pcItems.OrderByDescending(i => i.Level))
-        {
-            var (icon, brush) = item.Level switch { PcItem.Bad => ("✕", Red), PcItem.Warn => ("⚠", Yellow), _ => ("✓", Green) };
-            var text = new StackPanel { Spacing = 2 };
-            text.Children.Add(new TextBlock { Text = item.Title, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
-            if (item.Detail.Length > 0)
-                text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")), TextWrapping = TextWrapping.Wrap });
-            if (item.Fix != FixAction.None && item.Level > PcItem.Ok)
+            var show = new Button { Classes = { "link" }, Content = T("Mostrar"), VerticalAlignment = VerticalAlignment.Center };
+            show.Click += (_, _) => { _pcOkOpen = true; FillPcCheck(); };
+            var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            line.Children.Add(new TextBlock
             {
-                var fix = item.Fix;
-                var btn = new Button { Content = item.FixLabel, Classes = { "ghost" }, FontSize = 10, Padding = new Thickness(10, 4), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-                btn.Click += async (_, _) => await DoFixAsync(fix);
-                text.Children.Add(btn);
-            }
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("26,*") };
-            row.Children.Add(new TextBlock { Text = icon, FontSize = 15, FontWeight = FontWeight.Bold, Foreground = brush, Margin = new Thickness(0, 1, 0, 0) });
-            Grid.SetColumn(text, 1);
-            row.Children.Add(text);
+                Text = ok == 1 ? T("1 item conferido, sem problema") : F("{0} itens conferidos, sem problema", ok),
+                FontSize = 12, Foreground = Green, VerticalAlignment = VerticalAlignment.Center,
+            });
+            Grid.SetColumn(show, 1);
+            line.Children.Add(show);
             PcCheckList.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.Parse(item.Level == PcItem.Bad ? "#1FFF5C5C" : item.Level == PcItem.Warn ? "#14FFD166" : "#0FFFFFFF")),
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9), Child = row,
+                Background = new SolidColorBrush(Color.Parse("#0F3DDC97")), BorderBrush = new SolidColorBrush(Color.Parse("#593DDC97")),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 5, 8, 5), Child = line,
             });
         }
+    }
+
+    /// <summary>Uma linha por item: a barra da cor do nível à esquerda, o texto, e o botão que resolve à direita.</summary>
+    private Control PcRow(PcItem item)
+    {
+        var brush = item.Level switch { PcItem.Bad => new SolidColorBrush(Color.Parse("#FF6B6B")), PcItem.Warn => Yellow, _ => Green };
+        var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = item.Title, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
+        if (item.Detail.Length > 0)
+            text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#D5CFE2")), TextWrapping = TextWrapping.Wrap });
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(text);
+        if (item.Fix != FixAction.None && item.Level > PcItem.Ok)
+        {
+            var fix = item.Fix;
+            var btn = new Button
+            {
+                Content = item.FixLabel, Classes = { "ghost" }, FontSize = 10.5, MinWidth = 176, Height = 28, Padding = new Thickness(12, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            btn.Click += async (_, _) => await DoFixAsync(fix);
+            Grid.SetColumn(btn, 1);
+            row.Children.Add(btn);
+        }
+        // a barra colorida é a borda esquerda de um cartão de dentro: o de fora dá o contorno e o canto redondo
+        return new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), ClipToBounds = true,
+            Child = new Border { BorderBrush = brush, BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(11, 8, 12, 8), Child = row },
+        };
     }
 
     // ------------------------------------------------------------------ recomendado para a sua placa (do servidor)
@@ -345,6 +374,9 @@ public partial class MainWindow
     {
         switch (fix)
         {
+            case FixAction.Retry: // sem conexão: confere de novo, sem fechar nada
+                await CheckAndUpdateAsync(installNew: false);
+                break;
             case FixAction.VirtualMemory:
                 // Opções de desempenho do Windows: aba Avançado → Memória virtual → Alterar
                 StartTool("SystemPropertiesPerformance.exe");

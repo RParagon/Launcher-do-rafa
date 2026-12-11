@@ -57,7 +57,7 @@ public partial class MainWindow
     {
         var load = ++_reportsLoad;
         var port = _reportsPort;
-        ReportsTitle.Text = T("RELATÓRIOS") + " · " + InfoOf(port).Name.ToUpperInvariant();
+        ReportsTitle.Text = T("Relatórios") + " · " + InfoOf(port).Name;
         ReportsList.Children.Clear();
         ReportsNote.Text = T("Carregando…");
         if (!Online.Enabled(_cfg)) { ReportsNote.Text = T("Sem o servidor do launcher: não dá para ver os relatórios."); return; }
@@ -81,7 +81,7 @@ public partial class MainWindow
         ReportsOverlay.IsVisible = true;
         ShowReportsTab("common");
         BuildReportsPorts();
-        ReportsTitle.Text = T("RELATÓRIOS") + " · " + InfoOf("nvidia").Name.ToUpperInvariant();
+        ReportsTitle.Text = T("Relatórios") + " · " + InfoOf("nvidia").Name;
         ReportsList.Children.Clear();
         using var doc = JsonDocument.Parse(json);
         RenderReports(doc.RootElement);

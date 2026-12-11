@@ -76,25 +76,35 @@ public partial class MainWindow
         var on = PreviewMode || _settings.TrueKeys.Length > 0;
         var version = PreviewMode ? "v0.1.8" : on ? _settings.TrueKeysTag : _trueKeysLatest;
         var newer = on && !PreviewMode && _trueKeysLatest is not null && _trueKeysLatest != _settings.TrueKeysTag;
-        var soft = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
-        TextBlock Line(string text, IBrush brush, double size = 11) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
+        var soft = new SolidColorBrush(Color.Parse("#B8B2C6"));
+        TextBlock Line(string text, IBrush brush, double size = 11.5) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
 
-        var text = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = "truekeys", FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
-        text.Children.Add(Line(F("por {0}", TrueKeys.Owner) + (version is { Length: > 0 } ? "  ·  " + version : ""), soft, 10.5));
-        text.Children.Add(Line(T("Mouse e teclado de verdade: cada tecla faz a ação do próprio jogo, o mouse gira a câmera direto e os avisos mostram as teclas."), Brushes.White, 12));
-        text.Children.Add(Line(F("O teclado e mouse padrão do launcher nestes ports: {0}. O autor testou no larp e no Whiplash; nos outros está em teste.",
-            string.Join(", ", TrueKeys.Ports.Where(AllPorts.Contains).Select(PortName))), soft));
-        text.Children.Add(Line(T("Controle ou teclado: com um controle conectado no JOGAR, o jogo usa o controle; sem controle, o truekeys."), soft));
+        var text = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Top };
+        // o nome, o estado e o autor numa linha só
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        head.Children.Add(new TextBlock { Text = "truekeys", FontSize = 16, FontWeight = FontWeight.ExtraBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+        if (on) head.Children.Add(VersionPill(T("LIGADO"), "#3DDC97"));
+        head.Children.Add(new TextBlock
+        {
+            Text = F("por {0}", TrueKeys.Owner) + (version is { Length: > 0 } ? "  ·  " + version : ""), FontSize = 11.5, Foreground = soft, VerticalAlignment = VerticalAlignment.Center,
+        });
+        text.Children.Add(head);
+        text.Children.Add(Line(T("Mouse e teclado de verdade: cada tecla faz a ação do próprio jogo, o mouse gira a câmera direto e os avisos mostram as teclas."), Brushes.White, 12.5));
+        // a lista dos ports abre sob pedido (eram três parágrafos)
+        var ports = TrueKeys.Ports.Where(AllPorts.Contains).Select(PortName).ToList();
+        var more = new Button { Classes = { "link" }, Padding = new Thickness(0), Content = _trueKeysPortsOpen ? T("Esconder os ports") : F("Ver os {0} ports", ports.Count), HorizontalAlignment = HorizontalAlignment.Left };
+        more.Click += (_, _) => { _trueKeysPortsOpen = !_trueKeysPortsOpen; RefreshExtraMods(); };
+        text.Children.Add(Line(F("Com um controle conectado no JOGAR, o jogo usa o controle. Funciona em {0} ports; o autor testou no larp e no Whiplash.", ports.Count), soft));
+        text.Children.Add(more);
+        if (_trueKeysPortsOpen) text.Children.Add(Line(string.Join(", ", ports), soft, 11));
         if (on)
         {
-            text.Children.Add(newer ? Line(F("✓ Ligado. Saiu a {0}.", _trueKeysLatest!), Green)
-                : TrueKeysHere ? Line(T("✓ Ligado: entra no próximo JOGAR."), Green)
-                : Line(F("✓ Ligado, mas não funciona no {0}: nele o jogo abre sem o truekeys.", PortName(PortKey)), Yellow));
-            var always = new CheckBox
+            if (newer) text.Children.Add(Line(F("Saiu a {0}.", _trueKeysLatest!), Green));
+            else if (!TrueKeysHere) text.Children.Add(Line(F("Não funciona no {0}: nele o jogo abre sem o truekeys.", PortName(PortKey)), Yellow));
+            var always = new ToggleSwitch
             {
+                Classes = { "modtoggle" }, OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center,
                 IsChecked = _settings.TrueKeys == TrueKeys.Always, IsEnabled = !_extraModsBusy,
-                Content = Line(T("Usar mesmo com um controle conectado"), Brushes.White),
             };
             always.IsCheckedChanged += (_, _) =>
             {
@@ -102,35 +112,50 @@ public partial class MainWindow
                 _settings.TrueKeys = always.IsChecked == true ? TrueKeys.Always : TrueKeys.Auto;
                 _settings.Save();
             };
-            text.Children.Add(always);
+            text.Children.Add(new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8,
+                Children = { always, new TextBlock { Text = T("Usar mesmo com um controle conectado"), FontSize = 12.5, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center } },
+            });
         }
 
-        var buttons = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), MinWidth = 110 };
+        var buttons = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 0, 0, 0), Width = 150 };
+        // ligado/desligado é uma chave, como no MOD MENU
+        var power = new ToggleSwitch
+        {
+            Classes = { "modtoggle" }, OnContent = "", OffContent = "", MinWidth = 0, IsChecked = on, VerticalAlignment = VerticalAlignment.Center,
+            IsEnabled = !_extraModsBusy && (on || HasFolder), HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        power.IsCheckedChanged += (_, _) => { if (power.IsChecked != on) _ = ChangeTrueKeysAsync(power.IsChecked == true); };
+        var state = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        state.Children.Add(new TextBlock { Text = on ? T("Ligado") : T("Desligado"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = on ? Green : soft, VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetColumn(power, 1);
+        state.Children.Add(power);
+        buttons.Children.Add(state);
         void Add(string label, bool main, Action click, bool enabled = true)
         {
-            var b = new Button { Content = label, Padding = new Thickness(12, 7), FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Stretch,
+            var b = new Button { Content = label, Height = 30, Padding = new Thickness(8, 0), FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Stretch,
                                  HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = !_extraModsBusy && enabled };
-            b.Classes.Add("ghost");
-            if (main) { b.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); b.BorderBrush = Pink; }
+            b.Classes.Add(main ? "cta" : "ghost");
             b.Click += (_, _) => click();
             buttons.Children.Add(b);
         }
-        if (!on) Add(T("LIGAR"), true, () => _ = ChangeTrueKeysAsync(true), HasFolder);
-        else
+        if (on)
         {
             if (newer) Add(T("ATUALIZAR"), true, () => _ = ChangeTrueKeysAsync(true));
-            Add(T("DESLIGAR"), false, () => _ = ChangeTrueKeysAsync(false));
             Add(T("MUDAR TECLAS"), false, () => { if (TrueKeysHere) OpenTrueKeysBindings(); else OpenTrueKeysIni(); });
         }
         Add(T("VER AS TECLAS"), false, () => OpenUrl(TrueKeys.ControlMap));
-        Add(T("PÁGINA DO MOD"), false, () => OpenUrl(TrueKeys.Page));
+        var page = new Button { Classes = { "link" }, Content = T("Página do mod"), HorizontalAlignment = HorizontalAlignment.Center };
+        page.Click += (_, _) => OpenUrl(TrueKeys.Page);
+        buttons.Children.Add(page);
 
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { text, buttons } };
         Grid.SetColumn(buttons, 1);
         return new Border
         {
-            Child = row, CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12), BorderThickness = new Thickness(1),
-            Background = new SolidColorBrush(Color.Parse("#0FFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse(on ? "#553DDC97" : "#1FFFFFFF")),
+            Child = row, CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 14), BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse(on ? "#733DDC97" : "#1FFFFFFF")),
         };
     }
 

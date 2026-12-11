@@ -42,82 +42,113 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>Os ports oferecidos: os da marca da placa da pessoa (ou todos, sem placa conhecida), fora os antigos.</summary>
-    private List<string> PickPortsOffered()
+    private bool _pickAll;
+
+    /// <summary>Os ports oferecidos: os da marca da placa da pessoa (ou todos), fora os antigos.</summary>
+    private List<string> PickPortsOffered(bool all)
     {
         var mine = SuggestedGpu();
         return AllPorts.Where(p => !IsTopKey(p) && !OldPorts.Contains(p))
-            .Where(p => mine is null || VendorOf(p) == mine || VendorOf(p) == "both")
+            .Where(p => all || mine is null || VendorOf(p) == mine || VendorOf(p) == "both")
             .OrderByDescending(SessionsOf).ToList();
     }
 
     private void OpenPickPorts()
     {
         _pickChosen.Clear();
-        if (RecommendedPort() is { } rec && PickPortsOffered().Contains(rec)) _pickChosen.Add(rec);
-        var mine = SuggestedGpu();
-        PickPortsSub.Text = mine is null
-            ? T("O Donnie já vem no menu. Marque os outros que quiser por perto: eles ficam no menu lateral, prontos para instalar. O resto continua na Biblioteca.")
-            : F("O Donnie já vem no menu. Estes são os ports para a sua placa ({0}): marque os que quiser por perto. O resto continua na Biblioteca.", mine == "amd" ? "AMD" : "NVIDIA");
+        _pickAll = SuggestedGpu() is null;
+        if (RecommendedPort() is { } rec && PickPortsOffered(false).Contains(rec)) _pickChosen.Add(rec);
+        var gpu = GpuName();
+        PickPortsSub.Text = (gpu.Length > 0 ? F("Sua placa: {0}.", gpu) + " " : "")
+            + T("Só os escolhidos vão para o menu. Os outros continuam na Biblioteca.");
         BuildPickPorts();
         PickPortsOverlay.IsVisible = true;
     }
 
     private void BuildPickPorts()
     {
+        PickPortsFilters.Children.Clear();
+        var mineCount = PickPortsOffered(false).Count;
+        var allCount = PickPortsOffered(true).Count;
+        if (SuggestedGpu() is not null && mineCount != allCount)
+            foreach (var (all, label) in new[] { (false, F("Para a sua placa · {0}", mineCount)), (true, F("Todos · {0}", allCount)) })
+            {
+                var f = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = label } };
+                f.Classes.Set("selected", all == _pickAll);
+                f.Click += (_, _) => { _pickAll = all; BuildPickPorts(); };
+                PickPortsFilters.Children.Add(f);
+            }
         PickPortsGrid.Children.Clear();
         PickPortsGrid.Children.Add(PickTile(null));
-        foreach (var port in PickPortsOffered()) PickPortsGrid.Children.Add(PickTile(port));
+        foreach (var port in PickPortsOffered(_pickAll)) PickPortsGrid.Children.Add(PickTile(port));
         var n = _pickChosen.Count;
-        PickPortsNote.Text = n == 0 ? T("Nenhum marcado: só o Donnie no menu.") : n == 1 ? T("1 port marcado.") : F("{0} ports marcados.", n);
+        PickPortsNote.Text = (n == 0 ? T("Nenhum escolhido: só o Donnie no menu.") : n == 1 ? T("1 escolhido, mais o Donnie.") : F("{0} escolhidos, mais o Donnie.", n))
+            + " " + T("Nada é baixado agora: você instala quando quiser.");
     }
 
-    /// <summary>Um port da escolha (null = o Donnie, sempre marcado e travado).</summary>
+    /// <summary>Um port da escolha, com a capa (null = o Donnie, sempre no menu e travado).</summary>
     private Control PickTile(string? port)
     {
         var info = InfoOf(port ?? Donnie.Key);
-        var on = port is null || _pickChosen.Contains(port);
-        var color = port is null ? "#FF2A6D" : PortTileColor(port);
-        var thumb = new Border
+        var on = port is not null && _pickChosen.Contains(port);
+        var layers = new Grid();
+        var img = new Image { Source = port is null ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
+        RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
+        layers.Children.Add(img);
+        if (port is not null)
         {
-            Width = 34, Height = 34, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(Color.Parse(color)),
-            Child = new TextBlock
+            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#07020F")) { Opacity = 0.55 } });
+            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.30 } });
+            layers.Children.Add(new TextBlock
             {
-                Text = PortInitials(info.Name), FontSize = 12, FontWeight = FontWeight.Black, Foreground = new SolidColorBrush(Color.Parse("#0C0915")),
+                Text = PortInitials(info.Name), FontSize = 24, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic, Foreground = Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            },
-        };
-        var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
-        text.Children.Add(new TextBlock { Text = info.Name, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
-        var health = port is not null && _portHealth.TryGetValue(port, out var h) && h.Sessions >= 50
-            ? F("{0}% sem cair", Math.Round((1 - h.Rate) * 100)) : null;
-        text.Children.Add(new TextBlock
+                Effect = new DropShadowEffect { BlurRadius = 8, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
+            });
+        }
+        // a marca no canto: o cadeado do Donnie, o ✓ dos escolhidos, o círculo vazio dos outros
+        layers.Children.Add(new Border
         {
-            Text = port is null ? T("sempre no menu") : health ?? F("por {0}", info.Owner),
-            FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#99FFFFFF")), TextTrimming = TextTrimming.CharacterEllipsis,
+            Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 6, 6, 0),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            Background = new SolidColorBrush(Color.Parse(port is null ? "#FFD166" : on ? "#FF2A6D" : "#9907020F")),
+            BorderBrush = new SolidColorBrush(Color.Parse(port is null ? "#FFD166" : on ? "#FF2A6D" : "#B3FFFFFF")), BorderThickness = new Thickness(1.5),
+            Child = port is null
+                ? new Avalonia.Controls.Shapes.Path
+                {
+                    Data = Geometry.Parse("M3,5 L3,3.5 A3,3 0 0 1 9,3.5 L9,5 L10,5 L10,11 L2,11 L2,5 Z M4.5,5 L7.5,5 L7.5,3.5 A1.5,1.5 0 0 0 4.5,3.5 Z"),
+                    Width = 9, Height = 10, Stretch = Stretch.Uniform, Fill = new SolidColorBrush(Color.Parse("#0C0915")),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                }
+                : new TextBlock
+                {
+                    Text = on ? "✓" : "", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
         });
-        var mark = new Border
+        var cover = new Border
         {
-            Width = 20, Height = 20, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
-            Background = new SolidColorBrush(Color.Parse(on ? "#FF2A6D" : "#00000000")),
-            BorderBrush = new SolidColorBrush(Color.Parse(on ? "#FF2A6D" : "#66FFFFFF")), BorderThickness = new Thickness(1.5),
-            Child = new TextBlock
+            Height = 104, CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderThickness = new Thickness(2), Child = layers,
+            BorderBrush = new SolidColorBrush(Color.Parse(port is null ? "#FFD166" : on ? "#FF2A6D" : "#1FFFFFFF")),
+        };
+        var known = port is not null && _portHealth.TryGetValue(port, out var h) && h.Sessions >= 20;
+        var status = port is null ? T("Sempre no menu")
+            : known && _portHealth.TryGetValue(port, out var hh) ? F("{0}% sem cair", Math.Round((1 - hh.Rate) * 100)) : T("Poucos dados");
+        var text = new StackPanel
+        {
+            Margin = new Thickness(2, 6, 0, 0),
+            Children =
             {
-                Text = on ? "✓" : "", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                new TextBlock { Text = info.Name, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(port is null ? "#FFD166" : "#A39DB0")), TextTrimming = TextTrimming.CharacterEllipsis },
             },
         };
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        row.Children.Add(thumb);
-        Grid.SetColumn(text, 1); row.Children.Add(text);
-        Grid.SetColumn(mark, 2); row.Children.Add(mark);
         var b = new Button
         {
-            Width = 262, Margin = new Thickness(0, 0, 10, 10), Padding = new Thickness(10, 8), CornerRadius = new CornerRadius(10),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = row, IsEnabled = port is not null, Opacity = 1,
-            Background = new SolidColorBrush(Color.Parse(on ? "#26FF2A6D" : "#0FFFFFFF")),
-            BorderBrush = new SolidColorBrush(Color.Parse(on ? "#99FF2A6D" : "#1FFFFFFF")), BorderThickness = new Thickness(1),
+            Classes = { "libcard" }, Width = 102, Margin = new Thickness(0, 0, 12, 12),
+            Content = new StackPanel { Children = { cover, text } },
         };
+        ToolTip.SetTip(b, port is null ? T("O Donnie fica sempre no menu.") : info.About);
         if (port is not null)
             b.Click += (_, _) =>
             {
