@@ -216,6 +216,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         SettingsBtn.Click += (_, _) => OpenSettings();
         SettingsHintBtn.Click += (_, _) => OpenSettings();
+        PlayDirectBtn.Click += async (_, _) => await LaunchAsync();
         SettingsHintIcon.Data = ((Avalonia.Controls.Shapes.Path)SettingsBtn.Content!).Data; // a mesma engrenagem da barra de cima
         SettingsCloseBtn.Click += (_, _) => CloseSettings();
         SettingsSaveBtn.Click += (_, _) => CloseSettings();
@@ -4236,7 +4237,7 @@ public partial class MainWindow : Window
             : IsBogdy ? T("Para Radeon RX 6000 ou mais nova. F1 no jogo abre as configurações. A primeira partida demora: ele monta os shaders.")
             : IsAlpha ? T("O port do Launcher do Rafa na base do larp v1.3.0, com as correções das quedas mais comuns que o painel mostrou. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
             : IsVodka ? T("Só para NVIDIA RTX. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros, ultrawide). A primeira partida demora: ele monta os shaders.")
-            : IsSixmoon3 ? T("Só para NVIDIA, com 10 GB de vídeo ou mais. Configurações dentro do jogo: F1. Antes da primeira partida, o sixmoon baixa o DLSS da NVIDIA e o D3D12 da Microsoft, e prepara os shaders.")
+            : IsSixmoon3 ? T("Só NVIDIA com 10 GB ou mais. O JOGAR abre a janela do sixmoon (nuvem, conquistas, mods, cheats e configurações); o JOGAR DIRETO abre o jogo sem ela.")
             : IsLarpDilih ? T("Configurações dentro do jogo: aperte F10. O larp da CNF com o trabalho do DropItLikeItsHot, para NVIDIA. Pede 32 GB de RAM. A primeira partida demora: ele monta os shaders.")
             : IsLarpIce ? T("Configurações dentro do jogo: aperte F10. Outro fork do larp, feito para Radeon (RX 6000, 7000 e 9000). A primeira partida demora de 10 a 30 minutos: ele monta os shaders.")
             : IsLarpAmd ? T("Configurações dentro do jogo: aperte F10 (FSR e geração de quadros). O larp compilado para Radeon, ainda em teste por eles. A primeira partida demora: ele monta os shaders.")
@@ -4397,8 +4398,9 @@ public partial class MainWindow : Window
         _primaryAction = action;
         PrimaryBtn.IsEnabled = enabled;
         // JOGAR COM MOD MENU: só quando o botão principal é o JOGAR (em todos os ports)
-        var isPlay = action is not null ? action == (Func<Task>)LaunchAsync : PreviewMode && text == T("JOGAR"); // a prévia não tem ação
+        var isPlay = action is not null ? action == (Func<Task>)LaunchAsync || action == (Func<Task>)OpenSixmoon3WindowAsync : PreviewMode && text == T("JOGAR"); // a prévia não tem ação
         _primaryIsPlay = enabled && isPlay;
+        PlayDirectBtn.IsVisible = IsSixmoon3 && enabled && isPlay; // o sixmoon 3: o JOGAR abre a janela dele, este abre o jogo
         UpdateModPlay();
         if (LibraryShown) RefreshContinue(); // o "continuar jogando" espelha este botão
     }
@@ -4572,7 +4574,7 @@ public partial class MainWindow : Window
         {
             // dá para abrir assim mesmo (vai que um port novo traga o que falta), mas avisa antes do jogo cair num erro
             SetStatus(problem, Yellow);
-            SetPrimary(T("JOGAR MESMO ASSIM"), PlayIcon, LaunchAsync);
+            SetPrimary(T("JOGAR MESMO ASSIM"), PlayIcon, PlayAction);
             return;
         }
         // foxhound 0.8.3 ou mais nova sem o perfil do título: roda, mas sem 1440p, DLSS, FSR, geração de quadros e com
@@ -4580,12 +4582,51 @@ public partial class MainWindow : Window
         if (IsFoxhound && Foxhound.NeedsTitleProfile(Installed?.Tag) && !Foxhound.HasTitleProfile(_settings.GamePath))
         {
             SetStatus(T("Esta versão do foxhound precisa do perfil do título (profile.toml e bcpack-tables.bin), que a equipe dele distribui à parte (as versões de antes, que não precisavam, foram apagadas). Sem ele: sem 1440p, DLSS, FSR nem geração de quadros, e texturas lisas. Com o perfil em mãos, use \"Load title profile\" na janela do foxhound; sem ele, outro port roda melhor."), Yellow);
-            SetPrimary(T("JOGAR"), PlayIcon, LaunchAsync);
+            SetPrimary(T("JOGAR"), PlayIcon, PlayAction);
             ShowStatusAction(FixAction.ChangePort, T("TROCAR DE PORT"));
             return;
         }
         SetStatus(text, warn ? Yellow : Green);
-        SetPrimary(T("JOGAR"), PlayIcon, LaunchAsync);
+        SetPrimary(T("JOGAR"), PlayIcon, PlayAction);
+    }
+
+    /// <summary>O JOGAR do port: no sixmoon 3, a janela dele (o JOGAR DIRETO, ao lado, abre o jogo sem ela).</summary>
+    private Func<Task> PlayAction => IsSixmoon3 ? OpenSixmoon3WindowAsync : LaunchAsync;
+
+    /// <summary>
+    /// A janela do sixmoon 3 (pedido do srmoon, 10/12): é nela que ficam o login da nuvem, as conquistas e o ranking, a
+    /// loja de mods, os cheats e as configurações. Abre com o jogo e as pastas daqui; o jogo que ela abre não entra no tempo
+    /// de jogo nem no FPS do launcher (o JOGAR DIRETO entra).
+    /// </summary>
+    private async Task OpenSixmoon3WindowAsync()
+    {
+        if (!HasGame) { SetNeedGame(); return; }
+        if (PreviewMode) return;
+        if (LarpExe is not { } exe) { SetError(T("Não achei o sixmoon.exe do sixmoon 3. Clique em tentar de novo para baixar outra vez."), InstallAsync); return; }
+        if (_launching) return;
+        _launching = true;
+        try
+        {
+            await AutoBackupSavesAsync();
+            // o mod menu (a chavinha ao lado do JOGAR) e o truekeys valem também para o jogo que a janela abre: o ambiente
+            // passa da janela para o jogo
+            var withMods = _settings.ModMenuOn && ModPlayBtn.IsVisible;
+            if (withMods && !await EnsureModMenuAsync()) return;
+            if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
+            {
+                var extra = ExtraMods.FoldersOf(PortKey, _settings.GamePath) is { } folders ? ExtraMods.Installed(folders).Keys.ToList() : [];
+                ModMenu.WriteSettings(PortKey, _settings.GamePath, Tr.Lang, _settings.LdrSlowKey, ModMenu.TakenKeys(PortKey, extra), _settings.LdrKeys, _settings.LdrKeysAdapt);
+            }
+            await PrepareTrueKeysAsync(play: true);
+            ModMenu.SetForNextLaunch(withMods, ModMenuEngine);
+            var psi = Larp.Sixmoon3Port.Sixmoon3Info(exe, _settings.GamePath, play: false);
+            ApplyExtraEnv(psi, Larp.Sixmoon3Key);
+            using var p = Process.Start(psi);
+            if (p is not null) SaveBackups.MarkNotGame(p.Id);
+            SetReady(T("A janela do sixmoon 3 abriu: o login da nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações ficam nela. Para jogar sem ela, use JOGAR DIRETO."));
+        }
+        catch (Exception ex) { SetError(F("Não deu para abrir a janela do sixmoon 3: {0}", ex.Message), OpenSixmoon3WindowAsync); }
+        finally { _launching = false; ModMenu.SetForNextLaunch(false); }
     }
 
     /// <summary>
@@ -4759,6 +4800,7 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
+        if (IsSixmoon3) { _ = OpenSixmoon3WindowAsync(); return; } // as configurações do sixmoon 3 ficam na janela dele
         if (IsVamdLike && !PreviewMode && (!HasGame || Installed is null)) { SetStatus(F("Instale o {0} primeiro (o botão principal).", EngineName), Yellow); return; }
         LoadSettingsIntoCombos();
         SettingsNote.Text = "";

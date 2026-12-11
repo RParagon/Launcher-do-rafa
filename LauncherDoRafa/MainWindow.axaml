@@ -1136,6 +1136,14 @@
                         <TextBlock Text="CONFIGURAR" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Button>
+                    <!-- o sixmoon 3: o JOGAR abre a janela dele (nuvem, conquistas, mods); este abre o jogo sem ela -->
+                    <Button x:Name="PlayDirectBtn" Classes="ghost herobtn" Margin="0,0,10,6" IsVisible="False"
+                            ToolTip.Tip="Abre o jogo sem a janela do sixmoon, com as configurações escolhidas nela">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Path Width="10" Height="12" Stretch="Uniform" Fill="#FF7AA2" Data="M0,0 L14,8 L0,16 Z" VerticalAlignment="Center"/>
+                        <TextBlock Text="JOGAR DIRETO" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
                   </WrapPanel>
                   </DockPanel>
                   <!-- status -->

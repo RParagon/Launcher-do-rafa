@@ -59,7 +59,9 @@ public sealed class LarpPort
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
-    public string DefaultHome => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Folder);
+    // o sixmoon 3 usa a pasta da janela dele (%LOCALAPPDATA%\sixmoon2): os saves, o login da nuvem e as conquistas são os
+    // mesmos pelo JOGAR (a janela) e pelo JOGAR DIRETO
+    public string DefaultHome => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Sixmoon3 ? "sixmoon2" : Folder);
     public string DataDir => Path.Combine(Home, "data");
     public string CacheDir => Path.Combine(Home, "cache");
 
@@ -165,6 +167,7 @@ public sealed class LarpPort
     /// <summary>JOGAR: "run --execute", como o launch.ps1 deles.</summary>
     public ProcessStartInfo PlayInfo(string exe, string game, IReadOnlyDictionary<string, string> o)
     {
+        if (Sixmoon3) return Sixmoon3Info(exe, game, play: true);
         string V(string k) => o.GetValueOrDefault(k, "");
         var bin = Path.GetDirectoryName(exe)!;
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = PackageDir(exe), UseShellExecute = false, CreateNoWindow = true };
@@ -210,6 +213,29 @@ public sealed class LarpPort
         if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
         if (Sixmoon3) ToSixmoonNames(psi);
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log
+        return psi;
+    }
+
+    /// <summary>
+    /// O sixmoon 3, como a janela dele abre: play = "sixmoon.exe play &lt;jogo&gt;" (o JOGAR DIRETO), com as configurações
+    /// que a pessoa escolheu na janela ou no F1; sem play = a janela dele (o sixmoon.exe sozinho), onde ficam o login da
+    /// nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações. As duas com as pastas deste port
+    /// (a da janela, se a pessoa não escolheu outra em PASTAS) e o jogo da pasta escolhida aqui (a janela usa o que a
+    /// pessoa escolheu nela, se escolheu).
+    /// </summary>
+    public ProcessStartInfo Sixmoon3Info(string exe, string game, bool play)
+    {
+        var psi = new ProcessStartInfo(exe) { WorkingDirectory = PackageDir(exe), UseShellExecute = false, CreateNoWindow = true };
+        PortEnv.Clean(psi, Key);
+        var gameExe = Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe");
+        psi.Environment["SIXMOON_DATA_DIR"] = DataDir;
+        psi.Environment["SIXMOON_CACHE_DIR"] = CacheDir;
+        psi.Environment["SIXMOON_GAME_EXE"] = gameExe;
+        if (play)
+        {
+            psi.ArgumentList.Add("play");
+            psi.ArgumentList.Add(gameExe);
+        }
         return psi;
     }
 
@@ -635,7 +661,8 @@ public static class Larp
     /// As do larp NVIDIA sem o shader de sombra (é do pacote do larp). O shader heap é gravado pelo nv-profile do próprio
     /// sixmoon.exe (o perfil "sixmoon (shader heap)").
     /// </summary>
-    public static readonly VictoryOption[] Sixmoon3Options = NvidiaOptions.Where(o => o.Var != "LP_SOMBRA").ToArray();
+    // as configurações do sixmoon 3 ficam na janela dele (e no F1): o CONFIGURAR daqui abre a janela
+    public static readonly VictoryOption[] Sixmoon3Options = [];
 
     /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
     public static readonly VictoryOption[] IceOptions =
