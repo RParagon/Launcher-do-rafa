@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🎮 truekeys e controle: se você ligar o controle **depois** de clicar em JOGAR, o jogo passa a aceitar o controle sozinho, sem fechar nada; desligou, volta ao teclado e mouse. Antes o controle simplesmente não funcionava com o truekeys ligado.
 ## v3.1.36 · 11/12/2026
 
 - 🆕 Port novo: **Clancy** (do ka1qux, feito sobre o larp AMD do iceboerg). Roda em placas **AMD, NVIDIA e Intel Arc** com 8 GB ou mais, com a imagem no tamanho do seu monitor, FSR, DLSS e geração de quadros. Está na Biblioteca; pede 32 GB de RAM.

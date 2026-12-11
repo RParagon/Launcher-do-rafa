@@ -2495,6 +2495,7 @@ public partial class MainWindow : Window
                         _fpsSamples.Add(cap);
                 }
                 GameUsage.Tick(GamePids()); // RAM e memória de vídeo do jogo, a cada 10 s, fora desta thread
+                TrueKeysPadTick(); // controle conectado com o jogo aberto: passa a valer, mesmo com o truekeys
                 CheckHiddenGame();
                 if (IsWhiplash) MemoryGuardTick(); // o Whiplash reserva 30 a 45 GB: fecha antes de o Windows travar
                 // o "warm" do mandy (e o do jaxe NVIDIA, do VIctory AMD e do Donnie AMD) aparece como jogo: mostra a preparação dele

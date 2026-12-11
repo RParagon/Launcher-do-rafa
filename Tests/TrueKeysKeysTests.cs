@@ -100,6 +100,12 @@ static class TrueKeysKeysTests
             new Dictionary<string, string> { ["accelerate"] = "Up", ["steerleft"] = "J" });
         check(bike.Contains("Up = VEH_PUSHBIKE_PEDAL") && bike.Contains("J = LOCKPICK_LEFT_LR*-1 VEH_BOAT_TURN"), "truekeys keys: pedal and boat steering move with accelerate and steer");
         check(TrueKeysKeys.Apply(Ini, none) == Ini, "truekeys keys: nothing saved leaves the file as it is");
+        // controle conectado com o jogo aberto: host_pad = keep deixa ele valer; desconectou, volta para ignore
+        var pad = "[options]\r\nhost_pad = ignore   # comentario\r\n[mouse]\r\nhost_pad = ignore\r\n";
+        var kept = TrueKeysKeys.WithHostPad(pad, keep: true);
+        check(kept == "[options]\r\nhost_pad = keep   # comentario\r\n[mouse]\r\nhost_pad = ignore\r\n", "truekeys pad: keep only in [options], keeping the comment and CRLF");
+        check(TrueKeysKeys.WithHostPad(kept, keep: false) == pad, "truekeys pad: back to ignore gives the same file");
+        check(TrueKeysKeys.WithHostPad("[options]\nhold_ms = 1\n", keep: true) == "[options]\nhold_ms = 1\n", "truekeys pad: no host_pad line, no change");
 
         var saved = new Dictionary<string, string>
         {

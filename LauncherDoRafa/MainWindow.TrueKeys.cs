@@ -44,6 +44,10 @@ public partial class MainWindow
                 // as teclas trocadas no launcher (o instalador pode ter acabado de criar ou recriar o arquivo)
                 try { if (_settings.TrueKeysKeys.Count > 0) await Task.Run(() => TrueKeysKeys.ApplyToGame(game, _settings.TrueKeysKeys)); }
                 catch (Exception ex) { Debug.WriteLine($"truekeys: as teclas do launcher não entraram no arquivo: {ex.Message}"); }
+                // começa só com teclado e mouse: se um controle conectar com o jogo aberto, o TrueKeysPadTick deixa ele valer
+                _trueKeysPad = false;
+                try { await Task.Run(() => TrueKeysKeys.HostPadToGame(game, keep: false)); }
+                catch (Exception ex) { Debug.WriteLine($"truekeys: host_pad não voltou para ignore: {ex.Message}"); }
                 return null;
             }
             if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));
@@ -60,6 +64,37 @@ public partial class MainWindow
         && System.IO.Path.GetFullPath(a).TrimEnd('\\', '/').Equals(System.IO.Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>As variáveis que o port precisa com o truekeys (as do AVANÇADO, postas depois, ganham).</summary>
+    /// <summary>O controle está valendo nesta partida (host_pad = keep no truekeys.ini).</summary>
+    private bool _trueKeysPad;
+    private bool _trueKeysPadBusy;
+    private int _trueKeysPadCount;
+
+    /// <summary>
+    /// Com o jogo aberto e o truekeys posto pelo launcher: um controle que conecta depois do JOGAR passa a valer sozinho,
+    /// e ao desconectar volta a ser só teclado e mouse. O truekeys relê o truekeys.ini em um segundo, e o host_pad decide
+    /// se o que o host manda como controle chega ao jogo (report #101, 10/12: "os controles não reconhecem mais", com o
+    /// controle ligado depois de clicar em JOGAR). Quem marcou "usar mesmo com um controle conectado" fica como escolheu.
+    /// Chamado a cada volta do vigia do jogo; procura os controles a cada duas.
+    /// </summary>
+    private void TrueKeysPadTick()
+    {
+        if (!_trueKeysActive || _settings.TrueKeys == TrueKeys.Always || _trueKeysPadBusy || (_trueKeysPadCount++ & 1) == 1) return;
+        var game = _settings.GamePath;
+        var was = _trueKeysPad;
+        _trueKeysPadBusy = true;
+        Task.Run(() =>
+        {
+            var pad = Controllers.Scan().Any;
+            return pad != was && TrueKeysKeys.HostPadToGame(game, pad) is not null ? pad : was;
+        }).ContinueWith(t =>
+        {
+            _trueKeysPadBusy = false;
+            if (!t.IsCompletedSuccessfully || t.Result == _trueKeysPad || !_trueKeysActive) return;
+            _trueKeysPad = t.Result;
+            SetStatus(t.Result ? T("Controle conectado: o jogo já aceita o controle.") : T("Controle desconectado: de volta ao teclado e mouse do truekeys."), Green);
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
     private IEnumerable<(string Name, string Value)> TrueKeysEnv(string port) => _trueKeysActive ? TrueKeys.Env(port) : [];
 
     private async Task CheckTrueKeysAsync()
@@ -94,7 +129,7 @@ public partial class MainWindow
         var ports = TrueKeys.Ports.Where(AllPorts.Contains).Select(PortName).ToList();
         var more = new Button { Classes = { "link" }, Padding = new Thickness(0), Content = _trueKeysPortsOpen ? T("Esconder os ports") : F("Ver os {0} ports", ports.Count), HorizontalAlignment = HorizontalAlignment.Left };
         more.Click += (_, _) => { _trueKeysPortsOpen = !_trueKeysPortsOpen; RefreshExtraMods(); };
-        text.Children.Add(Line(F("Com um controle conectado no JOGAR, o jogo usa o controle. Funciona em {0} ports; o autor testou no larp e no Whiplash.", ports.Count), soft));
+        text.Children.Add(Line(F("Com um controle conectado, o jogo usa o controle, até se ele ligar depois do JOGAR. Funciona em {0} ports; o autor testou no larp e no Whiplash.", ports.Count), soft));
         text.Children.Add(more);
         if (_trueKeysPortsOpen) text.Children.Add(Line(string.Join(", ", ports), soft, 11));
         if (on)

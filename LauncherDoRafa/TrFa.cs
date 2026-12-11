@@ -194,7 +194,7 @@ public static partial class Tr
         ["COPIAR CONVITE"] = "کپی دعوت‌نامه",
         ["Caixinha de Natal"] = "صندوق کریسمس",
         ["Chama um amigo?"] = "یک دوست را دعوت می‌کنید؟",
-        ["Com um controle conectado no JOGAR, o jogo usa o controle. Funciona em {0} ports; o autor testou no larp e no Whiplash."] = "اگر هنگام زدن «بازی» دسته وصل باشد، بازی از دسته استفاده می‌کند. در {0} پورت کار می‌کند؛ سازنده روی larp و Whiplash آزمایش کرده است.",
+        ["Com um controle conectado, o jogo usa o controle, até se ele ligar depois do JOGAR. Funciona em {0} ports; o autor testou no larp e no Whiplash."] = "اگر دسته وصل باشد، بازی از دسته استفاده می‌کند، حتی اگر بعد از زدن «بازی» روشنش کنید. در {0} پورت کار می‌کند؛ سازنده روی larp و Whiplash آزمایش کرده است.",
         ["Configurações do Victory"] = "تنظیمات Victory",
         ["Configurações do {0}"] = "تنظیمات {0}",
         ["Curtiu a partida?"] = "از بازی لذت بردید؟",
@@ -2930,5 +2930,7 @@ public static partial class Tr
         ["A janela do sixmoon 3 abriu: o login da nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações ficam nela. Para jogar sem ela, use JOGAR DIRETO."] = "پنجره‌ی sixmoon 3 باز شد: ورود به ابر، دستاوردها و رتبه‌بندی، فروشگاه ماد، تقلب‌ها و تنظیمات آنجاست. برای بازی بدون آن، «بازی مستقیم» را بزنید.",
         ["Não deu para abrir a janela do sixmoon 3: {0}"] = "پنجره‌ی sixmoon 3 باز نشد: {0}",
         ["Com mod instalado, deixe o mod menu do launcher desligado: os dois juntos não foram testados."] = "وقتی ماد نصب است، منوی ماد لانچر را خاموش بگذارید: این دو با هم آزمایش نشده‌اند.",
+        ["Controle conectado: o jogo já aceita o controle."] = "دسته وصل شد: بازی حالا دسته را می‌پذیرد.",
+        ["Controle desconectado: de volta ao teclado e mouse do truekeys."] = "دسته جدا شد: برگشت به کیبورد و ماوس truekeys.",
     };
 }
