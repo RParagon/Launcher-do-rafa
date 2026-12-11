@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v3.1.36 · 11/12/2026
+
 - 🆕 Port novo: **Clancy** (do ka1qux, feito sobre o larp AMD do iceboerg). Roda em placas **AMD, NVIDIA e Intel Arc** com 8 GB ou mais, com a imagem no tamanho do seu monitor, FSR, DLSS e geração de quadros. Está na Biblioteca; pede 32 GB de RAM.
 - ⋯ O menu de opções de cada port (os três pontinhos da Biblioteca e o botão direito) ficou mais bonito: capa e estado do port no topo, um ícone por opção e o **Desinstalar** em destaque. O botão direito agora também abre o menu nos cards da Biblioteca.
 - 🎮 Controle: o **LT** abre esse menu de opções do port escolhido (o direcional anda, A confirma, B fecha). E o que só dava com o mouse agora dá com o controle: assistir e enviar vídeos, anexar print no relato, abrir a última partida e mexer na barra de sensibilidade.
