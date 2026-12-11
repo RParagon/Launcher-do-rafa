@@ -15,6 +15,16 @@ static class RankingTests
 
     public static void Run(Action<bool, string> check)
     {
+        // o autor trocou o arquivo sem mudar o número da versão
+        ReleaseInfo Rel(string tag, long size, string? sha = null, bool mirror = false, string name = "port.zip") => new(tag, "", "", null, new ReleaseAsset(name, "u", size, sha), mirror);
+        var rec = new InstallRecord { Tag = "v1", Size = 100, Asset = "port.zip", Sha = "AA" };
+        check(!rec.SwappedBy(Rel("v1", 100, "aa")) && !rec.SwappedBy(Rel("v1", 100)) && !rec.SwappedBy(Rel("v1", 0)), "mesmo arquivo (ou sem como saber): sem aviso");
+        check(rec.SwappedBy(Rel("v1", 100, "bb")) && rec.SwappedBy(Rel("v1", 120)), "outro SHA-256, ou outro tamanho quando não há SHA: arquivo trocado");
+        check(!rec.SwappedBy(Rel("v1", 120, "aa")), "com o SHA igual, o tamanho não decide");
+        check(!rec.SwappedBy(Rel("v2", 120, "bb")) && !rec.SwappedBy(Rel("v1", 120, "bb", mirror: true)) && !rec.SwappedBy(Rel("v1", 120, "bb", name: "outro.zip")),
+            "versão nova, backup em vez da origem ou outro arquivo: não é troca");
+        check(!new InstallRecord { Tag = "v1", Size = 100 }.SwappedBy(Rel("v1", 120, "bb")), "instalação de antes de guardar o nome: sem aviso");
+
         check(PortWatch.Parse("") is null && PortWatch.Parse("[]") is null && PortWatch.Parse("{\"builds\":{}}") is null && PortWatch.Parse("{\"builds\":7}") is null,
             "community.json quebrado, vazio ou de outro formato não vira ranking");
         var r = PortWatch.Parse(Json)!;

@@ -623,6 +623,12 @@ public partial class MainWindow : Window
         {
             SetReady(PinnedTag is { } pin ? F("Tudo certo! Fixado na {0} (para voltar à mais recente: VERSÕES).", pin)
                                           : T("Tudo certo! Você já está na versão mais recente."));
+            // o autor trocou o arquivo sem mudar o número da versão: o launcher não baixa sozinho, mas avisa
+            if (Installed?.SwappedBy(_latest) == true && ResolveLaunchExe() is not null && ReferenceEquals(StatusDot.Fill, Green))
+            {
+                SetStatus(F("O autor publicou um arquivo novo da {0} sem mudar o número da versão. O seu é o de antes: para pegar o novo, baixe de novo.", _latest.Tag), Yellow);
+                ShowStatusAction(FixAction.Reinstall, T("BAIXAR O ARQUIVO NOVO"));
+            }
             return;
         }
         if (!installNew && ResolveLaunchExe() == null)
@@ -803,6 +809,7 @@ public partial class MainWindow : Window
             _settings.SetInstalled(_settings.GamePath, new InstallRecord
             {
                 Tag = rel.Tag, Exe = exe, Size = rel.Asset.Size, Previous = previous,
+                Asset = rel.Asset.Name, Sha = rel.Asset.Sha256 ?? "", Mirror = rel.FromMirror,
                 When = before?.Tag == rel.Tag ? before.When : DateTime.Now,
             }, port);
             _settings.Save();

@@ -3063,5 +3063,8 @@ public static partial class Tr
         ["✓ Perfil {0} salvo com {1} mods ligados."] = ("✓ Profile {0} saved with {1} mods on.", "✓ Perfil {0} guardado con {1} mods activados.", "✓ Профиль {0} сохранён, включено модов: {1}."),
         ["O {0} e o {1} não funcionam juntos. Desligue o {1} antes."] = ("{0} and {1} don't work together. Turn {1} off first.", "{0} y {1} no funcionan juntos. Desactiva {1} antes.", "{0} и {1} не работают вместе. Сначала выключите {1}."),
         ["Outro mod ligado já usa o arquivo {0}. Desligue ele antes."] = ("Another mod that is on already uses the file {0}. Turn it off first.", "Otro mod activado ya usa el archivo {0}. Desactívalo antes.", "Другой включённый мод уже использует файл {0}. Сначала выключите его."),
+        // arquivo trocado na mesma versão
+        ["O autor publicou um arquivo novo da {0} sem mudar o número da versão. O seu é o de antes: para pegar o novo, baixe de novo."] = ("The author published a new file for {0} without changing the version number. Yours is the earlier one: download again to get the new one.", "El autor publicó un archivo nuevo de la {0} sin cambiar el número de versión. El tuyo es el de antes: descarga de nuevo para tener el nuevo.", "Автор выложил новый файл для {0}, не меняя номер версии. У вас прежний: скачайте заново, чтобы получить новый."),
+        ["BAIXAR O ARQUIVO NOVO"] = ("DOWNLOAD THE NEW FILE", "DESCARGAR EL ARCHIVO NUEVO", "СКАЧАТЬ НОВЫЙ ФАЙЛ"),
     };
 }

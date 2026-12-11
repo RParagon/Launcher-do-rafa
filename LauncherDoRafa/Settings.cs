@@ -13,6 +13,21 @@ public sealed class InstallRecord
     public string Previous { get; set; } = "";
     /// <summary>Quando esta versão foi instalada (a queda logo depois de trocar oferece voltar).</summary>
     public DateTime? When { get; set; }
+    /// <summary>Nome e SHA-256 do arquivo baixado, e se veio do backup: para notar quando o autor troca o arquivo sem mudar a versão.</summary>
+    public string Asset { get; set; } = "";
+    public string Sha { get; set; } = "";
+    public bool Mirror { get; set; }
+
+    /// <summary>
+    /// O autor publicou outro arquivo com o mesmo número de versão? Só compara com o que foi baixado do mesmo lugar
+    /// (origem ou backup) e com o mesmo nome; instalações de antes de o launcher guardar o nome não avisam.
+    /// </summary>
+    public bool SwappedBy(ReleaseInfo latest)
+    {
+        if (Tag != latest.Tag || Asset.Length == 0 || Asset != latest.Asset.Name || Mirror != latest.FromMirror) return false;
+        if (Sha.Length > 0 && latest.Asset.Sha256 is { Length: > 0 } sha) return !Sha.Equals(sha, StringComparison.OrdinalIgnoreCase);
+        return Size > 0 && latest.Asset.Size > 0 && Size != latest.Asset.Size;
+    }
 }
 
 /// <summary>Uma partida, guardada só no PC (SUA ÚLTIMA PARTIDA e a comparação entre versões).</summary>
