@@ -78,6 +78,10 @@ try
     // quedas conhecidas pelo endereço (docs/troubleshooting-and-crashes.md do larp)
     string? Code(string line, string? log = null) => ErrorReports.Classify("larp: unhandled exception " + line, log)?.Code;
     Check(Code("0x80000003 at larp-image-b99f876b74d4a77f.dll+0x2237178") == "arquivos_jogo", "appdata0.rpf crash is a game files problem");
+    var missingRpf = ErrorReports.Classify(@"error: 2 of the game's archives are not beside E:\Launcher do Rafa\game_scarlett_master.exe: data.rpf; packs.rpf");
+    Check(missingRpf?.Code == "arquivos_jogo" && missingRpf.Fix == FixAction.ChangeFolder && missingRpf.Advice.Contains("data.rpf, packs.rpf") && !missingRpf.Advice.Contains("Launcher do Rafa"),
+        "Missing archives: the advice names the files, not the folder");
+    Check(ErrorReports.Classify("3 of the game's archives are not beside the title")?.Code == "arquivos_jogo", "Missing archives without names still get the advice");
     Check(Code("0xc0000005 at amdxc64.dll+0x861b9f (read 0x8: nothing mapped there)") == "driver_amd_shader", "AMD shader compiler crash");
     Check(ErrorReports.Classify("this CPU does not support AVX2, which Xbox Series titles require")?.Code == "cpu_sem_avx2", "CPU without AVX2");
     var crashLog = Path.Combine(root, "jogo-larp.log");

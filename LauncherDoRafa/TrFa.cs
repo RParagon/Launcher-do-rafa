@@ -353,6 +353,7 @@ public static partial class Tr
         ["A câmera fica onde o mouse deixou (o padrão do truekeys)"] = "دوربین همان‌جایی می‌ماند که ماوس گذاشته (پیش‌فرض truekeys)",
         ["Recomendado: a câmera fica livre enquanto você mexe o mouse e volta para trás do veículo 1,5 s depois de parar"] = "پیشنهادی: تا وقتی ماوس را تکان می‌دهید دوربین آزاد است و ۱٫۵ ثانیه بعد از توقف به پشت خودرو برمی‌گردد",
         ["A câmera volta sempre para trás do veículo, como no jogo original"] = "دوربین همیشه به پشت خودرو برمی‌گردد، مثل بازی اصلی",
+        ["Faltam arquivos do jogo na pasta escolhida: {0}. Eles precisam estar na mesma pasta do game_scarlett_master.exe. Copie o jogo inteiro para ela ou escolha a pasta certa; se um deles estiver com outro nome, como \"data (1).rpf\", tire o \" (1)\"."] = "در پوشهٔ انتخاب‌شده این فایل‌های بازی نیستند: {0}. باید کنار game_scarlett_master.exe باشند. کل بازی را در آن کپی کنید یا پوشهٔ درست را انتخاب کنید؛ اگر نام یکی فرق دارد، مثل \"data (1).rpf\"، آن \" (1)\" را بردارید.",
         ["CORRIGIDO"] = "رفع شد",
         ["MELHOROU"] = "بهتر شد",
         ["A pasta escolhida para os saves tem mais de {0} MB: não parece ser só o save (talvez a pasta inteira do port, com o cache). Escolha a pasta do save em SAVES."] = "پوشه‌ای که برای سیوها انتخاب شده بیش از {0} مگابایت است: به نظر فقط سیو نیست (شاید کل پوشه‌ی پورت، با کش). پوشه‌ی سیو را در سیوها انتخاب کنید.",
