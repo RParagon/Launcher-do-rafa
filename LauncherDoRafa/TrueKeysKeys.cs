@@ -174,14 +174,33 @@ public static class TrueKeysKeys
     }
 
     /// <summary>Grava as trocas no truekeys.ini da pasta do jogo, se ele existe. true = o arquivo mudou.</summary>
-    public static bool ApplyToGame(string game, IReadOnlyDictionary<string, string> saved)
+    public static bool ApplyToGame(string game, IReadOnlyDictionary<string, string> saved) =>
+        RewriteInGame(game, text => Apply(text, saved)) == true;
+
+    /// <summary>
+    /// O host_pad do [options]: keep = o controle conectado também vale (o truekeys deixa passar o que o host manda
+    /// como controle); ignore (o padrão dele) = só as teclas do truekeys.ini. Linha que não existe fica de fora.
+    /// </summary>
+    public static string WithHostPad(string iniText, bool keep)
+    {
+        var newline = iniText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var lines = SplitLines(iniText);
+        SetValue(lines, "options", "host_pad", keep ? "keep" : "ignore");
+        return string.Join(newline, lines);
+    }
+
+    /// <summary>Põe o host_pad no truekeys.ini da pasta do jogo (o truekeys relê em um segundo, com o jogo aberto). null = ainda não há arquivo.</summary>
+    public static bool? HostPadToGame(string game, bool keep) => RewriteInGame(game, text => WithHostPad(text, keep));
+
+    /// <summary>Reescreve o truekeys.ini da pasta do jogo. null = não existe; true = mudou; false = já estava assim.</summary>
+    private static bool? RewriteInGame(string game, Func<string, string> change)
     {
         var path = FilePath(game);
-        if (!File.Exists(path)) return false;
+        if (!File.Exists(path)) return null;
         var bytes = File.ReadAllBytes(path);
         var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
         var text = Encoding.UTF8.GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
-        var after = Apply(text, saved);
+        var after = change(text);
         if (after == text) return false;
         // o truekeys relê o arquivo em um segundo, até com o jogo aberto: escreve inteiro de uma vez
         var temp = path + ".launcher";

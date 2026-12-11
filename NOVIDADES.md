@@ -13,6 +13,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - 🎮 O co-op na mesma tela também liga **em qualquer port**: no botão **MOD MENU** (ao lado do JOGAR), escolha **CO-OP NA MESMA TELA**, ou clique em "USAR NO PORT ESCOLHIDO" na página Co-op. Ligue os controles antes de abrir: cada controle a mais vira um personagem. Entra no lugar do mod menu naquela partida; para escolher o controle do protagonista, use o port 4 Players Co-op. Em teste.
 - 🧹 **Limpar o cache ficou fácil**: em **Configurações > ESPAÇO USADO** há o botão **LIMPAR TODOS OS CACHES**, que mostra quanto dá para liberar e apaga de uma vez o cache de shaders de todos os ports e também o do Windows e da placa de vídeo (o D3DSCache e as pastas da NVIDIA, AMD e Intel no AppData, que enchem o disco sem ninguém ver). Saves e configurações ficam. No ⋯ de cada port na Biblioteca entrou o **Limpar o cache…**, e a lista agora mostra só os ports que ocupam espaço.
 - 👥 Co-op pelo LDR Menu (1.4): agora o **nome do amigo aparece em cima do personagem dele** quando ele está perto. Dá para desligar em F4 > Co-op > "Nome em cima dos amigos".
+- 🎮 truekeys e controle: se você ligar o controle **depois** de clicar em JOGAR, o jogo passa a aceitar o controle sozinho, sem fechar nada; desligou, volta ao teclado e mouse. Antes o controle simplesmente não funcionava com o truekeys ligado.
 
 ## v3.1.36 · 11/12/2026
 
