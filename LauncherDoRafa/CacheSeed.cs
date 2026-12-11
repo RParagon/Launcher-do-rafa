@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// Aproveita no Donnie Alpha os shaders que o larp já montou: o Alpha é o larp v1.3.0 com patches que não mexem no
+/// Aproveita no Donnie Alpha os shaders que o larp já montou: o Alpha é o larp com patches que não mexem no
 /// tradutor de shaders, mas guarda o cache em %LOCALAPPDATA%\donnie-alpha (ou donnie-alpha-amd), e quem vinha do larp
 /// montava tudo de novo na primeira partida.
 ///

@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🧪 **Donnie Alpha**: opções novas para o **Donnie Alpha 1.1.0** (em CONFIGURAR, na seção EM TESTE): **Zerar memória sem engasgo** (mais FPS nos processadores Intel) e **Segurar os shaders com pouca memória** (para quem vê o jogo fechar enquanto faz os shaders). As duas vêm desligadas: o painel compara quem liga com quem não liga antes de alguma virar padrão.
+- 🧠 No Donnie Alpha, a **Memória para texturas** não vai mais abaixo de 2000 MB: com menos que isso o jogo parava no carregamento (no painel, quem jogava com 1500 MB caía quase o dobro). Quem tinha 1500 MB guardado passa a jogar com o padrão, que o Alpha 1.1.0 escolhe pelo tamanho da placa.
+
 ## v3.1.38 · 11/12/2026
 
 - 🩺 Quando o jogo fecha por faltar arquivo .rpf na pasta do jogo, o aviso agora **diz quais arquivos faltam** (antes dizia "o nome deles está no erro" sem mostrar nenhum).

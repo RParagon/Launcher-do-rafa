@@ -94,7 +94,25 @@ static class DonnieAlphaTests
         finally { foreach (var v in names) Environment.SetEnvironmentVariable(v, null); }
 
         // as opções: as do larp, guardadas à parte
-        check(Larp.AlphaPort.Options == Larp.NvidiaOptions && Larp.AlphaAmdPort.Options == Larp.AmdOptions, "Alpha: larp's options");
+        check(Larp.AlphaPort.Options == Larp.AlphaNvidiaOptions && Larp.AlphaAmdPort.Options == Larp.AlphaAmdOptions, "Alpha: its own option list");
+        string[] own = ["LP_ZERO", "LP_GUARD"];
+        check(Larp.AlphaPort.Options.Select(x => x.Var).SequenceEqual(Larp.NvidiaOptions.Select(x => x.Var).Concat(own))
+            && Larp.AlphaAmdPort.Options.Select(x => x.Var).SequenceEqual(Larp.AmdOptions.Select(x => x.Var).Concat(own)), "Alpha: larp's options and its two switches");
+        check(!Larp.NvidiaOptions.Concat(Larp.AmdOptions).Any(x => own.Contains(x.Var)), "Alpha: larp itself has no Alpha switch");
+        check(Larp.AlphaPort.Options.First(x => x.Var == "LP_BUDGET").Values.All(v => v.Value.Length == 0 || int.Parse(v.Value) >= 2000), "Alpha: no texture budget under 2000 MB on offer");
+        {
+            // as chaves do Alpha 1.1.0 só saem ligadas quando pedidas, e só no Alpha; a memória de texturas abaixo de 2000 MB não é passada
+            var exe = Path.Combine(Path.GetTempPath(), "ldr-alpha-opts", "bin", "donnie-alpha.exe");
+            System.Diagnostics.ProcessStartInfo Play(LarpPort port, params (string K, string V)[] o) => port.PlayInfo(exe, @"D:\GTA", o.ToDictionary(x => x.K, x => x.V));
+            var plain = Play(Larp.AlphaPort);
+            check(!plain.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS") && !plain.Environment.ContainsKey("DONNIE_ALPHA_COMPILE_GUARD") && !plain.ArgumentList.Contains("--stream-budget"), "Alpha: nothing asked, nothing passed");
+            var asked = Play(Larp.AlphaAmdPort, ("LP_ZERO", "1"), ("LP_GUARD", "1"), ("LP_BUDGET", "2500"));
+            check(asked.Environment["DONNIE_ALPHA_ZERO_LOOPS"] == "1" && asked.Environment["DONNIE_ALPHA_COMPILE_GUARD"] == "1", "Alpha: the two switches reach the port");
+            check(asked.ArgumentList.Contains("--stream-budget") && asked.ArgumentList.Contains("2500"), "Alpha: a budget of 2000 MB or more is passed");
+            check(!Play(Larp.AlphaPort, ("LP_BUDGET", "1500")).ArgumentList.Contains("--stream-budget"), "Alpha: a stored budget under 2000 MB is not passed");
+            var larp = Play(Larp.NvidiaPort, ("LP_ZERO", "1"), ("LP_GUARD", "1"), ("LP_BUDGET", "1500"));
+            check(!larp.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS") && !larp.Environment.ContainsKey("DONNIE_ALPHA_COMPILE_GUARD") && larp.ArgumentList.Contains("1500"), "Alpha: larp is started as before");
+        }
         Larp.AlphaPort.Store(options)["LP_FPS"] = "40";
         check(options.LarpOptions.Count == 0 && options.DonnieAlphaAmdOptions.Count == 0 && options.DonnieAlphaOptions["LP_FPS"] == "40", "Alpha: options stored apart");
         check(Larp.AlphaPort.HeapWanted(new Dictionary<string, string> { ["LP_HEAP"] = "off" }) is null && Larp.AlphaAmdPort.HeapWanted(new Dictionary<string, string>()) is null, "Alpha: the NVIDIA heap only on NVIDIA");
