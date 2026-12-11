@@ -27,6 +27,13 @@ public sealed class Config
     public string DiscordInvite { get; set; } = "https://discord.gg/XYz2nQbBRT";
 
     /// <summary>
+    /// O id do aplicativo do Launcher do Rafa no Discord (discord.com/developers → New Application → Application ID),
+    /// para o "Jogando ..." no perfil de quem ligar a opção em PASTAS (DiscordPresence). Vazio = a opção nem aparece.
+    /// A imagem grande é a de nome "logo" em Rich Presence → Art Assets do aplicativo.
+    /// </summary>
+    public string DiscordAppId { get; set; } = "";
+
+    /// <summary>
     /// O servidor do launcher (servidor-online, na VPS): o contador de online, os relatórios de erro e a conta de
     /// compatibilidade (ErrorReports; o alerta no Discord sai de lá, com o webhook só no servidor). Vazio = nada disso.
     /// Com ele, o launcher também fica perto do relógio enquanto o jogo roda, para contar quem está jogando.

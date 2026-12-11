@@ -288,6 +288,15 @@ public partial class MainWindow : Window
         StartOnline();
         Closed += (_, _) => { if (Online.Enabled(_cfg) && _settings.InstallId.Length > 0) Online.Bye(_cfg, _settings.InstallId); };
         ErrorReportsCheck.IsChecked = _settings.SendErrorReports;
+        DiscordPresenceCheck.IsVisible = _cfg.DiscordAppId.Length > 0 || PreviewMode;
+        DiscordPresenceCheck.IsChecked = _settings.DiscordPresence;
+        DiscordPresenceCheck.IsCheckedChanged += (_, _) =>
+        {
+            _settings.DiscordPresence = DiscordPresenceCheck.IsChecked == true;
+            _settings.Save();
+            if (!_settings.DiscordPresence) _discord.Hide(); else DiscordTick(_gameWatch is not null && _gameSeen);
+        };
+        Closed += (_, _) => _discord.Dispose();
         HideConsolesCheck.IsChecked = _settings.HideConsoleWindows;
         HideConsolesCheck.IsCheckedChanged += (_, _) => { _settings.HideConsoleWindows = HideConsolesCheck.IsChecked == true; _settings.Save(); };
         ErrorReportsCheck.IsCheckedChanged += (_, _) =>
@@ -2442,6 +2451,7 @@ public partial class MainWindow : Window
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele
                 if (!wasSeen) OnlineStateChanged(); // abriu: conta como "jogando" na hora
+                DiscordTick(true);
                 if (!wasSeen && !_launching) SetGameRunning(); // apareceu: CARREGANDO... vira JOGO ABERTO
                 return;
             }
@@ -2482,6 +2492,7 @@ public partial class MainWindow : Window
             LeaveQuietMode();
             CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
             OnlineStateChanged(); // fechou: sai de "jogando" na hora
+            DiscordTick(false);
             var busy = _launching || Progress.IsVisible && PrimaryText.Text != T("CARREGANDO..."); // outra coisa rodando: ela cuida da tela
             if (!busy && _memoryGuardTripped)
                 SetReady(F("O launcher fechou o jogo: a memória livre do PC caiu abaixo de {0} GB, e o Windows ia travar. Feche o navegador, o Discord e outros programas, deixe a memória virtual ligada, ou use o perfil Series S em CONFIGURAR.", MemoryGuardGb.ToString("0.0", Tr.Culture)), warn: true);
@@ -2634,6 +2645,27 @@ public partial class MainWindow : Window
     }
 
     /// <summary>O jogo abriu ou fechou, ou trocou de port: avisa na hora (a conta de todo mundo muda junto).</summary>
+    private readonly DiscordPresence _discord = new();
+    private DateTime _discordTried;
+
+    /// <summary>
+    /// O "Jogando ..." no Discord (opção em PASTAS): com o jogo aberto, mostra o port e a versão; fechou, tira. O
+    /// Discord pode ser aberto depois do jogo: tenta de novo a cada 30 s até aparecer.
+    /// </summary>
+    private void DiscordTick(bool playing)
+    {
+        if (!playing || !_settings.DiscordPresence || _cfg.DiscordAppId.Length == 0)
+        {
+            if (_discord.Shown) _ = Task.Run(_discord.Hide);
+            return;
+        }
+        if (_discord.Shown || DateTime.Now - _discordTried < TimeSpan.FromSeconds(30)) return;
+        _discordTried = DateTime.Now;
+        var details = (PortName(PortKey) + " " + (Installed?.Tag ?? "")).Trim();
+        var start = new DateTimeOffset(_gameSeenAt == default ? DateTime.Now : _gameSeenAt);
+        _ = _discord.ShowAsync(_cfg.DiscordAppId, details, "Launcher do Rafa", start);
+    }
+
     private void OnlineStateChanged()
     {
         if (_onlineTimer is null) return;

@@ -3100,5 +3100,8 @@ public static partial class Tr
         ["A cópia do save não conferiu. Nada foi trocado."] = ("The copy of the save didn't check out. Nothing was changed.", "La copia del save no coincidió. No se cambió nada.", "Копия сохранения не прошла проверку. Ничего не изменено."),
         // comando exato
         ["COPIAR COMANDO"] = ("COPY COMMAND", "COPIAR COMANDO", "КОПИРОВАТЬ КОМАНДУ"),
+        // Discord Rich Presence
+        ["Mostrar no meu Discord que estou jogando (o port e a versão)"] = ("Show on my Discord that I'm playing (the port and the version)", "Mostrar en mi Discord que estoy jugando (el port y la versión)", "Показывать в моём Discord, что я играю (порт и версия)"),
+        ["Aparece no seu perfil do Discord enquanto o jogo está aberto, e some quando ele fecha. Só funciona com o Discord aberto neste PC."] = ("Shows on your Discord profile while the game is open, and goes away when it closes. Only works with Discord open on this PC.", "Aparece en tu perfil de Discord mientras el juego está abierto, y desaparece al cerrarlo. Solo funciona con Discord abierto en este PC.", "Показывается в вашем профиле Discord, пока игра открыта, и исчезает при закрытии. Работает только при запущенном Discord на этом ПК."),
     };
 }

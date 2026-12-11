@@ -15,6 +15,18 @@ static class RankingTests
 
     public static void Run(Action<bool, string> check)
     {
+        // Discord Rich Presence: o formato das mensagens do pipe
+        var frame = DiscordPresence.Frame(1, "{\"á\":1}");
+        check(frame.Length == 8 + 8 && frame[0] == 1 && frame[1] == 0 && frame[4] == 8 && frame[7] == 0 && frame[8] == (byte)'{', "mensagem do Discord: código, tamanho em bytes (UTF-8) e o JSON");
+        check(DiscordPresence.Handshake("123") == "{\"v\":1,\"client_id\":\"123\"}", "o aperto de mão leva o id do aplicativo como texto");
+        using (var act = System.Text.Json.JsonDocument.Parse(DiscordPresence.Activity(42, "larp v1.2", "L", DateTimeOffset.FromUnixTimeSeconds(1700000000), "n1")))
+        {
+            var a0 = act.RootElement.GetProperty("args");
+            var ac = a0.GetProperty("activity");
+            check(act.RootElement.GetProperty("cmd").GetString() == "SET_ACTIVITY" && a0.GetProperty("pid").GetInt32() == 42 && ac.GetProperty("details").GetString() == "larp v1.2"
+                && ac.GetProperty("state").GetString() == "L " && ac.GetProperty("timestamps").GetProperty("start").GetInt64() == 1700000000, "a presença: port e versão, desde quando, textos com 2 letras ou mais");
+        }
+
         // o comando exato da partida (COPIAR COMANDO, no terminal)
         var psi = new System.Diagnostics.ProcessStartInfo(@"C:\Users\rafa\Jogos\Meu GTA\larp\bin\larp.exe") { UseShellExecute = false, WorkingDirectory = @"D:\Jogos" };
         psi.ArgumentList.Add("play"); psi.ArgumentList.Add(@"C:\Users\rafa\Jogos\Meu GTA"); psi.ArgumentList.Add("--set"); psi.ArgumentList.Add("A=1");

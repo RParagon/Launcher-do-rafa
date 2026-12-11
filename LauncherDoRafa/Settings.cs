@@ -380,6 +380,8 @@ public sealed class Settings
     public Dictionary<string, string> ExtraEnv { get; set; } = new();
     /// <summary>Abrir os ports sem janela preta (a saída vai para o TERMINAL do banner). Desligado: do jeito antigo.</summary>
     public bool HideConsoleWindows { get; set; } = true;
+    /// <summary>Mostrar no perfil do Discord que está jogando (port e versão). Desligado até a pessoa ligar em PASTAS.</summary>
+    public bool DiscordPresence { get; set; }
     /// <summary>O terminal do banner expandido (sem os cartões de baixo).</summary>
     public bool TerminalExpanded { get; set; } = true; // por padrão o terminal ganha a tela toda (RECOLHER volta os cartões)
     /// <summary>
