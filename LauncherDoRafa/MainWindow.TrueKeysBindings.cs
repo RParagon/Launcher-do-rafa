@@ -204,6 +204,9 @@ public partial class MainWindow
         Grid.SetColumn(legend, 1);
         head.Children.Add(legend);
         BindingsList.Children.Add(head);
+        // a câmera do veículo: nas abas de veículo fica logo em cima, à vista (nas outras, no fim, com a sensibilidade)
+        var vehicleTab = _tkTab is "car" or "bicycle" or "boat" or "air";
+        if (vehicleTab && AutoCenterRow() is { } centerTop) BindingsList.Children.Add(centerTop);
 
         // o teclado, o mouse e o numérico, lado a lado; encolhem juntos se a janela for estreita
         var board = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
@@ -238,6 +241,59 @@ public partial class MainWindow
         BindingsList.Children.Add(cards);
         SensitivityRow.Margin = new Thickness(0, 4, 0, 6);
         BindingsList.Children.Add(SensitivityRow);
+        if (!vehicleTab && AutoCenterRow() is { } center) BindingsList.Children.Add(center);
+    }
+
+    /// <summary>
+    /// A câmera do veículo no truekeys ([mouse] vehicle_auto_center): três botões no lugar de abrir o truekeys.ini no Bloco
+    /// de Notas e procurar a linha. null = o truekeys.ini instalado é de uma versão sem a opção.
+    /// </summary>
+    private Control? AutoCenterRow()
+    {
+        string? text = null;
+        try { if (!PreviewMode && HasFolder && File.Exists(TrueKeysKeys.FilePath(_settings.GamePath))) text = File.ReadAllText(TrueKeysKeys.FilePath(_settings.GamePath)); }
+        catch { /* sem o arquivo: vale o salvo */ }
+        if (text is not null && !TrueKeysKeys.HasAutoCenter(text)) return null;
+        var now = TrueKeysKeys.CurrentAutoCenter(text, _settings.TrueKeysKeys);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var (mode, label, tip) in new[]
+        {
+            ("off", T("DESLIGADA"), T("A câmera fica onde o mouse deixou (o padrão do truekeys)")),
+            ("auto", T("AUTOMÁTICA"), T("Recomendado: a câmera fica livre enquanto você mexe o mouse e volta para trás do veículo 1,5 s depois de parar")),
+            ("on", T("SEMPRE"), T("A câmera volta sempre para trás do veículo, como no jogo original")),
+        })
+        {
+            var on = mode == now;
+            var b = new Button
+            {
+                Content = label, FontSize = 10.5, FontWeight = FontWeight.Bold, Padding = new Thickness(12, 6), CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(on ? 2 : 1), Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.Parse(on ? "#2EFF2A6D" : "#14FFFFFF")),
+                BorderBrush = new SolidColorBrush(Color.Parse(on ? "#FF7AA2" : "#26FFFFFF")),
+            };
+            ToolTip.SetTip(b, tip);
+            b.Click += (_, _) =>
+            {
+                if (mode == TrueKeysKeys.CurrentAutoCenter(null, _settings.TrueKeysKeys) && _settings.TrueKeysKeys.ContainsKey(TrueKeysKeys.AutoCenter)) return;
+                _settings.TrueKeysKeys[TrueKeysKeys.AutoCenter] = mode;
+                SaveTrueKeys(null);
+                BuildTrueKeysList();
+            };
+            buttons.Children.Add(b);
+        }
+        var texts = new StackPanel
+        {
+            Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
+            Children =
+            {
+                new TextBlock { Text = T("Câmera volta para trás do veículo"), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White },
+                new TextBlock { Text = T("Dirigindo com o mouse: a câmera se centraliza sozinha? AUTOMÁTICA é o recomendado: livre enquanto você mexe o mouse, volta 1,5 s depois."),
+                                FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), TextWrapping = TextWrapping.Wrap },
+            },
+        };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 2, 0, 6), Children = { texts, buttons } };
+        Grid.SetColumn(buttons, 1);
+        return row;
     }
 
     /// <summary>
@@ -516,6 +572,7 @@ public partial class MainWindow
             // o arquivo volta ao padrão nas linhas que o launcher mexe; o resto (o que a pessoa editou à mão) fica
             var defaults = TrueKeysKeys.Actions.ToDictionary(a => a.Id, a => a.Default);
             defaults[TrueKeysKeys.Sensitivity] = TrueKeysKeys.DefaultSensitivity.ToString(CultureInfo.InvariantCulture);
+            defaults[TrueKeysKeys.AutoCenter] = TrueKeysKeys.DefaultAutoCenter;
             if (!PreviewMode && HasFolder) TrueKeysKeys.ApplyToGame(_settings.GamePath, defaults);
             _settings.TrueKeysKeys.Clear();
             _settings.Save();

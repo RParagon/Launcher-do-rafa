@@ -26,6 +26,14 @@ public static class TrueKeysKeys
 {
     public const string Sensitivity = "mouse.sensitivity";
     public const double DefaultSensitivity = 1.0;
+    /// <summary>
+    /// A câmera voltar sozinha para trás do veículo ([mouse] vehicle_auto_center): "off" (fica onde o mouse deixou, o
+    /// padrão do truekeys), "on" (volta sempre, como no jogo) ou "auto" (volta 1,5 s depois de o mouse parar). O pessoal
+    /// fazia isso pelo Bloco de Notas, com tutorial (Discord, 11/12/2026): agora é um seletor na tela TECLAS E MOUSE.
+    /// </summary>
+    public const string AutoCenter = "mouse.vehicle_auto_center";
+    public const string DefaultAutoCenter = "off";
+    public static readonly string[] AutoCenterModes = ["off", "auto", "on"];
 
     public static readonly TrueKeysAction[] Actions =
     [
@@ -151,6 +159,22 @@ public static class TrueKeysKeys
         return double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s > 0 ? s : DefaultSensitivity;
     }
 
+    /// <summary>O modo que vale agora: o do arquivo, senão o salvo, senão o padrão. null no arquivo = versão do truekeys sem a opção.</summary>
+    public static string CurrentAutoCenter(string? iniText, IReadOnlyDictionary<string, string> saved)
+    {
+        string? v = null;
+        if (iniText is not null)
+            foreach (var (section, line, _) in Walk(SplitLines(iniText)))
+                if (section == "mouse" && Pair(line) is ("vehicle_auto_center", var value)) { v = value; break; }
+        v ??= saved.GetValueOrDefault(AutoCenter);
+        v = v?.Trim().ToLowerInvariant();
+        return v is not null && AutoCenterModes.Contains(v) ? v : DefaultAutoCenter;
+    }
+
+    /// <summary>O truekeys.ini desta versão tem a opção da câmera do veículo? (as bem antigas não têm)</summary>
+    public static bool HasAutoCenter(string iniText) =>
+        Walk(SplitLines(iniText)).Any(x => x.Section == "mouse" && Pair(x.Line) is ("vehicle_auto_center", _));
+
     /// <summary>
     /// Põe as trocas salvas no texto do truekeys.ini (o lado esquerdo das linhas de cada ação; a sensibilidade em [mouse]).
     /// Linha que não existe mais (outra versão do truekeys) fica de fora. Devolve o texto novo (igual quando não muda nada).
@@ -169,6 +193,8 @@ public static class TrueKeysKeys
         if (saved.TryGetValue(Sensitivity, out var sens)
             && double.TryParse(sens, NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s > 0)
             SetValue(lines, "mouse", "sensitivity", s.ToString("0.###", CultureInfo.InvariantCulture));
+        if (saved.TryGetValue(AutoCenter, out var center) && AutoCenterModes.Contains(center))
+            SetValue(lines, "mouse", "vehicle_auto_center", center);
         var text = string.Join(newline, lines);
         return text;
     }
