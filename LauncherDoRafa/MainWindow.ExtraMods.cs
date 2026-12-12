@@ -21,7 +21,12 @@ public partial class MainWindow
         ExtraModsPortBox.SelectionChanged += (_, _) =>
         {
             if (_extraModsFilling || ExtraModsPortBox.SelectedItem is not ComboBoxItem { Tag: string p } || p == _extraModsPort) return;
-            _extraModsPort = p; ExtraModsNote.Text = ""; RefreshExtraMods(); _ = CheckExtraModsAsync(p);
+            _extraModsPort = p; ExtraModsNote.Text = "";
+            // depois do clique, e não dentro dele (como no seletor de Saves): o RefreshExtraMods refaz a lista desta
+            // ComboBox, e limpar a lista no meio da própria seleção derrubava o launcher (ArgumentOutOfRangeException
+            // em SelectedItems, 131 PCs no painel em 3 dias, na 3.1.35 a 4.0.0)
+            Avalonia.Threading.Dispatcher.UIThread.Post(RefreshExtraMods);
+            _ = CheckExtraModsAsync(p);
         };
         ExtraModsNoneBtn.Click += (_, _) => { if (_extraModsPort is { } p) _ = ApplyModSetAsync(p, [], T("SEM MODS")); };
         ExtraModsImportBtn.Click += (_, _) => { if (_extraModsPort is { } p) _ = ImportExtraModAsync(p); };
