@@ -122,6 +122,7 @@ try
     ModsOffTests.Run(Path.Combine(root, "mods-desligar"), Check);
     await WipeTests.Run(Path.Combine(root, "apagar-tudo"), Check);
     DarnerTests.Run(Path.Combine(root, "darner"), Check);
+    DarnerControlsTests.Run(Path.Combine(root, "darner-controls"), Check);
     Console.WriteLine($"PASS: {passed} assertions");
 }
 finally { Directory.Delete(root, recursive: true); }

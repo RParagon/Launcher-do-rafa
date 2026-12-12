@@ -15,6 +15,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Port instalado e parado há 14 dias: um aviso no canto oferece desinstalar (com backup dos saves) para liberar espaço. Dá para responder Manter (não pergunta mais) ou Agora não (pergunta em 7 dias).
 - Darner: o JOGAR voltou a funcionar com as versões novas (v2026.12.10 em diante), que mudaram o jeito de abrir o jogo.
 - Darner: nas versões novas, as opções (imagem, DLSS, geração de quadros, console, controles) ficam no menu F1, dentro do jogo. O CONFIGURAR do launcher avisa isso, e as escolhas feitas nele para as versões antigas não passam para lá.
+- Darner (versões novas): TECLAS E MOUSE voltou a valer: as teclas ficam no controls.ini, o mesmo do F1 do jogo (o que você muda num aparece no outro). A sensibilidade agora é a do Darner (1,0 = padrão), a rodinha do mouse pode virar tecla e o PADRÃO volta para o perfil Darner. Um controls.ini que o F1 já tinha é aproveitado.
+- Darner: o tamanho e o LIMPAR do cache olham a pasta nova (cache-next) e liberam a antiga, que as versões novas não usam mais.
 - Quando um port recusa o comando de abrir o jogo, o launcher agora mostra "o jogo não abriu" com o motivo, em vez de contar como uma partida normal de 0 minutos.
 
 ## v4.0.1 · 12/12/2026

@@ -36,7 +36,10 @@ namespace LauncherDoRafa;
 ///   - a DARNER_HOME continua valendo (crates\darner-core\src\folders.rs): posta por fora, ela ganha do folders.txt do
 ///     F1, nada é movido, e os dados ficam em &lt;home&gt;\data e o cache em &lt;home&gt;\cache-next. Não existe mais o
 ///     renamed.rs: a base nova não leva a %LOCALAPPDATA%\victory embora;
-///   - o "preload" recebe o .exe do jogo (não a pasta), e o get-dlss/get-fsr continuam iguais.
+///   - o "preload" recebe o .exe do jogo (não a pasta), e o get-dlss/get-fsr continuam iguais;
+///   - as teclas do mouse e teclado ficam no controls.ini (o bindings.ini não vale mais): o launcher abre com
+///     DARNER_CONTROLS_INI = &lt;home&gt;\controls.ini, o mesmo arquivo do F1 &gt; Controls (DarnerControls);
+///   - o cache de shaders é o &lt;home&gt;\cache-next; o &lt;home&gt;\cache das versões antigas fica sem uso.
 /// Versões antigas (até a v2026.12.08.01) continuam com o "play", que aplica as opções e os padrões do fork; o "run"
 /// nelas pularia isso.
 /// </summary>
@@ -64,7 +67,32 @@ public static class Darner
 
     /// <summary>Onde ficam os saves (data\&lt;id do jogo&gt;\saves) e o crashes.log.</summary>
     public static string DataDir => Path.Combine(Home, "data");
+    /// <summary>O cache de shaders das versões antigas (base antiga). Na base nova ele fica para trás, sem uso.</summary>
     public static string CacheDir => Path.Combine(Home, "cache");
+
+    /// <summary>A pasta do cache de shaders da base nova (CACHE_IN_HOME no crates\darner-core\src\folders.rs).</summary>
+    public const string NewCacheFolder = "cache-next";
+
+    /// <summary>
+    /// As pastas de cache que o Darner pode ter deixado na pasta dele: a da base nova (&lt;home&gt;\cache-next) e a das
+    /// antigas (&lt;home&gt;\cache). Medir e limpar as duas não faz mal com qualquer versão instalada: o cache se refaz.
+    /// </summary>
+    public static string[] CacheDirsIn(string home) => [Path.Combine(home, NewCacheFolder), Path.Combine(home, "cache")];
+
+    /// <summary>
+    /// O cache que vale: o cache-next na base nova, o cache na antiga; sem saber a base (newBase null), o primeiro que
+    /// existe (o cache-next antes), senão o cache-next.
+    /// </summary>
+    public static string CacheDirIn(string home, bool? newBase = null)
+    {
+        var (next, old) = (Path.Combine(home, NewCacheFolder), Path.Combine(home, "cache"));
+        return newBase switch
+        {
+            true => next,
+            false => old,
+            null => Directory.Exists(next) || !Directory.Exists(old) ? next : old,
+        };
+    }
     /// <summary>darner-play-&lt;data&gt;-&lt;hora&gt;-&lt;pid&gt;.log (os dez mais novos).</summary>
     public static string LogDir => Path.Combine(Home, "logs");
 
@@ -177,7 +205,9 @@ public static class Darner
             psi.ArgumentList.Add("play");
             psi.ArgumentList.Add(gameExe);
         }
-        return With(psi);
+        With(psi);
+        // base nova: as teclas no controls.ini da pasta do Darner, o mesmo do F1 (DarnerControls)
+        return newBase ? DarnerControls.ApplyEnv(psi, exe) : psi;
     }
 
     /// <summary>

@@ -161,7 +161,7 @@ public partial class MainWindow
             box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }, icon: IcoFolder));
         if (home is not null)
             box.Children.Add(MenuItem(T("Abrir a pasta dos saves e configurações"), () => { fly.Hide(); OpenFolder(home); }, icon: IcoFolder));
-        if (SpaceParts().FirstOrDefault(sp => sp.Port == port)?.CacheDir is { } cacheDir && (_demoMenu || Directory.Exists(cacheDir)))
+        if (SpaceParts().FirstOrDefault(sp => sp.Port == port) is { CacheDir: { } } part && (_demoMenu || CachesOf(part).Count > 0))
             box.Children.Add(MenuItem(T("Limpar o cache…"), () => { fly.Hide(); OpenClearCacheOf(port); }, icon: IcoTrash));
         box.Children.Add(MenuLine());
         box.Children.Add(MenuItem(T("Desinstalar…"), () =>
