@@ -24,6 +24,21 @@ namespace LauncherDoRafa;
 ///
 /// Sem um terminal na entrada, o Darner pula calado o download do DLSS e do FSR 3 (offer_dlss/offer_fsr): o launcher
 /// roda "darner.exe get-dlss" (e "get-fsr" quando o FSR 3 vai ser usado) antes do JOGAR, uma vez.
+///
+/// A BASE NOVA (v2026.12.10.01 em diante; NewBaseFirst): o Darner foi refeito e o "play" (play.rs) sumiu. O jogo abre
+/// com "darner.exe run &lt;game_scarlett_master.exe&gt; --execute" (apps\darner\src\main.rs, Command::Run), e o
+/// "darner.exe play ..." dá "error: unrecognized subcommand 'play'" e sai na hora (report #109, 12/12). Nela:
+///   - as opções ficam só no menu F1, dentro do jogo: data\7952987A\settings.ini e o menu_style.ini ao lado (as
+///     escolhas do F1). O darner-settings.txt não existe mais (nenhum .rs da base nova lê ele): o CONFIGURAR do
+///     launcher não grava nada para ela, só diz que as opções estão no F1;
+///   - nada apaga as DARNER_* do ambiente: uma variável ganha da escolha do F1 (run.rs, menu_choices), então as do
+///     AVANÇADO vão pelo ambiente, sem --set;
+///   - a DARNER_HOME continua valendo (crates\darner-core\src\folders.rs): posta por fora, ela ganha do folders.txt do
+///     F1, nada é movido, e os dados ficam em &lt;home&gt;\data e o cache em &lt;home&gt;\cache-next. Não existe mais o
+///     renamed.rs: a base nova não leva a %LOCALAPPDATA%\victory embora;
+///   - o "preload" recebe o .exe do jogo (não a pasta), e o get-dlss/get-fsr continuam iguais.
+/// Versões antigas (até a v2026.12.08.01) continuam com o "play", que aplica as opções e os padrões do fork; o "run"
+/// nelas pularia isso.
 /// </summary>
 public static class Darner
 {
@@ -79,25 +94,101 @@ public static class Darner
 
     /// <summary>
     /// As variáveis de sempre: nada das VICTORY_*, SIXMOON_*... dos outros ports e sempre a DARNER_HOME (a pasta do
-    /// launcher), para o Darner nunca levar a %LOCALAPPDATA%\victory do Victory NVIDIA.
+    /// launcher), para o Darner nunca levar a %LOCALAPPDATA%\victory do Victory NVIDIA. Sem as marcas *_PICKED: na base
+    /// nova elas dizem "fui eu (o folders.txt do F1) que pus esta pasta", e aí a DARNER_HOME do launcher perderia para a
+    /// pasta escolhida no F1 de um Darner aberto fora do launcher (folders.rs, outside/put).
     /// </summary>
     public static ProcessStartInfo With(ProcessStartInfo psi)
     {
         PortEnv.Clean(psi, Key);
+        foreach (var marker in (string[])["DARNER_HOME_PICKED", "DARNER_CACHE_DIR_PICKED", "DARNER_DATA_DIR_PICKED"])
+            psi.Environment.Remove(marker);
         var home = Home;
         Directory.CreateDirectory(home);
         psi.Environment["DARNER_HOME"] = home;
         return psi;
     }
 
-    /// <summary>JOGAR: "darner.exe play &lt;game_scarlett_master.exe&gt;" (as escolhas vêm do darner-settings.txt).</summary>
-    public static ProcessStartInfo PlayInfo(string exe, string gameExe)
+    /// <summary>A primeira versão da base nova (sem o "play"): v2026.12.10.01.</summary>
+    public static readonly (int, int, int, int) NewBaseFirst = (2026, 12, 10, 1);
+
+    /// <summary>A data da etiqueta (v2026.12.11.02, darner-v2026.12.11.02...), ou null se não for uma etiqueta do Darner.</summary>
+    public static (int, int, int, int)? TagDate(string? tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(tag, @"(?<!\d)(\d{4})\.(\d{1,2})\.(\d{1,2})\.(\d{1,3})(?!\d)");
+        return m.Success ? (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value)) : null;
+    }
+
+    /// <summary>A versão é da base nova (true), antiga (false) ou não dá para saber pela etiqueta (null).</summary>
+    public static bool? NewBaseTag(string? tag) => TagDate(tag) is { } d ? d.CompareTo(NewBaseFirst) >= 0 : null;
+
+    /// <summary>
+    /// O darner.exe instalado já recusou o "play" uma vez (PlayRefused): o launcher guarda o tamanho e a data dele aqui
+    /// e abre esse mesmo arquivo com o "run" daí em diante. Outro darner.exe (versão trocada) volta a decidir pela etiqueta.
+    /// </summary>
+    public static string RunMarkFile => Path.Combine(Home, "launcher-darner-run.txt");
+
+    private static string Stamp(string exe)
+    {
+        var fi = new FileInfo(exe);
+        return $"{fi.Length} {fi.LastWriteTimeUtc.Ticks}";
+    }
+
+    public static bool RememberedRun(string? exe)
+    {
+        try { return exe is not null && File.Exists(exe) && File.Exists(RunMarkFile) && File.ReadAllText(RunMarkFile).Trim() == Stamp(exe); }
+        catch { return false; }
+    }
+
+    public static void RememberRun(string exe)
+    {
+        try
+        {
+            Directory.CreateDirectory(Home);
+            File.WriteAllText(RunMarkFile, Stamp(exe));
+        }
+        catch { /* sem gravar: a próxima abertura tenta o "play" e cai no "run" de novo */ }
+    }
+
+    /// <summary>
+    /// Abre com o "run" (base nova)? A etiqueta instalada decide (v2026.12.10.01 em diante); este darner.exe já ter
+    /// recusado o "play" também. Etiqueta desconhecida: o "play", e o JOGAR troca sozinho se ele recusar.
+    /// </summary>
+    public static bool IsNewBase(string? tag, string? exe) => RememberedRun(exe) || NewBaseTag(tag) == true;
+
+    /// <summary>
+    /// JOGAR. Base antiga: "darner.exe play &lt;game_scarlett_master.exe&gt;" (as escolhas vêm do darner-settings.txt).
+    /// Base nova: "darner.exe run &lt;game_scarlett_master.exe&gt; --execute", sem --console: o console é o do F1 (sem
+    /// escolha lá, o Darner decide pela placa: Series S com 8 GB ou menos). Um --console na linha de comando passaria por
+    /// cima do F1 (run.rs: console_from_command_line), e o launcher não tem mais essa opção para a base nova.
+    /// </summary>
+    public static ProcessStartInfo PlayInfo(string exe, string gameExe, bool newBase)
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
-        psi.ArgumentList.Add("play");
-        psi.ArgumentList.Add(gameExe);
+        if (newBase)
+        {
+            psi.ArgumentList.Add("run");
+            psi.ArgumentList.Add(gameExe);
+            psi.ArgumentList.Add("--execute");
+        }
+        else
+        {
+            psi.ArgumentList.Add("play");
+            psi.ArgumentList.Add(gameExe);
+        }
         return With(psi);
     }
+
+    /// <summary>
+    /// O "play" foi recusado: o darner.exe é da base nova (sem o "play") e saiu logo, com o erro do clap
+    /// ("error: unrecognized subcommand 'play'"). Sem a saída (a janela preta à vista, nada no arquivo), vale o código de
+    /// saída 2, que é o do clap para linha de comando errada.
+    /// </summary>
+    public static bool PlayRefused(string? output, int? exitCode) =>
+        !string.IsNullOrWhiteSpace(output)
+            ? System.Text.RegularExpressions.Regex.IsMatch(output, @"unrecognized subcommand\s+['""‘’`]?play\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            : exitCode == 2;
 
     /// <summary>
     /// PRÉ-COMPILAR: "darner.exe preload &lt;jogo&gt; --all --jobs N", o mesmo que o PRELOAD SHADERS do F1 dele roda por
@@ -105,12 +196,16 @@ public static class Darner
     /// criaram e guarda na biblioteca. Sozinho ele lê o darner-settings.txt (apply_defaults), então a chave do cache é a
     /// mesma do JOGAR. Parado, continua de onde estava.
     /// </summary>
-    public static ProcessStartInfo[] PreloadSteps(string exe, string game)
+    /// <remarks>
+    /// Base nova: "darner.exe preload &lt;game_scarlett_master.exe&gt; --all --jobs N" (Command::Preload: o .exe do jogo,
+    /// para usar a pasta dos pipelines e as opções de pré-compilação dele; a pasta do jogo não serve).
+    /// </remarks>
+    public static ProcessStartInfo[] PreloadSteps(string exe, string game, string? gameExe = null, bool newBase = false)
     {
         var jobs = PreloadGuard.Jobs().ToString(); // pela RAM do PC
         var psi = ShaderPreload.Embedded(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)! });
         psi.ArgumentList.Add("preload");
-        psi.ArgumentList.Add(game.TrimEnd('\\', '/'));
+        psi.ArgumentList.Add(newBase && gameExe is { Length: > 0 } ? gameExe : game.TrimEnd('\\', '/'));
         psi.ArgumentList.Add("--all");
         psi.ArgumentList.Add("--jobs");
         psi.ArgumentList.Add(jobs);
@@ -143,6 +238,90 @@ public static class Darner
         if (c.GetValueOrDefault("DARNER_MENU_FG_TYPE") is "fsr" or "fsr4") return true;
         return !System.Text.RegularExpressions.Regex.IsMatch(gpu, @"RTX\s*(PRO\s*)?[4-9]\d{2,3}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
+
+    // ---- base nova: as escolhas do F1 ficam em data\7952987A\menu_style.ini (crates\darner-hle\src\settings.rs,
+    // menu_path/menu_values), e o que ela baixa segue o sdk_offer.rs (plan)
+
+    /// <summary>O id do jogo: a pasta dele em data (data\7952987A\settings.ini).</summary>
+    public const string TitleId = "7952987A";
+
+    /// <summary>As opções do jogo na base nova (o F1 grava aqui).</summary>
+    public static string TitleSettingsFile => Path.Combine(DataDir, TitleId, "settings.ini");
+
+    /// <summary>As escolhas do menu F1 na base nova (CHAVE=valor, ao lado do settings.ini).</summary>
+    public static string MenuFile => Path.Combine(DataDir, TitleId, "menu_style.ini");
+
+    /// <summary>As escolhas do F1 da base nova (a última de cada chave; sem as vazias, como o menu_values dele).</summary>
+    public static Dictionary<string, string> MenuValues(string? file = null)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var line in File.ReadAllLines(file ?? MenuFile))
+            {
+                var eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                var (k, v) = (line[..eq].Trim().TrimStart('\uFEFF'), line[(eq + 1)..].Trim());
+                if (k.Length > 0 && v.Length > 0) values[k] = v;
+            }
+        }
+        catch { /* sem o arquivo: os padrões dele */ }
+        return values;
+    }
+
+    /// <summary>A geração da RTX (20, 30, 40, 50...), ou null sem uma RTX.</summary>
+    public static int? RtxGeneration(string gpu)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(gpu ?? "", @"RTX\s*(?:PRO\s*)?([2-9])0\d{1,2}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? int.Parse(m.Groups[1].Value) * 10 : null;
+    }
+
+    private enum Pick { Default, Off, Dlss, Fsr, Other }
+
+    private static Pick Upscaler(string? v) => v?.Trim().ToLowerInvariant() switch
+    {
+        "off" or "0" => Pick.Off, "dlss" or "1" => Pick.Dlss, "fsr" or "2" => Pick.Fsr, "dittosr" or "3" => Pick.Other, _ => Pick.Default,
+    };
+
+    private static Pick Generator(string? v) => v?.Trim().ToLowerInvariant() switch
+    {
+        "dlss" or "1" => Pick.Dlss, "fsr" or "2" => Pick.Fsr, "mvfg" or "3" or "ditto" or "4" => Pick.Other, _ => Pick.Default,
+    };
+
+    private static bool GenerationOn(string? v) =>
+        v?.Trim().ToLowerInvariant() is "1" or "2" or "3" or "4" or "5" or "6" or "2x" or "3x" or "4x" or "5x" or "6x";
+
+    /// <summary>
+    /// Base nova (sdk_offer.rs, plan): o DLSS da NVIDIA é usado numa RTX com o upscaler no padrão ou em DLSS, ou com a
+    /// geração de quadros do DLSS (escolhida, ou o padrão numa RTX 40 ou mais nova).
+    /// </summary>
+    public static bool NeedsDlssNew(IReadOnlyDictionary<string, string> menu, string gpu)
+    {
+        var rtx = RtxGeneration(gpu);
+        if (rtx is null) return false;
+        var up = Upscaler(menu.GetValueOrDefault("upscaler"));
+        var gen = Generator(menu.GetValueOrDefault("frame_generator"));
+        return up is Pick.Dlss or Pick.Default
+               || GenerationOn(menu.GetValueOrDefault("frame_generation")) && (gen == Pick.Dlss || gen == Pick.Default && rtx >= 40);
+    }
+
+    /// <summary>
+    /// Base nova: o FSR da AMD é usado com o upscaler em FSR (ou no padrão sem RTX), ou com a geração de quadros do FSR
+    /// (escolhida, ou o padrão numa placa sem a do DLSS: antes da RTX 40).
+    /// </summary>
+    public static bool NeedsFsrNew(IReadOnlyDictionary<string, string> menu, string gpu)
+    {
+        var rtx = RtxGeneration(gpu);
+        var up = Upscaler(menu.GetValueOrDefault("upscaler"));
+        var gen = Generator(menu.GetValueOrDefault("frame_generator"));
+        return up == Pick.Fsr || up == Pick.Default && rtx is null
+               || GenerationOn(menu.GetValueOrDefault("frame_generation")) && (gen == Pick.Fsr || gen == Pick.Default && !(rtx >= 40));
+    }
+
+    /// <summary>Base nova: os três arquivos da AMD que o get-fsr dela baixa (fetched.rs, AMD_FILES).</summary>
+    public static bool HasFsrNew =>
+        new[] { "amd_fidelityfx_loader_dx12.dll", "amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll" }
+            .All(f => File.Exists(Path.Combine(FidelityFxDir, f)));
 }
 
 /// <summary>
@@ -197,6 +376,12 @@ public static class DarnerSettings
         new("DARNER_FPS_LINE", "FPS no topo da tela", "", [("1", "Ligado"), ("0", "Desligado")]),
         new("DARNER_PANEL", "Painel de estatísticas (F3)", "Também abre e fecha com F3 no jogo.", [("0", "Desligado"), ("1", "Ligado")]),
     ];
+
+    /// <summary>
+    /// As opções do CONFIGURAR: nenhuma para a base nova (ela não lê o darner-settings.txt; as opções ficam no F1 do
+    /// jogo, e a tela diz isso), as de sempre para as versões antigas.
+    /// </summary>
+    public static VictoryOption[] OptionsFor(bool newBase) => newBase ? [] : Options;
 
     /// <summary>Valor atual de cada opção, como o Darner vai usar ao iniciar: o do arquivo ou o padrão dele.</summary>
     public static Dictionary<string, string> Current()

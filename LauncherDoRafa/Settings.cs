@@ -482,6 +482,11 @@ public sealed class Settings
     /// <summary>Esquece a instalação do port nessa pasta (depois de desinstalar).</summary>
     public void RemoveInstalled(string path, string port) => InstalledOf(port).Remove(Key(path));
 
+    /// <summary>"Não perguntar mais" do aviso de port parado (Manter): os ports que a pessoa quer manter instalados.</summary>
+    public HashSet<string> UnusedNudgeKept { get; set; } = new();
+    /// <summary>"Agora não" do aviso de port parado: até quando não perguntar de novo, por port.</summary>
+    public Dictionary<string, DateTime> UnusedNudgeSnoozed { get; set; } = new();
+
     public static Settings Load()
     {
         if (PreviewMode) return new Settings();
@@ -498,9 +503,28 @@ public sealed class Settings
     private static readonly object SaveLock = new();
 
     /// <summary>Grava (um por vez: os relatórios de erro também salvam, de outra thread) por um arquivo temporário.</summary>
+    /// <summary>
+    /// Depois do "Recomeçar do zero": o arquivo novo (de primeira vez) já está gravado e o launcher vai reabrir. Nada
+    /// mais grava por cima (o fechamento da janela e os relatórios de erro gravariam as configurações antigas de volta).
+    /// </summary>
+    public static bool Frozen { get; private set; }
+
     public void Save()
     {
+        if (PreviewMode || Frozen) return;
+        SaveCore();
+    }
+
+    /// <summary>Grava este como o arquivo de configurações e trava o arquivo (<see cref="Frozen"/>) até o launcher reabrir.</summary>
+    public void SaveAndFreeze()
+    {
+        Frozen = true;
         if (PreviewMode) return;
+        SaveCore();
+    }
+
+    private void SaveCore()
+    {
         lock (SaveLock)
         {
             try
