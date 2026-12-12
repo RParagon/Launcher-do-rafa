@@ -260,7 +260,9 @@ public static class VictoryAmd
         var ini = ReadIni(dir);
         var s = new Dictionary<string, string>();
         var prefix = IsDonnie(dir) ? "DONNIEAMD_" : "VAMD_";
-        foreach (var (key, name) in new[] { ("Quality", "QUALITY"), ("Console", "CONSOLE"), ("Upscaler", "UPSCALER"), ("FrameGen", "FRAMEGEN") })
+        // no jaxe novo o "Quality" virou o perfil da placa (Profile)
+        var quality = JaxeScript.Read(dir) is null ? "Quality" : "Profile";
+        foreach (var (key, name) in new[] { (quality, "QUALITY"), ("Console", "CONSOLE"), ("Upscaler", "UPSCALER"), ("FrameGen", "FRAMEGEN") })
             s[prefix + name] = ini.TryGetValue(key, out var v) && v.Length is > 0 and <= 30 ? v : "Auto";
         return s;
     }

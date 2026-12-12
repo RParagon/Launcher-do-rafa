@@ -4959,7 +4959,7 @@ public partial class MainWindow : Window
 
     /// <summary>As opções do que está escolhido: F1 do Victory (NVIDIA) ou as do launcher do XEN (AMD).</summary>
     private VictoryOption[] CurrentOptions =>
-        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.Options : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsLarpXmem ? LarpXmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.Options : VictorySettings.Options;
+        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.Options : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsLarpXmem ? LarpXmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.OptionsFor(VamdDir) : VictorySettings.Options;
 
     private void BuildSettingsPanel()
     {
@@ -5129,7 +5129,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ presets (NVIDIA)
 
     private (string Name, string Detail, Dictionary<string, string> Values)[] Presets =>
-        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsLarpXmem ? [] : IsVamdLike ? VamdPresets : IsFoxhound ? FoxhoundPresets
+        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsLarpXmem ? [] : IsVamdLike ? (JaxeScript.Read(VamdDir) is null ? VamdPresets : JaxeNewPresets) : IsFoxhound ? FoxhoundPresets
         : IsCoolFox ? [] : VictoryPresets;
 
     /// <summary>VIctory xmem: o run.sh dele (1440p, ray tracing ligado e Series X são o padrão).</summary>
@@ -5269,6 +5269,14 @@ public partial class MainWindow : Window
     ];
 
     /// <summary>VIctory AMD: os valores do jaxe.ini (victory.ini) dele (os mesmos da janela do jaxe.ps1).</summary>
+    /// <summary>Os presets no jaxe novo (v2026.12.07 em diante): as opções dele, "Profile" é o que o perfil escolhe.</summary>
+    private static readonly (string Name, string Detail, Dictionary<string, string> Values)[] JaxeNewPresets =
+    [
+        ("Qualidade", "Series X · FSR Nativo", new() { ["Console"] = "Series X", ["Upscaler"] = "FSR", ["UpscaleQuality"] = "Native", ["FrameGen"] = "Off", ["FrameRate"] = "Profile" }),
+        ("Equilíbrio", "o perfil da placa", new() { ["Console"] = "Profile", ["Upscaler"] = "Profile", ["UpscaleQuality"] = "Profile", ["FrameGen"] = "Off", ["FrameRate"] = "Profile" }),
+        ("Desempenho", "Series S · FSR Desempenho + FG", new() { ["Console"] = "Series S", ["Upscaler"] = "FSR", ["UpscaleQuality"] = "Performance", ["FrameGen"] = "FSR 2x", ["FrameRate"] = "Profile" }),
+    ];
+
     private static readonly (string Name, string Detail, Dictionary<string, string> Values)[] VamdPresets =
     [
         ("Qualidade", "Series X · FSR 4 Quality · FG", new()
@@ -6373,6 +6381,9 @@ public partial class MainWindow : Window
                     var dir = VamdDir;
                     if (!File.Exists(VictoryAmd.ScriptPath(dir)))
                         throw new InvalidOperationException(F("Não achei o {0} do {1}. Clique em tentar de novo para baixar outra vez.", System.IO.Path.GetFileName(VictoryAmd.ScriptPath(dir)), EngineName));
+                    // o jaxe novo (v2026.12.10 em diante) não tem mais o -Warm: ele monta os shaders sozinho ao abrir
+                    if (JaxeScript.Read(dir) is { HasWarm: false })
+                        throw new InvalidOperationException(F("Esta versão do {0} não tem pré-compilação separada: ele monta os shaders sozinho quando o jogo abre (e já vem com os shaders prontos). É só JOGAR.", EngineName));
                     VictoryAmd.SetGameDir(dir, _settings.GamePath);
                     steps = [VictoryAmd.WarmEmbedded(dir)];
                 }
@@ -8586,6 +8597,7 @@ public partial class MainWindow : Window
         if (state.StartsWith("xmem", StringComparison.Ordinal)) state = state.Length > 4 ? state[4..] : "xmem";
         if (state.StartsWith("mandy", StringComparison.Ordinal)) state = state.Length > 5 ? state[5..] : "mandy";
         if (state.StartsWith("jaxenv", StringComparison.Ordinal)) state = state.Length > 6 ? state[6..] : "ready"; // "jaxenv", "jaxenvsettings"
+        if (state == "vamdnewsettings") { JaxeScript.Forced = JaxeScript.FromOptions(VamdSettings.NewOptions); state = "settings"; } // o jaxe.ini novo
         if (state is "foxhoundsettings" or "vamdsettings") state = "settings"; // o CONFIGURAR com o foxhound / VIctory AMD
         if (state == "vamdpreload") state = "preload";
         if (state is "foxhoundkeys" or "vamdkeys") state = "keys";

@@ -6,6 +6,39 @@ static class ConfigPortsTests
     public static void Run(Action<bool, string> check)
     {
         ReVictoryTests(check);
+        JaxeTests(check);
+    }
+
+    private static void JaxeTests(Action<bool, string> check)
+    {
+        // o jaxe.ps1 antigo (v2026.12.03.1 e o Donnie AMD): Quality e Console=Auto, com o -Warm
+        const string old = "param([switch]$NoGui, [switch]$Warm)\n$Defaults = [ordered]@{\n    GameDir = ''; Quality = 'Auto'; Console = 'Auto'; Mouse = 'On'\n}\n";
+        check(JaxeScript.Parse(old) is null, "jaxe: the old jaxe.ini keeps the old options");
+        // o novo (como a v2026.12.12.2): perfis, "Profile", sem -Warm, listas e estrela no valor recomendado
+        const string neu = "param([switch]$NoGui, [int]$Tune = 0, [switch]$Benchmark)\n"
+            + "$Defaults = [ordered]@{\n    GameDir = ''; Profile = 'Auto'; Console = 'Profile'; Upscaler = 'Profile'; FrameGen = 'Off'; AntiLag = 'On'; StreamBudget = 'Auto'\n"
+            + "    D_texture_detail = 'Profile'\n}\n"
+            + "$SeriesProfiles = 'RX 9000', 'RX 7000', 'RX 6000', 'Other'\n"
+            + "Add-Choice $sec 'Console profile' 'Console' @('Profile', 'Series X', 'Series S')\n"
+            + "Add-Choice $sec 'Upscaler' 'Upscaler' @('Profile', 'Game', 'FSR', 'Off')\n"
+            + "Add-Choice $sec 'Frame generation' 'FrameGen' @('Off', 'FSR 2x', 'XeSS 2x')\n"
+            + "Add-Choice $sec 'Streaming memory' 'StreamBudget' (@('Auto') + (16..60 | ForEach-Object { \"$($_ * 100) MB\" }) + @(\"Game's own (6236 MB)\"))\n"
+            + "Add-Choice $sec 'Textures' 'D_texture_detail' @('Profile', ($Star + 'full'), '1 level down', '2 levels down')\n";
+        var js = JaxeScript.Parse(neu);
+        check(js is { HasWarm: false } && js.Defaults["AntiLag"] == "On" && js.SeriesProfiles.Contains("RX 6000"), "jaxe: the new jaxe.ini, its defaults and no -Warm");
+        check(js!.Choices["Upscaler"].SetEquals(["Profile", "Game", "FSR", "Off"]) && js.Choices["StreamBudget"].Contains("Game's own (6236 MB)"), "jaxe: the lists of the installed version");
+        check(js.Raw("D_texture_detail", "full") == "\u2605 full" && JaxeScript.Bare("\u2605 full") == "full" && js.Raw("Console", "Series S") == "Series S", "jaxe: the starred value is written as the script has it");
+        JaxeScript.Forced = js;
+        try
+        {
+            var opts = VamdSettings.OptionsFor("x");
+            check(opts.Any(o => o.Var == "Profile") && !opts.Any(o => o.Var == "Ultimate") && !opts.Any(o => o.Var == "Quality"), "jaxe: only the options this version has");
+            check(opts.First(o => o.Var == "Upscaler").Values.All(v => v.Value != "XeSS"), "jaxe: a value this version lacks is left out");
+            check(opts.First(o => o.Var == "StreamBudget").Values.Any(v => v.Value == "3000 MB"), "jaxe: streaming memory steps");
+            check(opts.First(o => o.Var == "AntiLag").Values[0].Value == "On", "jaxe: the version's default comes first");
+            check(opts.First().Section == "IMAGEM" && opts.First(o => o.Var == "Upscaler").Section == "UPSCALER" && opts.First(o => o.Var == "D_texture_detail").Section == "DETALHE", "jaxe: each section on its first shown option");
+        }
+        finally { JaxeScript.Forced = null; }
     }
 
     private static void ReVictoryTests(Action<bool, string> check)
