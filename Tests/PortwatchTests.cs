@@ -323,6 +323,16 @@ static class PortwatchTests
         Put(game, "vodka/larp.exe", "x"); // um larp.exe solto na pasta não conta
         check(vodka.Exe(game, null) == vexe && LarpPort.PackageDir(vexe) == Path.Combine(game, "vodka"), "VODKA: finds vodka.exe at the package root");
         var vp = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_FPS"] = "40" });
+        // report 104: a resolução, o V-Sync, o idioma, a faixa e o painel do launcher do VODKA (só na abertura do jogo)
+        var vo = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720", ["LP_VSYNC"] = "1", ["LP_LANG"] = "pt-BR", ["LP_BANNER"] = "hide", ["LP_OVERLAY"] = "1" });
+        check(vo.Environment["LARP_RESOLUTION"] == "1280x720" && vo.Environment["LARP_VSYNC"] == "1" && vo.Environment["LARP_GAME_LANGUAGE"] == "pt-BR"
+              && vo.Environment["LARP_HIDE_PIPELINE_BANNER"] == "1" && vo.Environment["LARP_PERF_OVERLAY"] == "1", "VODKA: the launch-only options reach the game");
+        var vbad = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "999x1", ["LP_LANG"] = "xx" });
+        check(!vp.Environment.ContainsKey("LARP_RESOLUTION") && !vp.Environment.ContainsKey("LARP_VSYNC") && !vp.Environment.ContainsKey("LARP_GAME_LANGUAGE")
+              && !vbad.Environment.ContainsKey("LARP_RESOLUTION") && !vbad.Environment.ContainsKey("LARP_GAME_LANGUAGE"), "VODKA: default and unknown values pass nothing");
+        check(vodka.Options.Select(o => o.Var).Distinct().Count() == vodka.Options.Length && vodka.Options.Any(o => o.Var == "LP_RES")
+              && !Larp.DilihPort.Options.Any(o => o.Var == "LP_RES") && !Larp.DilihPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720" }).Environment.ContainsKey("LARP_RESOLUTION"),
+              "VODKA: resolution option only in VODKA");
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));
