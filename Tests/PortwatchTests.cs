@@ -404,6 +404,13 @@ static class PortwatchTests
         check(Foxhound.Get(fini, "resolution") == "1080" && fini["fps"] == "40" && !fini.ContainsKey("fps.v2")
               && FoxhoundSettings.Options.All(o => FoxhoundSettings.Defaults.ContainsKey(o.Var) && o.Values.Any(v => v.Value == FoxhoundSettings.Defaults[o.Var]))
               && FoxhoundSettings.Options.Select(o => o.Var).Distinct().Count() == FoxhoundSettings.Options.Length, "foxhound: the key wins when it changed; every row has its default");
+
+        // xmem: o FSR 4 vai como VICTORY_FSR, e a geração de quadros com as três chaves do README dele
+        var xa = Xmem.Assignments(new Dictionary<string, string> { ["VICTORY_FSR_4K"] = "balanced", ["VICTORY_FIDELITYFX_FRAMEGEN"] = "1", ["VICTORY_SKIP_BINK"] = "all", ["VICTORY_PANEL"] = "fps", ["MUTE"] = "" });
+        var xb = Xmem.Assignments(new Dictionary<string, string> { ["VICTORY_FIDELITYFX_FRAMEGEN"] = "1", ["VICTORY_FSR_SHARPNESS"] = "0.4", ["VICTORY_FRAME_INTERVAL_MS"] = "16.667" });
+        check(xa.SequenceEqual(["VICTORY_FSR=balanced", "VICTORY_FIDELITYFX_FRAMEGEN=1", "VICTORY_FIDELITYFX_FRAMEGEN_DIRECT=1", "VICTORY_UI_PLANE=3840x2160", "VICTORY_SKIP_INTRO=1", "VICTORY_PANEL=fps"])
+              && xb.SequenceEqual(["VICTORY_FRAME_INTERVAL_MS=16.667"]) && Xmem.Options.Select(o => o.Var).Distinct().Count() == Xmem.Options.Length,
+              "xmem: VICTORY_FSR, frame generation's three switches, intro skip: " + string.Join(' ', xa));
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));

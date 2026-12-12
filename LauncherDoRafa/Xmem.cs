@@ -66,18 +66,34 @@ public static class Xmem
             [("", "Series X (padrão)"), ("series-s", "Series S (mais leve)")], Section: "IMAGEM"),
         new("VICTORY_OUTPUT", "Resolução de saída", "O tamanho da imagem. 1440p é o padrão dele; com o FSR 4, 4K se não escolher outra.",
             [("", "1440p (padrão)"), ("1280x720", "720p"), ("1664x936", "936p"), ("1920x1080", "1080p"), ("3840x2160", "4K")]),
+        new("VICTORY_ULTRAWIDE", "Ultrawide", "Para monitor 21:9 ou 32:9: o jogo na proporção do monitor, com os menus e o HUD no lugar.", OffOn),
         new("VICTORY_FULLSCREEN", "Tela cheia sem borda", "A imagem na tela inteira, sem a moldura da janela.", OffOn),
+        new("VICTORY_HDR", "HDR", "Saída em HDR10. Precisa de um monitor HDR e do Wayland nativo ou do gamescope com HDR; sem isso a imagem sai normal.", OffOn),
         new("VICTORY_FSR_4K", "FSR 4", "O FSR 4 da AMD até a resolução de saída. Na primeira vez o launcher baixa o que ele precisa (o \"setup.sh fsr4\" dele).",
             [("", "Desligado"), ("quality", "Qualidade"), ("balanced", "Equilibrado"), ("performance", "Desempenho")]),
+        new("VICTORY_FSR_SHARPNESS", "Nitidez do FSR", "Quanto a imagem aumentada pelo FSR é realçada.",
+            [("", "Desligada (padrão)"), ("0.2", "0,2"), ("0.4", "0,4"), ("0.6", "0,6"), ("0.8", "0,8"), ("1.0", "1 (máxima)")]),
         new("VICTORY_FIDELITYFX_FRAMEGEN", "Geração de quadros", "A geração de quadros da AMD (FSR 3.1) por cima do FSR 4. Liga só com o FSR 4 ligado.", OffOn),
         new("VICTORY_BVH_BUILDER", "Ray tracing", "Ligado é o padrão dele. Desligado: mais rápido, sem a luz do ray tracing.",
             [("", "Ligado (padrão)"), ("0", "Desligado")]),
-        new("VICTORY_SKIP_BINK", "Pular os vídeos de abertura", "Pula os vídeos que passam uma vez (logos, abertura). \"Todos\" também tira os fundos animados do menu (ficam escuros).",
-            [("", "Não"), ("1", "Logos e abertura"), ("all", "Todos")], Section: "OUTROS"),
-        new("VICTORY_WARM", "Preparar os pipelines antes de abrir", "Ligado (o padrão dele): o primeiro JOGAR prepara todos os pipelines antes do jogo abrir (minutos, uns 6 GB de cache) e continua de onde parou. Desligado: abre na hora, com travadas no começo.",
-            [("", "Ligado (padrão)"), ("0", "Desligado")], Section: "DESEMPENHO"),
+        new("VICTORY_PRESET", "Preset de qualidade", "Os presets do próprio xmem, do mais leve ao mais pesado. No padrão, vale o que está no menu F1 dele.",
+            [("", "Como está no jogo (F1)"), ("potato", "Batata (o mais leve)"), ("low", "Baixo"), ("medium", "Médio"), ("high", "Alto"), ("ultra", "Ultra")], Section: "QUALIDADE"),
+        new("VICTORY_MIP_DROP", "Detalhe das texturas", "Texturas um ou dois níveis mais simples, para a placa cuja memória enche.",
+            [("", "Completo (padrão)"), ("1", "1 nível abaixo"), ("2", "2 níveis abaixo")]),
+        new("VICTORY_SKIP_BINK", "Pular o vídeo de abertura", "Vai direto para o menu, sem o vídeo de abertura (os outros vídeos do jogo continuam).",
+            [("", "Não"), ("1", "Pular")], Section: "OUTROS"),
+        new("VICTORY_WEATHER", "Clima", "Corrigido: conserta os defeitos do clima do jogo, mantendo a história e as estações. Variado: passa por todos os tipos de clima pelo relógio do jogo.",
+            [("", "O do jogo (padrão)"), ("fix", "Corrigido"), ("varied", "Variado")]),
+        new("VICTORY_PROMPTS", "Ícones dos botões", "Os botões que o jogo mostra na tela. No automático: PlayStation com DualSense, Xbox com os outros controles, teclado sem controle.",
+            [("", "Automático (padrão)"), ("xbox", "Xbox"), ("playstation", "PlayStation"), ("keyboard", "Teclado")]),
+        new("VICTORY_PANEL", "Painel de desempenho (F3)", "O painel com o fps e os medidores. F3 esconde e mostra durante o jogo.",
+            [("", "Completo (padrão)"), ("compact", "Compacto"), ("fps", "Só o fps"), ("off", "Desligado")]),
+        new("VICTORY_FRAME_INTERVAL_MS", "Limite de fps", "Quantos quadros por segundo o jogo busca. No padrão, é o do próprio jogo.",
+            [("", "O do jogo (padrão)"), ("33.333", "30"), ("16.667", "60"), ("0", "Sem limite")], Section: "DESEMPENHO"),
+        new("VICTORY_WARM", "Preparar os pipelines antes de abrir", "No padrão dele, o JOGAR prepara antes os pipelines usados no começo do jogo e deixa o resto para depois, por trás. Todos: prepara tudo antes de abrir (minutos, uns 6 GB de cache). Desligado: abre na hora, com travadas no começo.",
+            [("", "Os do começo (padrão)"), ("all", "Todos"), ("0", "Desligado")]),
         new("KEEP_FREE", "RAM livre para o resto do PC", "O jogo fica com a RAM disponível menos isso. Abaixo de 12 GB para o jogo ele trava.",
-            [("", "8 GB (padrão)"), ("4096", "4 GB"), ("2048", "2 GB")]),
+            [("", "Automático (2 GB em PCs de até 18 GB, 8 GB nos outros)"), ("8192", "8 GB"), ("4096", "4 GB"), ("2048", "2 GB")]),
         new("MUTE", "Sem som", "Joga sem som.", OffOn),
     ];
 
@@ -92,11 +108,25 @@ public static class Xmem
     public static List<string> Assignments(IReadOnlyDictionary<string, string> o)
     {
         var list = new List<string>();
+        var fsr = o.GetValueOrDefault("VICTORY_FSR_4K", "").Length > 0;
         foreach (var (k, v) in o)
         {
             if (v.Length == 0) continue;
-            if (k == "VICTORY_FIDELITYFX_FRAMEGEN" && o.GetValueOrDefault("VICTORY_FSR_4K", "").Length == 0) continue; // precisa do FSR 4
-            list.Add($"{k}={v}");
+            switch (k)
+            {
+                // o xmem lê VICTORY_FSR (o VICTORY_FSR_4K é o nome do Victory de origem, que ele não lê mais)
+                case "VICTORY_FSR_4K": list.Add($"VICTORY_FSR={v}"); break;
+                // a geração de quadros precisa do FSR 4 e das três chaves juntas (README dele): sem a UI_PLANE a interface
+                // sai borrada, sem a DIRECT o jogo perde um quarto dos quadros
+                case "VICTORY_FIDELITYFX_FRAMEGEN" when !fsr: break;
+                case "VICTORY_FIDELITYFX_FRAMEGEN":
+                    list.AddRange([$"{k}={v}", "VICTORY_FIDELITYFX_FRAMEGEN_DIRECT=1", "VICTORY_UI_PLANE=3840x2160"]);
+                    break;
+                case "VICTORY_FSR_SHARPNESS" when !fsr: break;
+                // o VICTORY_SKIP_BINK virou apelido; pular mais que a abertura derruba os vídeos do jogo (#358 dele)
+                case "VICTORY_SKIP_BINK": list.Add("VICTORY_SKIP_INTRO=1"); break;
+                default: list.Add($"{k}={v}"); break;
+            }
         }
         return list;
     }
