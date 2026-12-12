@@ -279,16 +279,34 @@ public static class ErrorReports
     public static volatile string? GpuMeshChecked;
 
     /// <summary>
+    /// A pasta do jogo está dentro do OneDrive (GameLocator.InOneDrive, conferido ao mudar a pasta): a causa provável
+    /// de queda ao ler os arquivos do jogo, que entra no conselho de alguns erros conhecidos (report #113).
+    /// </summary>
+    public static volatile bool GameInOneDrive;
+
+    /// <summary>Os erros conhecidos em que o OneDrive (arquivos só na nuvem ou travados) também costuma ser a causa.</summary>
+    private static readonly string[] OneDriveCodes = ["arquivos_jogo", "vigia_30s", "carregamento_travou"];
+
+    /// <summary>Com a pasta do jogo no OneDrive, o conselho diz isso também (sem esconder o problema conhecido).</summary>
+    private static KnownProblem? WithOneDrive(KnownProblem? known) =>
+        GameInOneDrive && known is not null && OneDriveCodes.Contains(known.Code)
+            ? known with { Advice = known.Advice + " " + Tr.T("A pasta do jogo está dentro do OneDrive, o que também costuma causar isso: mova ela para fora dele (ex.: C:\\Jogos\\GTA VI) e escolha de novo.") }
+            : known;
+
+    /// <summary>
     /// A queda com o que veio antes dela no log. "unhandled exception 0xc0000005/0x80000003 at ...-image-....dll+0x..."
     /// é só onde o jogo parou, e não diz por quê; o motivo costuma estar nas linhas de antes. Painel, 03 e 04/12: no
     /// Donnie AMD, 30 quedas em 27 PCs (em +0x23cf683, "write 0x0", e +0x5149aec) chegavam como erro desconhecido, e
     /// os logs mostravam a memória da placa acima do que cabe nela (vram_mb maior que vram_budget_mb), o Windows
     /// recusando memória (0x8007000E) ou a placa parando (0x887A0005) logo antes. Sem esse contexto, o mesmo de Classify.
     /// </summary>
-    public static KnownProblem? Classify(string? crash, string? logPath)
+    public static KnownProblem? Classify(string? crash, string? logPath) => WithOneDrive(ClassifyCrash(crash, logPath));
+
+    private static KnownProblem? ClassifyCrash(string? crash, string? logPath)
     {
-        if (Classify(crash) is { } known) return known;
-        if (crash is null || logPath is null || !crash.Contains("unhandled exception", StringComparison.OrdinalIgnoreCase)) return null;
+        if (ClassifyText(crash) is { } known) return known;
+        if (crash is null || !crash.Contains("unhandled exception", StringComparison.OrdinalIgnoreCase)) return null;
+        if (logPath is null) return StoppedAt(crash); // sem o log: só o ponto da parada
         var lines = Tail(logPath).Replace("\r", "").Split('\n');
         var end = Array.FindLastIndex(lines, l => l.Contains(crash.Length > 60 ? crash[^60..] : crash, StringComparison.Ordinal));
         if (end < 0) end = lines.Length;
@@ -318,10 +336,10 @@ public static class ErrorReports
         var context = string.Join('\n', before).ToLowerInvariant();
         if (context.Contains("0x8007000e") || context.Contains("recursos de memória insuficientes") || context.Contains("e_outofmemory")
             || context.Contains("not enough memory resources"))
-            return Classify("0x8007000e");
+            return ClassifyText("0x8007000e");
         if (context.Contains("0x887a0005") || context.Contains("0x887a0006") || context.Contains("0x887a0007")
             || context.Contains("device removed") || context.Contains("dxgi_error_device"))
-            return Classify("device removed");
+            return ClassifyText("device removed");
         return StoppedAt(crash);
     }
 
@@ -336,6 +354,16 @@ public static class ErrorReports
         if (t.Contains("+0x2279daa"))
             return new KnownProblem("carregamento_travou", Tr.T("O jogo parou porque o carregamento do mapa travou (modelos e texturas que não chegaram a tempo). É um problema conhecido do port, ainda aberto pelos autores. Salve com frequência; se \"Memória para texturas\" estiver em 1500 ou 2000 MB em CONFIGURAR, voltar para o padrão ou 3000 MB pode ajudar."));
         // o vigia do próprio jogo: 30 s sem o jogo andar e ele se fecha
+        // 0x80000003 em +0x1dac734 na abertura (Game Init, logo depois de preparar o som): uma conferência do próprio jogo,
+        // de causa ainda não conhecida, vista em PCs bem diferentes (docs/crash-addresses.md do Darner, v2026.12.04.01).
+        // No larp, VODKA, jaxe e VIctory AMD (a mesma imagem b99f876b74d4a77f). Report #113 e anteriores.
+        if (t.Contains("0x80000003") && t.Contains("+0x1dac734"))
+            return new KnownProblem("assert_inicio",
+                Tr.F("O jogo parou numa conferência dele mesmo durante a abertura, logo depois de preparar o som. A causa ainda não é conhecida: já aconteceu em PCs bem diferentes, em vários ports. O que costuma ajudar, nesta ordem: 1) {0}; 2) confira os arquivos do jogo em SEU PC ESTÁ PRONTO?; 3) veja se o PC tem 16 GB de RAM visíveis para o Windows e a memória virtual ligada (a placa de vídeo integrada pode reservar parte da RAM na BIOS); 4) tente outra versão em VERSÕES ou outro port.",
+                    GameInOneDrive ? Tr.T("a pasta do jogo está no OneDrive: mova ela para fora dele (ex.: C:\\Jogos\\GTA VI) e escolha de novo")
+                                   : Tr.T("se a pasta do jogo estiver no OneDrive, mova ela para fora dele (ex.: C:\\Jogos\\GTA VI)")),
+                GameInOneDrive ? FixAction.ChangeFolder : FixAction.Versions,
+                GameInOneDrive ? Tr.T("ESCOLHER OUTRA PASTA") : Tr.T("TENTAR OUTRA VERSÃO"));
         if (t.Contains("+0x2215c35") || t.Contains("+0x23cf683"))
             return new KnownProblem("vigia_30s", Tr.T("O jogo ficou 30 segundos sem responder e se fechou sozinho. Costuma acontecer enquanto os shaders são montados pela primeira vez ou com o disco lento. Abra de novo: o que já foi montado fica guardado."));
         return null;
@@ -357,7 +385,9 @@ public static class ErrorReports
         return lines.Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("error: ", StringComparison.Ordinal));
     }
 
-    public static KnownProblem? Classify(string? text)
+    public static KnownProblem? Classify(string? text) => WithOneDrive(ClassifyText(text));
+
+    private static KnownProblem? ClassifyText(string? text)
     {
         if (string.IsNullOrEmpty(text)) return null;
         var t = text.ToLowerInvariant();
@@ -389,6 +419,19 @@ public static class ErrorReports
         if (t.Contains("do not start as rpf9") || t.Contains("is not an rpf9 archive") || t.Contains("cannot read the startup archive"))
             return new KnownProblem("arquivos_jogo", Tr.T("Os arquivos .rpf do jogo estão estragados (o nome deles está no erro): o começo deles não é o de um arquivo do jogo, o que acontece com download interrompido ou retomado, cópia pela metade ou disco com problema. Copie a pasta do jogo de novo, inteira, de uma cópia só."),
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        // a pasta escolhida é a de um port ou do launcher, não a do jogo (report #110: "...not beside E:\Games\GTA VI\
+        // Launcher do Rafa\sixmoon: anim.rpf; ..."): diz isso, e onde o jogo está se der para achar
+        if (t.Contains("archives are not beside")
+            && Regex.Match(text, @"archives are not beside (.+?)(?::\s|\s*$)", RegexOptions.IgnoreCase) is { Success: true } beside
+            && GameLocator.PortPathSign(beside.Groups[1].Value))
+        {
+            var folder = beside.Groups[1].Value.Trim();
+            var above = GameLocator.GameAbove(["game_scarlett_master.exe"], folder);
+            return new KnownProblem("arquivos_jogo",
+                Tr.F("A pasta escolhida ({0}) é a de um port ou do launcher, não a do jogo, e por isso o port não achou os arquivos do jogo. Os arquivos .rpf precisam estar ao lado do game_scarlett_master.exe: escolha a pasta do jogo, a que tem o game_scarlett_master.exe e os .rpf.", folder)
+                + (above is null ? "" : " " + Tr.F("O jogo parece estar em {0}.", above)),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        }
         if (t.Contains("of the game's archives are not beside"))
         {
             // os nomes vêm no fim da linha do port ("...: data.rpf; packs.rpf"): a pessoa só vê este aviso, não o log, e

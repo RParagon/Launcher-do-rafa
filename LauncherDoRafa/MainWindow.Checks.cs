@@ -371,6 +371,16 @@ public partial class MainWindow
             FixAction.PresetPerformance, F("USAR O PRESET {0}", T("Desempenho").ToUpper(Tr.Culture))),
     ];
 
+    /// <summary>Prévia "pccheckpasta": os avisos da pasta do jogo (a de um port, o OneDrive) e a RAM com a integrada reservando.</summary>
+    private List<PcItem> DemoFolderPcItems() =>
+    [
+        new("folder", PcItem.Bad, T("A pasta escolhida não é a do jogo"),
+            GameLocator.WrongFolderAdvice((@"E:\Games\GTA VI\Launcher do Rafa\sixmoon", @"E:\Games\GTA VI")), FixAction.ChangeFolder, T("ESCOLHER OUTRA PASTA")),
+        PcCheck.OneDriveItem(true, 0),
+        PcCheck.LowRam(7),
+        new("mesh", PcItem.Ok, T("Placa compatível"), F("A {0} tem mesh shaders.", "NVIDIA GeForce RTX 3060")),
+    ];
+
     // ------------------------------------------------------------------ os botões que resolvem
 
     private void ShowStatusAction(FixAction fix, string label)

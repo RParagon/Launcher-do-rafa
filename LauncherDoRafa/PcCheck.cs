@@ -20,7 +20,8 @@ public sealed record PcItem(string Code, int Level, string Title, string Detail,
 ///                            desligada, pequena, ou sem espaço para crescer
 ///   espaço em disco          o cache de shaders passa de 10 GB
 ///   marcador .victory-root   um código-fonte de port extraído na pasta do jogo: os ports se recusam a gravar ali
-///   pasta do jogo            dentro do OneDrive (sincroniza e trava arquivos) ou de Arquivos de Programas (permissão)
+///   pasta do jogo            a de um port ou do launcher (e qual escolher), dentro do OneDrive (arquivos só na nuvem
+///                            ou travados) ou de Arquivos de Programas (permissão)
 ///   port x placa             XEN é para AMD; Victory NVIDIA, sixmoon, Donnie e Darner, para NVIDIA (cool_fox, mandy,
 ///                            ScarlettPort, Leila e MiniXS servem para as duas; SandBar e Turing, só NVIDIA)
 ///   agendamento de GPU       com o Frame Generation ligado: ele precisa do "Agendamento de GPU acelerado por
@@ -195,13 +196,34 @@ public static class PcCheck
             var full = Path.GetFullPath(gameDir);
             var pf = new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) }
                 .Where(p => p.Length > 0);
-            if (full.Contains(Path.DirectorySeparatorChar + "OneDrive", StringComparison.OrdinalIgnoreCase))
-                items.Add(new PcItem("folder", PcItem.Warn, Tr.T("Jogo dentro do OneDrive"), Tr.T("O OneDrive sincroniza e trava arquivos enquanto o jogo usa. Mova a pasta do jogo para fora dele (ex.: C:\\Jogos)."), FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA")));
+            // a pasta de um port ou do launcher, não a do jogo (report #110): diz qual escolher
+            string? installDir = null;
+            try { installDir = Settings.Load().InstallDir; } catch { /* sem as preferências: só pelos outros sinais */ }
+            var cloudOnly = GameLocator.CloudOnlyFiles(full);
+            var oneDrive = GameLocator.InOneDrive(full);
+            if (GameLocator.WrongFolder(["game_scarlett_master.exe"], full, installDir) is { } wrong)
+                items.Add(new PcItem("folder", PcItem.Bad, Tr.T("A pasta escolhida não é a do jogo"), GameLocator.WrongFolderAdvice(wrong), FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA")));
+            // OneDrive: com os "Arquivos sob demanda" os arquivos ficam só na nuvem e o jogo trava ou cai ao ler (report #113)
+            else if (oneDrive || cloudOnly > 0)
+                items.Add(OneDriveItem(oneDrive, cloudOnly));
             else if (pf.Any(p => full.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
                 items.Add(new PcItem("folder", PcItem.Warn, Tr.T("Jogo em Arquivos de Programas"), Tr.T("Lá o Windows pede administrador para gravar, e os ports gravam na pasta do jogo. Mova para uma pasta comum (ex.: C:\\Jogos)."), FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA")));
         }
         return items;
     }
+
+    /// <summary>
+    /// A pasta do jogo dentro do OneDrive (inOneDrive) ou com .rpf só na nuvem (cloudOnly): com os "Arquivos sob
+    /// demanda", o OneDrive deixa os arquivos só na nuvem e o jogo trava ou cai ao ler (report #113, que caía na abertura).
+    /// </summary>
+    public static PcItem OneDriveItem(bool inOneDrive, int cloudOnly) =>
+        cloudOnly > 0
+            ? new PcItem("folder", PcItem.Bad, inOneDrive ? Tr.T("Jogo dentro do OneDrive") : Tr.T("Arquivos do jogo só na nuvem"),
+                Tr.F("{0} arquivo(s) .rpf do jogo estão só na nuvem, não neste PC: o jogo trava ou cai ao abrir quando vai ler. Mova a pasta do jogo para fora do OneDrive (ex.: C:\\Jogos\\GTA VI) e escolha ela de novo aqui. Se não der agora, clique com o botão direito na pasta do jogo e escolha \"Sempre manter neste dispositivo\".", cloudOnly),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"))
+            : new PcItem("folder", PcItem.Warn, Tr.T("Jogo dentro do OneDrive"),
+                Tr.T("Com os \"Arquivos sob demanda\", o OneDrive deixa arquivos só na nuvem e trava os que o jogo está usando: o jogo trava ou cai ao abrir. Mova a pasta do jogo para fora do OneDrive (ex.: C:\\Jogos\\GTA VI) e escolha ela de novo aqui. Se não der agora, clique com o botão direito na pasta do jogo e escolha \"Sempre manter neste dispositivo\"."),
+                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
 
     /// <summary>
     /// O "Agendamento de GPU acelerado por hardware" do Windows (HKLM\...\GraphicsDrivers, HwSchMode: 2 ligado, 1
@@ -242,6 +264,7 @@ public static class PcCheck
             {
                 try
                 {
+                    if (GameLocator.CloudOnly(File.GetAttributes(f))) continue; // só na nuvem: ler baixaria (o aviso do OneDrive diz)
                     using var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 16);
                     if (fs.Read(head, 0, 4) == 4 && head[0] == (byte)'9' && head[1] == (byte)'F' && head[2] == (byte)'P' && head[3] == (byte)'R') good++;
                     else bad.Add(f);
@@ -544,9 +567,21 @@ public static class PcCheck
             catch { /* sem o disco: segue */ }
         }
         return ram < 16
-            ? new PcItem("memory", PcItem.Warn, Tr.T("Pouca RAM"), Tr.F("{0} GB de RAM: o jogo pede 16 GB. Feche o navegador e outros programas antes de jogar.", ram))
+            ? LowRam(ram)
             : new PcItem("memory", PcItem.Ok, Tr.T("Memória"), Tr.F("{0} GB de RAM, memória virtual {1}.", ram, managed ? Tr.T("gerenciada pelo sistema") : Tr.F("de até {0} GB", maxCustomGb)));
     }
+
+    /// <summary>
+    /// Menos de 16 GB de RAM visíveis para o Windows. Um total "quebrado" (7, 14, 15 GB...) costuma ser a placa de vídeo
+    /// integrada reservando memória na BIOS (report #113: um PC de 8 GB com 7 visíveis, que caía na abertura).
+    /// </summary>
+    public static PcItem LowRam(ulong ram) =>
+        new("memory", PcItem.Warn, Tr.T("Pouca RAM"), OddRam(ram)
+            ? Tr.F("{0} GB de RAM visíveis para o Windows: o jogo pede 16 GB. Um total quebrado assim costuma ser a placa de vídeo integrada (a do processador) reservando parte da RAM: veja na BIOS a memória da integrada (UMA Frame Buffer, iGPU Memory) e deixe no mínimo ou em automático. Feche o navegador e outros programas antes de jogar, e deixe a memória virtual ligada.", ram)
+            : Tr.F("{0} GB de RAM: o jogo pede 16 GB. Feche o navegador e outros programas antes de jogar.", ram));
+
+    /// <summary>Um total de RAM que não é dos pentes comuns (4, 8, 12, 16 GB...): parte dela está reservada (7, 14, 15 GB).</summary>
+    public static bool OddRam(ulong ram) => ram > 0 && ram % 4 != 0;
 
     /// <summary>
     /// Como está a memória virtual (registro PagingFiles): gerenciada pelo sistema ("?:\pagefile.sys" ou tamanho 0 0),
