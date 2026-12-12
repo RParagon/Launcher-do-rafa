@@ -397,6 +397,42 @@ static class PortwatchTests
               && cp2.Environment["CLANCY_DLSS_PATH"] == Path.Combine(game, "clancy", "bin", "dlss") && cp2.Environment["CLANCY_FRAME_RATE"] == "60", "Clancy: series-x, budget, DLSS when the DLL is there");
         check(cl.Options.Any(o => o.Var == "LP_HEAP") && !cl.Options.Any(o => o.Var is "LP_SOMBRA" or "LP_MOUSE") && !cl.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true)
               && cl.Var("FRAME_GENERATION") == "CLANCY_FRAME_GENERATION" && Larp.NvidiaPort.Var("FRAME_GENERATION") == "LARP_FRAME_GENERATION", "Clancy: its own options");
+        // as opções do launcher do Clancy: nada escolhido = nada passado (vale o F10); cada escolha vira a variável dele
+        check(!cp2.Environment.Keys.Any(k => k is "CLANCY_RESOLUTION" or "CLANCY_UPSCALER" or "CLANCY_VSYNC" or "CLANCY_FRAME_GENERATION" or "CLANCY_LANGUAGE" or "CLANCY_CONTROLS" or "CLANCY_NO_MODS"
+                  or "CLANCY_DISPLAY_MODE" or "CLANCY_TEXTURE_DETAIL" or "CLANCY_PERF_OVERLAY" or "CLANCY_AUDIO_LOCK" or "CLANCY_XESS_FG" or "CLANCY_METRICS"), "Clancy: nothing chosen, nothing passed");
+        var cp3 = cl.PlayInfo(cexe, game, new Dictionary<string, string>
+        {
+            ["LP_CONSOLE"] = "x", ["LP_RES"] = "3440x1440", ["LP_WINDOW"] = "borderless", ["LP_MONITOR"] = "2", ["LP_EXPOSURE"] = "-0.5", ["LP_VSYNC"] = "off", ["LP_FPS"] = "144",
+            ["LP_UPSCALER"] = "dlss balanced", ["LP_FSRVER"] = "3.1", ["LP_SHARP"] = "0.4", ["LP_FRAMEGEN"] = "mvfg 3x", ["LP_TEXDETAIL"] = "1 level down", ["LP_OMM"] = "off", ["LP_PACING"] = "1",
+            ["LP_PIPEALL"] = "1", ["LP_PIPEWAIT"] = "8", ["LP_INPUT"] = "pad", ["LP_SENS"] = "1.5", ["LP_INVERTY"] = "1", ["LP_PROMPTS"] = "playstation", ["LP_DSTRIG"] = "0", ["LP_FP"] = "1",
+            ["LP_LANG"] = "pt-BR", ["LP_OVERLAY"] = "mini", ["LP_AUDIO"] = "off", ["LP_WEATHER"] = "1", ["LP_MODS"] = "off", ["LP_SDL"] = "1", ["LP_FGBACKEND"] = "streamline",
+        });
+        var ce = cp3.Environment;
+        check(ce["CLANCY_RESOLUTION"] == "3440x1440" && ce["CLANCY_DISPLAY_MODE"] == "borderless" && ce["CLANCY_MONITOR"] == "2" && ce["CLANCY_EXPOSURE"] == "-0.5" && ce["CLANCY_VSYNC"] == "off"
+              && ce["CLANCY_FRAME_RATE"] == "144" && ce["CLANCY_UPSCALER"] == "dlss" && ce["CLANCY_UPSCALER_SCALE"] == "0.58" && ce["CLANCY_FSR_VERSION"] == "3" && ce["CLANCY_SHARPENING"] == "0.4"
+              && ce["CLANCY_FRAME_GENERATOR"] == "mvfg" && ce["CLANCY_FRAME_GENERATION"] == "3x" && ce["CLANCY_TEXTURE_DETAIL"] == "1 level down" && ce["CLANCY_RT_OMM"] == "0", "Clancy: picture and quality options");
+        check(ce["CLANCY_EVEN_PACING"] == "1" && ce["CLANCY_PIPELINES_ALL"] == "1" && ce["CLANCY_PIPELINE_WAIT_MS"] == "8" && ce["CLANCY_CONTROLS"] == "pad" && ce["CLANCY_MOUSE_SENS"] == "1.5"
+              && ce["CLANCY_MOUSE_INVERT_Y"] == "1" && ce["CLANCY_PROMPTS"] == "playstation" && ce["CLANCY_DS_TRIGGERS"] == "0" && ce["CLANCY_FIRST_PERSON"] == "1" && ce["CLANCY_LANGUAGE"] == "pt-BR"
+              && ce["CLANCY_PERF_OVERLAY"] == "mini" && ce["CLANCY_AUDIO_LOCK"] == "0" && ce["CLANCY_WEATHER_FIX"] == "1" && ce["CLANCY_NO_MODS"] == "1"
+              // o SDL e o Streamline só com os arquivos no pacote (e o Streamline só com a geração DLSS)
+              && !ce.ContainsKey("CLANCY_SDL_PATH") && !ce.ContainsKey("CLANCY_FG_BACKEND") && !ce.Keys.Any(k => k!.StartsWith("LARP_", StringComparison.Ordinal)), "Clancy: performance, controls and game options");
+        File.Delete(Path.Combine(game, "clancy", "bin", "dlss", "nvngx_dlss.dll"));
+        var cp4 = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_UPSCALER"] = "dlss native", ["LP_FRAMEGEN"] = "xess 2x", ["LP_RES"] = "999x1", ["LP_FRAMEGEN2"] = "" });
+        check(cp4.Environment["CLANCY_UPSCALER"] == "fsr" && cp4.Environment["CLANCY_UPSCALER_SCALE"] == "0.667" && !cp4.Environment.ContainsKey("CLANCY_XESS_FG") && !cp4.Environment.ContainsKey("CLANCY_RESOLUTION"),
+              "Clancy: no DLSS DLL = FSR, native on Series S = quality, XeSS only with its files, unknown resolution ignored");
+        Put(game, "clancy/bin/xess/libxess_fg.dll", "x");
+        Put(game, "clancy/bin/xess/libxell.dll", "x");
+        var cp5 = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "xess 3x" });
+        check(cp5.Environment["CLANCY_XESS_FG"] == "3" && cp5.Environment["CLANCY_FRAME_GENERATION"] == "off" && LarpPort.FrameGenAsked(cp5, cl) && !LarpPort.FrameGenAsked(cp2, cl) && LarpPort.FrameGenAsked(cp3, cl),
+              "Clancy: XeSS frame generation, and the launcher knows frame generation was asked");
+        var ini0 = "resolution = 1920x1080\r\nshadow_quality = high\r\nwater_quality = ultra\r\n";
+        var iniOn = Larp.ClancyIni(ini0, new Dictionary<string, string> { ["LP_ULTRA"] = "on", ["LP_TEXUP"] = "20" });
+        var iniOff = Larp.ClancyIni(iniOn, new Dictionary<string, string>());
+        check(iniOn.Contains("resolution = 1920x1080") && iniOn.Contains("texture_upgrades_a_frame = 20") && Larp.ClancyUltraKeys.All(k => iniOn.Contains(k + " = ultra"))
+              && iniOff.Contains("texture_upgrades_a_frame = 20") && !iniOff.Contains("= ultra") && Larp.ClancyIni(ini0, new Dictionary<string, string>()).Contains("shadow_quality = high")
+              && Larp.ClancyIni("", new Dictionary<string, string>()) == "", "Clancy: settings.ini (ultra quality on and off, texture upgrades)");
+        check(Larp.ClancyOptions.Select(o => o.Var).Distinct().Count() == Larp.ClancyOptions.Length && Larp.ClancyOptions.All(o => o.Values.Select(v => v.Value).Distinct().Count() == o.Values.Length),
+              "Clancy: no repeated option or value");
         var csrc = PortSource.Clancy(new Config());
         check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
 
