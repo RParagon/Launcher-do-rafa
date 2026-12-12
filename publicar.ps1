@@ -121,8 +121,15 @@ if ($PodeGit -and $Beta) {
     if ($branch -ne "main") { Write-Host "Atenção: você está no branch '$branch', não no main." -ForegroundColor Yellow }
     else {
         Write-Host "Pegando o código mais novo do main..." -ForegroundColor Cyan
+        $antes = (Get-FileHash -LiteralPath $PSCommandPath).Hash
         git -C $Raiz pull -q --ff-only origin main
         if ($LASTEXITCODE -ne 0) { Falha "Não deu para atualizar o main (tem mudança local?). Rode git status e resolva antes." }
+        # o próprio publicar mudou no main: o PowerShell já leu a versão velha, então roda a nova com os mesmos pedidos
+        if ((Get-FileHash -LiteralPath $PSCommandPath).Hash -ne $antes) {
+            Write-Host "O publicar mudou no main: abrindo a versão nova dele..." -ForegroundColor Cyan
+            & $PSCommandPath @PSBoundParameters   # chamar pelo caminho lê o arquivo de novo
+            exit $LASTEXITCODE
+        }
     }
 }
 
