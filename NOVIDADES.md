@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- ⚡ **Mural, caixinha, vídeos e as bolinhas dos ports carregam rápido de novo**: o servidor travava quando muita gente abria o launcher ao mesmo tempo. Já vale em qualquer versão do launcher, sem atualizar.
+
 ## v4.0.1 · 12/12/2026
 
 - Port novo: Sherex AMD, o motor do VODKA adaptado para placas AMD (Radeon RX 6000 em diante), com FSR 4 e geração de quadros.

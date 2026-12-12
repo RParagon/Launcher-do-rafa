@@ -177,7 +177,7 @@ function sortTable(id, columns, rows, defaultSort) {
 
 async function load() {
   const main = document.getElementById("main");
-  main.classList.add("loading"); // mantém o que estava, mais apagado, enquanto recarrega
+  if (!SOZINHAS[state.tab]) main.classList.add("loading"); // mantém o que estava, mais apagado, enquanto recarrega (o mapa e as outras abas que buscam os próprios dados não dependem do resumo)
   document.getElementById("refresh").classList.add("spin");
   try {
     const r = await fetch(`/api/resumo?dias=${state.days}`, { credentials: "same-origin", cache: "no-store" });
