@@ -3321,5 +3321,13 @@ public static partial class Tr
         ["Nas versões novas do Darner (v2026.12.10 em diante), as opções ficam no menu F1, dentro do jogo: imagem, DLSS e FSR, geração de quadros, console (Series X ou Series S), controles e o resto. O que você muda lá fica salvo para as próximas partidas. As escolhas feitas aqui no launcher para as versões antigas não passam para lá."] = "در نسخه‌های جدید Darner (از v2026.12.10 به بعد)، گزینه‌ها در منوی F1 داخل بازی هستند: تصویر، DLSS و FSR، تولید فریم، کنسول (Series X یا Series S)، کنترل‌ها و بقیه. هر چه آنجا تغییر دهید برای دفعه‌های بعد ذخیره می‌شود. انتخاب‌هایی که اینجا در لانچر برای نسخه‌های قدیمی کرده‌اید به آنجا منتقل نمی‌شوند.",
         ["As opções do Darner ficam no F1, dentro do jogo:"] = "گزینه‌های Darner در F1، داخل بازی هستند:",
         ["Nas versões novas do Darner, as opções ficam no menu F1, dentro do jogo. Aqui ficam só as variáveis do AVANÇADO, que valem no próximo JOGAR."] = "در نسخه‌های جدید Darner، گزینه‌ها در منوی F1 داخل بازی هستند. اینجا فقط متغیرهای پیشرفته می‌مانند که در اجرای بعدی اعمال می‌شوند.",
+        // Darner da base nova: TECLAS E MOUSE no controls.ini e o cache em cache-next
+        ["Clique numa tecla e aperte a nova (ou clique com o mouse, ou gire a rodinha). As teclas ficam no controls.ini, o mesmo arquivo do F1 > Controls dentro do jogo: o que mudar lá aparece aqui. Vale na próxima vez que o jogo abrir."] = "روی یک کلید کلیک کنید و کلید جدید را بزنید (یا با ماوس کلیک کنید، یا چرخ را بچرخانید). کلیدها در controls.ini هستند، همان فایل F1 > Controls داخل بازی: هر چه آنجا تغییر دهید اینجا دیده می‌شود. از دفعه‌ی بعد که بازی باز شود اعمال می‌شود.",
+        ["Multiplica o giro da câmera (o mesmo valor do F1; [ e ] mudam no jogo). Padrão: 1,0."] = "ضریب چرخش دوربین (همان مقدار F1؛ [ و ] آن را در بازی تغییر می‌دهند). پیش‌فرض: ۱٫۰.",
+        ["Teclas de volta ao padrão do Darner."] = "کلیدها به پیش‌فرض‌های Darner برگشتند.",
+        ["Volta as teclas para as do perfil Darner (a sensibilidade fica)"] = "کلیدها را به پروفایل Darner برمی‌گرداند (حساسیت می‌ماند)",
+        ["As teclas do mouse e teclado (TECLAS E MOUSE, nas configurações), o mesmo arquivo do F1 > Controls do jogo."] = "کلیدهای ماوس و کیبورد (کلیدها و ماوس، در تنظیمات)، همان فایل F1 > Controls بازی.",
+        ["CACHE ANTIGO"] = "کش قدیمی",
+        ["O cache de shaders das versões antigas do Darner: a versão instalada não usa mais. Pode apagar."] = "کش شیدر نسخه‌های قدیمی Darner: نسخه‌ی نصب‌شده دیگر از آن استفاده نمی‌کند. می‌توانید پاکش کنید.",
     };
 }

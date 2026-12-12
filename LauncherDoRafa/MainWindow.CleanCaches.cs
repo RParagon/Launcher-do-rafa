@@ -20,7 +20,7 @@ public partial class MainWindow
     /// <summary>O bloco LIBERAR ESPAÇO: quanto dá para liberar e o botão que limpa tudo.</summary>
     private Control SpaceCleanupHeader(List<SpacePart> parts, CancellationToken ct)
     {
-        var caches = parts.Where(p => p.CacheDir is { } c && Directory.Exists(c)).Select(p => p.CacheDir!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var caches = parts.SelectMany(CachesOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var system = PreviewMode ? [] : SystemCaches.Dirs();
         var title = new TextBlock { Text = T("Disco cheio? Limpe os caches"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White };
         var note = new TextBlock
@@ -112,7 +112,7 @@ public partial class MainWindow
         {
             var dirs = SystemCaches.Dirs();
             if (!systemOnly)
-                dirs.AddRange(SpaceParts().Where(p => p.CacheDir is { } c && Directory.Exists(c)).Select(p => p.CacheDir!).Distinct(StringComparer.OrdinalIgnoreCase));
+                dirs.AddRange(SpaceParts().SelectMany(CachesOf).Distinct(StringComparer.OrdinalIgnoreCase)); // o Darner: o cache-next e o cache antigo
             long freed = 0;
             foreach (var dir in dirs) freed += await PortData.ClearAsync(dir);
             if (!systemOnly)
@@ -140,7 +140,7 @@ public partial class MainWindow
     /// <summary>"Limpar o cache…" no ⋯ do port: abre o ESPAÇO USADO com o cache dele já esperando o CONFIRMAR.</summary>
     private void OpenClearCacheOf(string port)
     {
-        if (SpaceParts().FirstOrDefault(p => p.Port == port)?.CacheDir is not { } cache || !Directory.Exists(cache)) { OpenFolders(); return; }
+        if (SpaceParts().FirstOrDefault(p => p.Port == port) is not { } part || CachesOf(part) is not [var cache, ..]) { OpenFolders(); return; }
         _clearArmed = cache;
         OpenFolders();
         FoldersNote.Foreground = Yellow;

@@ -430,6 +430,7 @@ public partial class MainWindow : Window
         // Capturando uma tecla: pega antes de qualquer outra coisa (Esc, F1, Tab, Enter...).
         AddHandler(KeyDownEvent, OnCaptureKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnCapturePointer, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(PointerWheelChangedEvent, OnCaptureWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
@@ -1769,9 +1770,19 @@ public partial class MainWindow : Window
             else
                 list.Add(new(T("CONFIGURAÇÕES"), T("As mesmas opções do F1 (o launcher grava aqui também)."),
                     six ? SixmoonSettings.FilePath : don ? DonnieSettings.FilePath : dar ? DarnerSettings.FilePath : VictorySettings.FilePath, IsFile: true, Measure: false));
-            if (!six && !don) list.Add(new(T("TECLAS"), T("As teclas do mouse e teclado (TECLAS E MOUSE, nas configurações)."), dar ? System.IO.Path.Combine(Darner.Home, "bindings.ini") : Bindings.FilePath, IsFile: true, Measure: false));
+            if (!six && !don) list.Add(new(T("TECLAS"), dar && IsDarnerNew ? T("As teclas do mouse e teclado (TECLAS E MOUSE, nas configurações), o mesmo arquivo do F1 > Controls do jogo.") : T("As teclas do mouse e teclado (TECLAS E MOUSE, nas configurações)."),
+                dar ? IsDarnerNew ? DarnerControls.FilePath : System.IO.Path.Combine(Darner.Home, "bindings.ini") : Bindings.FilePath, IsFile: true, Measure: false));
             list.Add(new(T("LOGS"), T("Mande estes arquivos quando pedir ajuda com um erro."), P(home, "logs")));
-            list.Add(CacheItem(P(home, "cache"), port));
+            if (dar && IsDarnerNew)
+            {
+                // a base nova guarda o cache em cache-next; o cache das versões antigas sobra sem uso: o LIMPAR leva os dois
+                var (next, oldCache) = (Darner.CacheDirIn(home, newBase: true), Darner.CacheDirIn(home, newBase: false));
+                list.Add(CacheItem(next, port, [oldCache]));
+                if (Directory.Exists(oldCache))
+                    list.Add(new(T("CACHE ANTIGO"), T("O cache de shaders das versões antigas do Darner: a versão instalada não usa mais. Pode apagar."),
+                        oldCache, Actions: [(_clearArmed == oldCache ? T("CONFIRMAR") : T("LIMPAR"), T("Apaga o cache de shaders deste port"), () => ClearCacheAsync(oldCache, port))]));
+            }
+            else list.Add(CacheItem(P(home, "cache"), port));
             list.Add(new(T("PORT INSTALADO"), six ? "sixmoon" : don ? "Donnie" : dar ? "Darner" : "Victory NVIDIA",
                 game is null ? null : six ? P(game, "sixmoon") : don ? P(game, Donnie.Folder) : dar ? P(game, Darner.Folder) : ResolveLaunchExe() ?? P(game, "victory.exe"), IsFile: !six && !don && !dar, Measure: six || don || dar));
         }
@@ -1798,9 +1809,10 @@ public partial class MainWindow : Window
         return list.ToArray();
     }
 
-    private FolderItem CacheItem(string? dir, string port) =>
+    /// <param name="more">Outras pastas de cache do mesmo port que o LIMPAR apaga junto (o cache antigo do Darner).</param>
+    private FolderItem CacheItem(string? dir, string port, string[]? more = null) =>
         new(T("CACHE DE SHADERS"), T("Shaders e pipelines já montados. Apagar libera o espaço, mas o jogo monta tudo de novo (engasga até lá; pré-compilar resolve)."),
-            dir, Actions: dir is null ? null : [(_clearArmed == dir ? T("CONFIRMAR") : T("LIMPAR"), T("Apaga o cache de shaders deste port"), () => ClearCacheAsync(dir, port))]);
+            dir, Actions: dir is null ? null : [(_clearArmed == dir ? T("CONFIRMAR") : T("LIMPAR"), T("Apaga o cache de shaders deste port"), () => ClearCacheAsync(dir, port, more))]);
 
     /// <summary>Jogo, pré-compilação, instalação ou download do port rodando: não dá para mexer nas pastas dele.</summary>
     private string? FoldersBlockedReason() =>
@@ -1851,7 +1863,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task ClearCacheAsync(string dir, string port)
+    private async Task ClearCacheAsync(string dir, string port, IReadOnlyList<string>? more = null)
     {
         if (Whiplash.IsWhiplash(port) && !System.IO.Path.GetFullPath(dir).Equals(System.IO.Path.Combine(WhiplashHome(port), "cache"), StringComparison.OrdinalIgnoreCase))
         { FoldersNote.Text = T("A pasta selecionada não é o cache de shaders."); return; }
@@ -1873,6 +1885,8 @@ public partial class MainWindow : Window
         try
         {
             var freed = await PortData.ClearAsync(dir);
+            foreach (var also in (more ?? []).Where(d => !d.Equals(dir, StringComparison.OrdinalIgnoreCase)))
+                freed += await PortData.ClearAsync(also);
             // sem cache, a pré-compilação feita com esse port não vale mais (em qualquer pasta do jogo)
             foreach (var key in _settings.Preloads.Keys.Where(k => port switch
                      {
@@ -2100,7 +2114,12 @@ public partial class MainWindow : Window
 
     // ---- espaço usado (gestão): quanto cada port ocupa, com LIMPAR mesmo no port que não está escolhido
 
-    private sealed record SpacePart(string Name, string? Dir, IBrush Color, string? CacheDir, string Port, string[]? Extra = null);
+    /// <param name="MoreCaches">Outras pastas de cache do port (o Darner: o cache-next da base nova e o cache das antigas).</param>
+    private sealed record SpacePart(string Name, string? Dir, IBrush Color, string? CacheDir, string Port, string[]? Extra = null, string[]? MoreCaches = null);
+
+    /// <summary>As pastas de cache do port que existem, a principal primeiro (o que o LIMPAR e o LIMPAR TODOS apagam).</summary>
+    private static List<string> CachesOf(SpacePart p) =>
+        new[] { p.CacheDir }.Concat(p.MoreCaches ?? []).OfType<string>().Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     private List<SpacePart> SpaceParts()
     {
@@ -2112,7 +2131,9 @@ public partial class MainWindow : Window
             new("Victory NVIDIA", PortData.Home("nvidia"), Pink, P(PortData.Home("nvidia"), "cache"), "nvidia"),
             new("sixmoon", PortData.Home("sixmoon"), new SolidColorBrush(Color.Parse("#B07CFF")), P(PortData.Home("sixmoon"), "cache"), "sixmoon"),
             new("Donnie", PortData.Home(Donnie.Key), new SolidColorBrush(Color.Parse("#FF2F93")), P(PortData.Home(Donnie.Key), "cache"), Donnie.Key),
-            new("Darner", PortData.Home(Darner.Key), new SolidColorBrush(Color.Parse("#5CEBFF")), P(PortData.Home(Darner.Key), "cache"), Darner.Key),
+            // o Darner: o cache-next da base nova e o cache das antigas (o que existir; medir e limpar os dois não faz mal)
+            new("Darner", PortData.Home(Darner.Key), new SolidColorBrush(Color.Parse("#5CEBFF")), Darner.CacheDirIn(PortData.Home(Darner.Key)), Darner.Key,
+                MoreCaches: Darner.CacheDirsIn(PortData.Home(Darner.Key))),
             new("cool_fox", CoolFox.Home, new SolidColorBrush(Color.Parse("#3DB5FF")), CoolFox.CacheDir, "coolfox"),
             new("foxhound", Foxhound.Home, new SolidColorBrush(Color.Parse("#FFD166")), Foxhound.CacheDir, "foxhound"),
             new("VIctory AMD", HasFolder ? VamdDirFor("vamd") : null, new SolidColorBrush(Color.Parse("#D8434F")), HasFolder ? VictoryAmd.CacheDir(VamdDirFor("vamd")) : null, "vamd"),
@@ -2190,12 +2211,13 @@ public partial class MainWindow : Window
                                        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), MinWidth = 70, TextAlignment = TextAlignment.Right };
             Grid.SetColumn(sizes[i], 2);
             row.Children.Add(sizes[i]);
-            if (part.CacheDir is { } cache && Directory.Exists(cache))
+            var partCaches = CachesOf(part); // o Darner pode ter duas (cache-next e cache)
+            if (partCaches is [var cache, ..])
             {
                 var clear = new Button { Content = _clearArmed == cache ? T("CONFIRMAR") : T("LIMPAR CACHE"), Padding = new Thickness(10, 5), FontSize = 10 };
                 clear.Classes.Add("ghost");
                 ToolTip.SetTip(clear, T("Apaga o cache de shaders deste port (o jogo monta de novo)"));
-                clear.Click += async (_, _) => await ClearCacheAsync(cache, part.Port);
+                clear.Click += async (_, _) => await ClearCacheAsync(cache, part.Port, partCaches);
                 Grid.SetColumn(clear, 3);
                 row.Children.Add(clear);
             }
@@ -8228,9 +8250,12 @@ public partial class MainWindow : Window
         Bindings.DirOverride = IsScarlett ? Scarlett.Home : IsLeila ? Leila.Home : IsDarner ? Darner.Home : IsDonnie ? Donnie.Home : null;
         Bindings.DefaultsOverride = IsDonnie ? Bindings.DonnieDefaults : null;
         Bindings.DefaultOther = IsDonnie ? Bindings.DonnieOther : [];
-        Bindings.AllowWheel = IsDonnie;
+        // Darner da base nova: as teclas no controls.ini (o mesmo do F1 > Controls), não no bindings.ini (DarnerControls)
+        var darnerNew = IsDarner && IsDarnerNew;
+        Bindings.AllowWheel = IsDonnie || darnerNew; // o Donnie e o Darner da base nova aceitam a rodinha (WheelUp / WheelDown)
         BindingsResetBtn.Content = Cap(IsScarlett || IsLeila || IsDarner || IsDonnie ? T("PADRÃO") : T("PADRÃO DO VICTORY")).Replace("victory", "Victory");
         BindingsPortBtn.IsVisible = IsFoxhound;
+        ToolTip.SetTip(BindingsResetBtn, darnerNew ? T("Volta as teclas para as do perfil Darner (a sensibilidade fica)") : T("Volta as teclas e a sensibilidade para as que vêm com o Victory"));
         // a sensibilidade do mouse do Donnie é a do CONFIGURAR / F1 (o mouse nativo), não a linha do bindings.ini
         SensitivityRow.IsVisible = !fixedKeys && !IsDonnie;
         BindingsResetBtn.IsVisible = !fixedKeys;
@@ -8263,6 +8288,7 @@ public partial class MainWindow : Window
             : IsFoxhound ? T("As teclas do foxhound agora (o teclado vira um controle de Xbox). Para trocar, use o botão TROCAR NA JANELA DO FOXHOUND: a mudança vale até com o jogo aberto.")
             : IsSixmoon ? T("No sixmoon as teclas se trocam no F1 dentro do jogo (CONTROLES). O controle funciona junto com o teclado.")
             : IsDonnie ? T("Clique numa tecla e aperte a nova (ou clique com o mouse). Valem com \"Teclado e mouse\" ligado (CONFIGURAR ou F1 > CONTROLES); a sensibilidade do mouse fica no CONFIGURAR. Dirigindo, W acelera e S freia. O controle funciona junto com o teclado.")
+            : darnerNew ? T("Clique numa tecla e aperte a nova (ou clique com o mouse, ou gire a rodinha). As teclas ficam no controls.ini, o mesmo arquivo do F1 > Controls dentro do jogo: o que mudar lá aparece aqui. Vale na próxima vez que o jogo abrir.")
             : T("Clique numa tecla e aperte a nova (ou clique com o mouse). + adiciona mais uma tecla para o mesmo botão. Cada mudança já fica salva e vale ao clicar em JOGAR.");
         if (fixedKeys)
         {
@@ -8273,16 +8299,24 @@ public partial class MainWindow : Window
             BindingsOverlay.IsVisible = true;
             return;
         }
-        _binds = Bindings.Load();
+        if (darnerNew) // um controls.ini que o F1 já tinha (ao lado do darner.exe...) vira o da pasta do Darner, uma vez
+            try { if (!PreviewMode) DarnerControls.Migrate(DarnerExe, DarnerControls.FilePath, Darner.DataDir); } catch (Exception ex) { Debug.WriteLine($"darner controls.ini: {ex.Message}"); }
+        _binds = darnerNew ? DarnerControls.Load(DarnerControls.FilePath, DarnerControls.LegacyFile) : Bindings.Load();
         _capture = null;
         _bindsLoading = true;
+        // a sensibilidade do Darner da base nova é um multiplicador (1,0 = padrão), não a do analógico do Victory (0,135)
+        (SensitivitySlider.Minimum, SensitivitySlider.Maximum, SensitivitySlider.SmallChange, SensitivitySlider.LargeChange) =
+            darnerNew ? (0.1, 5.0, 0.05, 0.25) : (0.02, 0.5, 0.005, 0.025);
+        SensitivityHint.Text = darnerNew ? T("Multiplica o giro da câmera (o mesmo valor do F1; [ e ] mudam no jogo). Padrão: 1,0.")
+                                         : T("Quanto a câmera gira por movimento do mouse. Padrão: 0,135.");
         SensitivitySlider.Value = _binds.Sensitivity;
         _bindsLoading = false;
-        SensitivityText.Text = _binds.Sensitivity.ToString("0.000", CultureInfo.InvariantCulture);
+        SensitivityText.Text = _binds.Sensitivity.ToString(darnerNew ? "0.00" : "0.000", CultureInfo.InvariantCulture);
         BindingsNote.Text = "";
         BindingsMnkOff.IsVisible = IsScarlett ? _settings.ScarlettOptions.GetValueOrDefault("SCARLETT_MNK") == "0"
             : IsLeila ? _settings.LeilaOptions.GetValueOrDefault("LEILA_MNK") == "0"
-            : IsDarner ? !IsDarnerNew && DarnerSettings.Current().GetValueOrDefault("DARNER_MNK") != "1"
+            : darnerNew ? !PreviewMode && !DarnerControls.Current(DarnerControls.FilePath, DarnerControls.LegacyFile).Enabled // enabled = 1 no controls.ini
+            : IsDarner ? DarnerSettings.Current().GetValueOrDefault("DARNER_MNK") != "1"
             : IsDonnie ? DonnieSettings.Current().GetValueOrDefault("DONNIE_MNK") != "1" : !MnkWanted;
         BuildBindingsList();
         BindingsOverlay.IsVisible = true;
@@ -8436,6 +8470,14 @@ public partial class MainWindow : Window
         SetCaptured(name);
     }
 
+    /// <summary>A rodinha do mouse como tecla (WheelUp / WheelDown), nos ports que aceitam: só no Darner da base nova por enquanto.</summary>
+    private void OnCaptureWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (_capture is null || _tkMode || _ldrMode || !BindingsOverlay.IsVisible || !(IsDarner && IsDarnerNew) || e.Delta.Y == 0) return;
+        e.Handled = true;
+        SetCaptured(e.Delta.Y > 0 ? "WheelUp" : "WheelDown");
+    }
+
     private void SetCaptured(string key)
     {
         if (_tkMode) { SetTrueKeysCaptured(key); return; }
@@ -8462,8 +8504,9 @@ public partial class MainWindow : Window
     private void OnSensitivityChanged()
     {
         if (_tkMode) { OnTrueKeysSensitivityChanged(Math.Round(SensitivitySlider.Value, 2)); return; }
-        var v = Math.Round(SensitivitySlider.Value, 3);
-        SensitivityText.Text = v.ToString("0.000", CultureInfo.InvariantCulture);
+        var darnerNew = IsDarner && IsDarnerNew; // o multiplicador do controls.ini (duas casas, como o F1 grava)
+        var v = Math.Round(SensitivitySlider.Value, darnerNew ? 2 : 3);
+        SensitivityText.Text = v.ToString(darnerNew ? "0.00" : "0.000", CultureInfo.InvariantCulture);
         if (_bindsLoading || !BindingsOverlay.IsVisible) return;
         _binds.Sensitivity = v;
         SaveBindings(null);
@@ -8473,7 +8516,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            Bindings.Save(_binds);
+            if (IsDarner && IsDarnerNew) DarnerControls.Save(_binds, DarnerControls.FilePath, DarnerControls.LegacyFile);
+            else Bindings.Save(_binds);
             BindingsNote.Foreground = warning is null ? Green : Yellow;
             BindingsNote.Text = warning ?? T("✓ Salvo. Vale quando você clicar em JOGAR.");
         }
@@ -8488,10 +8532,12 @@ public partial class MainWindow : Window
     {
         try
         {
-            Bindings.Reset();
+            var darnerNew = IsDarner && IsDarnerNew;
+            if (darnerNew) DarnerControls.Reset(DarnerControls.FilePath); // profile = darner, sem as linhas de tecla
+            else Bindings.Reset();
             OpenBindings();
             BindingsNote.Foreground = Green;
-            BindingsNote.Text = IsDonnie ? T("Teclas de volta ao padrão do Donnie.") : T("Teclas de volta ao padrão do Victory.");
+            BindingsNote.Text = IsDonnie ? T("Teclas de volta ao padrão do Donnie.") : darnerNew ? T("Teclas de volta ao padrão do Darner.") : T("Teclas de volta ao padrão do Victory.");
         }
         catch (Exception ex)
         {
@@ -8506,11 +8552,12 @@ public partial class MainWindow : Window
         try
         {
             if (IsScarlett) { _settings.ScarlettOptions.Remove("SCARLETT_MNK"); _settings.Save(); } // volta ao Automático
-            else if (IsDarner) { if (!IsDarnerNew) DarnerSettings.Save(new Dictionary<string, string> { ["DARNER_MNK"] = "1" }); }
+            else if (IsDarner && IsDarnerNew) DarnerControls.SetEnabled(DarnerControls.FilePath, DarnerControls.LegacyFile, true); // enabled = 1 no controls.ini
+            else if (IsDarner) DarnerSettings.Save(new Dictionary<string, string> { ["DARNER_MNK"] = "1" });
             else if (IsDonnie) DonnieSettings.Save(new Dictionary<string, string> { ["DONNIE_MNK"] = "1" });
             else VictorySettings.Save(new Dictionary<string, string> { ["VICTORY_MNK"] = "1" });
             BindingsMnkOff.IsVisible = false;
-            if (!File.Exists(Bindings.FilePath)) Bindings.Save(_binds); // já deixa o arquivo com as teclas da tela
+            if (!(IsDarner && IsDarnerNew) && !File.Exists(Bindings.FilePath)) Bindings.Save(_binds); // já deixa o arquivo com as teclas da tela
             BindingsNote.Foreground = Green;
             BindingsNote.Text = T("✓ Mouse e teclado ligado.");
             if (SettingsOverlay.IsVisible) OpenSettings(); // a lista de configurações por trás mostra o novo valor
