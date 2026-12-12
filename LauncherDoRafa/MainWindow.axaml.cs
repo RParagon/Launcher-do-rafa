@@ -632,7 +632,8 @@ public partial class MainWindow : Window
             SetStatus(F("Saves do sixmoon trazidos para a pasta escolhida ({0}). O que estava lá virou backup.", brought), Green);
 
         // pasta salva é a do XEN (escolha errada de antes): passa para a do jogo, logo acima dela
-        if (HasFolder && GameLocator.FixPortFolder(_cfg, _settings.GamePath) is var fixedPath && fixedPath != _settings.GamePath)
+        // (ou a de outro port ou do launcher, com o jogo uma ou duas pastas acima: report #110)
+        if (HasFolder && GameLocator.FixPortFolder(_cfg, _settings.GamePath, _settings.InstallDir) is var fixedPath && fixedPath != _settings.GamePath)
         {
             _settings.GamePath = fixedPath;
             _settings.Save();
@@ -4146,18 +4147,28 @@ public partial class MainWindow : Window
         var path = result.FirstOrDefault()?.TryGetLocalPath();
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        // Escolheu a pasta do XEN (dentro da pasta do jogo)? A do jogo é a de cima.
-        path = GameLocator.FixPortFolder(_cfg, path);
+        // Escolheu a pasta do XEN (dentro da pasta do jogo), ou a de outro port ou do launcher? A do jogo é a de cima.
+        path = GameLocator.FixPortFolder(_cfg, path, _settings.InstallDir);
         // Escolheu a pasta de cima (ex.: F:\)? Procura o build logo abaixo.
         var below = await Task.Run(() => GameLocator.FindBelow(_cfg, path));
         if (below != null) path = below;
+        await UseGameFolderAsync(path);
+    }
 
+    /// <summary>Passa a usar esta pasta do jogo (escolhida, ou a sugerida no aviso de pasta de port) e instala o port nela.</summary>
+    private async Task UseGameFolderAsync(string path)
+    {
         _settings.GamePath = path;
         _settings.Save();
+        // dentro do OneDrive: avisa quando ficar pronto (antes, o status da instalação passaria por cima). Report #113
+        _oneDriveWarnPending = GameLocator.InOneDrive(path);
         RefreshPath();
         _ = SyncServerExtrasAsync(); // pasta nova: os extras do painel vão para ela
         await CheckAndUpdateAsync(installNew: true); // escolheu a pasta para instalar: instala
     }
+
+    /// <summary>A pasta do jogo acabou de ser escolhida dentro do OneDrive: o próximo "pronto" avisa (uma vez).</summary>
+    private bool _oneDriveWarnPending;
 
     // ------------------------------------------------------------------ mods e pacotes (torrents da pasta Extras)
 
@@ -4575,10 +4586,12 @@ public partial class MainWindow : Window
     {
         // Pasta sem o jogo: o caminho fica amarelo com ⚠ e a explicação vai na dica (a linha de status já avisa).
         var noGame = HasFolder && (!HasGame || GameLocator.MissingFiles(_cfg, _settings.GamePath).Count > 0);
+        ErrorReports.GameInOneDrive = HasFolder && GameLocator.InOneDrive(_settings.GamePath);
+        var wrong = noGame ? GameLocator.WrongFolder(_cfg.GameExeNames, _settings.GamePath, _settings.InstallDir) : null;
         PathText.Text = !HasFolder ? T("Nenhuma pasta selecionada") : noGame ? "⚠ " + _settings.GamePath : _settings.GamePath;
         PathText.Foreground = !HasFolder ? new SolidColorBrush(Color.Parse("#80FFFFFF")) : noGame ? Yellow : Brushes.White;
         ToolTip.SetTip(PathText, !HasFolder ? null
-            : noGame ? _settings.GamePath + Environment.NewLine + (HasGame
+            : noGame ? _settings.GamePath + Environment.NewLine + (wrong is { } w ? "⚠ " + GameLocator.WrongFolderAdvice(w) : HasGame
                 ? T("⚠ A pasta está incompleta: faltam arquivos do jogo ao lado do game_scarlett_master.exe. Copie o dump inteiro.")
                 : T("⚠ Não achei o game_scarlett_master.exe nesta pasta. Escolha a pasta do seu build."))
             : _settings.GamePath);
@@ -4978,6 +4991,15 @@ public partial class MainWindow : Window
             SetPrimary(T("JOGAR MESMO ASSIM"), PlayIcon, PlayAction);
             return;
         }
+        // a pasta acabou de ser escolhida dentro do OneDrive: avisa uma vez, com o botão para escolher outra (report #113)
+        if (_oneDriveWarnPending)
+        {
+            _oneDriveWarnPending = false;
+            SetStatus(T("⚠ A pasta do jogo está dentro do OneDrive. Com os \"Arquivos sob demanda\", ele deixa arquivos só na nuvem e o jogo trava ou cai ao abrir. Mova a pasta para fora do OneDrive (ex.: C:\\Jogos\\GTA VI) e escolha ela de novo, ou clique com o botão direito nela e escolha \"Sempre manter neste dispositivo\"."), Yellow);
+            SetPrimary(T("JOGAR"), PlayIcon, PlayAction);
+            ShowStatusAction(FixAction.ChangeFolder, T("ESCOLHER OUTRA PASTA"));
+            return;
+        }
         // foxhound 0.8.3 ou mais nova sem o perfil do título: roda, mas sem 1440p, DLSS, FSR, geração de quadros e com
         // texturas lisas (Discord, 04/12: "antes eu conseguia jogar, mas agora não deixa mais"). A 0.8.2 não precisa dele.
         if (IsFoxhound && Foxhound.NeedsTitleProfile(Installed?.Tag) && !Foxhound.HasTitleProfile(_settings.GamePath))
@@ -5039,6 +5061,8 @@ public partial class MainWindow : Window
         if (!HasGame) return null;
         var missing = GameLocator.MissingFiles(_cfg, _settings.GamePath);
         if (missing.Count == 0) return null;
+        if (!GameLocator.IsPortFolder(_settings.GamePath) && GameLocator.WrongFolder(_cfg.GameExeNames, _settings.GamePath, _settings.InstallDir) is { } wrong)
+            return "⚠ " + GameLocator.WrongFolderAdvice(wrong);
         if (GameLocator.IsPortFolder(_settings.GamePath))
             return T("⚠ Esta é a pasta do RAZDA4A XEN, não a do jogo. Escolha a pasta do seu dump (a de cima, com o game_scarlett_master.exe e as DLLs dele) em ALTERAR, e apague a cópia do game_scarlett_master.exe que está aqui.");
         if (GameLocator.LooksLikeSourceCode(_settings.GamePath))
@@ -5084,10 +5108,26 @@ public partial class MainWindow : Window
     /// <summary>O Victory está na pasta, mas falta o jogo (o dump de cada um, que o launcher não fornece).</summary>
     private void SetNeedGame()
     {
-        SetStatus(F("{0} pronto. Falta só apontar a pasta com o seu dump do jogo.", EngineName), Yellow);
         Progress.IsVisible = false;
         ChangeFolderBtn.IsEnabled = true;
         RefreshPath();
+        // a pasta escolhida é a de um port ou do launcher (report #110): diz qual escolher e, achando o jogo acima, usa ela
+        if (HasFolder && GameLocator.WrongFolder(_cfg.GameExeNames, _settings.GamePath, _settings.InstallDir) is { } wrong)
+        {
+            if (wrong.Above is { } above)
+            {
+                // curto, para caber no status: o caminho inteiro e o porquê ficam na dica do caminho
+                SetStatus(F("⚠ Esta é a pasta de um port ou do launcher, não a do jogo. O jogo está em {0}.", above), Yellow);
+                SetPrimary(T("USAR A PASTA DO JOGO"), FolderIcon, () => UseGameFolderAsync(above));
+            }
+            else
+            {
+                SetStatus("⚠ " + GameLocator.WrongFolderAdvice(wrong), Yellow);
+                SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
+            }
+            return;
+        }
+        SetStatus(F("{0} pronto. Falta só apontar a pasta com o seu dump do jogo.", EngineName), Yellow);
         SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
     }
 
@@ -8883,6 +8923,13 @@ public partial class MainWindow : Window
             case "erro": // o botão com texto longo (TENTAR NOVAMENTE)
                 SetError(T("Não foi possível conectar ao GitHub"), () => Task.CompletedTask);
                 break;
+            case "pastaport": // escolheu a pasta de um port (report #110): diz qual escolher, com o botão para usar a do jogo
+                VersionInstalled.Text = _latest!.Tag;
+                PathText.Text = @"⚠ E:\Games\GTA VI\Launcher do Rafa\sixmoon"; PathText.Foreground = Yellow;
+                SetStatus(F("⚠ Esta é a pasta de um port ou do launcher, não a do jogo. O jogo está em {0}.", @"E:\Games\GTA VI"), Yellow);
+                Progress.IsVisible = false;
+                SetPrimary(T("USAR A PASTA DO JOGO"), FolderIcon, null);
+                break;
             case "nogame":
                 VersionInstalled.Text = _latest!.Tag;
                 PathText.Text = "⚠ " + PathText.Text; PathText.Foreground = Yellow;
@@ -8897,14 +8944,14 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 OpenSettings();
                 break;
-            case "pccheck" or "antesdejogar" or "aviso" or "recomendado":
+            case "pccheck" or "pccheckpasta" or "antesdejogar" or "aviso" or "recomendado":
                 VersionInstalled.Text = _latest!.Tag;
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                _pcItems = DemoPcItems();
+                _pcItems = state == "pccheckpasta" ? DemoFolderPcItems() : DemoPcItems();
                 ShowPcCheckButton();
-                if (state == "pccheck") OpenPcCheck(beforePlay: false);
+                if (state is "pccheck" or "pccheckpasta") OpenPcCheck(beforePlay: false);
                 if (state == "antesdejogar") OpenPcCheck(beforePlay: true);
                 if (state == "aviso")
                 {

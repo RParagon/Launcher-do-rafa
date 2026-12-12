@@ -30,13 +30,163 @@ public static class GameLocator
 
     /// <summary>
     /// Corrige uma escolha comum: a pasta do XEN (às vezes com uma cópia do game_scarlett_master.exe dentro, sem o
-    /// resto do dump). Se a pasta de cima tem o jogo, devolve ela; senão, a própria pasta.
+    /// resto do dump). Se a pasta de cima tem o jogo, devolve ela; senão, a própria pasta. Vale também para a pasta de
+    /// qualquer port ou do launcher (LooksLikePortFolder) com o jogo uma ou duas pastas acima (report #110).
     /// </summary>
-    public static string FixPortFolder(Config cfg, string path)
+    public static string FixPortFolder(Config cfg, string path, string? launcherDir = null)
     {
-        if (!IsPortFolder(path)) return path;
-        var parent = Path.GetDirectoryName(Path.GetFullPath(path).TrimEnd('\\', '/'));
-        return parent is not null && LooksLikeGameFolder(cfg, parent) ? parent : path;
+        if (IsPortFolder(path))
+        {
+            var parent = Path.GetDirectoryName(Path.GetFullPath(path).TrimEnd('\\', '/'));
+            return parent is not null && LooksLikeGameFolder(cfg, parent) ? parent : path;
+        }
+        return WrongFolder(cfg.GameExeNames, path, launcherDir) is { Above: { } above } ? above : path;
+    }
+
+    // ------------------------------------------------------------------ a pasta de um port, não a do jogo
+
+    /// <summary>
+    /// As pastas que o launcher e os ports criam: a do launcher instalado ("Launcher do Rafa", com os dados dos ports
+    /// dentro: victory, sixmoon, donnie, darner...) e a de cada port dentro da pasta do jogo.
+    /// </summary>
+    public static readonly string[] PortFolderNames =
+    [
+        Installer.FolderName, "LauncherDoRafa", "victory", "sixmoon", Xen.Folder, CoolFox.Folder, Foxhound.Folder, VictoryAmd.Folder,
+        JaxeNvidia.Folder, OldWolf.Folder, Belobug.Folder, Bogdy.Folder, SandBar.Folder, MiniVi.Folder, Turing.Folder, ReVictory.Folder,
+        Leila.Folder, Scarlett.Folder, Mandy.Folder, Donnie.Folder, Donnie.AmdFolder, Darner.Folder, LarpXmem.Folder,
+        Whiplash.AmdFolder, Whiplash.NvidiaFolder, Larp.NvidiaPort.Folder, Larp.AmdPort.Folder, Larp.IcePort.Folder,
+        Larp.DilihPort.Folder, Larp.VodkaPort.Folder, Larp.Sixmoon3Port.Folder, Larp.ClancyPort.Folder, Larp.SherexPort.Folder,
+        Larp.GellhornPort.Folder, Larp.Coop4Port.Folder, Larp.AlphaPort.Folder, Larp.AlphaAmdPort.Folder,
+    ];
+
+    /// <summary>Os programas dos ports e do launcher (victory*.exe também conta: victory-amd.exe, victory-xmem.exe...).</summary>
+    public static readonly string[] PortExeNames =
+    [
+        Installer.ExeName, "larp.exe", "vodka.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
+        "jaxe.exe", "sixmoon.exe", "leonida.exe", "leila.exe", "MiniXS.exe", "MiniVI.exe", "Foxhound.exe", "whiplash.exe",
+        "whiplash-nvidia.exe", Xen.RuntimeExe, Scarlett.RuntimeExe,
+    ];
+
+    /// <summary>
+    /// Sinais de que a pasta é a de um port ou do launcher, e não a do jogo: tem o programa de um port (larp.exe,
+    /// darner.exe, victory*.exe...), ela ou uma das duas de cima tem o nome da pasta de um port ou do launcher, ou fica
+    /// dentro da pasta onde o launcher foi instalado. Não olha se o jogo está ali (WrongFolder faz isso).
+    /// Report #110: escolheram "E:\Games\GTA VI\Launcher do Rafa\sixmoon" e o port disse que faltavam 12 arquivos.
+    /// </summary>
+    public static bool LooksLikePortFolder(string path, string? launcherDir = null)
+    {
+        try
+        {
+            if (PortPathSign(path)) return true;
+            var full = Path.GetFullPath(path).TrimEnd('\\', '/');
+            if (launcherDir is { Length: > 0 }
+                && Path.GetFullPath(launcherDir).TrimEnd('\\', '/') is var ld
+                && (full.Equals(ld, StringComparison.OrdinalIgnoreCase) || full.StartsWith(ld + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                return true;
+            if (!Directory.Exists(full)) return false;
+            return Directory.EnumerateFiles(full, "*.exe", SearchOption.TopDirectoryOnly).Select(Path.GetFileName)
+                .Any(n => n is not null && (PortExeNames.Contains(n, StringComparer.OrdinalIgnoreCase)
+                                            || n.StartsWith("victory", StringComparison.OrdinalIgnoreCase)));
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Só pelo caminho (sem abrir nada: serve para o caminho que vem no log de um port): a pasta ou uma das duas de cima
+    /// tem o nome da pasta de um port ou do launcher. Um caminho que termina num .exe é o do jogo achado, não conta.
+    /// </summary>
+    public static bool PortPathSign(string path)
+    {
+        var parts = path.Trim().TrimEnd('\\', '/').Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || parts[^1].EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+        return parts.Reverse().Take(3).Any(p => PortFolderNames.Contains(p, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A pasta uma ou duas acima desta que tem o jogo (o game_scarlett_master.exe). null = nenhuma.</summary>
+    public static string? GameAbove(IReadOnlyCollection<string> gameExeNames, string path, int levels = 2)
+    {
+        if (gameExeNames.Count == 0) return null;
+        try
+        {
+            var d = new DirectoryInfo(Path.GetFullPath(path).TrimEnd('\\', '/')).Parent;
+            for (var i = 0; i < levels && d is not null; i++, d = d.Parent)
+                if (gameExeNames.Any(n => File.Exists(Path.Combine(d.FullName, n)))) return d.FullName;
+        }
+        catch { /* sem acesso a uma pasta de cima: para ali */ }
+        return null;
+    }
+
+    /// <summary>A pasta tem algo do próprio jogo além do .exe: os .rpf ou as DLLs dele (a cópia do .exe sozinha não conta).</summary>
+    private static bool HasGameData(string path)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(path, "*.rpf", SearchOption.TopDirectoryOnly).Any()
+                   || RequiredFiles.Where(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).Any(f => File.Exists(Path.Combine(path, f)));
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// A pasta escolhida é a de um port ou do launcher, e não a do jogo: sem os arquivos do jogo (.rpf e DLLs) e com os
+    /// sinais de LooksLikePortFolder. Above = a pasta uma ou duas acima com o jogo, para sugerir (null = não achou).
+    /// null = não parece ser esse o caso.
+    /// </summary>
+    public static (string Folder, string? Above)? WrongFolder(IReadOnlyCollection<string> gameExeNames, string path, string? launcherDir = null)
+    {
+        try
+        {
+            if (!Directory.Exists(path) || HasGameData(path) || !LooksLikePortFolder(path, launcherDir)) return null;
+            return (Path.GetFullPath(path).TrimEnd('\\', '/'), GameAbove(gameExeNames, path));
+        }
+        catch { return null; }
+    }
+
+    /// <summary>O que dizer de uma pasta de WrongFolder: qual pasta escolher.</summary>
+    public static string WrongFolderAdvice((string Folder, string? Above) wrong) =>
+        wrong.Above is { } above
+            ? Tr.F("A pasta escolhida ({0}) é a de um port ou do launcher, não a do jogo. O jogo está em {1}: escolha essa pasta, a que tem o game_scarlett_master.exe e os arquivos .rpf.", wrong.Folder, above)
+            : Tr.F("A pasta escolhida ({0}) é a de um port ou do launcher, não a do jogo. Escolha a pasta onde está o game_scarlett_master.exe, junto com os arquivos .rpf do jogo (não a pasta do launcher nem a de um port).", wrong.Folder);
+
+    // ------------------------------------------------------------------ OneDrive
+
+    /// <summary>
+    /// A pasta está dentro do OneDrive: abaixo de uma das pastas das variáveis OneDrive, OneDriveConsumer ou
+    /// OneDriveCommercial, ou com uma pasta do caminho começando com "OneDrive" ("OneDrive - Empresa"). Com os
+    /// "Arquivos sob demanda", o OneDrive deixa arquivos só na nuvem e o jogo trava ou cai ao ler (report #113:
+    /// %USERPROFILE%\OneDrive\Documentos\GTA 6). env = de onde ler as variáveis (os testes passam outro).
+    /// </summary>
+    public static bool InOneDrive(string path, Func<string, string?>? env = null)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        env ??= Environment.GetEnvironmentVariable;
+        static string Norm(string p) => p.Trim().Replace('/', '\\').TrimEnd('\\');
+        var p = Norm(path);
+        foreach (var name in new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" })
+            if (env(name) is { Length: > 3 } root && Norm(root) is var r
+                && (p.Equals(r, StringComparison.OrdinalIgnoreCase) || p.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase)))
+                return true;
+        return p.Split('\\', StringSplitOptions.RemoveEmptyEntries).Any(s => s.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// O arquivo está só na nuvem (um "espaço reservado" do OneDrive e de outros serviços): Offline, ou
+    /// RECALL_ON_DATA_ACCESS (0x400000) / RECALL_ON_OPEN (0x40000). Ler um desses baixa o arquivo na hora (ou trava).
+    /// </summary>
+    public static bool CloudOnly(FileAttributes a) =>
+        (a & FileAttributes.Offline) != 0 || ((int)a & 0x400000) != 0 || ((int)a & 0x40000) != 0;
+
+    /// <summary>Quantos .rpf da pasta do jogo (e de pack\) estão só na nuvem. Só lê os atributos, não baixa nada.</summary>
+    public static int CloudOnlyFiles(string gameDir)
+    {
+        try
+        {
+            var files = Directory.EnumerateFiles(gameDir, "*.rpf", SearchOption.TopDirectoryOnly);
+            var pack = Path.Combine(gameDir, "pack");
+            if (Directory.Exists(pack)) files = files.Concat(Directory.EnumerateFiles(pack, "*.rpf", SearchOption.AllDirectories).Take(2000));
+            return files.Count(f => { try { return CloudOnly(File.GetAttributes(f)); } catch { return false; } });
+        }
+        catch { return 0; }
     }
 
     /// <summary>
