@@ -69,26 +69,29 @@ jobs:
             unzip -tq "$work/$name" >/dev/null
             # vodka.exe na raiz; se o zip tem tudo dentro de uma pasta só (o normal deles), refaz sem ela
             python3 -I - "$work/$name" "$work/$PACKAGE" <<'PY'
-          import shutil, sys, zipfile
+          import sys, zipfile
           src, dst = sys.argv[1], sys.argv[2]
           with zipfile.ZipFile(src) as z:
-              names = [i.filename for i in z.infolist()]
-              if "vodka.exe" in names:
-                  shutil.copyfile(src, dst)
-                  sys.exit(0)
+              # o Compress-Archive do Windows PowerShell grava "Sherex-AMD-1.15.28\vodka.exe": a barra invertida é a
+              # pasta (no Linux o unzip a lia como parte do nome e não achava o vodka.exe)
+              items = [(i, i.filename.replace("\\", "/")) for i in z.infolist()]
+              names = {n for _, n in items}
               tops = {n.split("/", 1)[0] for n in names}
-              if len(tops) != 1 or f"{next(iter(tops))}/vodka.exe" not in names:
+              if "vodka.exe" in names:
+                  top = ""
+              elif len(tops) == 1 and f"{next(iter(tops))}/vodka.exe" in names:
+                  top = next(iter(tops)) + "/"
+              else:
                   sys.exit("O pacote não tem o vodka.exe (nem numa pasta só).")
-              top = next(iter(tops)) + "/"
               with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
-                  for i in z.infolist():
-                      rest = i.filename[len(top):]
-                      if not rest or i.is_dir():
+                  for i, n in items:
+                      rest = n[len(top):]
+                      if not rest or i.is_dir() or n.endswith("/"):
                           continue
-                      if "\\" in rest or rest.startswith("/") or ".." in rest.split("/"):
+                      if rest.startswith("/") or ".." in rest.split("/") or ":" in rest:
                           sys.exit(f"caminho estranho no pacote: {i.filename}")
                       out.writestr(zipfile.ZipInfo(rest, i.date_time), z.read(i), zipfile.ZIP_DEFLATED, 9)
-              print(f"Pacote refeito sem a pasta {top}")
+              print(f"Pacote refeito sem a pasta {top or '(nenhuma)'}")
           PY
             unzip -Z1 "$work/$PACKAGE" | grep -qx 'vodka.exe' || { echo "O $PACKAGE não tem o vodka.exe."; return 1; }
             unzip -Z1 "$work/$PACKAGE" | grep -q '^shader-replace-amd-wide/' || { echo "O $PACKAGE não tem os shaders AMD (shader-replace-amd-wide)."; return 1; }
