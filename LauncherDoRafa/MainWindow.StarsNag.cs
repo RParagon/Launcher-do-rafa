@@ -36,12 +36,12 @@ public partial class MainWindow
             {
                 // quem já deu estrela: o convite para um amigo vai para a área de transferência
                 if (Clipboard is { } cb) await cb.SetTextAsync(InviteText);
-                StarsNagGoText.Text = T("✓ COPIADO");
+                StarsNagGoText.Text = Cap(T("✓ COPIADO"));
                 StarsNagLaterBtn.IsEnabled = StarsNagCloseBtn.IsEnabled = true;
                 return;
             }
             OpenUrl(RepoUrl);
-            StarsNagGoText.Text = T("VALEU!");
+            StarsNagGoText.Text = Cap(T("VALEU!"));
             StarsNagLaterBtn.IsEnabled = StarsNagCloseBtn.IsEnabled = true;
             _settings.StarsNagLast = DateTime.Now;
             _settings.Save();
@@ -82,14 +82,14 @@ public partial class MainWindow
     private void ShowStarsNag()
     {
         var done = _settings.StarsNagDone;
-        StarsNagGoText.Text = done ? T("COPIAR CONVITE") : T("DAR ESTRELA");
+        StarsNagGoText.Text = done ? Cap(T("COPIAR CONVITE")) : T("Dar estrela");
         StarsNagDoneBtn.Content = T("Já dei");
         StarsNagDoneBtn.IsVisible = !done; // quem já deu: só o convite e o AGORA NÃO
-        StarsNagTitle.Text = done ? T("Chama um amigo?") : T("Curtiu a partida?");
+        StarsNagTitle.Text = done ? T("Chama um amigo?").ToUpperInvariant() : T("Curtiu a partida?").ToUpperInvariant();
         Avalonia.Controls.ToolTip.SetTip(StarsNagGoBtn, done ? InviteText : T("Abre o repositório no GitHub: entre (criar conta é grátis) e clique em \"Star\"."));
         if (done && !PreviewMode) { _settings.StarsNagAfterDone++; _settings.StarsNagStarts = 0; }
         StarsNagLaterBtn.IsEnabled = StarsNagCloseBtn.IsEnabled = true;
-        StarsNagLaterBtn.Content = T("AGORA NÃO");
+        StarsNagLaterBtn.Content = T("Agora não");
         UpdateStarsNag();
         StarsNagOverlay.IsVisible = true;
         _settings.StarsNagLast = DateTime.Now;
@@ -111,6 +111,22 @@ public partial class MainWindow
             : stars is { } st
                 ? F("Uma estrela no GitHub ajuda o launcher a chegar em mais gente. São {0} de {1}.", st.ToString("N0", Tr.Culture), goal.ToString("N0", Tr.Culture))
                 : T("Uma estrela no GitHub ajuda o launcher a chegar em mais gente. É grátis e leva 10 segundos.");
+        // maquete: o "677 de 1.000" em negrito amarelo
+        if (!_settings.StarsNagDone && stars is { } st2)
+        {
+            var nums = F("{0} de {1}", st2.ToString("N0", Tr.Culture), goal.ToString("N0", Tr.Culture));
+            var full = StarsNagFact.Text ?? "";
+            var at = full.LastIndexOf(nums, StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                StarsNagFact.Inlines = new Avalonia.Controls.Documents.InlineCollection
+                {
+                    new Avalonia.Controls.Documents.Run(full[..at]),
+                    new Avalonia.Controls.Documents.Run(nums) { FontWeight = Avalonia.Media.FontWeight.Bold, Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FFD166")) },
+                    new Avalonia.Controls.Documents.Run(full[(at + nums.Length)..]),
+                };
+            }
+        }
         StarsNagBar.Value = stars is { } s ? Math.Min(100, 100.0 * s / goal) : 0;
         StarsNagBar.IsVisible = stars is not null;
     }
@@ -123,5 +139,14 @@ public partial class MainWindow
     {
         _nagOnline = 642; _nagStars = 311;
         ShowStarsNag();
+    }
+
+    /// <summary>"COPIAR CONVITE" → "Copiar convite": os botões da maquete não são em maiúsculas.</summary>
+    private static string Cap(string t)
+    {
+        var low = t.ToLower(Tr.Culture).ToCharArray();
+        var i = Array.FindIndex(low, char.IsLetter);
+        if (i >= 0) low[i] = char.ToUpper(low[i], Tr.Culture);
+        return new string(low);
     }
 }

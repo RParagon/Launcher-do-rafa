@@ -230,7 +230,7 @@ public partial class MainWindow : Window
         SettingsCloseBtn.Click += (_, _) => CloseSettings();
         SettingsSaveBtn.Click += (_, _) => CloseSettings();
         SettingsResetBtn.Click += (_, _) => ResetSettings();
-        ShortcutsBtn.IsVisible = Shortcuts.Supported;
+        ShortcutsBtn.IsVisible = false; // redesign: os atalhos ficam nas Configurações (a barra de cima da maquete só tem o coração)
         ShortcutsBtn.Click += (_, _) => OpenShortcuts(firstTime: false);
         ShortcutsCancelBtn.Click += (_, _) => CloseShortcuts();
         ShortcutsSaveBtn.Click += (_, _) => SaveShortcuts();
@@ -268,7 +268,10 @@ public partial class MainWindow : Window
         InitMural();
         InitCoop();
         InitVideos();
-        ShowLibrary(); // a primeira tela é a biblioteca
+        // a primeira tela é a do port de sempre (pedido do Rafa no teste do redesign); sem a pasta do jogo ainda
+        // (primeira vez), a biblioteca, para escolher
+        if (HasFolder) { BuildLibrary(); ShowPortView(); RefreshNav(); }
+        else ShowLibrary();
         ReportsCloseBtn.Click += (_, _) => ReportsOverlay.IsVisible = false;
         ReportsDoneBtn.Click += (_, _) => ReportsOverlay.IsVisible = false;
         NavSettingsBtn.Click += (_, _) => OpenSettings();
@@ -295,6 +298,7 @@ public partial class MainWindow : Window
         VersionsBtn.Click += async (_, _) => await OpenVersionsAsync();
         ChangelogAllBtn.Click += async (_, _) => await OpenVersionsAsync();
         DiscordBtn.Click += (_, _) => OpenUrl(_cfg.DiscordInvite);
+        ConfigDiscordBtn.Click += (_, _) => OpenUrl(_cfg.DiscordInvite);
         // a faixa da Tropa do Juvitando em cima do sol: clicar abre o canal dele no YouTube
         JuvitandoBanner.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == Avalonia.Input.MouseButton.Left) OpenUrl(JuvitandoUrl); };
         PadClickable(JuvitandoBanner, () => OpenUrl(JuvitandoUrl));
@@ -325,7 +329,14 @@ public partial class MainWindow : Window
         LauncherVersion.PointerPressed += (_, e) => { e.Handled = true; OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false); };
         PadClickable(LauncherVersion, () => OpenWhatsNew(Changelog.All().Take(6).ToList(), updated: false));
         ReadySaveTipUseBtn.Click += async (_, _) => await UseReadySaveFromTipAsync();
-        SavesAllPortsBtn.Click += async (_, _) => await ReadySaveToOtherPortsAsync();
+        // o mesmo save pronto nos outros ports: só nos que a pessoa marcar (antes um clique punha em todos de uma vez)
+        SavesOtherPortsGo.Click += async (_, _) =>
+        {
+            var chosen = SavesOtherPortsChecks.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag!).ToList();
+            SavesAllPortsBtn.Flyout?.Hide();
+            await ReadySaveToOtherPortsAsync(chosen);
+        };
+        SavesRestoreBtn.Click += (_, _) => ReadySavesBtn.Flyout?.ShowAt(ReadySavesBtn);
         ReadySaveTipHideBtn.Click += (_, _) => HideReadySaveTip();
         SetupPortSaveTip();
         StreamlineTipUseBtn.Click += async (_, _) => await InstallStreamlineAsync();
@@ -357,10 +368,21 @@ public partial class MainWindow : Window
         PlayersNewLink.Click += (_, _) => { PlayerNameBox.IsVisible = true; PlayerNameBox.Focus(); };
         SavesPortBox.SelectionChanged += (_, _) =>
         {
-            // trocar o port aqui é o mesmo que escolher ele no menu, só que a página de Saves continua aberta
+            // trocar o port aqui é o mesmo que escolher ele no menu, só que a página de Saves continua aberta. Depois do
+            // clique, e não dentro dele: trocar o port refaz esta lista, e refazer a lista no meio da própria seleção
+            // derrubava o launcher
             if (_savesPortFilling || SavesPortBox.SelectedItem is not ComboBoxItem { Tag: string port } || port == _settings.Gpu) return;
-            _ = SwitchVendorAsync(port);
-            OpenPage(SavesOverlay, OpenSaves);
+            Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+            {
+                try
+                {
+                    var switching = SwitchVendorAsync(port);
+                    OpenPage(SavesOverlay, OpenSaves);
+                    await switching;
+                    if (SavesOverlay.IsVisible) RefreshSaves();
+                }
+                catch (Exception ex) { SavesNote.Foreground = Red; SavesNote.Text = F("Não deu para trocar o port: {0}", ex.Message); }
+            });
         };
         PlayerSaveBtn.Click += async (_, _) => await PlayerActionAsync("store", PlayerNameBox.Text);
         PlayerNewBtn.Click += async (_, _) => await PlayerActionAsync("switch", PlayerNameBox.Text);
@@ -384,6 +406,7 @@ public partial class MainWindow : Window
         };
         UpdateBannerBtn.Click += async (_, _) => await ApplyBannerUpdateAsync();
         UpdateBannerClose.Click += (_, _) => DismissBanner();
+        UpdatePill.Click += async (_, _) => await ApplyBannerUpdateAsync();
         PreloadOpenBtn.Click += async (_, _) => await PreloadButtonAsync();
         PreloadCloseBtn.Click += (_, _) => PreloadOverlay.IsVisible = false;
         PreloadStartBtn.Click += async (_, _) => await StartOrStopPreloadAsync();
@@ -432,7 +455,7 @@ public partial class MainWindow : Window
         {
             // a primeira tela já é a da abertura (ou a cena sem os botões, que entram depois): nada pisca antes
             var intro = _settings.IntroEnabled;
-            if (intro) { IntroOverlay.IsVisible = true; SetIntroAt(0); }
+            if (intro) { FillIntro(); IntroOverlay.IsVisible = true; SetIntroAt(0); }
             PrepareReveal();
             if (intro && _settings.IntroSound) _ = Task.Run(SirenSound.Prepare); // o som pronto antes de precisar
             // a abertura (o relógio e o som) só começa quando a janela já está na tela: o som não toca antes da imagem.
@@ -772,12 +795,12 @@ public partial class MainWindow : Window
             var rel = await _selfUpdater.CheckAsync(_settings.LauncherChannel == "beta", _cts.Token);
             if (rel is null) return false;
 
-            var progress = new Progress<(long done, long total)>(p =>
+            var progress = Throttle(new Progress<(long done, long total)>(p =>
             {
                 Progress.IsIndeterminate = false;
                 Progress.Value = p.total > 0 ? p.done * 100.0 / p.total : 0;
                 StatusText.Text = F("Atualizando o launcher para v{0}  ·  {1} de {2} MB", rel.Version.ToString(3), Mb(p.done), Mb(p.total));
-            });
+            }));
             await _selfUpdater.ApplyAsync(rel, progress, _cts.Token);
             Program.HandOverToNewVersion(); // a versão nova já abriu: ela pega a trava agora, e uma queda daqui não conta
             SetBusy(F("Launcher atualizado para v{0}. Reabrindo...", rel.Version.ToString(3)), true);
@@ -804,7 +827,7 @@ public partial class MainWindow : Window
         SetBusy(F("Preparando {0}...", rel.Tag), indeterminate: true);
 
         var sw = Stopwatch.StartNew();
-        var progress = new Progress<(long done, long total)>(p =>
+        var progress = Throttle(new Progress<(long done, long total)>(p =>
         {
             if (p.total == XmemUpdater.Building)
             {
@@ -828,7 +851,7 @@ public partial class MainWindow : Window
             StatusText.Text = p.total > 0
                 ? F("Baixando {0}  ·  {1} de {2} MB  ·  {3} MB/s", rel.Tag, Mb(p.done), Mb(p.total), speed)
                 : F("Baixando {0}  ·  {1} MB  ·  {2} MB/s", rel.Tag, Mb(p.done), speed);
-        });
+        }));
 
         try
         {
@@ -1008,7 +1031,7 @@ public partial class MainWindow : Window
     private async Task SwitchVendorAsync(string gpu)
     {
         ShowPortView(); // escolher um port abre a tela dele
-        ClosePages();
+        CloseAllPanels();
         if (_settings.Gpu == gpu) return;
         if (Progress.IsVisible || _preloadRunning)
         {
@@ -1106,11 +1129,14 @@ public partial class MainWindow : Window
         // o Donnie com a arte dele no banner; o nome continua embaixo, como nos outros ports (Discord, 08/12: "no donnie não
         // aparece mais o nome"), com o AMD ao lado no Donnie AMD
         _sceneDefault ??= SceneArt.Source;
-        SceneArt.Source = (don || IsAlpha) && DonnieBanner() is { } donnieArt ? donnieArt : _sceneDefault;
+        SceneArt.Source = PortArtFor(PortKey) ?? _sceneDefault; // redesign: o Donnie também com a arte do GTA VI
+        Backdrop.Source = SceneArt.Source; // redesign: a arte do port na janela inteira
+        BackdropBlur.Source = BlurSource(SceneArt.Source);
+        ScheduleTrim();
         HeroTitle.IsVisible = true;
-        HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || sand || whip ? 52 : amd || fox ? 56 : 64;
+        HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || sand || whip ? 110 : amd || fox ? 121 : 132;
         HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka || IsClancy ? "" : IsCoop4 ? T("MESMA TELA") : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : lxmem ? "LINUX" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
-        HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && (donAmd || DonnieBanner() is null)) || scarlett || xmem || lxmem || whip; // Donnie: a etiqueta BETA basta
+        HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && donAmd) || scarlett || xmem || lxmem || whip; // Donnie: a etiqueta BETA basta
         VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsClancy ? "CLANCY" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : lxmem ? "LARP-XMEM" : "VICTORY";
         VersionLabel.Text = T("VERSÃO"); // o nome do port já está no título
         SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
@@ -1161,6 +1187,10 @@ public partial class MainWindow : Window
             : T("São as mesmas opções do menu F1. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu completo, F3 mostra o painel de estatísticas.");
         SettingsResetBtn.Content = amd ? T("PADRÃO DO XEN") : six ? T("PADRÃO DO SIXMOON") : don ? T("PADRÃO DO DONNIE") : dar ? T("PADRÃO DO DARNER") : fox ? T("PADRÃO DO COOL FOX") : mandy ? T("PADRÃO DO MANDY")
             : whip ? T("PADRÃO DO WHIPLASH") : hound || vamd || jnv || scarlett || rev || wolf || belo || bogdy || larp || sand || mini || turing || leila || xmem || lxmem ? T("PADRÃO") : T("PADRÃO DO VICTORY");
+        // maquete: "Voltar ao padrão" (de qual port fica na dica)
+        ToolTip.SetTip(SettingsTitle, SettingsResetBtn.Content);
+        SettingsResetBtn.Content = T("Voltar ao padrão");
+        SettingsSide.Text = SettingsTitle.Text;
         BindingsOpenBtn.Content = hound || vlike ? T("Janela do port") : T("Teclas e mouse");
         ToolTip.SetTip(BindingsOpenBtn, hound || vlike ? T("Abre a janela do próprio port: opções avançadas, teclas, consertar shaders, logs") : T("Escolher as teclas do mouse e teclado do Victory"));
         ToolTip.SetTip(SettingsResetBtn, amd ? T("Volta todas as opções do XEN ao padrão (perfil Principal)")
@@ -1766,8 +1796,8 @@ public partial class MainWindow : Window
         FoldersList.IsEnabled = false;
         FoldersNote.Foreground = Yellow;
         FoldersNote.Text = T("Movendo... não feche o launcher.");
-        var progress = new Progress<(long Done, long Total)>(p =>
-            FoldersNote.Text = F("Movendo... {0} de {1}. Não feche o launcher.", Size(p.Done), Size(p.Total)));
+        var progress = Throttle(new Progress<(long Done, long Total)>(p =>
+            FoldersNote.Text = F("Movendo... {0} de {1}. Não feche o launcher.", Size(p.Done), Size(p.Total))));
         try
         {
             await PortData.MoveAsync(_settings, port, target, progress, _cts.Token);
@@ -1852,10 +1882,9 @@ public partial class MainWindow : Window
             FoldersList.Children.Add(FolderRow(item, ct));
         }
         FoldersPortTitle.Text = F("PASTAS DO PORT · {0}", PortDisplayName.ToUpperInvariant());
-        FoldersTitle.Text = T("Configurações");
         ConfigLangText.Text = Tr.Culture.NativeName is { Length: > 0 } lang ? char.ToUpper(lang[0], Tr.Culture) + lang[1..] : "";
         ConfigIntroToggle.IsChecked = _settings.IntroEnabled;
-        ConfigShortcutsRow.IsVisible = Shortcuts.Supported || PreviewMode;
+        ApplyFoldersNav();
         ConfigBaseText.Text = Settings.Dir;
         ConfigBackupsText.Text = SaveDest;
         BuildSpaceSummary(ct);
@@ -1871,42 +1900,62 @@ public partial class MainWindow : Window
     {
         _installFirstTime = firstTime;
         _installBase = _settings.InstallDir is { Length: > 0 } d ? d : Installer.Suggested();
-        InstallNote.Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
+        InstallNote.Foreground = new SolidColorBrush(Color.Parse("#A79FB7"));
+        InstallKicker.IsVisible = firstTime;
         InstallNote.Text = "";
         InstallProgressPanel.IsVisible = false;
-        InstallLaterBtn.Content = firstTime ? T("AGORA NÃO") : T("CANCELAR");
+        InstallLaterBtn.Content = Cap(firstTime ? T("AGORA NÃO") : T("CANCELAR"));
         RefreshInstall();
         InstallOverlay.IsVisible = true;
     }
 
-    /// <summary>Os cartões dos discos (o escolhido aceso), a pasta e o que vai para lá.</summary>
+    /// <summary>
+    /// Os cartões dos discos como na maquete: a letra grande em Bebas, o nome, o espaço livre e a barra; o escolhido
+    /// com a borda rosa e o recomendado (o de mais espaço que não sincroniza) com a etiqueta verde. Até quatro.
+    /// </summary>
     private void RefreshInstall()
     {
         InstallDrives.Children.Clear();
         var chosenRoot = System.IO.Path.GetPathRoot(_installBase) ?? "";
-        foreach (var d in Installer.Drives())
+        static bool Syncs(DriveChoice d) => d.Label.Contains("Google Drive", StringComparison.OrdinalIgnoreCase) || d.Label.Contains("OneDrive", StringComparison.OrdinalIgnoreCase)
+                                            || d.Label.Contains("Dropbox", StringComparison.OrdinalIgnoreCase);
+        var drives = Installer.Drives();
+        var best = drives.Where(d => !Syncs(d)).OrderByDescending(d => d.Free).FirstOrDefault();
+        // o recomendado primeiro, depois do mais livre para o menos; os que sincronizam por último
+        var order = drives.OrderBy(d => d != best).ThenBy(Syncs).ThenByDescending(d => d.Free).Take(4).ToList();
+        InstallDrives.Columns = Math.Max(2, order.Count);
+        foreach (var d in order)
         {
-            var used = d.Total > 0 ? (d.Total - d.Free) * 100.0 / d.Total : 0;
-            var label = d.Root.TrimEnd('\\', '/') + (d.Label.Length > 0 ? "  " + d.Label : "") + (d.IsSystem ? "  · Windows" : "");
-            var bar = new ProgressBar { Minimum = 0, Maximum = 100, Value = used, Height = 5, MinHeight = 5, Margin = new Thickness(0, 4, 0, 0) };
-            bar.Classes.Add("neon");
-            var card = new Button
+            // a barra diz o quanto o disco serve (como na maquete): cheia com 90 GB livres ou mais, verde a partir de 40 GB
+            var freeShare = Math.Min(100, d.Free * 100.0 / (90L << 30));
+            var sync = Syncs(d);
+            var name = d.Label.Length > 0 ? d.Label : d.IsSystem ? "Windows" : T("Disco local");
+            var barFill = new Border { Height = 5, CornerRadius = new CornerRadius(9), HorizontalAlignment = HorizontalAlignment.Left,
+                                       Background = d.Free >= (40L << 30) && !sync ? new SolidColorBrush(Color.Parse("#3DDC97")) : (IBrush)this.FindResource("PlayGradient")! };
+            var barTrack = new Border { Height = 5, CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(Color.Parse("#17FFFFFF")), Child = barFill, ClipToBounds = true };
+            barTrack.SizeChanged += (_, e) => barFill.Width = e.NewSize.Width * Math.Clamp(freeShare, 4, 100) / 100;
+            var col = new StackPanel
             {
-                Width = 172, Margin = new Thickness(0, 0, 8, 8), HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Content = new StackPanel
+                Children =
                 {
-                    Spacing = 1,
-                    Children =
-                    {
-                        new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = F("{0} livres", Size(d.Free)), FontSize = 11.5, Foreground = d.Free < (20L << 30) ? Yellow : Green },
-                        new TextBlock { Text = F("de {0}", Size(d.Total)), FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")) },
-                        bar,
-                    }
+                    new TextBlock { Text = d.Root.TrimEnd('\\', '/'), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 44, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, -6) },
+                    new TextBlock { Text = name, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock { Text = sync ? T("sincroniza: evite") : F("{0} livres", Size(d.Free)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), Margin = new Thickness(0, 2, 0, 8) },
+                    barTrack,
                 }
             };
-            card.Classes.Add("preset");
+            if (d == best)
+                col.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#243DDC97")), CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2),
+                    HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                    Child = new TextBlock { Text = T("recomendado"), FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#7CF0BE")) },
+                });
+            var card = new Button { Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Stretch,
+                                    VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top, Content = col };
+            card.Classes.Add("drivecard");
             card.Classes.Set("chosen", d.Root.Equals(chosenRoot, StringComparison.OrdinalIgnoreCase));
+            ToolTip.SetTip(card, F("{0} livres", Size(d.Free)) + " " + F("de {0}", Size(d.Total)));
             var root = d.Root;
             card.Click += (_, _) =>
             {
@@ -1916,17 +1965,24 @@ public partial class MainWindow : Window
             };
             InstallDrives.Children.Add(card);
         }
-        InstallPathText.Text = _installBase;
-        ToolTip.SetTip(InstallPathText, _installBase);
         var here = Installer.RunningFrom(_installBase);
-        InstallWhat.Text = string.Join("\n", new[]
+        var what = string.Join("\n", new[]
         {
             here ? T("• O Launcher do Rafa (já está aqui)") : T("• O Launcher do Rafa (os atalhos passam a abrir daqui)"),
             T("• Os dados do Victory e do sixmoon: saves, configurações e o cache de shaders"),
             T("• Os backups dos saves"),
             T("O RAZDA4A XEN continua na pasta do jogo, como sempre."),
         });
-        InstallBtn.Content = here && _settings.InstallDir.Length > 0 ? T("PRONTO") : T("INSTALAR AQUI");
+        InstallWhat.Text = what;
+        ToolTip.SetTip(InstallWhatRow, what);
+        // a pasta só aparece quando não é a de sempre (a raiz do disco + "Launcher do Rafa")
+        var root0 = System.IO.Path.GetPathRoot(_installBase) ?? "";
+        var standard = _installBase.Equals(System.IO.Path.Combine(root0, Installer.FolderName), StringComparison.OrdinalIgnoreCase);
+        InstallPathText.Text = F("Pasta: {0}", _installBase);
+        InstallPathText.IsVisible = !standard;
+        InstallBtn.Content = here && _settings.InstallDir.Length > 0 ? Cap(T("PRONTO"))
+            : standard ? F("Instalar em {0}", root0.TrimEnd('\\', '/')) : Cap(T("INSTALAR AQUI"));
+        ToolTip.SetTip(InstallBtn, _installBase);
     }
 
     private async Task PickInstallFolderAsync()
@@ -1965,12 +2021,12 @@ public partial class MainWindow : Window
         InstallNote.Foreground = Yellow;
         InstallNote.Text = T("Instalando... não feche o launcher.");
         var step = new Progress<string>(t => { InstallNote.Text = t; InstallProgress.IsIndeterminate = true; });
-        var bytes = new Progress<(long Done, long Total)>(p =>
+        var bytes = Throttle(new Progress<(long Done, long Total)>(p =>
         {
             InstallProgress.IsIndeterminate = false;
             InstallProgress.Value = p.Total > 0 ? p.Done * 100.0 / p.Total : 0;
             InstallNote.Text = F("Levando os dados... {0} de {1}", Size(p.Done), Size(p.Total));
-        });
+        }));
         try
         {
             var exe = await Installer.InstallAsync(_settings, _installBase, step, bytes, _cts.Token);
@@ -2068,10 +2124,18 @@ public partial class MainWindow : Window
         var sub = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")), TextWrapping = TextWrapping.Wrap };
         var bar = new Grid { Height = 8, ClipToBounds = true };
         var barBox = new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Background = new SolidColorBrush(Color.Parse("#1FFFFFFF")), Child = bar };
-        FoldersSummary.Children.Add(new TextBlock { Text = T("ESPAÇO USADO"), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
-                                                    Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
+        FoldersSummary.Children.Add(new TextBlock { Text = T("ESPAÇO USADO"), FontSize = 11, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.2,
+                                                    Foreground = new SolidColorBrush(Color.Parse("#FF6A95")) });
         FoldersSummary.Children.Add(total);
         FoldersSummary.Children.Add(barBox);
+        // a coluna da direita (maquete): o total em Bebas, a barra, os dois que mais ocupam e o Limpar os caches
+        SpaceBigTotal.Text = "…";
+        SpaceBigTop.Text = "";
+        SpaceBigBar.ColumnDefinitions.Clear();
+        SpaceBigBar.Children.Clear();
+        SpaceClearBtn.Content = _clearArmed == ArmAll ? T("Confirmar") : T("Limpar os caches");
+        SpaceClearBtn.Classes.Set("mk1", _clearArmed == ArmAll);
+        SpaceClearBtn.Classes.Set("mk2", _clearArmed != ArmAll);
         FoldersSummary.Children.Add(SpaceCleanupHeader(parts, ct)); // LIBERAR ESPAÇO: limpa todos os caches de uma vez
 
         var sizes = new TextBlock[parts.Count];
@@ -2116,6 +2180,17 @@ public partial class MainWindow : Window
                     var values = t.Result;
                     var sum = values.Sum();
                     total.Text = F("{0} no total", Size(sum));
+                    SpaceBigTotal.Text = Size(sum);
+                    SpaceBigTop.Text = string.Join(" · ", values.Select((v, k) => (v, k)).Where(x => x.v > 0).OrderByDescending(x => x.v).Take(3)
+                        .Select(x => parts[x.k].Name + " " + Size(x.v)));
+                    for (var k = 0; k < values.Length; k++)
+                    {
+                        if (values[k] <= 0 || sum <= 0) continue;
+                        SpaceBigBar.ColumnDefinitions.Add(new ColumnDefinition(values[k], GridUnitType.Star));
+                        var seg = new Border { Background = parts[k].Color };
+                        Grid.SetColumn(seg, SpaceBigBar.ColumnDefinitions.Count - 1);
+                        SpaceBigBar.Children.Add(seg);
+                    }
                     bar.ColumnDefinitions.Clear();
                     bar.Children.Clear();
                     for (var i = 0; i < values.Length; i++)
@@ -2779,6 +2854,8 @@ public partial class MainWindow : Window
         if (c is null) { if (!_onlineStreamAlive) OnlineBox.IsVisible = false; return; } // servidor fora: some, sem aviso
         _onlineStreamAlive = true;
         _nagOnline = c.Online;
+        _lastOnline = c;
+        RenderLibNow();
         if (c.Stars is { } stars) // as estrelas que o servidor acompanha: iguais para todo mundo e sempre em dia
         {
             _nagStars = stars;
@@ -2786,7 +2863,8 @@ public partial class MainWindow : Window
             StarsCount.IsVisible = true;
         }
         if (StarsNagOverlay.IsVisible) UpdateStarsNag(); // os números chegaram com a tela aberta
-        OnlineText.Text = c.Playing > 0 ? F("{0} online · {1} jogando", c.Online.ToString("N0", Tr.Culture), c.Playing.ToString("N0", Tr.Culture))
+        // redesign: a barra de cima tem as abas do port; o número curto (o "online" inteiro fica na dica)
+        OnlineText.Text = c.Playing > 0 ? F("{0} jogando agora", c.Playing.ToString("N0", Tr.Culture))
                                         : F("{0} online", c.Online.ToString("N0", Tr.Culture));
         string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
@@ -3136,6 +3214,7 @@ public partial class MainWindow : Window
                 if (r is null && seen && played < TimeSpan.FromMinutes(3) && port == PortKey && IsVisible && !_inBackground)
                     AskShortReason(port, version, played);
                 // caiu ou não abriu: o que pode resolver (preset mais leve, ou voltar para a versão de antes)
+                _lastPlayedMinutes = played.TotalMinutes;
                 if (r is not null && port == PortKey && IsVisible && !_inBackground)
                     OfferAfterCrash(known, version, seen, BuildDiagnostic(port, version, result, played.TotalMinutes, avg, low, crash, known, settingsNow, fresh));
             });
@@ -3201,7 +3280,7 @@ public partial class MainWindow : Window
             var game = await GameSplash.WaitForGameWindowAsync(TimeSpan.FromMinutes(10), _cts.Token);
             if (game is null) return;
             await Task.Delay(1500, _cts.Token); // deixa o jogo desenhar a primeira imagem
-            await GameSplash.ShowAsync(subtitle, game.Value);
+            await GameSplash.ShowAsync(HeroTitle.Text ?? PortDisplayName, subtitle, PortArtFor(PortKey), game.Value);
         }
         catch { /* o aviso nunca atrapalha o jogo */ }
     }
@@ -3352,7 +3431,7 @@ public partial class MainWindow : Window
         if (!LarpXmem.Prepared)
         {
             SetBusy(T("Preparando o larp-xmem (o prefixo do Proton)..."), indeterminate: true);
-            await _larpXmem.SetupAsync(new Progress<(long, long)>(_ => StatusText.Text = F("Preparando o larp-xmem · {0}", _larpXmem.Step)), _cts.Token);
+            await _larpXmem.SetupAsync(Throttle(new Progress<(long, long)>(_ => StatusText.Text = F("Preparando o larp-xmem · {0}", _larpXmem.Step))), _cts.Token);
         }
         TrackStarter(StartPort(LarpXmem.PlayInfo(_settings.GamePath, LarpXmem.Current(_settings)), LarpXmem.Key));
     }
@@ -3365,7 +3444,7 @@ public partial class MainWindow : Window
         if (Xmem.NeedsFsr4(options))
         {
             SetBusy(T("Baixando o FSR 4 para o VIctory xmem..."), indeterminate: true);
-            await _xmem.SetupFsr4Async(new Progress<(long, long)>(_ => StatusText.Text = F("Baixando o FSR 4 · {0}", _xmem.Step)), _cts.Token);
+            await _xmem.SetupFsr4Async(Throttle(new Progress<(long, long)>(_ => StatusText.Text = F("Baixando o FSR 4 · {0}", _xmem.Step))), _cts.Token);
         }
         TrackStarter(StartPort(Xmem.PlayInfo(_settings.GamePath, options), "xmem"));
     }
@@ -3986,31 +4065,20 @@ public partial class MainWindow : Window
         }
         if (pending.Count == 0) { ModsBtn.IsVisible = false; return; }
 
+        // redesign (maquete): o tamanho e os arquivos em pílulas embaixo do título; o nome e o resto na dica
         ModsList.Children.Clear();
+        long total = 0;
         foreach (var src in pending)
         {
             var rec = _settings.TorrentFor(src.Key);
-            var info = src.Size is > 0 ? Size(src.Size.Value) : "tamanho aparece ao começar";
-            if (src.FileCount is > 1) info += $"  ·  {src.FileCount} arquivos";
-            if (rec is { Complete: false }) info += "  ·  começou antes, continua de onde parou";
-            else if (rec is { Complete: true }) info += "  ·  faltam arquivos, baixa só o que falta";
-            ModsList.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#14FFFFFF")),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(12, 8),
-                Child = new StackPanel
-                {
-                    Spacing = 2,
-                    Children =
-                    {
-                        new TextBlock { Text = src.Name, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White,
-                                        TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = info, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")) }
-                    }
-                }
-            });
+            var tip = src.Name;
+            if (rec is { Complete: false }) tip += "  ·  " + T("começou antes, continua de onde parou");
+            else if (rec is { Complete: true }) tip += "  ·  " + T("faltam arquivos, baixa só o que falta");
+            if (src.Size is > 0) { total += src.Size.Value; ModsList.Children.Add(GiftPill(Size(src.Size.Value), tip)); }
+            else ModsList.Children.Add(GiftPill(T("tamanho aparece ao começar"), tip));
+            if (src.FileCount is > 1) ModsList.Children.Add(GiftPill(F("{0} arquivos", src.FileCount), tip));
         }
+        ModsDownloadText.Text = total > 0 ? T("BAIXAR") + " " + Size(total) : T("BAIXAR");
 
         // Pasta sugerida: onde já começou, senão a última escolhida, senão a pasta do jogo
         var resume = pending.Select(p => _settings.TorrentFor(p.Key))
@@ -4024,16 +4092,29 @@ public partial class MainWindow : Window
         ModsOverlay.IsVisible = true;
     }
 
+    /// <summary>As pílulas embaixo do PRESENTE DE NATAL (maquete): "8,42 GB", "214 arquivos".</summary>
+    private static Border GiftPill(string text, string? tip)
+    {
+        var b = new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#14FFFFFF")), CornerRadius = new CornerRadius(999), Padding = new Thickness(9, 3), Margin = new Thickness(0, 0, 6, 6),
+            Child = new TextBlock { Text = text, FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#D7D0E3")) },
+        };
+        if (tip is { Length: > 0 }) ToolTip.SetTip(b, tip);
+        return b;
+    }
+
     private void RefreshModsPath()
     {
         var ok = !string.IsNullOrWhiteSpace(_modsPath);
-        ModsPathText.Text = ok ? _modsPath : "Escolha uma pasta";
+        ModsPathText.Text = ok ? _modsPath : T("Escolha uma pasta");
         ModsPathText.Foreground = ok ? Brushes.White : Yellow;
         ToolTip.SetTip(ModsPathText, ok ? _modsPath : null);
         ModsDownloadBtn.IsEnabled = ok;
         ModsPathNote.Text = !ok ? "Escolha onde salvar para poder baixar."
             : HasFolder && SamePath(_modsPath, _settings.GamePath) ? "Pasta do jogo. Os arquivos vão direto para dentro dela."
             : "Os arquivos vão direto para dentro desta pasta.";
+        ToolTip.SetTip(ModsPathText, (ok ? _modsPath + "\n" : "") + T(ModsPathNote.Text));
     }
 
     private static bool SamePath(string a, string b)
@@ -4568,7 +4649,7 @@ public partial class MainWindow : Window
         PrimaryText.Text = text;
         // texto longo ("TENTAR NOVAMENTE", "CONFIRMAR: FECHAR", traduções): letra e espaçamento menores, o botão não estoura
         var longText = text.Length > 12;
-        PrimaryText.FontSize = longText ? 17 : 21;
+        PrimaryText.FontSize = longText ? 22 : 28;
         PrimaryText.LetterSpacing = longText ? 2 : 4;
         PrimaryIcon.Data = Geometry.Parse(icon);
         PrimaryIcon.IsVisible = enabled;
@@ -4604,6 +4685,8 @@ public partial class MainWindow : Window
     }
 
     private bool _primaryIsPlay;
+    /// <summary>Baixando, abrindo ou sem a pasta: o cartão de jogar continua com a linha do mod menu (maquete).</summary>
+    private bool _playCardBusy;
     /// <summary>O jogo aberto agora foi pelo botão MOD MENU (a partida leva o resumo do menu para o painel).</summary>
     private bool _gameWithMods;
     /// <summary>O mod menu da partida em andamento (o que foi escolhido no JOGAR).</summary>
@@ -4613,7 +4696,7 @@ public partial class MainWindow : Window
     private bool _modMenuAvailable;
 
     private void UpdateModPlay() =>
-        ModPlayBtn.IsVisible = _primaryIsPlay && ModMenu.Supported(PortKey)
+        ModPlayBtn.IsVisible = (_primaryIsPlay || _playCardBusy) && ModMenu.Supported(PortKey)
                                && (PreviewMode || _modMenuAvailable || (HasFolder && ModMenu.Installed(PortKey, _settings.GamePath, ModMenuEngine)));
 
     /// <summary>
@@ -4678,10 +4761,10 @@ public partial class MainWindow : Window
         try
         {
             SetBusy(T("Baixando o mod menu..."), false);
-            var progress = new Progress<(long done, long total)>(p =>
+            var progress = Throttle(new Progress<(long done, long total)>(p =>
             {
                 if (p.total > 0) { Progress.IsIndeterminate = false; Progress.Value = 100.0 * p.done / p.total; }
-            });
+            }));
             _settings.ModMenuTag = await ModMenu.InstallAsync(_cfg, PortKey, game, progress, _cts.Token, ModMenuEngine);
             _settings.Save();
             return true;
@@ -4850,7 +4933,7 @@ public partial class MainWindow : Window
             : T("Selecione a pasta onde o Victory deve ficar para começar."), Yellow);
         Progress.IsVisible = false;
         ChangeFolderBtn.IsEnabled = true;
-        SetPrimary(T("ESCOLHER PASTA"), FolderIcon, PickFolderAsync);
+        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
     }
 
     private static bool IsDownloadFailure(Exception ex) =>
@@ -4864,7 +4947,7 @@ public partial class MainWindow : Window
         Progress.IsVisible = false;
         ChangeFolderBtn.IsEnabled = true;
         RefreshPath();
-        SetPrimary(T("ESCOLHER PASTA"), FolderIcon, PickFolderAsync);
+        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
     }
 
     // ------------------------------------------------------------------ configurações (as do F1)
@@ -5323,11 +5406,18 @@ public partial class MainWindow : Window
         for (var i = 0; i < Presets.Length; i++)
         {
             var (name, detail, values) = Presets[i];
-            var content = new StackPanel { Spacing = 2 };
-            content.Children.Add(new TextBlock { Text = T(name), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center,
-                                                 TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center }); // "Производительность" não cabe numa linha
-            content.Children.Add(new TextBlock { Text = T(detail), FontSize = 9.5, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
-            var b = new Button { Content = content, Margin = new Thickness(i == 0 ? 0 : 4, 0, i == Presets.Length - 1 ? 0 : 4, 0) };
+            // redesign (maquete): cada preset é um cartão com arte, o nome em Bebas e o detalhe embaixo
+            var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 8, 8) };
+            text.Children.Add(new TextBlock { Text = T(name).ToUpperInvariant(), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 20,
+                                              Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = T(detail), FontSize = 9.5, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#C9C1D6")), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
+            var art = new Image { Source = ArtThumbAt(PortArtCount + 4 + i * 5), Stretch = Stretch.UniformToFill };
+            var shade = new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#F00B0810"), 0), new GradientStop(Color.Parse("#660B0810"), 0.5), new GradientStop(Color.Parse("#000B0810"), 0.8) } } };
+            var content = new Panel { Height = 92, ClipToBounds = true, Children = { art, shade, text } };
+            var b = new Button { Content = content, Padding = new Thickness(0), CornerRadius = new CornerRadius(12), ClipToBounds = true,
+                                 HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
+                                 Margin = new Thickness(i == 0 ? 0 : 4, 0, i == Presets.Length - 1 ? 0 : 4, 0) };
             b.Classes.Add("preset");
             var index = i;
             b.Click += (_, _) =>
@@ -5361,7 +5451,7 @@ public partial class MainWindow : Window
             SetDefaultPreset(_presetAll.IsChecked == true ? chosen : -1);
         };
         var box = new StackPanel();
-        box.Children.Add(new TextBlock { Text = T("PRESET RÁPIDO"), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2, Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
+        box.Children.Add(new TextBlock { Text = T("PRESET"), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 30, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 4) });
         box.Children.Add(grid);
         box.Children.Add(_presetNote);
         if (Presets.Length >= 3) box.Children.Add(_presetAll);
@@ -5708,7 +5798,7 @@ public partial class MainWindow : Window
     private void ShowUpdateBanner()
     {
         var key = BannerKey;
-        if (key is null || key == _updDismissed) { UpdateBanner.IsVisible = false; return; }
+        if (key is null || key == _updDismissed) { UpdateBanner.IsVisible = UpdatePill.IsVisible = false; return; }
         if (_launcherNew is { } l)
         {
             UpdateBannerTitle.Text = F("Launcher do Rafa v{0} disponível", l.Version.ToString(3));
@@ -5735,6 +5825,16 @@ public partial class MainWindow : Window
         UpdateBannerBtn.Content = _launcherNew is not null || _victoryNew is not null ? T("ATUALIZAR")
             : _versionAdvice is { } adv ? F("USAR A {0}", adv.Best) : T("PRÉ-COMPILAR");
         UpdateBannerBtn.IsEnabled = true;
+        // maquete: a do launcher vira a pílula da barra de cima; as outras (port, versão ruim, shaders) seguem na faixa
+        if (_launcherNew is { } nl)
+        {
+            UpdatePillText.Text = F("v{0} disponível", nl.Version.ToString(3)) + " · " + Cap(T("ATUALIZAR"));
+            ToolTip.SetTip(UpdatePill, T("Atualiza e reabre em segundos."));
+            UpdatePill.IsVisible = true;
+            UpdateBanner.IsVisible = false;
+            return;
+        }
+        UpdatePill.IsVisible = false;
         UpdateBanner.IsVisible = true;
     }
 
@@ -5747,13 +5847,13 @@ public partial class MainWindow : Window
             _versionAdvice = null;
         }
         _updDismissed = BannerKey;
-        UpdateBanner.IsVisible = false;
+        UpdateBanner.IsVisible = UpdatePill.IsVisible = false;
     }
 
     private async Task ApplyBannerUpdateAsync()
     {
         if (UpdateBusy) return;
-        UpdateBanner.IsVisible = false;
+        UpdateBanner.IsVisible = UpdatePill.IsVisible = false;
         if (_launcherNew is not null)
         {
             // o mesmo da abertura: baixa, troca o .exe e reabre
@@ -6737,13 +6837,13 @@ public partial class MainWindow : Window
         SetBusy(mandy ? T("Baixando o Streamline da NVIDIA (para o Frame Generation do mandy)...") : T("Baixando o Streamline da NVIDIA (para o DLSS do foxhound)..."), indeterminate: false);
         try
         {
-            var progress = new Progress<(long done, long total)>(p =>
+            var progress = Throttle(new Progress<(long done, long total)>(p =>
             {
                 if (p.total <= 0) return;
                 Progress.IsIndeterminate = false;
                 Progress.Value = 100.0 * p.done / p.total;
                 StatusText.Text = F("Baixando o Streamline da NVIDIA  ·  {0} de {1} MB", Mb(p.done), Mb(p.total));
-            });
+            }));
             if (IsLeila)
             {
                 await Streamline.InstallToAsync(Leila.StreamlineDir, progress, _cts.Token);
@@ -6900,22 +7000,60 @@ public partial class MainWindow : Window
     {
         var turn = ++_mySavesTurn;
         var list = PreviewMode
-            ? [new("SARC0015", "(Salvamento automático) Carros da companhia", 70, new DateTime(2026, 12, 8, 21, 40, 0)), new("SARC0001", "Carros da companhia", 70, new DateTime(2026, 12, 8, 21, 12, 0))]
+            ? [new("SARC0015", "(Salvamento automático) Carros da companhia", 70, DateTime.Today.AddHours(21).AddMinutes(40)), new("SARC0001", "Carros da companhia", 70, DateTime.Today.AddDays(-1).AddHours(21).AddMinutes(12)), new("SARC0002", "Prólogo", 4, new DateTime(2026, 12, 5, 20, 0, 0))]
             : await Task.Run(() => SaveProgress.InFolder(folder));
         if (turn != _mySavesTurn) return; // a tela já foi refeita (trocou a pasta)
+        _lastSaves = list;
+        UpdateQuickAccess();
         MySavesList.Children.Clear();
-        MySavesTitle.IsVisible = list.Count > 0;
-        foreach (var s in list)
-        {
-            var row = new StackPanel { Spacing = 1 };
-            row.Children.Add(new TextBlock { Text = s.Text, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
-            row.Children.Add(new TextBlock { Text = s.When.ToString("g", Tr.Culture), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")) });
+        MySavesTitle.IsVisible = false;
+        // maquete: até três cartões de arte, o mais novo primeiro: "70% DA HISTÓRIA", a missão em Bebas, "automático · hoje 21:40" e a barra
+        foreach (var sv in list.OrderByDescending(x => x.When).Take(3))
+            MySavesList.Children.Add(SaveCard(sv, PortArtCount + 20 + MySavesList.Children.Count * 2));
+        if (list.Count == 0)
             MySavesList.Children.Add(new Border
             {
-                Child = row, Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#14FFFFFF")),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6),
+                Background = new SolidColorBrush(Color.Parse("#B80E0A14")), BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 10, 0), Padding = new Thickness(16),
+                Child = new TextBlock { Text = T("Ainda não tem save: jogue e salve uma vez"), FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center },
             });
-        }
+    }
+
+    /// <summary>Um cartão de save da maquete (a arte inteira, o texto por cima e a barra da história embaixo).</summary>
+    private Control SaveCard(SaveProgress sv, int art)
+    {
+        var auto = sv.Text.Contains(T("(Salvamento automático)")) || sv.Text.Contains("(Salvamento automático)");
+        var mission = System.Text.RegularExpressions.Regex.Replace(sv.Mission, @"^\(.*?\)\s*", "");
+        var when = sv.When.Date == DateTime.Today ? T("hoje") + " " + sv.When.ToString("HH:mm", Tr.Culture)
+            : sv.When.Date == DateTime.Today.AddDays(-1) ? T("ontem") + " " + sv.When.ToString("HH:mm", Tr.Culture)
+            : sv.When.ToString("dd/MM", Tr.Culture);
+        var fill = new Border { Height = 4, CornerRadius = new CornerRadius(9), HorizontalAlignment = HorizontalAlignment.Left, Background = (IBrush)this.FindResource("PlayGradient")! };
+        var track = new Border { Height = 4, CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(Color.Parse("#26FFFFFF")), Child = fill, Margin = new Thickness(0, 8, 0, 0) };
+        track.SizeChanged += (_, e) => fill.Width = e.NewSize.Width * Math.Clamp(sv.Percent, 0, 100) / 100;
+        var g = new Grid();
+        g.Children.Add(new Image { Source = ArtThumbAt(art), Stretch = Stretch.UniformToFill });
+        g.Children.Add(new Border
+        {
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#F50B0912"), 0), new GradientStop(Color.Parse("#990B0912"), 0.45), new GradientStop(Color.Parse("#000B0912"), 0.8) },
+            },
+        });
+        g.Children.Add(new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 12, 12),
+            Children =
+            {
+                new TextBlock { Text = F("{0}% da história", sv.Percent).ToUpper(Tr.Culture), FontSize = 9.5, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.8, Foreground = new SolidColorBrush(Color.Parse("#7CF0BE")) },
+                new TextBlock { Text = mission.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 22, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, -3) },
+                new TextBlock { Text = (auto ? T("automático") : T("manual")) + " · " + when, FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) },
+                track,
+            },
+        });
+        var card = new Border { CornerRadius = new CornerRadius(14), ClipToBounds = true, Margin = new Thickness(0, 0, 10, 0), BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(1), Child = g };
+        ToolTip.SetTip(card, sv.Text + "\n" + sv.When.ToString("g", Tr.Culture));
+        return card;
     }
 
     private void RefreshSaves()
@@ -6969,6 +7107,17 @@ public partial class MainWindow : Window
             });
         }
 
+        // o cartão "Escolher um save": quantos tem de cada e para qual port vai
+        {
+            var nReady = ReadySave.All.Count(r => r.Available);
+            int nBackups; try { nBackups = SaveBackups.List(SaveDest).Count; } catch { nBackups = 0; }
+            var parts = new List<string>();
+            if (nReady > 0) parts.Add(F("{0} prontos", nReady));
+            if (nBackups > 0) parts.Add(F("{0} backups", nBackups));
+            if (others.Count > 0) parts.Add(F("{0} de outros ports", others.Count));
+            ChooseSavesSub.Text = parts.Count > 0 ? string.Join(" · ", parts) : T("Prontos, backups e dos outros ports");
+            ChooseSavesFor.Text = F("Vai para o {0}. O save que está nele agora vira backup antes.", PortName(PortKey));
+        }
         ReadySavesList.Children.Clear();
         foreach (var r in ReadySave.All.Where(r => r.Available))
         {
@@ -6988,7 +7137,7 @@ public partial class MainWindow : Window
             row.Children.Add(use);
             ReadySavesList.Children.Add(new Border
             {
-                Child = row, Background = new SolidColorBrush(Color.Parse("#14FF2A6D")), BorderBrush = new SolidColorBrush(Color.Parse("#33FF2A6D")),
+                Child = WithArt(row, PortArtCount + 26 + ReadySavesList.Children.Count * 3), Background = new SolidColorBrush(Color.Parse("#14FF2A6D")), BorderBrush = new SolidColorBrush(Color.Parse("#33FF2A6D")),
                 BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8)
             });
         }
@@ -7169,17 +7318,17 @@ public partial class MainWindow : Window
     private void OpenWhatsNew(List<ChangelogSection> sections, bool updated)
     {
         if (sections.Count == 0) return;
-        WhatsNewTitle.Text = updated ? F("O que mudou na v{0}", Changelog.Current.ToString(3)) : T("Novidades do launcher");
-        WhatsNewSub.Text = updated ? T("O LAUNCHER SE ATUALIZOU") : T("AS ÚLTIMAS VERSÕES");
+        WhatsNewTitle.Text = (updated ? F("O que mudou na v{0}", Changelog.Current.ToString(3)) : T("Novidades do launcher")).ToUpper(Tr.Culture);
+        WhatsNewSub.Text = Cap(updated ? T("O LAUNCHER SE ATUALIZOU") : T("AS ÚLTIMAS VERSÕES"));
         WhatsNewOlderBtn.IsVisible = updated;
         WhatsNewHint.Text = updated ? "" : T("Para ver de novo: clique no número da versão, lá em cima.");
         WhatsNewList.Children.Clear();
         foreach (var sec in sections)
         {
-            var box = new StackPanel { Spacing = 9 };
+            var box = new StackPanel { Spacing = 8 };
             if (sections.Count > 1 || !updated)
-                box.Children.Add(new TextBlock { Text = sec.Title.ToUpperInvariant(), FontSize = 10, FontWeight = FontWeight.Bold, LetterSpacing = 2,
-                                                 Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")) });
+                box.Children.Add(new TextBlock { Text = sec.Title.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.3,
+                                                 Foreground = new SolidColorBrush(Color.Parse("#FF6A95")), Margin = new Thickness(0, 4, 0, 0) });
             foreach (var item in sec.Items)
                 box.Children.Add(WhatsNewItem(item));
             WhatsNewList.Children.Add(box);
@@ -7272,13 +7421,21 @@ public partial class MainWindow : Window
         var others = OtherInstalledPorts();
         _readyForOthers = others.Count > 0 ? ready : null;
         SavesAllPortsBtn.IsVisible = others.Count > 0;
-        if (others.Count > 0) SavesAllPortsBtn.Content = F("COLOCAR TAMBÉM NO {0}", string.Join(", ", others.Select(PortName)).ToUpper(Tr.Culture));
+        SavesAllPortsBtn.Content = T("Colocar também em outro port…");
+        SavesOtherPortsChecks.Children.Clear();
+        foreach (var p in others)
+        {
+            var c = new CheckBox { Content = PortName(p), Tag = p, FontSize = 12, IsChecked = false };
+            c.IsCheckedChanged += (_, _) => SavesOtherPortsGo.IsEnabled = SavesOtherPortsChecks.Children.OfType<CheckBox>().Any(x => x.IsChecked == true);
+            SavesOtherPortsChecks.Children.Add(c);
+        }
+        SavesOtherPortsGo.IsEnabled = false;
     }
 
     /// <summary>O mesmo save pronto nos outros ports instalados (o save de cada um vira backup antes).</summary>
-    private async Task ReadySaveToOtherPortsAsync()
+    private async Task ReadySaveToOtherPortsAsync(List<string> chosen)
     {
-        if (_readyForOthers is not { } ready || _savesBusy) return;
+        if (_readyForOthers is not { } ready || _savesBusy || chosen.Count == 0) return;
         if (SaveBackups.GameRunning()) { SavesNote.Foreground = Yellow; SavesNote.Text = T("Feche o jogo antes de restaurar: aberto, ele grava o save de novo por cima."); return; }
         _savesBusy = true;
         SavesAllPortsBtn.IsVisible = false;
@@ -7289,7 +7446,7 @@ public partial class MainWindow : Window
         {
             tmp = await Task.Run(() => ready.ExtractToTemp());
             var dest = SaveDest;
-            foreach (var port in OtherInstalledPorts())
+            foreach (var port in OtherInstalledPorts().Where(chosen.Contains))
             {
                 var target = SaveTargetOf(port)!;
                 try
@@ -7517,6 +7674,7 @@ public partial class MainWindow : Window
     private void PlayIntro()
     {
         if (!_settings.IntroEnabled) { StartReveal(); return; }
+        FillIntro();
         IntroOverlay.IsVisible = true;
         SetIntroAt(0);
         _introStart = DateTime.Now;
@@ -7643,6 +7801,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Monta o quadro da abertura no tempo t (segundos). Separado do relógio para a prévia poder congelar um instante.</summary>
+    /// <summary>A abertura da maquete: a arte, o nome curto do port em Bebas e "nome completo · versão".</summary>
+    private void FillIntro()
+    {
+        IntroArt.Source = PortArtFor(PortKey) ?? Cover();
+        var name = PortDisplayName;
+        IntroPortName.Text = (name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name).ToUpper(Tr.Culture);
+        IntroPortLine.Text = VersionInstalled.Text is { Length: > 1 } v ? name + " · " + v : name;
+    }
+
     private void SetIntroAt(double t)
     {
         // fundo e brilho
@@ -7665,7 +7832,7 @@ public partial class MainWindow : Window
         IntroWord.Opacity = word;
         ((TranslateTransform)IntroWord.RenderTransform!).Y = 18 * (1 - word);
         // barra embaixo do nome
-        IntroBar.Width = 260 * EaseOut((t - 1.05) / 0.5);
+        IntroBar.Width = 360 * EaseOut((t - 1.05) / 1.0);
         // giroflex: vermelho e azul alternando a cada 0,25 s, cada um com duas piscadas rápidas
         var siren = EaseOut(t / 0.2);
         var slot = t % 0.5;
@@ -7934,7 +8101,7 @@ public partial class MainWindow : Window
         Bindings.DefaultsOverride = IsDonnie ? Bindings.DonnieDefaults : null;
         Bindings.DefaultOther = IsDonnie ? Bindings.DonnieOther : [];
         Bindings.AllowWheel = IsDonnie;
-        BindingsResetBtn.Content = IsScarlett || IsLeila || IsDarner || IsDonnie ? T("PADRÃO") : T("PADRÃO DO VICTORY");
+        BindingsResetBtn.Content = Cap(IsScarlett || IsLeila || IsDarner || IsDonnie ? T("PADRÃO") : T("PADRÃO DO VICTORY")).Replace("victory", "Victory");
         BindingsPortBtn.IsVisible = IsFoxhound;
         // a sensibilidade do mouse do Donnie é a do CONFIGURAR / F1 (o mouse nativo), não a linha do bindings.ini
         SensitivityRow.IsVisible = !fixedKeys && !IsDonnie;
@@ -8518,7 +8685,7 @@ public partial class MainWindow : Window
         PathHint.IsVisible = false;
         PathText.Foreground = Brushes.White;
         PathText.Text = @"D:\Jogos\MeuBuild";
-        ShowOnline(new OnlineCounts(248, 97, new() { ["nvidia"] = (120, 50), ["amd"] = (80, 31), ["coolfox"] = (30, 10), ["sixmoon"] = (18, 6) }));
+        ShowOnline(new OnlineCounts(702, 424, new() { ["nvidia"] = (260, 180), [Donnie.Key] = (190, 120), [Larp.Key] = (100, 62), ["sixmoon"] = (60, 38) }));
         CompatHint.Text = amd ? F("✓ {0} PCs com essa placa já jogaram · ~{1} FPS", 23, 34)
                               : F("✓ {0} PCs com essa placa já jogaram · ~{1} FPS", 41, 48) + F(" · {0} não abriram", 2);
         CompatHint.Foreground = new SolidColorBrush(Color.Parse("#993DDC97"));
@@ -8539,7 +8706,7 @@ public partial class MainWindow : Window
                 PathText.Text = "⚠ " + PathText.Text; PathText.Foreground = Yellow;
                 SetStatus(T("Victory pronto. Falta só apontar a pasta com o seu dump do jogo."), Yellow);
                 Progress.IsVisible = false;
-                SetPrimary(T("ESCOLHER PASTA"), FolderIcon, null);
+                SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, null);
                 break;
             case "settings":
                 VersionInstalled.Text = _latest!.Tag;
@@ -8749,7 +8916,7 @@ public partial class MainWindow : Window
                 _cardsAnim++;
                 _terminalExpanded = expanded;
                 InfoCards.IsVisible = !expanded; InfoCards.Height = CardsHeight; InfoCards.Opacity = 1; InfoCards.Margin = new Thickness(0, 12, 0, 0);
-                ConsoleExpandBtn.Content = expanded ? T("⤡ RECOLHER") : T("⤢ EXPANDIR");
+                ConsoleExpandBtn.Content = Cap((expanded ? T("⤡ RECOLHER") : T("⤢ EXPANDIR")).TrimStart('⤡', '⤢', ' '));
                 Avalonia.Threading.Dispatcher.UIThread.Post(FitConsoleHeight, Avalonia.Threading.DispatcherPriority.Loaded);
                 break;
             }
@@ -8822,6 +8989,7 @@ public partial class MainWindow : Window
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
+                FillIntro();
                 IntroOverlay.IsVisible = true;
                 SetIntroAt(Environment.GetEnvironmentVariable("LAUNCHERDORAFA_INTRO_T") is { } it && double.TryParse(it, System.Globalization.CultureInfo.InvariantCulture, out var itv) ? itv : 1.55); // um instante do meio (com o vermelho do giroflex aceso): logo assentada, nome entrando, barra crescendo
                 break;
@@ -8829,17 +8997,17 @@ public partial class MainWindow : Window
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoLibrary(false);
+                DemoLibrary(true);
                 break;
             case "librarypasta": // a biblioteca com o botão de texto longo (ESCOLHER PASTA)
                 SetStatus(T("Selecione a pasta do jogo: o Victory fica numa pasta dentro dela."), Yellow);
                 Progress.IsVisible = false;
-                SetPrimary(T("ESCOLHER PASTA"), FolderIcon, null);
-                DemoLibrary(false);
+                SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, null);
+                DemoLibrary(true);
                 break;
             case "cardmenu" or "cardmenuconfirm": // o menu de opções de um port (o "⋯"), posto na janela para a prévia
                 ShowLibrary();
-                DemoLibrary(false);
+                DemoLibrary(true);
                 {
                     var demoFly = new Flyout();
                     var menu = MenuShell(state == "cardmenu" ? CardMenu(Larp.Key, demoFly) : UninstallConfirm(Larp.Key, demoFly));
@@ -8853,7 +9021,9 @@ public partial class MainWindow : Window
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoLibrary(state == "librarymin");
+                _mural = [new MuralItem { Id = 1, Nick = "Juvitando", Msg = "Bora tropa! Launcher brabo demais", Ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 300 }];
+                RenderLibNow();
+                DemoLibrary(state != "librarymin"); // librarymin: a barra lateral aberta
                 break;
             case "donate" or "donatepaypal":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
@@ -8995,14 +9165,9 @@ public partial class MainWindow : Window
                 if (state == "mods")
                 {
                     ModsList.Children.Clear();
-                    foreach (var (n, i) in new[] { ("Presente de Natal 2026", "8.42 GB  ·  214 arquivos") })
-                        ModsList.Children.Add(new Border
-                        {
-                            Background = new SolidColorBrush(Color.Parse("#14FFFFFF")), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8),
-                            Child = new StackPanel { Spacing = 2, Children = {
-                                new TextBlock { Text = n, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White },
-                                new TextBlock { Text = i, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")) } } }
-                        });
+                    ModsList.Children.Add(GiftPill("8,42 GB", "Presente de Natal 2026"));
+                    ModsList.Children.Add(GiftPill(F("{0} arquivos", 214), "Presente de Natal 2026"));
+                    ModsDownloadText.Text = T("BAIXAR") + " 8,42 GB";
                     _modsPath = @"D:\Jogos\MeuBuild";
                     RefreshModsPath();
                     ModsPathNote.Text = "Pasta do jogo. Os arquivos vão direto para dentro dela.";

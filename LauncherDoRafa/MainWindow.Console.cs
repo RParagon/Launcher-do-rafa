@@ -54,19 +54,20 @@ public partial class MainWindow
     {
         // o terminal ocupa o espaço do banner que sobra acima do nome do port e do status
         HeroCard.SizeChanged += (_, _) => { if (_terminalMode) FitConsoleHeight(); };
+        PlayCard.SizeChanged += (_, _) => { if (_terminalMode) FitConsoleHeight(); };
         ConsoleCmdBtn.Click += async (_, _) =>
         {
-            try { if (Clipboard is { } cb) await cb.SetTextAsync(_lastCommand); ConsoleCmdBtn.Content = T("✓ COPIADO"); }
-            catch { ConsoleCmdBtn.Content = T("NÃO DEU PARA COPIAR"); }
+            try { if (Clipboard is { } cb) await cb.SetTextAsync(_lastCommand); ConsoleCmdBtn.Content = Cap(T("✓ COPIADO")); }
+            catch { ConsoleCmdBtn.Content = Cap(T("NÃO DEU PARA COPIAR")); }
             await Task.Delay(2000);
-            ConsoleCmdBtn.Content = T("COPIAR COMANDO");
+            ConsoleCmdBtn.Content = T("Copiar comando");
         };
         ConsoleCopyBtn.Click += async (_, _) =>
         {
-            try { if (Clipboard is { } cb) await cb.SetTextAsync(ConsoleText.Text ?? ""); ConsoleCopyBtn.Content = T("✓ COPIADO"); }
-            catch { ConsoleCopyBtn.Content = T("NÃO DEU PARA COPIAR"); }
+            try { if (Clipboard is { } cb) await cb.SetTextAsync(ConsoleText.Text ?? ""); ConsoleCopyBtn.Content = Cap(T("✓ COPIADO")); }
+            catch { ConsoleCopyBtn.Content = Cap(T("NÃO DEU PARA COPIAR")); }
             await Task.Delay(2000);
-            ConsoleCopyBtn.Content = T("COPIAR");
+            ConsoleCopyBtn.Content = T("Copiar");
         };
         ConsoleOpenBtn.Click += (_, _) =>
         {
@@ -93,7 +94,7 @@ public partial class MainWindow
         _settings.TerminalExpanded = on;
         _settings.Save();
         AnimateCards(show: !(on && _terminalMode));
-        ConsoleExpandBtn.Content = on ? T("⤡ RECOLHER") : T("⤢ EXPANDIR");
+        ConsoleExpandBtn.Content = Cap((on ? T("⤡ RECOLHER") : T("⤢ EXPANDIR")).TrimStart('⤡', '⤢', ' '));
     }
 
     /// <summary>A altura dos cartões de baixo (a do XAML), para voltarem ao tamanho certo.</summary>
@@ -139,16 +140,16 @@ public partial class MainWindow
     private void SetTerminalMode(bool on)
     {
         _terminalMode = on;
-        HeroDim.IsVisible = on;
+        HeroDim.IsVisible = false; // redesign (maquete): o título continua aceso com o terminal
         ConsoleBox.IsVisible = on;
-        HeroButtons.IsVisible = !on;
-        PortPageTagsRow.IsVisible = !on; // as etiquetas e a estabilidade
+        ConsoleHost.IsVisible = on;
+        QuickAccess.IsVisible = !on; // redesign (maquete): o terminal entra no lugar do acesso rápido; o cartão de jogar fica
         VideosBtn.IsVisible = VideosSection.IsVisible = !on; // jogando ou pré-compilando: o terminal fica sozinho na tela
         if (on) PortScroll.Offset = new Vector(0, 0);
         JuvitandoBanner.Opacity = on ? 0.25 : 1;
         _terminalExpanded = _settings.TerminalExpanded;
         AnimateCards(show: !(on && _terminalExpanded)); // expandido: os cartões saem com a transição; fora do modo terminal, sempre voltam
-        ConsoleExpandBtn.Content = _terminalExpanded ? T("⤡ RECOLHER") : T("⤢ EXPANDIR");
+        ConsoleExpandBtn.Content = Cap((_terminalExpanded ? T("⤡ RECOLHER") : T("⤢ EXPANDIR")).TrimStart('⤡', '⤢', ' '));
         ConsoleJumpBtn.IsVisible = !on && _feeds.ContainsKey(PortKey);
         if (on) Dispatcher.UIThread.Post(FitConsoleHeight, DispatcherPriority.Loaded);
     }
@@ -160,17 +161,13 @@ public partial class MainWindow
     /// <summary>A altura do terminal: o banner menos o nome do port, o "por quem" e o status (o resto é dele).</summary>
     private void FitConsoleHeight()
     {
-        var used = 0.0;
-        var visible = 0;
-        foreach (var c in HeroContent.Children)
-        {
-            if (!c.IsVisible) continue;
-            visible++;
-            if (c != ConsoleBox) used += c.Bounds.Height + c.Margin.Top + c.Margin.Bottom;
-        }
-        var free = HeroCard.Bounds.Height - HeroContent.Margin.Bottom - 20 - used - HeroContent.Spacing * Math.Max(0, visible - 1)
-                   - ConsoleBox.Margin.Top - ConsoleBox.Margin.Bottom;
-        ConsoleBox.Height = Math.Max(110, free);
+        // redesign: embaixo à esquerda, ao lado do cartão de jogar; expandido, sobe até perto do título
+        var free = HeroCard.Bounds.Height - (HeroContent.Margin.Top + HeroContent.Bounds.Height) - 24;
+        // maior (pedido do Rafa: 150 px era pouco): na largura toda até o cartão de jogar e, sem expandir, três quartos
+        // da altura livre; expandido, até perto do título
+        ConsoleBox.Height = _terminalExpanded ? Math.Max(220, free) : Math.Clamp(free * 0.75, 200, Math.Max(200, free));
+        if (ContentGrid.Bounds.Width > 0)
+            ConsoleHost.Width = Math.Max(420, ContentGrid.Bounds.Width - PlayCard.Bounds.Width - 6 - 6 - 14);
     }
 
     /// <summary>Começa uma atividade nova do port (a anterior dele sai da tela; os arquivos ficam).</summary>

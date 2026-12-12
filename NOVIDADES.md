@@ -9,6 +9,16 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 🎨 **Launcher do Rafa 4: visual novo.** A arte de cada port ocupa a janela inteira, com o menu de ports na lateral (dá para abrir e fechar), as abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima e uma tela de cada vez. As artes de GTA VI são do **Luigi Brescacin** (Behance), usadas com a permissão dele. O Donnie continua com as artes dele.
+- 📚 **Biblioteca nova**: o "continuar jogando" em destaque, todos os ports em cartões, e ao lado quem está jogando agora, os últimos recados do mural e a caixinha de Natal.
+- 🎬 **Vídeos na página do port**: role para baixo (ou clique em VÍDEOS) para ver o port rodando nas placas da galera, e mande o seu jogando.
+- 🧩 **Mods mais claros**: cada mod virou um cartão com arte e chave de ligar. Quando um mod não pode entrar, o cartão diz o porquê (precisa de outro mod antes, ou não funciona junto com um que está ligado).
+- 💾 **Saves**: o botão **Escolher um save** reúne os saves prontos, os seus backups e os dos outros ports. Colocar um save em outros ports agora só vale nos ports que você marcar. Trocar de port no seletor dos saves não fecha mais o launcher.
+- 🎮 **Controle conectado**: aparece um ícone verde lá em cima. Clique nele para ver o que cada botão faz no launcher.
+- ⚡ **Pré-compilar os shaders** ficou à vista no Acesso rápido da página do port, com o andamento.
+- 🖥️ O **terminal** do port ficou maior, e o cartão que aparece por cima do jogo ao clicar em JOGAR ganhou a arte do port.
+- 🚀 **Mais leve**: atualizar um port não trava mais a tela (o download e a descompactação rodam por trás), e o launcher usa menos memória (artes menores onde a tela é pequena, e devolve a memória parada ao Windows quando fica minimizado).
+
 - 🍸 **VODKA**: o CONFIGURAR ganhou as opções que só o launcher deles tinha: **resolução** (720p até 4K, com as 16:10), **V-Sync**, **idioma do jogo**, o painel de desempenho e esconder a faixa "Compiling pipelines".
 - 🐧 **Port novo no Linux: larp-xmem.** É o larp para Linux com placa AMD (RX 6000 ou mais nova), no driver e no Proton comuns, sem nada modificado. Escolha **LARP-XMEM** na lista de ports; o launcher baixa o pacote e prepara o Proton sozinho. Precisa do **umu-launcher**, do **cabextract** e de um **Proton** (o do Steam serve). O projeto saiu do GitHub e parou na 1.6.1, então o launcher compila essa versão a partir da cópia do código. Em teste.
 - 🧪 **Donnie Alpha**: opções novas para o **Donnie Alpha 1.1.0** (em CONFIGURAR, na seção EM TESTE): **Zerar memória sem engasgo** (mais FPS nos processadores Intel) e **Segurar os shaders com pouca memória** (para quem vê o jogo fechar enquanto faz os shaders). As duas vêm desligadas: o painel compara quem liga com quem não liga antes de alguma virar padrão.

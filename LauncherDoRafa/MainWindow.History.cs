@@ -37,7 +37,7 @@ public partial class MainWindow
     {
         HistoryOverlay.IsVisible = true;
         _historyClearArmed = false;
-        HistoryClearBtn.Content = T("APAGAR O HISTÓRICO");
+        HistoryClearBtn.Content = T("Apagar o histórico");
         RenderHistory();
     }
 
@@ -47,7 +47,7 @@ public partial class MainWindow
         if (!_historyClearArmed)
         {
             _historyClearArmed = true;
-            HistoryClearBtn.Content = T("CLIQUE DE NOVO PARA APAGAR");
+            HistoryClearBtn.Content = Cap(T("CLIQUE DE NOVO PARA APAGAR"));
             return;
         }
         _settings.Sessions.Clear();
@@ -70,13 +70,15 @@ public partial class MainWindow
         if (ports.Count > 1)
             foreach (var key in new[] { "" }.Concat(ports))
             {
-                var b = new Button { Classes = { "libfilter" }, Content = key.Length == 0 ? T("TODOS") : HistoryName(key), Margin = new Thickness(0, 0, 6, 6) };
+                var b = new Button { Classes = { "libfilter" }, Content = key.Length == 0 ? T("Todos") : HistoryName(key), Margin = new Thickness(6, 0, 0, 0) };
                 b.Classes.Set("selected", key == _historyPort);
                 b.Click += (_, _) => { _historyPort = key; RenderHistory(); };
                 HistoryFilters.Children.Add(b);
             }
 
+        RenderHistoryStats(all);
         HistoryList.Children.Clear();
+        HistoryPorts.Children.Clear();
         HistoryClearBtn.IsVisible = all.Count > 0;
         if (all.Count == 0)
         {
@@ -89,52 +91,65 @@ public partial class MainWindow
         var byPort = _historyPort.Length == 0;
         var groups = byPort ? SessionStats.By(mine, s => s.Port) : SessionStats.By(mine, s => s.Version.Length > 0 ? s.Version : "?");
 
-        HistoryList.Children.Add(HistoryHeading(byPort ? T("PORTS LADO A LADO") : F("VERSÕES DO {0}", HistoryName(_historyPort).ToUpperInvariant())));
-        var table = new StackPanel { Spacing = 0 };
-        table.Children.Add(HistoryTableRow(byPort ? T("PORT") : T("VERSÃO"), T("PARTIDAS"), T("TEMPO"), T("FPS MÉDIO"), T("MÍNIMO"), T("CAIU"), header: true));
-        var best = groups.Where(g => g.Avg is not null && g.Minutes >= 10).Select(g => g.Avg!.Value).DefaultIfEmpty(0).Max();
-        foreach (var g in groups)
+        // à esquerda (maquete): o tempo de cada port (ou de cada versão, com um port escolhido), com a arte e a barra
+        HistoryPortsTitle.Text = byPort ? T("Tempo por port") : F("Tempo por versão do {0}", HistoryName(_historyPort));
+        var most = groups.Select(g => g.Minutes).DefaultIfEmpty(1).Max();
+        foreach (var g in groups.OrderByDescending(g => g.Minutes))
         {
+            var key = byPort ? g.Key : _historyPort;
+            var fill = new Border { Height = 5, CornerRadius = new CornerRadius(9), HorizontalAlignment = HorizontalAlignment.Left, Background = (IBrush)this.FindResource("PlayGradient")! };
+            var track = new Border { Height = 5, CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(Color.Parse("#17FFFFFF")), Child = fill, Margin = new Thickness(0, 6, 0, 0) };
+            var share = most > 0 ? g.Minutes / most : 0;
+            track.SizeChanged += (_, e) => fill.Width = Math.Max(4, e.NewSize.Width * share);
+            var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            top.Children.Add(new TextBlock { Text = byPort ? HistoryName(g.Key) : g.Key, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            var time = new TextBlock { Text = Duration(g.Minutes), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White };
+            Grid.SetColumn(time, 1);
+            top.Children.Add(time);
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            row.Children.Add(new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(9), ClipToBounds = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
+                Child = new Image { Source = (AllPorts.Contains(key) ? PortThumbFor(key, 160) : null) ?? Cover(), Stretch = Stretch.UniformToFill },
+            });
+            var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { top, track } };
+            Grid.SetColumn(right, 1);
+            row.Children.Add(right);
             var failed = g.Crashed + g.NotOpened;
-            table.Children.Add(HistoryTableRow(
-                byPort ? HistoryName(g.Key) : g.Key, g.Count.ToString("N0", Tr.Culture), Duration(g.Minutes),
-                g.Avg is { } a ? Math.Round(a).ToString("N0", Tr.Culture) : "—", g.Low is { } l ? Math.Round(l).ToString("N0", Tr.Culture) : "—",
-                failed == 0 ? "0" : F("{0} ({1}%)", failed, Math.Round(100 * g.FailRate)),
-                best: groups.Count > 1 && g.Avg is { } av && g.Minutes >= 10 && av >= best - 0.5, bad: g.Count >= 3 && g.FailRate >= 0.3));
+            ToolTip.SetTip(row, F("{0} partidas", g.Count) + (g.Avg is { } a ? " · " + F("{0} FPS", Math.Round(a)) : "") + (g.Low is { } l ? " · " + F("mín. {0}", Math.Round(l)) : "")
+                                + " · " + (failed == 0 ? T("nunca caiu") : F("caiu {0} ({1}%)", failed, Math.Round(100 * g.FailRate))));
+            HistoryPorts.Children.Add(row);
         }
-        HistoryList.Children.Add(new Border
-        {
-            Background = new SolidColorBrush(Color.Parse("#D90D0619")), BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF")),
-            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 6), Child = table,
-        });
 
-        HistoryList.Children.Add(HistoryHeading(T("PARTIDAS")));
-        var rows = new StackPanel { Spacing = 0 };
+        // à direita: as partidas, uma por linha (o nome e a versão, quando, quanto tempo, o FPS e como terminou)
         foreach (var s in mine.OrderByDescending(s => s.When).Take(80))
         {
-            var ok = s.Result == "ok";
-            var result = s.Result switch { "caiu" => T("o jogo caiu"), "nao_abriu" => T("não abriu"), _ => T("fechou normal") };
-            var name = (byPort ? HistoryName(s.Port) + "  " : "") + s.Version;
-            var fps = s.Avg is { } avg ? (s.Low is { } low ? F("{0} FPS (mín. {1})", Math.Round(avg), Math.Round(low)) : F("{0} FPS", Math.Round(avg))) : "";
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("118,*,86,150,110"), Margin = new Thickness(0, 5) };
-            void Cell(int col, string text, string color, FontWeight weight = FontWeight.Normal)
+            var (result, kind) = s.Result switch { "caiu" => (T("o jogo caiu"), "r"), "nao_abriu" => (T("não abriu"), "y"), _ => (T("fechou normal"), "ok") };
+            var (bg, fg) = kind switch { "ok" => ("#243DDC97", "#7CF0BE"), "y" => ("#24FFD166", "#FFD166"), _ => ("#2BFF2A6D", "#FF8AB0") };
+            var name = (byPort ? HistoryName(s.Port) + " " : "") + s.Version;
+            var parts = new List<string> { When(s.When) };
+            if (s.Result != "nao_abriu") parts.Add(Duration(s.Minutes));
+            if (s.Avg is { } avg) parts.Add(F("{0} FPS", Math.Round(avg)));
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            grid.Children.Add(new StackPanel
             {
-                var t = new TextBlock { Text = text, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse(color)), FontWeight = weight, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(t, col);
-                grid.Children.Add(t);
-            }
-            Cell(0, When(s.When), "#B3FFFFFF");
-            Cell(1, name.Trim(), "#FFFFFF", FontWeight.SemiBold);
-            Cell(2, s.Result == "nao_abriu" ? "" : Duration(s.Minutes), "#CCFFFFFF");
-            Cell(3, fps, "#CCFFFFFF");
-            Cell(4, result, ok ? "#993DDC97" : "#FFD166", ok ? FontWeight.Normal : FontWeight.SemiBold);
-            rows.Children.Add(grid);
+                Spacing = 1, VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new TextBlock { Text = name.Trim(), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock { Text = string.Join(" · ", parts), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextTrimming = TextTrimming.CharacterEllipsis },
+                },
+            });
+            var pill = new Border
+            {
+                Background = new SolidColorBrush(Color.Parse(bg)), CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0),
+                Child = new TextBlock { Text = result, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse(fg)) },
+            };
+            if (s.Low is { } low) ToolTip.SetTip(grid, F("{0} FPS (mín. {1})", Math.Round(s.Avg ?? 0), Math.Round(low)));
+            Grid.SetColumn(pill, 1);
+            grid.Children.Add(pill);
+            HistoryList.Children.Add(new Border { Child = grid, Padding = new Thickness(0, 10), BorderBrush = new SolidColorBrush(Color.Parse("#10FFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1) });
         }
-        HistoryList.Children.Add(new Border
-        {
-            Background = new SolidColorBrush(Color.Parse("#D90D0619")), BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF")),
-            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 6), Child = rows,
-        });
 
         var total = SessionStats.By(mine, _ => "").First();
         HistoryNote.Text = F("{0} partidas · {1} de jogo · guarda as últimas {2}", total.Count.ToString("N0", Tr.Culture), Duration(total.Minutes), KeepSessions);
@@ -185,5 +200,41 @@ public partial class MainWindow
         ];
         _historyPort = onePort ? Larp.Key : "";
         ShowHistory();
+    }
+
+    /// <summary>Os números grandes do histórico (maquete): tempo jogado, a melhor média de FPS, as quedas da semana e o port mais jogado.</summary>
+    private void RenderHistoryStats(List<SessionLog> all)
+    {
+        HistoryStats.Children.Clear();
+        HistoryStats.IsVisible = all.Count > 0;
+        if (all.Count == 0) return;
+        var minutes = all.Sum(x => x.Minutes);
+        var best = all.Where(x => x.Avg is not null).GroupBy(x => x.Port).Select(g => (g.Key, Avg: g.Average(x => x.Avg!.Value))).OrderByDescending(x => x.Avg).FirstOrDefault();
+        var crashes = all.Count(x => x.Result == "caiu" && x.When >= DateTime.Now.AddDays(-7));
+        var top = all.GroupBy(x => x.Port).OrderByDescending(g => g.Sum(x => x.Minutes)).First().Key;
+        (string Big, string Small)[] tiles =
+        [
+            (minutes < 60 ? F("{0} MIN", Math.Round(minutes)) : F("{0} H {1:00}", (int)(minutes / 60), Math.Round(minutes % 60)), F("jogadas em {0} partidas", all.Count)),
+            (best.Key is null ? "—" : F("{0} FPS", Math.Round(best.Avg)), best.Key is null ? T("sem FPS medido ainda") : F("melhor média · {0}", HistoryName(best.Key))),
+            (crashes.ToString(), T("quedas nos últimos 7 dias")),
+            (HistoryName(top).ToUpperInvariant(), T("port mais jogado")),
+        ];
+        for (var i = 0; i < tiles.Length; i++)
+        {
+            var t = new Border
+            {
+                Classes = { "pagecard" }, Padding = new Thickness(14, 10), Margin = new Thickness(i == 0 ? 0 : 5, 0, i == tiles.Length - 1 ? 0 : 5, 0),
+                Child = new StackPanel
+                {
+                    Children =
+                    {
+                        new TextBlock { Text = tiles[i].Big, FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 30, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = tiles[i].Small, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextTrimming = TextTrimming.CharacterEllipsis },
+                    },
+                },
+            };
+            Grid.SetColumn(t, i);
+            HistoryStats.Children.Add(t);
+        }
     }
 }

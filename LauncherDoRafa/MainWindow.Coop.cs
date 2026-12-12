@@ -21,7 +21,6 @@ public partial class MainWindow
     {
         NavCoopBtn.IsVisible = PreviewMode || (Coop.Supported && Online.Enabled(_cfg));
         NavCoopBtn.Click += (_, _) => OpenPage(CoopOverlay, OpenCoop);
-        CoopHelpBtn.Click += (_, _) => CoopHelpBox.IsVisible = !CoopHelpBox.IsVisible;
         CoopCloseBtn.Click += (_, _) => CoopOverlay.IsVisible = false;
         // o co-op na mesma tela é um port à parte (o 4 Players Co-op): a página dele, com o INSTALAR e o JOGAR
         CoopLocalBtn.Click += async (_, _) => { ClosePages(); RefreshNav(); ShowPortView(); await SwitchVendorAsync(Larp.Coop4Key); };
@@ -38,9 +37,9 @@ public partial class MainWindow
             {
                 if (Clipboard is not { } cb) return;
                 await cb.SetTextAsync(Coop.Link(_cfg, Coop.Current.Code));
-                CoopCopyBtn.Content = T("✓ LINK COPIADO");
+                CoopCopyBtn.Content = Cap(T("✓ LINK COPIADO"));
                 await Task.Delay(2500);
-                CoopCopyBtn.Content = T("COPIAR LINK");
+                CoopCopyBtn.Content = T("Copiar link");
             }
             catch { CoopSay(T("Não deu para copiar. Passe o código para o amigo."), true); }
         };
@@ -56,8 +55,10 @@ public partial class MainWindow
 
     private void OpenCoop()
     {
-        CoopHelpBox.IsVisible = false; // os passos ficam sempre à vista; o resto da ajuda abre pelo link
-        CoopName.Watermark = T("Como os amigos vão te ver"); // aqui, e não no XAML: o tradutor não passa no Watermark
+        CoopHelpBox.IsVisible = true; // redesign: a ajuda inteira abre no link "Ajuda", numa janelinha
+        CoopName.Watermark = T("Seu nome na sala"); // aqui, e não no XAML: o tradutor não passa no Watermark
+        CoopCode.Watermark = T("Código ou link");
+        ToolTip.SetTip(CoopPrivacy, CoopPrivacy.Text);
         CoopOverlay.IsVisible = true;
         RefreshCoop();
     }

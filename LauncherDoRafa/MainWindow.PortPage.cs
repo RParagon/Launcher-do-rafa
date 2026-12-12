@@ -122,10 +122,56 @@ public partial class MainWindow
     /// <summary>Uma imagem de Assets (a marca do Donnie: banner, ícone, logo), carregada uma vez.</summary>
     private static Bitmap? Asset(string file)
     {
+        if (file.StartsWith("art/")) return LoadArt(file, 0);
         if (Brand.TryGetValue(file, out var b)) return b;
         try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://LauncherDoRafa/Assets/" + file))); } catch { b = null; }
         return Brand[file] = b;
     }
+    /// <summary>Redesign (beta): a arte de cada port, que ocupa a janela inteira. Artes de GTA VI do projeto do Luigi Brescacin no
+    /// Behance, usadas com autorização do autor. O Donnie fica com a marca dele (null aqui).</summary>
+    /// <summary>As artes do redesign (beta): p01..p79, do projeto "Grand Theft Auto VI" de Luigi Brescacin (Behance),
+    /// usadas com a permissão do autor. As 36 primeiras são dos ports; as outras, das telas e dos atalhos.</summary>
+    private static readonly string[] PortArtFiles = Enumerable.Range(1, 79).Select(i => "p" + i.ToString("00")).ToArray();
+    private const int PortArtCount = 36;
+    /// <summary>A arte de um port pela chave dele: o Victory NVIDIA fica com a primeira; os outros, cada um com a sua,
+    /// sem repetir (a mesma chave dá sempre a mesma arte, na página, na lista e na biblioteca).</summary>
+    /// <summary>
+    /// RAM: as artes ficam num cache fraco (some da memória quando nenhuma tela usa mais) e os cartões pequenos usam
+    /// a miniatura (DecodeToWidth): antes cada arte ficava inteira (1280x720, 3,7 MB) para sempre, até nos ícones.
+    /// </summary>
+    private static readonly Dictionary<string, WeakReference<Bitmap>> ArtCache = [];
+    private static Bitmap? LoadArt(string file, int width)
+    {
+        var k = width + ":" + file;
+        if (ArtCache.TryGetValue(k, out var w) && w.TryGetTarget(out var hit)) return hit;
+        Bitmap b;
+        try
+        {
+            using var s = Avalonia.Platform.AssetLoader.Open(new Uri("avares://LauncherDoRafa/Assets/" + file));
+            b = width > 0 ? Bitmap.DecodeToWidth(s, width, Avalonia.Media.Imaging.BitmapInterpolationMode.MediumQuality) : new Bitmap(s);
+        }
+        catch { return null; }
+        ArtCache[k] = new WeakReference<Bitmap>(b);
+        return b;
+    }
+    /// <summary>A miniatura da arte do port (cartões da biblioteca, ícones, listas).</summary>
+    private static Bitmap? PortThumbFor(string key, int width = 480) => PortArtFor(key) is null ? null : LoadArt(PortCardArtFile(key), width);
+    /// <summary>A arte do cartão (biblioteca, listas): o Donnie com o banner; o Donnie Alpha com a capa dele.</summary>
+    private static string PortCardArtFile(string key) => key is Larp.AlphaKey or Larp.AlphaAmdKey ? "donnie-capa.jpg" : PortArtFile(key);
+    private static Bitmap? ArtThumbAt(int i, int width = 480) =>
+        LoadArt("art/" + PortArtFiles[((i % PortArtFiles.Length) + PortArtFiles.Length) % PortArtFiles.Length] + ".jpg", width);
+
+    private static Bitmap? PortArtFor(string key) => Asset(PortArtFile(key));
+    private static string PortArtFile(string key)
+    {
+        // o Donnie com as artes dele (pedido do Rafa): o banner na página, na abertura e no "continuar jogando"
+        if (key is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) return "donnie-banner.jpg";
+        var order = DefaultPortOrder.Where(k => k is not (Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) && k != "nvidia").ToList();
+        var i = key == "nvidia" ? 0 : order.IndexOf(key) is var o and >= 0 ? o + 1 : -1;
+        if (i < 0) { var h = 0; foreach (var c in key) h = (h * 31 + c) & 0x7FFFFFFF; i = 1 + h % (PortArtCount - 1); }
+        return "art/" + PortArtFiles[i % PortArtCount] + ".jpg";
+    }
+
     /// <summary>A arte do Donnie (a marca dele): o banner da página, o ícone da lista e a logo da biblioteca.</summary>
     private static Bitmap? DonnieBanner() => Asset("donnie-banner.jpg");
     private static Bitmap? DonnieIcon() => Asset("donnie-icon.png");
@@ -133,7 +179,7 @@ public partial class MainWindow
     /// <summary>A capa da biblioteca: a arte de capa do Donnie (já traz o nome).</summary>
     private static Bitmap? DonnieCover() => Asset("donnie-capa.jpg");
 
-    private sealed record PortCard(Button Button, Image Cover, Ellipse Dot);
+    private sealed record PortCard(Button Button, Image Cover, Ellipse Dot, Border Thumb);
     private readonly Dictionary<string, PortCard> _cards = [];
 
     /// <summary>A saúde de cada port (todas as placas, 14 dias): partidas e a parte que caiu ou não abriu.</summary>
@@ -188,10 +234,10 @@ public partial class MainWindow
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
             var thumb = new Border
             {
-                Width = 26, Height = 30, CornerRadius = new CornerRadius(6), ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center,
+                Width = 38, Height = 38, CornerRadius = new CornerRadius(11), ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center,
                 BorderBrush = new SolidColorBrush(Color.Parse("#33FFFFFF")), BorderThickness = new Thickness(1),
             };
-            var cover = new Image { Source = Cover(), Stretch = Stretch.UniformToFill, Opacity = 0.75 };
+            var cover = new Image { Source = PortThumbFor(port, 160) ?? Cover(), Stretch = Stretch.UniformToFill, Opacity = 0.75 }; // redesign: a arte do port (Luigi Brescacin)
             RenderOptions.SetBitmapInterpolationMode(cover, BitmapInterpolationMode.HighQuality);
             if (port == "mandy" && MandyLogo() is { } logo)
             {
@@ -211,11 +257,16 @@ public partial class MainWindow
             {
                 // a capa do jogo de novo (pedido do Rafa, 11/12: imagem no lugar das iniciais), com a cor do port por
                 // cima para diferenciar um do outro na lista. O Donnie fica com a arte dele.
-                thumb.Width = 26; thumb.Height = 26;
+                thumb.Width = 38; thumb.Height = 38;
                 cover.Opacity = 1;
-                thumb.Child = new Grid { Children = { cover, new Border { Background = new SolidColorBrush(Color.Parse(PortTileColor(port))) { Opacity = 0.35 } } } };
+                thumb.Child = new Grid { Children = { cover, new Border { Background = new SolidColorBrush(Color.Parse(PortTileColor(port))) { Opacity = 0.12 } } } };
             }
-            grid.Children.Add(thumb);
+            // uma sombra embaixo do ícone (fora do recorte dele), para ele descolar do fundo
+            grid.Children.Add(new Border
+            {
+                CornerRadius = thumb.CornerRadius, VerticalAlignment = VerticalAlignment.Center,
+                BoxShadow = BoxShadows.Parse("0 4 10 0 #A6000000"), Child = thumb,
+            });
             var name = new TextBlock
             {
                 Text = info.Name, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#D9FFFFFF")),
@@ -258,7 +309,7 @@ public partial class MainWindow
                 var target = menuPort == Donnie.Key && IsDonnieAmd ? Donnie.AmdKey : menuPort == Larp.AlphaKey && IsAlphaAmd ? Larp.AlphaAmdKey : menuPort; // o AMD (beta e Alpha) divide o botão
                 OpenCardMenu(b, target, Avalonia.Controls.PlacementMode.RightEdgeAlignedTop);
             };
-            _cards[port] = new PortCard(b, cover, dot);
+            _cards[port] = new PortCard(b, cover, dot, thumb);
         }
         // A estrutura e o filtro são locais; não precisam esperar a saúde dos ports chegar pela rede.
         SortSidebarPorts();
@@ -288,7 +339,9 @@ public partial class MainWindow
         ApplySidebarVendor(); // o port aberto agora fica sempre à vista
         foreach (var (port, card) in _cards)
         {
-            card.Cover.Opacity = port == PortKey ? 1 : 0.6;
+            card.Cover.Opacity = port == PortKey ? 1 : 0.75;
+            card.Thumb.BorderBrush = new SolidColorBrush(Color.Parse(port == PortKey ? "#FF2A6D" : "#22FFFFFF"));
+            card.Thumb.BorderThickness = new Thickness(port == PortKey ? 2 : 1);
             if (_portHealth.TryGetValue(port, out var h) && h.Sessions >= 20)
             {
                 card.Dot.Fill = new SolidColorBrush(Color.Parse(HealthLook(h.Rate, h.Sessions).Color));
@@ -298,12 +351,14 @@ public partial class MainWindow
         var info = InfoOf(PortKey);
         var backup = OnlyBackup(PortKey);
         var newName = NewNameOf(PortKey);
-        PortPageBy.Text = info.Name + (newName is null ? "" : " " + F("(agora {0})", newName)) + "  ·  " + F("por {0}", info.Owner)
-                          + (Installed?.Tag is { Length: > 0 } tag ? "  ·  " + tag : "") + (backup ? "  ·  " + T("pelo backup do launcher") : "");
+        // redesign (maquete): só quem fez e de onde vem; o nome já está no título e a versão no cartão de jogar
+        PortPageBy.Text = F("por {0}", info.Owner) + (backup ? "  ·  " + T("pelo backup do launcher") : "");
+        ToolTip.SetTip(PortPageBy, info.Name + "  ·  " + PortPageBy.Text + (Installed?.Tag is { Length: > 0 } tag ? "  ·  " + tag : ""));
         PortPageTags.Children.Clear();
         // os avisos da origem vêm antes, na paleta do jogo (rosa e laranja do título), para quem passa o olho na capa
         var notices = new List<(string Text, string? Tip)>();
-        if (backup) notices.Add((T("SÓ BACKUP"), OnlyBackupTip(PortKey)));
+        // (o SÓ BACKUP virou o "pelo backup do launcher" do texto ao lado; a explicação fica na dica)
+        if (backup) ToolTip.SetTip(PortPageBy, OnlyBackupTip(PortKey));
         if (newName is not null) notices.Add((F("AGORA: {0}", newName.ToUpperInvariant()), F("O port mudou de nome para {0}. O launcher já usa o nome novo e continua abrindo as versões antigas.", newName)));
         foreach (var (text, tip) in notices)
         {
@@ -316,7 +371,19 @@ public partial class MainWindow
             if (tip is not null) ToolTip.SetTip(chip, tip);
             PortPageTags.Children.Add(chip);
         }
-        foreach (var t in info.Tags)
+        // redesign: as etiquetas viram a linha rosa em cima do nome (NVIDIA · DLSS · FRAME GEN), como na maquete
+        // no máximo três, como na maquete: a marca da placa (sem a família) e o que o port tem; a lista inteira fica na dica
+        var kick = new List<string>();
+        foreach (var t in info.Tags.Select(t => t.ToUpperInvariant()))
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(t, @"^(GTX|RTX|RX|ARC)\b")) continue; // GTX 16, RX 6000...: a família da placa
+            var tt = kick.Count == 0 ? System.Text.RegularExpressions.Regex.Replace(t, @"\s+(RTX|GTX|RX)\b.*$", "") : t; // NVIDIA RTX → NVIDIA
+            if (!kick.Contains(tt)) kick.Add(tt);
+        }
+        HeroKicker.Text = string.Join("  ·  ", kick.Take(3));
+        ToolTip.SetTip(HeroKicker, string.Join("  ·  ", info.Tags));
+        HeroKicker.IsVisible = HeroKicker.Text.Length > 0;
+        foreach (var t in Array.Empty<string>())
         {
             var test = t == T("EM TESTE") || t == "BETA";
             PortPageTags.Children.Add(new Border
@@ -334,6 +401,7 @@ public partial class MainWindow
             PortPageHealthBox.IsVisible = false;
             var known = _portHealth.TryGetValue(PortKey, out var dh) && dh.Sessions > 0;
             var (dcolor, dlabel) = known ? HealthLook(dh.Rate, dh.Sessions) : ("#24D6C5", T("NOVO · juntando dados"));
+            if (known && dlabel.Contains(" · ")) dlabel = dlabel[(dlabel.IndexOf(" · ") + 3)..]; // redesign: "97% sem cair"
             var pill = new Border
             {
                 Background = new SolidColorBrush(Color.Parse(dcolor)) { Opacity = 0.18 }, CornerRadius = new CornerRadius(9),
@@ -358,19 +426,21 @@ public partial class MainWindow
         else if (_portHealth.TryGetValue(PortKey, out var health))
         {
             var (color, label) = HealthLook(health.Rate, health.Sessions);
-            PortPageHealth.Text = label;
+            PortPageHealth.Text = label.Contains(" · ") ? label[(label.IndexOf(" · ") + 3)..] : label; // "94% sem cair"
             PortPageHealthDot.Fill = new SolidColorBrush(Color.Parse(color));
             PortPageHealthBox.Background = new SolidColorBrush(Color.Parse(color)) { Opacity = 0.16 };
             PortPageHealthBox.IsVisible = true;
+            SetHeroStars(health.Rate, health.Sessions);
             ToolTip.SetTip(PortPageHealthBox, F("Nos últimos 14 dias, de quem joga pelo launcher: {0} partidas, {1}% caíram ou não abriram (fechar o jogo cedo não conta).",
                 health.Sessions.ToString("N0", Tr.Culture), Math.Round(100 * health.Rate)));
         }
-        else PortPageHealthBox.IsVisible = false;
+        else { PortPageHealthBox.IsVisible = false; SetHeroStars(0, 0); }
         // no Donnie não: a versão nova precisa de quem teste, e as antigas "caem" menos só por não contarem a queda
         // (ver LoadRecommendAsync)
         PortPageStats.Text = !IsDonnieAny && !IsAlpha && _portHealth.TryGetValue(PortKey, out var hb) && hb.Best is { Length: > 0 } best ? F("Mais estável: {0}", best) : "";
         PortPageStats.IsVisible = PortPageStats.Text.Length > 0;
         PortVideosChanged();
+        UpdatePlayCard();
         if (LibraryShown) RefreshContinue(); // a saúde chegou com a biblioteca aberta (a grade se refaz quando chegar tudo)
     }
 

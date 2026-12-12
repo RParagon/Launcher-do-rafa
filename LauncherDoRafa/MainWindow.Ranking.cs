@@ -20,6 +20,7 @@ public partial class MainWindow
 
     private void InitRanking()
     {
+        RankingSiteBtn.Click += (_, _) => OpenUrl(PortWatch.SiteUrl);
         NavRankingBtn.Click += (_, _) => OpenPage(RankingOverlay, OpenRanking);
         RankingCloseBtn.Click += (_, _) => RankingOverlay.IsVisible = false;
         RankingRefreshBtn.Click += (_, _) => _ = LoadRankingAsync(force: true);
@@ -107,26 +108,99 @@ public partial class MainWindow
         }
         if (shown.Count == 0)
             RankingList.Children.Add(Line(T("Nenhum port do ranking bate com este filtro. Veja em TODOS."), 12, "#B3FFFFFF"));
-        foreach (var (b, n, port, why) in shown) RankingList.Children.Add(RankingRow(b, n, port, why, vendor));
+        // maquete: os três primeiros num pódio de arte (o #1 no meio, maior e com a borda verde); o resto em linhas
+        if (shown.Count >= 3)
+        {
+            var podium = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,1.15*,12,*"), Margin = new Thickness(0, 0, 0, 4) };
+            int[] cols = [2, 0, 4];
+            for (var i = 0; i < 3; i++)
+            {
+                var (pb, pn, pport, _) = shown[i];
+                var card = PodiumCard(pb, pn, pport, vendor, i == 0);
+                Grid.SetColumn(card, cols[i]);
+                podium.Children.Add(card);
+            }
+            RankingList.Children.Add(podium);
+            foreach (var (b, n, port, why) in shown.Skip(3)) RankingList.Children.Add(RankingRow(b, n, port, why, vendor));
+        }
+        else
+            foreach (var (b, n, port, why) in shown) RankingList.Children.Add(RankingRow(b, n, port, why, vendor));
 
         // a placa e a data dos dados ficam na linha dos filtros; a fonte, no rodapé
         var pc = vendor is null ? T("Não deu para ler a sua placa: nada é cortado pela marca")
             : F("Sua placa: {0}{1}", vendor == "amd" ? "AMD" : "NVIDIA", vram is { } v ? F(", {0} GB", Math.Round(v)) : "");
         if (rank.Updated is { } up) pc += " · " + F("dados de {0}", up.ToLocalTime().ToString("g", Tr.Culture));
         RankingPcText.Text = pc;
-        var note = F("A nota vem dos relatos dos testers do PortWatch Lab. O launcher só lê a lista pública do site: {0} testers e {1} relatos.", rank.Testers.ToString("N0", Tr.Culture), rank.Reports.ToString("N0", Tr.Culture));
+        var note = F("Nota dos relatos do PortWatch Lab · {0} testers · {1} relatos", rank.Testers.ToString("N0", Tr.Culture), rank.Reports.ToString("N0", Tr.Culture));
+        ToolTip.SetTip(RankingNote, T("O launcher só lê a lista pública do site."));
         if (_rankStale || failed) note = T("Sem internet: mostrando a última lista guardada.") + " " + note;
         RankingNote.Text = note;
         RankingNote.Foreground = _rankStale || failed ? Yellow : new SolidColorBrush(Color.Parse("#B8B2C6"));
     }
 
+    /// <summary>Um degrau do pódio: a arte inteira, "#1 · NOTA", a nota grande e o nome em Bebas, e os números embaixo.</summary>
+    private Control PodiumCard(PortWatch.Build b, int place, string? port, string? vendor, bool first)
+    {
+        var bebas = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue");
+        var g = new Grid();
+        g.Children.Add(new Image { Source = (port is not null ? PortThumbFor(port) : null) ?? ArtThumbAt(PortArtCount + place * 3), Stretch = Stretch.UniformToFill });
+        g.Children.Add(new Border
+        {
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#F50B0912"), 0), new GradientStop(Color.Parse("#990B0912"), 0.5), new GradientStop(Color.Parse("#000B0912"), 0.85) },
+            },
+        });
+        var parts = new List<string>();
+        if (b.FpsFor(vendor) is { } fps) parts.Add(F("{0} FPS", fps.ToString("0.#", Tr.Culture)));
+        if (b.Works is { } w) parts.Add(F("{0}% funciona", Math.Round(100 * w)));
+        if (first) parts.Add(F("{0} testers", b.Testers.ToString("N0", Tr.Culture)));
+        g.Children.Add(new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 12, 10),
+            Children =
+            {
+                new TextBlock { Text = F("#{0} · NOTA", place), FontSize = 9.5, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.8, Foreground = new SolidColorBrush(Color.Parse("#FF6A95")) },
+                new TextBlock { Text = (b.Score ?? 0).ToString("0.0", Tr.Culture), FontFamily = bebas, FontSize = first ? 58 : 44, Foreground = Brushes.White, Margin = new Thickness(0, -2, 0, -10) },
+                new TextBlock { Text = (port is not null ? InfoOf(port).Name : b.Name).ToUpper(Tr.Culture), FontFamily = bebas, FontSize = first ? 26 : 22, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, -3) },
+                new TextBlock { Text = string.Join(" · ", parts), FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#D7D0E3")), TextTrimming = TextTrimming.CharacterEllipsis },
+            },
+        });
+        var btn = new Button
+        {
+            Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Bottom,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Height = first ? 186 : 146,
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+            Content = new Border
+            {
+                CornerRadius = new CornerRadius(16), ClipToBounds = true, Child = g, BorderThickness = new Thickness(first ? 2 : 1),
+                BorderBrush = new SolidColorBrush(Color.Parse(first ? "#3DDC97" : "#17FFFFFF")), BoxShadow = first ? BoxShadows.Parse("0 0 24 0 #403DDC97") : default,
+            },
+        };
+        btn.Classes.Add("plain");
+        ToolTip.SetTip(btn, port is not null ? T("ABRIR NO LAUNCHER") : T("VER NO PORTWATCH"));
+        btn.Click += async (_, _) => { if (port is not null) await OpenPortFromPageAsync(port); else OpenUrl(b.Url); };
+        return btn;
+    }
+
     private Control RankingRow(PortWatch.Build b, int place, string? port, string why, string? vendor)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("34,*,Auto,Auto") };
-        grid.Children.Add(new TextBlock
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
+        // redesign (maquete): a posição e a arte do port (Luigi Brescacin) antes do nome
+        var art = new Image { Source = (port is not null ? PortThumbFor(port) : null) ?? ArtThumbAt(PortArtCount + place * 3), Stretch = Stretch.UniformToFill };
+        grid.Children.Add(new StackPanel
         {
-            Text = "#" + place, FontSize = 13, FontWeight = FontWeight.Black, VerticalAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(Color.Parse(place <= 3 ? "#FFD166" : "#80FFFFFF")),
+            Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "#" + place, Width = 26, FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 22, VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = new SolidColorBrush(Color.Parse(place <= 3 ? "#FFD166" : "#80FFFFFF")),
+                },
+                new Border { Width = 76, Height = 44, CornerRadius = new CornerRadius(9), ClipToBounds = true, Child = art },
+            },
         });
 
         var info = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };

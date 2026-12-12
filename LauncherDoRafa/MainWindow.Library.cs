@@ -27,8 +27,35 @@ public partial class MainWindow
             ShowPortView(); // o que acontecer (baixar, atualizar, abrir) aparece na tela do port
             if (_primaryAction is not null && PrimaryBtn.IsEnabled) await _primaryAction();
         };
-        SidebarToggleBtn.Click += (_, _) => { _settings.SidebarCollapsed = !_settings.SidebarCollapsed; _settings.Save(); AnimateSidebar(); };
+        // redesign: na biblioteca a arte do fundo fica desfocada, como nas telas de lista do Ignition
+        LibraryView.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) SyncPageBackdrop(); };
+        // as abas do port (redesign): aparecem só na página do port e abrem as telas de sempre
+        SyncPortTabs();
+        foreach (var c in new Control[] { PortScroll, SettingsOverlay, BindingsOverlay, LibraryView })
+            c.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) SyncPageBackdrop(); };
+        void Tab(Button tab, Func<Button?> target) => tab.Click += (_, _) =>
+        {
+            if (target() is { IsEnabled: true } b) b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        };
+        // o cartão do Donnie é mais alto (a placa de vídeo): a faixa do Juvitando vai para a esquerda dele
+        PortTabPlay.Click += (_, _) => { CloseAllPanels(); if (_videosMode) SetVideosMode(false); PortScroll.Offset = default; };
+        Tab(PortTabConfig, () => SettingsHintBtn);
+        Tab(PortTabMods, () => NavExtraModsBtn);
+        Tab(PortTabSaves, () => NavSavesBtn);
+        Tab(PortTabKeys, () => ControlsKeysBtn);
+        PortTabVideos.Click += (_, _) => ScrollToVideos(); // direto: o VideosBtn some no modo terminal e com outra tela aberta
+        SidebarToggleBtn.Click += (_, _) => { _settings.SidebarOpen = !_settings.SidebarOpen; _settings.Save(); AnimateSidebar(); };
         LibraryScroll.SizeChanged += (_, _) => SizeLibraryCovers();
+        // a roda do mouse anda uma fileira inteira por vez: nunca para com um cartão cortado embaixo
+        LibraryScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (_libRowH < 20 || e.Delta.Y == 0) return;
+            var max = Math.Max(0, LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height);
+            var row = Math.Round(LibraryScroll.Offset.Y / _libRowH) - Math.Sign(e.Delta.Y);
+            LibraryScroll.Offset = new Vector(0, Math.Clamp(row * _libRowH, 0, max));
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        LibraryScroll.GetObservable(ScrollViewer.ViewportProperty).Subscribe(new Avalonia.Reactive.AnonymousObserver<Size>(_ => SizeLibraryCovers()));
         LibraryScroll.ScrollChanged += (_, _) => UpdateLibraryFades();
         LibrarySearch.Watermark = T("Buscar port ou autor");
         LibrarySearch.PropertyChanged += (_, e) =>
@@ -47,20 +74,22 @@ public partial class MainWindow
             if (e.Property == ProgressBar.ValueProperty || e.Property == IsVisibleProperty || e.Property == ProgressBar.IsIndeterminateProperty) MirrorStatus();
         };
         MirrorStatus();
+        InitRedesign();
     }
 
     private bool LibraryShown => LibraryView.IsVisible;
 
     private void ShowLibrary()
     {
-        if (SettingsOverlay.IsVisible) CloseSettings();
-        ClosePages();
+        CloseAllPanels();
         BuildLibrary();
+        ScheduleTrim();
         RefreshContinue();
         LibraryView.IsVisible = true;
         PortScroll.IsVisible = false;
         LibraryScroll.Offset = new Vector(0, 0); // começa pelo último usado
         NavHomeBtn.Classes.Set("selected", true);
+        NavPortBtn.Classes.Set("selected", false);
         ApplySidebarVendor(); // um port aberto sem instalar sai da lista ao voltar para a biblioteca
     }
 
@@ -69,12 +98,13 @@ public partial class MainWindow
         LibraryView.IsVisible = false;
         PortScroll.IsVisible = true;
         NavHomeBtn.Classes.Set("selected", false);
+        NavPortBtn.Classes.Set("selected", !Pages.Any(p => p.Page.IsVisible));
         ApplySidebarVendor();
     }
 
     // ------------------------------------------------------------------ barra lateral recolhida
 
-    private const double SidebarWide = 196, SidebarNarrow = 64;
+    private const double SidebarWide = 196, SidebarNarrow = 58;
     /// <summary>A duração da transição da barra (a prévia deixa mais lenta para conferir os quadros do meio).</summary>
     public static double SidebarAnimSeconds { get; set; } = 0.22;
     private int _sidebarAnim;
@@ -85,7 +115,7 @@ public partial class MainWindow
     /// </summary>
     private void AnimateSidebar()
     {
-        var collapsing = _settings.SidebarCollapsed;
+        var collapsing = !_settings.SidebarOpen;
         var from = ShellGrid.ColumnDefinitions[0].Width.Value;
         var to = collapsing ? SidebarNarrow : SidebarWide;
         var run = ++_sidebarAnim;
@@ -125,14 +155,15 @@ public partial class MainWindow
 
     private void ApplySidebar(double? width = null)
     {
-        var collapsed = _settings.SidebarCollapsed;
+        var collapsed = !_settings.SidebarOpen; // redesign: começa na barra fina de ícones; a seta embaixo abre com os nomes
+        SidebarToggleBtn.IsVisible = true;
         Sidebar.Classes.Set("collapsed", collapsed);
         LeftColumn.Opacity = 1;
         SetSidebarWidth(width ?? (collapsed ? SidebarNarrow : SidebarWide));
-        LeftColumn.Margin = collapsed ? new Thickness(10, 10, 10, 10) : new Thickness(12, 10, 12, 10);
+        LeftColumn.Margin = collapsed ? new Thickness(9, 12, 9, 12) : new Thickness(12, 10, 12, 10);
         SidebarToggleIcon.Data = Geometry.Parse(collapsed ? "M0,0 L6,5 L0,10 M6,0 L12,5 L6,10" : "M6,0 L0,5 L6,10 M12,0 L6,5 L12,10");
         ToolTip.SetTip(SidebarToggleBtn, collapsed ? T("Abrir o menu") : T("Recolher o menu"));
-        foreach (var b in new[] { NavHomeBtn, NavSavesBtn, NavExtraModsBtn, NavFoldersBtn, NavRankingBtn, NavHistoryBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn, NavMuralBtn })
+        foreach (var b in new[] { NavPortBtn, NavHomeBtn, NavSavesBtn, NavExtraModsBtn, NavFoldersBtn, NavRankingBtn, NavHistoryBtn, NavSettingsBtn, NavCoopBtn, NavReportsBtn, NavMuralBtn })
             b.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         ModsBtn.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         // a seta: recolhida, no meio da coluna (alinhada com os ícones); aberta, no canto direito ao lado da versão
@@ -153,9 +184,9 @@ public partial class MainWindow
         var mandy = PortKey == "mandy";
         ContinueTitle.Text = HeroTitle.Text + (HeroSub.IsVisible ? " " + HeroSub.Text : "");
         // o Donnie com o banner dele de fundo (o nome já está na arte: sem o título e a logo por cima)
-        var donnieArt = IsDonnieAny ? DonnieBanner() : null; // NVIDIA e AMD: a mesma marca
+        var donnieArt = IsDonnieAny ? DonnieBanner() : null; // o banner do Donnie já traz o nome: sem o título por cima
         _continueDefault ??= ContinueArt.Source;
-        ContinueArt.Source = donnieArt ?? _continueDefault;
+        ContinueArt.Source = donnieArt ?? PortArtFor(PortKey) ?? _continueDefault;
         ContinueLogo.Source = mandy ? MandyLogo() : null;
         ContinueLogo.IsVisible = ContinueLogo.Source is not null;
         ContinueTitle.IsVisible = donnieArt is null;
@@ -163,10 +194,11 @@ public partial class MainWindow
             ? "  ·  " + tag + "  ·  " + (_victoryNew is not null ? T("atualização disponível") : T("atualizado"))
             : "  ·  " + T("ainda não instalado"));
         ContinueText.Text = PrimaryText.Text;
-        // texto longo ("ESCOLHER PASTA", "TENTAR NOVAMENTE"): letra e espaçamento menores, como no botão do port
-        var longText = (ContinueText.Text ?? "").Length > 10;
-        ContinueText.FontSize = longText ? 13 : 16;
-        ContinueText.LetterSpacing = longText ? 1.5 : 3;
+        // maquete: CONTINUAR JOGANDO · NVIDIA e embaixo do nome "ontem · 1 h 27 min · 60 FPS" (os números do cartão de jogar)
+        var vendor = VendorOf(PortKey) switch { "amd" => "AMD", "nvidia" => "NVIDIA", _ => "" };
+        ContinueKicker.Text = T("CONTINUAR JOGANDO") + (vendor.Length > 0 ? "  ·  " + vendor : "");
+        var nums = new[] { StatLast.Text, StatTime.Text, StatFps.Text }.Where(x => x is { Length: > 1 }).ToArray();
+        if (nums.Length > 0) ContinueMeta.Text = string.Join("  ·  ", nums);
         ContinueIcon.Data = PrimaryIcon.Data;
         ContinueIcon.IsVisible = PrimaryIcon.IsVisible;
         ContinuePlayBtn.IsEnabled = PrimaryBtn.IsEnabled;
@@ -178,7 +210,8 @@ public partial class MainWindow
         ContinueStatusText.Text = StatusText.Text;
         ToolTip.SetTip(ContinueStatusText, StatusText.Text);
         ContinueStatusDot.Fill = StatusDot.Fill;
-        ContinueStatusBox.IsVisible = !string.IsNullOrWhiteSpace(StatusText.Text);
+        // só enquanto baixa ou prepara (maquete: o cartão fica limpo quando está tudo certo)
+        ContinueStatusBox.IsVisible = Progress.IsVisible && !string.IsNullOrWhiteSpace(StatusText.Text);
         ContinueProgress.IsVisible = Progress.IsVisible;
         ContinueProgress.IsIndeterminate = Progress.IsIndeterminate;
         ContinueProgress.Value = Progress.Value;
@@ -318,40 +351,29 @@ public partial class MainWindow
         return tile;
     }
 
+    /// <summary>
+    /// O cartão de port da maquete: a arte larga com tudo por cima, o INSTALADO em verde no canto, a linha rosa com a
+    /// placa (NVIDIA · BETA), o nome em Bebas e a saúde embaixo ("97% sem cair"). O ⋯ continua no canto.
+    /// </summary>
     private Button BuildLibraryCard(string port, bool installed, string? mine, bool recommended)
     {
         var info = InfoOf(port);
         var testing = info.Tags.Contains(T("EM TESTE"));
         var cover = new Border
         {
-            Classes = { "libcover" }, CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 104,
-            BoxShadow = BoxShadows.Parse("0 6 16 0 #73000000"),
+            Classes = { "libcover" }, CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderThickness = new Thickness(2), Height = 112,
         };
         var layers = new Grid();
-        var img = new Image { Source = port is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
+        var img = new Image { Source = PortThumbFor(port) ?? Cover(), Stretch = Stretch.UniformToFill };
         RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
         layers.Children.Add(img);
-        layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } }); // a cor do port, de leve
         layers.Children.Add(new Border
         {
             Background = new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.Parse("#F507020F"), 0), new GradientStop(Color.Parse("#9907020F"), 0.24), new GradientStop(Color.Parse("#0007020F"), 0.5) },
+                GradientStops = { new GradientStop(Color.Parse("#F00B0912"), 0), new GradientStop(Color.Parse("#990B0912"), 0.4), new GradientStop(Color.Parse("#000B0912"), 0.75) },
             },
-        });
-        // o nome do port na capa, com o degradê do título (pedido do Rafa: como era antes); o estado fica embaixo
-        layers.Children.Add(new TextBlock
-        {
-            Text = info.Name, FontSize = info.Name.Length > 12 ? 12.5 : 15.5, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
-            TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 13.5 : 16.5,
-            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 7),
-            Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.Parse("#FF6FA6"), 0), new GradientStop(Color.Parse("#FFA45C"), 0.55), new GradientStop(Color.Parse("#FFD45C"), 1) },
-            },
-            Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
         });
         // placa sem mesh shaders (GTX 10, RX 5000, RX 580...): nenhum port roda nela; avisa no cartão, antes de tentar
         // (menos o Old Wolf, feito justamente para essas placas: ele emula os mesh shaders)
@@ -360,46 +382,56 @@ public partial class MainWindow
         var newName = NewNameOf(port);
         var hasHealth = _portHealth.TryGetValue(port, out var h);
         var known = hasHealth && h.Sessions >= 20;
-        cover.Child = layers;
-        _libCovers[port] = cover;
-
-        // embaixo da capa: o nome e uma linha de estado com a bolinha (o que mais importa para a pessoa primeiro)
         var vendor = VendorOf(port);
         var wrongCard = mine is not null && vendor != "both" && vendor != mine;
-        var unstable = known && HealthBad(h.Rate); // o vermelho do painel
+        var unstable = known && HealthBad(h.Rate);
         var pct = known ? Math.Round(100 * (1 - h.Rate)) : 0;
         var (status, color) = noMesh ? (T("Sua placa não roda"), "#FF8A8A")
             : unstable ? (F("{0}% sem cair", pct), "#FF6B7A")
-            : installed ? (known ? F("Instalado · {0}%", pct) : T("Instalado"), "#3DDC97")
+            : known ? (F("{0}% sem cair", pct), "#A79FB7")
             : wrongCard ? (vendor == "amd" ? T("Para placas AMD") : T("Para placas NVIDIA"), "#FFD166")
-            : recommended ? (T("Para sua placa"), "#3DDC97")
-            : known ? (F("{0}% sem cair", pct), HealthLook(h.Rate, h.Sessions).Color)
-            : (T("Poucos dados"), "#8A8496");
-        var statusLine = new StackPanel
+            : recommended ? (T("Para sua placa"), "#7CF0BE")
+            : (T("Poucos dados"), "#A79FB7");
+        // a linha rosa: a placa e, se tiver, BETA / EM TESTE
+        var kick = new List<string> { vendor switch { "amd" => "AMD", "nvidia" => "NVIDIA", _ => "NVIDIA · AMD" } };
+        if (testing) kick.Add("BETA");
+        var text = new StackPanel
         {
-            Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 8, 8),
             Children =
             {
-                new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.Parse(color)), VerticalAlignment = VerticalAlignment.Center },
-                new TextBlock { Text = status, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse(installed && !noMesh && !unstable ? "#3DDC97" : "#A39DB0")), TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = string.Join(" · ", kick), FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.8, Foreground = new SolidColorBrush(Color.Parse("#FF6A95")) },
+                new TextBlock
+                {
+                    Text = info.Name.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = info.Name.Length > 14 ? 19 : 23,
+                    Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, -3),
+                },
+                new TextBlock { Text = status, FontSize = 10, Foreground = new SolidColorBrush(Color.Parse(color)), TextTrimming = TextTrimming.CharacterEllipsis },
             },
         };
-        var meta = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(2, 6, 0, 0) };
-        Grid.SetColumnSpan(statusLine, 2);
-        meta.Children.Add(statusLine);
-        // o ⋯ (atualizar sozinho, versão, pasta, desinstalar) no canto da capa: o nome fica com a largura toda
+        layers.Children.Add(text);
+        // o ⋯ (atualizar sozinho, versão, pasta, desinstalar) e o INSTALADO no canto de cima
         var more = BuildCardMenuButton(port);
-        more.Width = 22; more.Height = 16; more.Margin = new Thickness(0, 5, 5, 0); more.CornerRadius = new CornerRadius(6);
-        more.Background = new SolidColorBrush(Color.Parse("#9907020F"));
-        more.HorizontalAlignment = HorizontalAlignment.Right; more.VerticalAlignment = VerticalAlignment.Top;
-        layers.Children.Add(more);
+        more.Width = 22; more.Height = 16; more.CornerRadius = new CornerRadius(6);
+        more.Background = new SolidColorBrush(Color.Parse("#990B0912"));
+        more.VerticalAlignment = VerticalAlignment.Center;
+        var corner = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 7, 7, 0) };
+        if (installed)
+            corner.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.Parse("#3DDC97")), CornerRadius = new CornerRadius(999), Padding = new Thickness(7, 1), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = T("INSTALADO"), FontSize = 9, FontWeight = FontWeight.ExtraBold, Foreground = new SolidColorBrush(Color.Parse("#0B2A1C")) },
+            });
+        corner.Children.Add(more);
+        layers.Children.Add(corner);
+        cover.Child = layers;
+        _libCovers[port] = cover;
 
-        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 12, 14), Tag = port };
+        var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 10, 10), Tag = port };
         // botão direito (ou a tecla de menu do teclado) no card: o mesmo menu do "⋯"
         card.ContextRequested += (_, e) => { e.Handled = true; OpenCardMenu(more, port, PlacementMode.BottomEdgeAlignedRight); };
         card.Classes.Set("selected", port == PortKey);
-        card.Content = new StackPanel { Children = { cover, meta } };
-        // o que ficava em selo por cima da capa vai para a dica (a capa fica limpa)
+        card.Content = cover;
         var extra = backup ? T("SÓ BACKUP") : newName is not null ? F("AGORA: {0}", newName.ToUpperInvariant()) : testing ? T("EM TESTE") : null;
         var health = known ? HealthLook(h.Rate, h.Sessions).Label : T("Poucos dados ainda");
         var tipHead = info.Name + (extra is null ? "" : "  ·  " + extra) + "\n" + health + "\n\n";
@@ -416,17 +448,36 @@ public partial class MainWindow
     /// A grade: quantas colunas cabem na largura (5 na janela padrão; mais numa janela larga), com as capas no formato
     /// da arte do jogo (669 x 739, quase quadrada). Era uma fileira só, que mostrava 5 dos 29 ports e não tinha busca.
     /// </summary>
+    private double _libRowH;
     private void SizeLibraryCovers()
     {
         const double gap = 12, bar = 10;
-        var room = LibraryScroll.Bounds.Width > 0 ? LibraryScroll.Bounds.Width - bar : 738;
-        var cols = Math.Max(3, (int)Math.Floor(room / (106 + gap))); // 6 na janela padrão (o nome cabe na capa); cada cartão leva a margem dele à direita
-        var width = Math.Floor(room / cols) - gap;
-        var height = Math.Round(width * 739 / 669);
+        _ = bar; _ = gap;
+        var full = LibraryScroll.Bounds.Width > 0 ? LibraryScroll.Bounds.Width : 748;
+        // a área de dentro (sem a barra de rolagem, quando ela aparece)
+        var room = LibraryScroll.Viewport.Width > 0 ? Math.Min(full, LibraryScroll.Viewport.Width) : full - bar;
+        // maquete: cartões largos, quatro por linha na janela padrão. A linha fecha exatamente com o banner de cima
+        // (a margem de 10 do último cartão sobra fora): antes ficava um vão à direita
+        // (a margem de 10 do último cartão também conta para a WrapPanel: sem ela no cálculo, o último pulava de linha)
+        var cols = Math.Max(2, (int)Math.Floor(room / (148 + 10)));
+        var width = Math.Floor(room / cols) - 10;
+        // o que sobra do arredondamento (uns pixels) sai do banner de cima, para os dois fecharem na mesma linha
+        if (LibraryScroll.Bounds.Width > 0) ContinueCard.Margin = new Thickness(0, 0, Math.Max(0, full - (cols * (width + 10) - 10)), 0);
+        var height = Math.Round(width * 0.72);
+        // as fileiras enchem a altura certinho: a última que aparece termina na mesma linha do painel AGORA (antes um
+        // cartão ficava cortado no meio, embaixo). A rolagem anda de fileira em fileira (InitLibrary), então continua assim
+        var viewH = LibraryScroll.Viewport.Height;
+        if (viewH > 40)
+        {
+            var rows = Math.Max(1, Math.Round((viewH + 10) / (height + 10)));
+            var fitH = Math.Floor((viewH + 10) / rows - 10);
+            if (fitH >= width * 0.58 && fitH <= width * 0.9) height = fitH;
+        }
+        _libRowH = height + 10;
         foreach (var c in _libCovers.Values)
         {
             c.Height = height;
-            if (c.Parent?.Parent is Button card) card.Width = width;
+            if (c.Parent is Button card) card.Width = width;
         }
         // o cartão ANTIGOS, do tamanho de uma capa
         foreach (var tile in LibraryRow.Children.OfType<Button>().Where(b => !b.Classes.Contains("libcard")))
@@ -445,12 +496,12 @@ public partial class MainWindow
     }
 
     /// <summary>Para as prévias: o clique na seta (a transição de verdade).</summary>
-    public void DemoToggleSidebar() { _settings.SidebarCollapsed = !_settings.SidebarCollapsed; AnimateSidebar(); }
+    public void DemoToggleSidebar() { _settings.SidebarOpen = !_settings.SidebarOpen; AnimateSidebar(); }
 
     /// <summary>Para as prévias: a biblioteca (com a barra lateral recolhida ou não).</summary>
     internal void DemoLibrary(bool collapsed)
     {
-        _settings.SidebarCollapsed = collapsed;
+        _settings.SidebarOpen = !collapsed;
         ApplySidebar();
         ShowLibrary();
     }

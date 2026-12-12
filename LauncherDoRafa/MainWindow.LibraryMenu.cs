@@ -59,6 +59,7 @@ public partial class MainWindow
     private const string IcoArchive = "M3,4 H21 V8 H3 Z M5,8 V20 H19 V8 M10,12 H14";
     private const string IcoUnarchive = "M5,20 H19 M12,16 V4 M7,9 L12,4 L17,9";
     private const string IcoRemove = "M5,12 H19";
+    private const string IcoInstall = "M12,15 L12,3 M7,10 L12,15 L17,10 M21,15 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,15";
     private const string IcoOpen = "M5,12 H19 M13,6 L19,12 L13,18";
     private const string IcoPin = "M7,11 V8 A5,5 0 0 1 17,8 V11 M5,11 H19 V21 H5 Z";
     private const string IcoAuto = "M20,12 A8,8 0 1 1 17.5,6.2 M20,4 V9 H15";
@@ -124,17 +125,19 @@ public partial class MainWindow
         var info = InfoOf(port);
         var rec = HasFolder ? _settings.InstalledFor(_settings.GamePath, port) : null;
         var pinned = _settings.PinnedVersion.GetValueOrDefault(port) is { Length: > 0 } p ? p : null;
-        var box = new StackPanel { Width = 264, Spacing = 1 };
-        box.Children.Add(MenuHeader(port,
-            rec?.Tag is { Length: > 0 } tag ? (pinned is null ? F("Instalado: {0} · atualiza sozinho", tag) : F("Fixo na {0} · não atualiza sozinho", pinned)) : T("Não instalado nesta pasta do jogo"),
-            rec?.Tag is { Length: > 0 } ? (pinned is null ? "#3DDC97" : "#FFC857") : "#8A8496"));
-        box.Children.Add(MenuLine());
-        AddSidebarPlaceItems(box, port, fly);
+        // maquete: o menu direto, sem cabeçalho (Instalar, Página do port, e o lugar na barra); o estado vai na dica
+        var box = new StackPanel { Width = 230, Spacing = 1 };
+        ToolTip.SetTip(box, rec?.Tag is { Length: > 0 } tag ? (pinned is null ? F("Instalado: {0} · atualiza sozinho", tag) : F("Fixo na {0} · não atualiza sozinho", pinned)) : T("Não instalado nesta pasta do jogo"));
         if (rec is null)
-        {
-            box.Children.Add(MenuItem(T("Abrir o port para instalar"), async () => { fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); }, icon: IcoOpen));
-            return box;
-        }
+            box.Children.Add(MenuItem(T("Instalar"), async () =>
+            {
+                fly.Hide(); ShowPortView(); await SwitchVendorAsync(port);
+                if (_primaryAction is { } go && PrimaryBtn.IsEnabled) await go(); // o botão do port já é o de instalar
+            }, icon: IcoInstall));
+        box.Children.Add(MenuItem(T("Página do port"), async () => { fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); }, icon: IcoOpen));
+        AddSidebarPlaceItems(box, port, fly);
+        if (rec is null) return box;
+        box.Children.Add(MenuLine());
         if (port != "amd" && rec.Tag is { Length: > 0 } installed) // o XEN segue as waves pela tela VERSÕES
             box.Children.Add(pinned is null
                 ? MenuItem(F("Parar de atualizar sozinho (ficar na {0})", installed), () => { fly.Hide(); SetPortPin(port, installed); }, icon: IcoPin)

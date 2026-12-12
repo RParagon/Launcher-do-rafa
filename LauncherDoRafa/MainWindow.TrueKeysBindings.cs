@@ -42,12 +42,12 @@ public partial class MainWindow
         // o teclado desenhado pede a janela de teclas mais larga
         BindingsCard.Width = double.NaN;
         BindingsCard.MaxWidth = 980;
-        BindingsCard.Margin = new Thickness(20, 52, 20, 24);
+        BindingsCard.Margin = new Thickness(16, 4, 16, 14); // redesign: a página fica abaixo da barra de cima
         BindingsMnkOff.IsVisible = false;
         BindingsPortBtn.IsVisible = false;
         BindingsFileBtn.IsVisible = true;
         BindingsResetBtn.IsVisible = true;
-        BindingsResetBtn.Content = T("PADRÃO DO TRUEKEYS");
+        BindingsResetBtn.Content = Cap(T("PADRÃO DO TRUEKEYS")).Replace("truekeys", "TrueKeys");
         ToolTip.SetTip(BindingsResetBtn, T("Volta as teclas e a sensibilidade para as que vêm com o truekeys"));
         SensitivityRow.IsVisible = true;
         SensitivityHint.Text = T("Quanto a câmera gira por movimento do mouse. Padrão: 1,0.");
@@ -62,6 +62,29 @@ public partial class MainWindow
         SensitivityText.Text = sens.ToString("0.00", CultureInfo.InvariantCulture);
         BindingsNote.Foreground = Yellow;
         BindingsNote.Text = text is null && !PreviewMode ? T("O arquivo do truekeys aparece no primeiro JOGAR: o que mudar aqui já entra nele.") : "";
+        // maquete: a pílula "TrueKeys ligado" e a legenda das cores na linha do título; a sensibilidade no rodapé
+        var tkOn = PreviewMode || _settings.TrueKeys.Length > 0;
+        BindingsPill.IsVisible = true;
+        BindingsPill.Background = new SolidColorBrush(Color.Parse(tkOn ? "#243DDC97" : "#14FFFFFF"));
+        BindingsPillText.Text = tkOn ? T("TrueKeys ligado") : T("TrueKeys desligado");
+        BindingsPillText.Foreground = new SolidColorBrush(Color.Parse(tkOn ? "#7CF0BE" : "#D7D0E3"));
+        BindingsIntro.IsVisible = false;
+        ToolTip.SetTip(BindingsTitle, BindingsIntro.Text);
+        BindingsLegend.Children.Clear();
+        foreach (var k in Enum.GetValues<TrueKeysKeys.Kind>())
+        {
+            var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(10, 2, 0, 2) };
+            item.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(KindColor(k)), VerticalAlignment = VerticalAlignment.Center });
+            item.Children.Add(new TextBlock { Text = T(KindName(k)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#D7D0E3")) });
+            BindingsLegend.Children.Add(item);
+        }
+        BindingsLegend.IsVisible = true;
+        if (SensitivityRow.Parent is Panel from) from.Children.Remove(SensitivityRow);
+        SensitivityRow.Margin = new Thickness(0);
+        SensitivityHint.IsVisible = false;
+        ToolTip.SetTip(SensitivityRow, SensitivityHint.Text);
+        SensitivitySlider.Width = 120;
+        BindingsFootSens.Children.Add(SensitivityRow);
         BuildTrueKeysList();
         BindingsOverlay.IsVisible = true;
     }
@@ -78,8 +101,13 @@ public partial class MainWindow
         SensitivitySlider.LargeChange = 0.025;
         _bindsLoading = false;
         SensitivityHint.Text = T("Quanto a câmera gira por movimento do mouse. Padrão: 0,135.");
+        BindingsPill.IsVisible = false;
+        BindingsLegend.IsVisible = false;
+        BindingsIntro.IsVisible = true;
+        SensitivityHint.IsVisible = true;
+        SensitivitySlider.Width = 170;
         // a sensibilidade volta para o alto da tela, acima da lista do Victory
-        BindingsList.Children.Remove(SensitivityRow);
+        if (SensitivityRow.Parent is Panel from) from.Children.Remove(SensitivityRow);
         if (BindingsList.Parent is Panel list && !list.Children.Contains(SensitivityRow))
         {
             SensitivityRow.Margin = new Thickness(0, 0, 0, 6);
@@ -87,9 +115,9 @@ public partial class MainWindow
         }
         BindingsFileBtn.IsVisible = false;
         ToolTip.SetTip(BindingsResetBtn, T("Volta as teclas e a sensibilidade para as que vêm com o Victory"));
-        BindingsCard.Width = 600;
+        BindingsCard.Width = double.NaN;
         BindingsCard.MaxWidth = double.PositiveInfinity;
-        BindingsCard.Margin = new Thickness(0, 52, 0, 24);
+        BindingsCard.Margin = new Thickness(16, 4, 16, 14);
     }
 
     // ------------------------------------------------------------------ o teclado desenhado (como o mapa do truekeys)
@@ -183,27 +211,11 @@ public partial class MainWindow
     {
         BindingsList.Children.Clear();
         // a sensibilidade vai para o fim: o teclado desenhado fica logo embaixo das abas
-        if (SensitivityRow.Parent is Panel home && home != BindingsList) home.Children.Remove(SensitivityRow);
 
         // as situações (como as abas do mapa do truekeys) e a legenda das cores
         BindingsList.Children.Add(TkTabs());
-        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 4) };
-        head.Children.Add(new TextBlock
-        {
-            Text = T(TkState.Note), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A6FFFFFF")), TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
-        });
-        var legend = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 430 };
-        foreach (var k in Enum.GetValues<TrueKeysKeys.Kind>())
-        {
-            var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(10, 2, 0, 2) };
-            item.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(KindColor(k)), VerticalAlignment = VerticalAlignment.Center });
-            item.Children.Add(new TextBlock { Text = T(KindName(k)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")) });
-            legend.Children.Add(item);
-        }
-        Grid.SetColumn(legend, 1);
-        head.Children.Add(legend);
-        BindingsList.Children.Add(head);
+        // a nota da situação vira a dica das abas (maquete: as abas e o teclado, sem texto no meio)
+        if (BindingsList.Children.LastOrDefault() is Control tabs) ToolTip.SetTip(tabs, T(TkState.Note));
         // a câmera do veículo: nas abas de veículo fica logo em cima, à vista (nas outras, no fim, com a sensibilidade)
         var vehicleTab = _tkTab is "car" or "bicycle" or "boat" or "air";
         if (vehicleTab && AutoCenterRow() is { } centerTop) BindingsList.Children.Add(centerTop);
@@ -239,8 +251,6 @@ public partial class MainWindow
             });
         }
         BindingsList.Children.Add(cards);
-        SensitivityRow.Margin = new Thickness(0, 4, 0, 6);
-        BindingsList.Children.Add(SensitivityRow);
         if (!vehicleTab && AutoCenterRow() is { } center) BindingsList.Children.Add(center);
     }
 
@@ -413,7 +423,8 @@ public partial class MainWindow
         {
             var on = OnKey(key);
             var main = on.FirstOrDefault();
-            var color = main is null ? Color.Parse("#33FFFFFF") : KindColor(main.Entry.Kind);
+            // os botões laterais (4 e 5) sempre à vista, mesmo livres: antes ficavam finos e quase transparentes
+            var color = main is null ? Color.Parse(key is "Mouse4" or "Mouse5" ? "#A98BFF" : "#33FFFFFF") : KindColor(main.Entry.Kind);
             var waiting = _capture is { } c && on.Any(o => o.Action?.Id == c.Action);
             var b = new Button
             {
@@ -435,8 +446,8 @@ public partial class MainWindow
         Part("Mouse2", 54, 4, 46, 58, new CornerRadius(4, 48, 4, 4), "D");
         Part("Wheel", 44, 14, 16, 36, new CornerRadius(8), "");
         Part("Mouse3", 44, 52, 16, 8, new CornerRadius(3), "");
-        Part("Mouse4", -6, 76, 12, 20, new CornerRadius(4), "");
-        Part("Mouse5", -6, 100, 12, 20, new CornerRadius(4), "");
+        Part("Mouse4", -14, 70, 16, 26, new CornerRadius(5), "4");
+        Part("Mouse5", -14, 100, 16, 26, new CornerRadius(5), "5");
         panel.Children.Add(body);
 
         panel.Children.Add(new TextBlock

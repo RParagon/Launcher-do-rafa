@@ -144,7 +144,7 @@ public partial class MainWindow
 
     private void OpenPcCheck(bool beforePlay)
     {
-        PcCheckTitle.Text = beforePlay ? T("Antes de jogar") : T("Seu PC está pronto?");
+        PcCheckTitle.Text = (beforePlay ? T("Antes de jogar") : T("Seu PC está pronto?")).ToUpper(Tr.Culture);
         PcCheckSub.Text = beforePlay
             ? T("Achamos algo que costuma impedir o jogo de rodar. Dá para resolver aqui, ou jogar mesmo assim.")
             : F("O que mais derruba o jogo, conferido no seu PC para o {0}.", PortDisplayName);
@@ -163,14 +163,19 @@ public partial class MainWindow
         PcCheckCounts.Children.Clear();
         int bad = _pcItems.Count(i => i.Level == PcItem.Bad), warn = _pcItems.Count(i => i.Level == PcItem.Warn), ok = _pcItems.Count(i => i.Level == PcItem.Ok);
         // o resumo em cima: quantos problemas, avisos e itens certos, antes da lista
-        if (bad > 0) PcCheckCounts.Children.Add(VersionPill(bad == 1 ? T("1 PROBLEMA") : F("{0} PROBLEMAS", bad), "#FF6B6B"));
-        if (warn > 0) PcCheckCounts.Children.Add(VersionPill(warn == 1 ? T("1 AVISO") : F("{0} AVISOS", warn), "#FFD166"));
-        if (ok > 0) PcCheckCounts.Children.Add(VersionPill(F("{0} OK", ok), "#3DDC97"));
+        // maquete: pílulas cheias, em minúsculas (.pill .r / .y / verde)
+        if (bad > 0) PcCheckCounts.Children.Add(MkPill((bad == 1 ? T("1 PROBLEMA") : F("{0} PROBLEMAS", bad)).ToLower(Tr.Culture), "#2BFF2A6D", "#FF8AB0"));
+        if (warn > 0) PcCheckCounts.Children.Add(MkPill((warn == 1 ? T("1 AVISO") : F("{0} AVISOS", warn)).ToLower(Tr.Culture), "#24FFD166", "#FFD166"));
+        if (ok > 0) PcCheckCounts.Children.Add(MkPill(F("{0} OK", ok).ToLower(Tr.Culture), "#243DDC97", "#7CF0BE"));
+        var first = true;
         foreach (var item in _pcItems.Where(i => i.Level > PcItem.Ok || _pcOkOpen).OrderByDescending(i => i.Level))
-            PcCheckList.Children.Add(PcRow(item));
+        {
+            PcCheckList.Children.Add(PcRow(item, first));
+            first = false;
+        }
         if (ok > 0 && !_pcOkOpen)
         {
-            var show = new Button { Classes = { "link" }, Content = T("Mostrar"), VerticalAlignment = VerticalAlignment.Center };
+            var show = new Button { Classes = { "mklk" }, Content = T("Mostrar"), VerticalAlignment = VerticalAlignment.Center };
             show.Click += (_, _) => { _pcOkOpen = true; FillPcCheck(); };
             var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             line.Children.Add(new TextBlock
@@ -180,43 +185,58 @@ public partial class MainWindow
             });
             Grid.SetColumn(show, 1);
             line.Children.Add(show);
-            PcCheckList.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#0F3DDC97")), BorderBrush = new SolidColorBrush(Color.Parse("#593DDC97")),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 5, 8, 5), Child = line,
-            });
+            PcCheckList.Children.Add(new Border { Padding = new Thickness(43, 10, 0, 4), Child = line });
         }
     }
 
-    /// <summary>Uma linha por item: a barra da cor do nível à esquerda, o texto, e o botão que resolve à direita.</summary>
-    private Control PcRow(PcItem item)
+    /// <summary>A pílula da maquete (.pill): texto em negrito 10, fundo da cor bem fraco.</summary>
+    private static Border MkPill(string text, string bg, string fg) => new()
     {
-        var brush = item.Level switch { PcItem.Bad => new SolidColorBrush(Color.Parse("#FF6B6B")), PcItem.Warn => Yellow, _ => Green };
+        Background = new SolidColorBrush(Color.Parse(bg)), CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse(fg)) },
+    };
+
+    // os ícones da maquete para cada item (lucide)
+    private const string IcoMemory = "M6,19 L6,17 M10,19 L10,17 M14,19 L14,17 M18,19 L18,17 M8,11 L8,9 M16,11 L16,9 M4,7 L20,7 A2,2 0 0 1 22,9 L22,10.27 A2,2 0 0 0 22,13.73 L22,17 L2,17 L2,13.73 A2,2 0 0 0 2,10.27 L2,9 A2,2 0 0 1 4,7 Z";
+    private const string IcoFileX = "M15,2 L6,2 A2,2 0 0 0 4,4 L4,20 A2,2 0 0 0 6,22 L18,22 A2,2 0 0 0 20,20 L20,7 Z M14,2 L14,8 L20,8 M9.5,12.5 L14.5,17.5 M14.5,12.5 L9.5,17.5";
+    private const string IcoDrive = "M22,12 L2,12 M5.45,5.11 L2,12 L2,18 A2,2 0 0 0 4,20 L20,20 A2,2 0 0 0 22,18 L22,12 L18.55,5.11 A2,2 0 0 0 16.76,4 L7.24,4 A2,2 0 0 0 5.45,5.11 Z M6,16 L6.01,16 M10,16 L10.01,16";
+    private const string IcoGauge = "M12,14 L16,10 M3.34,19 A10,10 0 1 1 20.66,19";
+    private const string IcoPcFolder = "M20,20 A2,2 0 0 0 22,18 L22,8 A2,2 0 0 0 20,6 L12.1,6 A2,2 0 0 1 10.39,5.1 L9.6,3.9 A2,2 0 0 0 7.93,3 L4,3 A2,2 0 0 0 2,5 L2,18 A2,2 0 0 0 4,20 Z";
+    private const string IcoShield = "M20,13 C20,18 16.5,20.5 12.34,21.95 A1,1 0 0 1 11.67,21.94 C7.5,20.5 4,18 4,13 L4,6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.24,2.28 A1.17,1.17 0 0 1 12.76,2.28 C14.51,3.81 17,5 19,5 A1,1 0 0 1 20,6 Z";
+    private const string IcoCpu = "M6,4 L18,4 A2,2 0 0 1 20,6 L20,18 A2,2 0 0 1 18,20 L6,20 A2,2 0 0 1 4,18 L4,6 A2,2 0 0 1 6,4 Z M9,9 L15,9 L15,15 L9,15 Z M15,2 L15,4 M15,20 L15,22 M2,15 L4,15 M2,9 L4,9 M20,15 L22,15 M20,9 L22,9 M9,2 L9,4 M9,20 L9,22";
+
+    /// <summary>Uma linha por item, como a .li da maquete: o ícone na cor do nível, o texto e o botão que resolve.</summary>
+    private Control PcRow(PcItem item, bool first = false)
+    {
+        var color = item.Level switch { PcItem.Bad => "#FF6A95", PcItem.Warn => "#FFD166", _ => "#3DDC97" };
+        var icon = item.Code switch
+        {
+            "memory" => IcoMemory, "marker" => IcoFileX, "disk" => IcoDrive, "folder" or "gamefiles" => IcoPcFolder,
+            "smartapp" => IcoShield, "hags" or "mesh" => IcoCpu, _ => IcoGauge,
+        };
         var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = item.Title, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
+        text.Children.Add(new TextBlock { Text = item.Title, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
         if (item.Detail.Length > 0)
-            text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#D5CFE2")), TextWrapping = TextWrapping.Wrap });
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            text.Children.Add(new TextBlock { Text = item.Detail, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextWrapping = TextWrapping.Wrap });
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        var sq = IconSquare(icon, color);
+        sq.Margin = new Thickness(0, 0, 11, 0);
+        row.Children.Add(sq);
+        Grid.SetColumn(text, 1);
         row.Children.Add(text);
         if (item.Fix != FixAction.None && item.Level > PcItem.Ok)
         {
             var fix = item.Fix;
-            var btn = new Button
-            {
-                Content = item.FixLabel, Classes = { "ghost" }, FontSize = 10.5, MinWidth = 176, Height = 28, Padding = new Thickness(12, 0),
-                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            };
+            // a primeira (o problema mais grave) em gradiente, as outras de vidro, como na maquete
+            var btn = new Button { Content = Cap(item.FixLabel), Classes = { first && item.Level == PcItem.Bad ? "mk1" : "mk2" }, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             btn.Click += async (_, _) => await DoFixAsync(fix);
-            Grid.SetColumn(btn, 1);
+            Grid.SetColumn(btn, 2);
             row.Children.Add(btn);
         }
-        // a barra colorida é a borda esquerda de um cartão de dentro: o de fora dá o contorno e o canto redondo
         return new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#0AFFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")),
-            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), ClipToBounds = true,
-            Child = new Border { BorderBrush = brush, BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(11, 8, 12, 8), Child = row },
+            Padding = new Thickness(0, 10), Child = row,
+            BorderBrush = new SolidColorBrush(Color.Parse("#10FFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1),
         };
     }
 

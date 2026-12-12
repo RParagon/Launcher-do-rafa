@@ -130,6 +130,7 @@ public partial class MainWindow
                 items.Add(it);
             }
             _mural = items;
+            RenderLibNow();
             _muralLoaded = true;
         }
         catch { _muralLoadFailed = true; /* conserva os recados já carregados */ }
@@ -201,6 +202,7 @@ public partial class MainWindow
     {
         MuralOverlay.IsVisible = true;
         MuralLeaveBtn.IsVisible = DonateOn;
+        MuralDonateArt.Source ??= LoadArt("art/p45.jpg", 800); // a caixinha com uma arte do GTA VI por trás
         BuildMuralAmounts();
         MuralStarsText.Text = StarsCount.Text is { Length: > 0 } n ? F("{0} estrelas no GitHub", n) : T("O launcher no GitHub");
         // os que eram novos ganham o NOVO nesta abertura (depois contam como vistos)

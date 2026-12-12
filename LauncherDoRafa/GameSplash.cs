@@ -23,9 +23,7 @@ public static class GameSplash
     /// <summary>Janela menor que isso é outra coisa (console, pergunta, barra de progresso), não o jogo.</summary>
     private const int MinWidth = 960, MinHeight = 540;
 
-    private static readonly Color Panel = Color.FromArgb(236, 42, 26, 60);   // roxo dos menus do jogo
-    private static readonly Color Pink = Color.FromRgb(243, 93, 170);        // rosa de destaque
-    private static readonly Color Lilac = Color.FromRgb(214, 200, 228);      // texto secundário
+    private static readonly Color Pink = Color.FromRgb(255, 106, 149);       // o rosa dos títulos do launcher
 
     /// <summary>
     /// Espera a janela do jogo aparecer (até <paramref name="timeout"/>). null = não apareceu: o jogo fechou,
@@ -56,9 +54,10 @@ public static class GameSplash
         return null;
     }
 
-    /// <summary>Mostra o "LRafa" no canto de cima do jogo por alguns segundos, aparecendo e sumindo devagar.</summary>
-    public static async Task ShowAsync(string subtitle, PixelRect game)
+    /// <summary>Mostra o cartão do launcher no canto de cima do jogo por alguns segundos, aparecendo e sumindo devagar.</summary>
+    public static async Task ShowAsync(string title, string subtitle, Avalonia.Media.Imaging.Bitmap? art, PixelRect game)
     {
+        var (content, bar) = Build(title, subtitle, art);
         var window = new Window
         {
             SystemDecorations = SystemDecorations.None,
@@ -73,46 +72,91 @@ public static class GameSplash
             Position = new PixelPoint(game.X + 32, game.Y + 32),
             Opacity = 0,
             Title = "LRafa",
-            Content = BuildContent(subtitle)
+            Content = content
         };
         window.Opened += (_, _) => MakeClickThrough(window);
         window.Show();
 
         await Fade(window, 0, 1, TimeSpan.FromMilliseconds(350));
-        await Task.Delay(TimeSpan.FromSeconds(6));
+        // a barrinha rosa esvazia enquanto o cartão fica na tela (como na maquete)
+        var clock = Stopwatch.StartNew();
+        var stay = TimeSpan.FromSeconds(6);
+        while (clock.Elapsed < stay)
+        {
+            bar.Width = BarWidth * (1 - clock.Elapsed.TotalMilliseconds / stay.TotalMilliseconds);
+            await Task.Delay(33);
+        }
         await Fade(window, 1, 0, TimeSpan.FromMilliseconds(600));
         window.Close();
     }
 
-    /// <summary>O cartão "LRafa" (público para a prévia em PNG).</summary>
-    public static Control BuildContent(string subtitle) => new Border
+    private const double CardWidth = 440, BarWidth = CardWidth - 40;
+
+    /// <summary>O cartão (público para a prévia em PNG).</summary>
+    public static Control BuildContent(string title, string subtitle, Avalonia.Media.Imaging.Bitmap? art) => Build(title, subtitle, art).Card;
+
+    /// <summary>
+    /// Maquete: a arte do port ao fundo, escurecendo para baixo; o ícone do launcher com "LAUNCHER DO RAFA · BOM JOGO!" em
+    /// rosa, o nome do port grande em Bebas, o port e a versão embaixo e a barrinha do tempo que o cartão fica.
+    /// </summary>
+    private static (Control Card, Border Bar) Build(string title, string subtitle, Avalonia.Media.Imaging.Bitmap? art)
+    {
+        var bebas = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue");
+        var g = new Grid { Width = CardWidth, Height = 190 };
+        if (art is not null) g.Children.Add(new Image { Source = art, Stretch = Stretch.UniformToFill, Opacity = 0.85 });
+        g.Children.Add(new Border
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            Background = new SolidColorBrush(Panel),
-            BorderBrush = new SolidColorBrush(Pink),
-            BorderThickness = new Thickness(4, 0, 0, 0),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(18, 10, 22, 12),
-            Child = new StackPanel
+            Background = new LinearGradientBrush
             {
-                Spacing = 1,
-                Children =
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#100B0912"), 0), new GradientStop(Color.Parse("#800B0912"), 0.45), new GradientStop(Color.Parse("#F50B0912"), 1) },
+            },
+        });
+        // e da esquerda (onde fica o texto) para a direita, para a arte com letreiro (o Donnie) não brigar com o nome
+        g.Children.Add(new Border
+        {
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#E60B0912"), 0), new GradientStop(Color.Parse("#990B0912"), 0.5), new GradientStop(Color.Parse("#000B0912"), 1) },
+            },
+        });
+        Avalonia.Media.Imaging.Bitmap? icon = null;
+        try { icon = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://LauncherDoRafa/Assets/icon.png"))); } catch { }
+        var bar = new Border { Height = 3, Width = BarWidth, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#FF2A6D"), 0), new GradientStop(Color.Parse("#FF7A45"), 1) },
+            } };
+        g.Children.Add(new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(20, 0, 20, 16), Spacing = 2,
+            Children =
+            {
+                new StackPanel
                 {
-                    new TextBlock
+                    Orientation = Orientation.Horizontal, Spacing = 8,
+                    Children =
                     {
-                        Text = "LRafa", FontSize = 34, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
-                        Foreground = new SolidColorBrush(Pink),
+                        new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(7), ClipToBounds = true, Child = new Image { Source = icon, Stretch = Stretch.UniformToFill } },
+                        new TextBlock { Text = Tr.T("Launcher do Rafa · bom jogo!").ToUpper(Tr.Culture), FontSize = 10, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.2, Foreground = new SolidColorBrush(Pink), VerticalAlignment = VerticalAlignment.Center },
                     },
-                    new TextBlock { Text = subtitle, FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White },
-                    new TextBlock
-                    {
-                        Text = Tr.T("Launcher do Rafa · bom jogo!"), FontSize = 12, Foreground = new SolidColorBrush(Lilac),
-                        HorizontalAlignment = HorizontalAlignment.Left,
-                    },
-                }
-            }
+                },
+                new TextBlock { Text = title.ToUpper(Tr.Culture), FontFamily = bebas, FontSize = 58, Foreground = Brushes.White, Margin = new Thickness(-2, 2, 0, -10), TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = subtitle, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#E3DCEC")), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, 8) },
+                new Border { Height = 3, Width = BarWidth, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.Parse("#26FFFFFF")), HorizontalAlignment = HorizontalAlignment.Left, Child = bar },
+            },
+        });
+        var card = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            CornerRadius = new CornerRadius(16), ClipToBounds = true, Child = g,
+            BorderBrush = new SolidColorBrush(Color.Parse("#33FFFFFF")), BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Color.Parse("#0B0912")),
         };
+        return (card, bar);
+    }
 
     private static async Task Fade(Window w, double from, double to, TimeSpan time)
     {

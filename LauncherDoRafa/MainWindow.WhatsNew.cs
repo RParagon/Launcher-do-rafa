@@ -75,28 +75,57 @@ public partial class MainWindow
         return (null, text.Length > 0 ? char.ToUpper(text[0]) + text[1..] : text);
     }
 
+    // ícones da maquete (lucide): sparkles, wrench, trending-up
+    private const string IcoSparkles = "M9.94,15.5 A2,2 0 0 0 8.5,14.06 L2.37,12.48 A0.5,0.5 0 0 1 2.37,11.52 L8.5,9.94 A2,2 0 0 0 9.94,8.5 L11.52,2.37 A0.5,0.5 0 0 1 12.48,2.37 L14.06,8.5 A2,2 0 0 0 15.5,9.94 L21.63,11.52 A0.5,0.5 0 0 1 21.63,12.48 L15.5,14.06 A2,2 0 0 0 14.06,15.5 L12.48,21.63 A0.5,0.5 0 0 1 11.52,21.63 Z M20,3 L20,7 M22,5 L18,5";
+    private const string IcoWrench = "M14.7,6.3 A1,1 0 0 0 14.7,7.7 L16.3,9.3 A1,1 0 0 0 17.7,9.3 L21.47,5.53 A6,6 0 0 1 13.53,13.47 L6.62,20.38 A2.12,2.12 0 0 1 3.62,17.38 L10.53,10.47 A6,6 0 0 1 18.47,2.53 Z";
+    private const string IcoTrend = "M22,7 L13.5,15.5 L8.5,10.5 L2,17 M16,7 L22,7 L22,13";
+
+    /// <summary>O ícone quadrado da maquete (.li .o): 32×32, cantos de 10, a cor do tipo com fundo da mesma cor bem fraco.</summary>
+    private static Border IconSquare(string data, string color, double size = 32)
+    {
+        var c = Color.Parse(color);
+        return new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Center,
+            Background = new SolidColorBrush(Color.FromArgb(0x22, c.R, c.G, c.B)),
+            Child = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse(data), Width = size * 0.45, Height = size * 0.45, Stretch = Stretch.Uniform,
+                Stroke = new SolidColorBrush(c), StrokeThickness = 2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+    }
+
+    /// <summary>Um item do O QUE MUDOU como na maquete: um cartão de vidro com o ícone do tipo, o título e a frase.</summary>
     private Control WhatsNewItem(string item)
     {
-        var (tag, color) = WhatsNewKind(item);
-        var brush = new SolidColorBrush(Color.Parse(color));
+        var (tag, _) = WhatsNewKind(item);
+        var (icon, color) = tag switch { "NOVO" => (IcoSparkles, "#3DDC97"), "CORRIGIDO" => (IcoWrench, "#FFD166"), _ => (IcoTrend, "#3DDC97") };
         var (title, body) = WhatsNewSplit(item);
-        var col = new StackPanel { Spacing = 1 };
+        var col = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         if (title is not null)
-            col.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
-        var text = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Color.Parse(title is null ? "#FFFFFF" : "#D5CFE2")), TextWrapping = TextWrapping.Wrap, LineHeight = 17 };
+            col.Children.Add(new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
+        var text = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse(title is null ? "#E6DFF0" : "#A79FB7")), TextWrapping = TextWrapping.Wrap, LineHeight = 16 };
         foreach (var (part, bold) in WhatsNewRuns(body))
-            text.Inlines!.Add(new Run(part) { FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal });
-        col.Children.Add(text);
-        var badge = new Border
         {
-            Width = 76, Height = 20, CornerRadius = new CornerRadius(10), BorderBrush = brush, BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 12, 0),
-            Child = new TextBlock { Text = T(tag), FontSize = 9.5, FontWeight = FontWeight.Bold, LetterSpacing = 1, Foreground = brush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-        };
+            var run = new Run(part) { FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal };
+            if (bold) run.Foreground = Brushes.White;
+            text.Inlines!.Add(run);
+        }
+        col.Children.Add(text);
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-        row.Children.Add(badge);
+        var sq = IconSquare(icon, color);
+        sq.Margin = new Thickness(0, 0, 11, 0);
+        sq.VerticalAlignment = VerticalAlignment.Top;
+        ToolTip.SetTip(sq, T(tag));
+        row.Children.Add(sq);
         Grid.SetColumn(col, 1);
         row.Children.Add(col);
-        return row;
+        return new Border
+        {
+            Padding = new Thickness(12), CornerRadius = new CornerRadius(12), Child = row,
+            Background = new SolidColorBrush(Color.Parse("#B80E0A14")), BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(1),
+        };
     }
 }
