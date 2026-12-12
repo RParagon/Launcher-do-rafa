@@ -989,6 +989,7 @@
                 <Button x:Name="VendorWhipAmdBtn" Classes="vendor portrow" Content="WHIPLASH AMD"/>
                 <Button x:Name="VendorWhipNvBtn" Classes="vendor portrow" Content="WHIPLASH NVIDIA"/>
                 <Button x:Name="VendorXmemBtn" Classes="vendor portrow" Content="VICTORY XMEM"/>
+                <Button x:Name="VendorLarpXmemBtn" Classes="vendor portrow" Content="LARP-XMEM"/>
               </StackPanel>
             </ScrollViewer>
           </DockPanel>

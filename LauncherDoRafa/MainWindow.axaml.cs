@@ -57,6 +57,7 @@ public partial class MainWindow : Window
     private readonly Updater _leila;
     private readonly Updater _whipAmd, _whipNv;
     private readonly XmemUpdater _xmem = new();
+    private readonly LarpXmemUpdater _larpXmem;
     private readonly XenUpdater _xen;
     private readonly SelfUpdater _selfUpdater;
     private readonly Dictionary<string, ComboBox> _settingsCombos = new();
@@ -113,11 +114,12 @@ public partial class MainWindow : Window
         _whipAmd = new Updater(_cfg, PortSource.WhipAmd(_cfg));
         _whipNv = new Updater(_cfg, PortSource.WhipNv(_cfg));
         _xen = new XenUpdater(_cfg);
-        // no Linux só o VIctory xmem roda (os outros são programas de Windows); no Windows ele não aparece
+        _larpXmem = new LarpXmemUpdater(_cfg);
+        // no Linux só rodam o VIctory xmem e o larp-xmem (os outros são programas de Windows); no Windows eles não aparecem
         // o que o launcher já conferiu da placa (mesh shaders), para os avisos de erro (GpuInfo lê o DXGI: fora da tela)
         if (!PreviewMode)
             _ = Task.Run(() => ErrorReports.GpuMeshChecked = _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) ? (hasMesh ? "1" : "0") : null);
-        if (!PreviewMode && (Xmem.Available ? _settings.Gpu != "xmem" : _settings.Gpu == "xmem")) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
+        if (!PreviewMode && (Xmem.Available ? _settings.Gpu is not ("xmem" or LarpXmem.Key) : _settings.Gpu is "xmem" or LarpXmem.Key)) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
         // um port que saiu do launcher (RemovedPorts): vai para o do lado, uma vez, e avisa ao abrir
         if (RemovedPorts.TryGetValue(_settings.Gpu, out var replacement))
         {
@@ -126,7 +128,7 @@ public partial class MainWindow : Window
             _settings.Gpu = replacement;
             _settings.Save();
         }
-        if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.ClancyKey or Larp.Coop4Key or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem"))
+        if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.ClancyKey or Larp.Coop4Key or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem" or LarpXmem.Key))
         {
             // primeira vez: sugere pela placa (dá para trocar no seletor NVIDIA | AMD)
             _settings.Gpu = SuggestedGpu() ?? "nvidia";
@@ -170,6 +172,7 @@ public partial class MainWindow : Window
         VendorWhipAmdBtn.Click += async (_, _) => await SwitchVendorAsync(Whiplash.AmdKey);
         VendorWhipNvBtn.Click += async (_, _) => await SwitchVendorAsync(Whiplash.NvidiaKey);
         VendorXmemBtn.Click += async (_, _) => await SwitchVendorAsync("xmem");
+        VendorLarpXmemBtn.Click += async (_, _) => await SwitchVendorAsync(LarpXmem.Key);
         ApplyVendorUi();
 
         TopBar.PointerPressed += (_, e) =>
@@ -517,6 +520,10 @@ public partial class MainWindow : Window
     private bool IsLeila => _settings.Gpu == Leila.Key;
     /// <summary>VIctory xmem (só no Linux): o run.sh dele, com o Mesa e o Wine que o setup.sh dele compila.</summary>
     private bool IsXmem => _settings.Gpu == "xmem";
+    /// <summary>larp-xmem (só no Linux): o pacote compilado pelo launcher, pelos scripts setup.sh e run.sh dele (umu-run e Proton).</summary>
+    private bool IsLarpXmem => _settings.Gpu == LarpXmem.Key;
+    /// <summary>Um dos ports de Linux: nenhum dos dois passa pelo Updater comum na hora de instalar.</summary>
+    private bool IsLinuxPort => IsXmem || IsLarpXmem;
     /// <summary>Whiplash (AMD ou NVIDIA): o .exe dele (compilado pelo launcher) aberto direto, com as escolhas do CONFIGURAR.</summary>
     private bool IsWhiplash => Whiplash.IsWhiplash(_settings.Gpu);
     private bool IsWhipNv => _settings.Gpu == Whiplash.NvidiaKey;
@@ -543,10 +550,10 @@ public partial class MainWindow : Window
     private string? TuringExe => HasFolder ? Turing.Exe(_settings.GamePath, Installed?.Exe) : null;
     private string? LeilaExe => HasFolder ? Leila.Exe(_settings.GamePath, Installed?.Exe) : null;
     private string? ScarlettExe => HasFolder ? Scarlett.Exe(_settings.GamePath, Installed?.Exe) : null;
-    private bool IsVictory => !IsAmd && !IsSixmoon && !IsDonnieAny && !IsDarner && !IsCoolFox && !IsFoxhound && !IsVamd && !IsMandy && !IsJaxeNv && !IsScarlett && !IsReVictory && !IsOldWolf && !IsBelobug && !IsBogdy && !IsLarpAny && !IsSandBar && !IsMiniVi && !IsTuring && !IsLeila && !IsXmem && !IsWhiplash;
-    private string EngineName => IsAmd ? "RAZDA4A XEN" : IsSixmoon ? "sixmoon" : IsDonnie ? "Donnie" : IsDonnieAmd ? "Donnie AMD" : IsDarner ? "Darner" : IsCoolFox ? "cool_fox" : IsFoxhound ? "foxhound" : IsVamd ? "VIctory AMD" : IsMandy ? "mandy" : IsJaxeNv ? "jaxe NVIDIA" : IsScarlett ? "ScarlettPort" : IsReVictory ? "ReVIctory" : IsOldWolf ? "Old Wolf" : IsBelobug ? "Belobug" : IsBogdy ? Bogdy.Name : IsLarpAny ? CurLarp.Name : IsSandBar ? "SandBar" : IsMiniVi ? "MiniXS" : IsTuring ? "Turing" : IsLeila ? "Leila" : IsWhiplash ? (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") : IsXmem ? "VIctory xmem" : "Victory";
+    private bool IsVictory => !IsAmd && !IsSixmoon && !IsDonnieAny && !IsDarner && !IsCoolFox && !IsFoxhound && !IsVamd && !IsMandy && !IsJaxeNv && !IsScarlett && !IsReVictory && !IsOldWolf && !IsBelobug && !IsBogdy && !IsLarpAny && !IsSandBar && !IsMiniVi && !IsTuring && !IsLeila && !IsXmem && !IsLarpXmem && !IsWhiplash;
+    private string EngineName => IsAmd ? "RAZDA4A XEN" : IsSixmoon ? "sixmoon" : IsDonnie ? "Donnie" : IsDonnieAmd ? "Donnie AMD" : IsDarner ? "Darner" : IsCoolFox ? "cool_fox" : IsFoxhound ? "foxhound" : IsVamd ? "VIctory AMD" : IsMandy ? "mandy" : IsJaxeNv ? "jaxe NVIDIA" : IsScarlett ? "ScarlettPort" : IsReVictory ? "ReVIctory" : IsOldWolf ? "Old Wolf" : IsBelobug ? "Belobug" : IsBogdy ? Bogdy.Name : IsLarpAny ? CurLarp.Name : IsSandBar ? "SandBar" : IsMiniVi ? "MiniXS" : IsTuring ? "Turing" : IsLeila ? "Leila" : IsWhiplash ? (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") : IsXmem ? "VIctory xmem" : IsLarpXmem ? LarpXmem.Name : "Victory";
     /// <summary>A marca de placa do port escolhido (o sixmoon é para NVIDIA, como o Victory).</summary>
-    private string PortVendor => IsAmd || IsVamdLike || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAmd || IsLarpIce || IsAlphaAmd || IsXmem || (IsWhiplash && !IsWhipNv) ? "amd" : IsCoolFox || IsMandy || IsScarlett || IsLeila || IsMiniVi ? SuggestedGpu() ?? "nvidia" : "nvidia"; // o cool_fox, o mandy e o MiniXS servem para as duas
+    private string PortVendor => IsAmd || IsVamdLike || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAmd || IsLarpIce || IsAlphaAmd || IsLinuxPort || (IsWhiplash && !IsWhipNv) ? "amd" : IsCoolFox || IsMandy || IsScarlett || IsLeila || IsMiniVi ? SuggestedGpu() ?? "nvidia" : "nvidia"; // o cool_fox, o mandy e o MiniXS servem para as duas
     private string? XenDir => HasFolder ? Xen.Dir(_settings.GamePath) : null;
 
     /// <summary>
@@ -555,11 +562,12 @@ public partial class MainWindow : Window
     /// </summary>
     private Task<ReleaseInfo> LatestAsync(CancellationToken ct) =>
         IsXmem ? (PinnedTag is { } p ? _xmem.GetVersionAsync(p, ct) : _xmem.GetLatestAsync(ct))
+        : IsLarpXmem ? (PinnedTag is { } lp ? _larpXmem.GetVersionAsync(lp, ct) : _larpXmem.GetLatestAsync(ct))
         : PinnedTag is { } pinned ? (IsAmd ? _xen.GetVersionAsync(pinned, ct) : PortUpdater!.GetVersionAsync(pinned, ct))
         : IsAmd ? _xen.GetLatestAsync(ct) : PortUpdater!.GetLatestAsync(ct);
 
     /// <summary>O atualizador do port escolhido (null no XEN, que não sai em releases).</summary>
-    private Updater? PortUpdater => IsAmd || IsXmem ? null : IsSixmoon ? _sixmoon : IsDonnie ? _donnie : IsDonnieAmd ? _donnieAmd : IsDarner ? _darner : IsCoolFox ? _coolfox : IsFoxhound ? _foxhound : IsVamd ? _vamd : IsMandy ? _mandy : IsJaxeNv ? _jaxeNv : IsScarlett ? _scarlett : IsReVictory ? _revictory : IsOldWolf ? _oldwolf : IsBelobug ? _belobug : IsBogdy ? _bogdy : IsLarp ? _larp : IsLarpAmd ? _larpAmd : IsLarpIce ? _larpIce : IsLarpDilih ? _larpDilih : IsVodka ? _vodka : IsClancy ? _clancy : IsCoop4 ? _coop4 : IsSixmoon3 ? _sixmoon3 : IsAlphaAmd ? _donnieAlphaAmd : IsAlpha ? _donnieAlpha : IsSandBar ? _sandbar : IsMiniVi ? _minivi : IsTuring ? _turing : IsLeila ? _leila : IsWhiplash ? (IsWhipNv ? _whipNv : _whipAmd) : _updater;
+    private Updater? PortUpdater => IsAmd || IsLinuxPort ? null : IsSixmoon ? _sixmoon : IsDonnie ? _donnie : IsDonnieAmd ? _donnieAmd : IsDarner ? _darner : IsCoolFox ? _coolfox : IsFoxhound ? _foxhound : IsVamd ? _vamd : IsMandy ? _mandy : IsJaxeNv ? _jaxeNv : IsScarlett ? _scarlett : IsReVictory ? _revictory : IsOldWolf ? _oldwolf : IsBelobug ? _belobug : IsBogdy ? _bogdy : IsLarp ? _larp : IsLarpAmd ? _larpAmd : IsLarpIce ? _larpIce : IsLarpDilih ? _larpDilih : IsVodka ? _vodka : IsClancy ? _clancy : IsCoop4 ? _coop4 : IsSixmoon3 ? _sixmoon3 : IsAlphaAmd ? _donnieAlphaAmd : IsAlpha ? _donnieAlpha : IsSandBar ? _sandbar : IsMiniVi ? _minivi : IsTuring ? _turing : IsLeila ? _leila : IsWhiplash ? (IsWhipNv ? _whipNv : _whipAmd) : _updater;
 
     /// <summary>A versão fixada do port escolhido (tela VERSÕES; no XEN, uma wave). null = sempre a mais recente.</summary>
     private string? PinnedTag => _settings.PinnedVersion.GetValueOrDefault(_settings.Gpu) is { Length: > 0 } t ? t : null;
@@ -802,7 +810,8 @@ public partial class MainWindow : Window
             {
                 // o setup.sh do xmem compilando (Mesa, vkd3d-proton, Wine, o VIctory): a última linha que ele escreveu
                 Progress.IsIndeterminate = true;
-                StatusText.Text = F("Preparando o VIctory xmem (na primeira vez demora bastante) · {0}", _xmem.Step);
+                StatusText.Text = IsLarpXmem ? F("Preparando o larp-xmem (o prefixo do Proton; na primeira vez leva alguns minutos) · {0}", _larpXmem.Step)
+                    : F("Preparando o VIctory xmem (na primeira vez demora bastante) · {0}", _xmem.Step);
                 return;
             }
             if (p.total == XenUpdater.Installing)
@@ -827,6 +836,7 @@ public partial class MainWindow : Window
             var amd = IsAmd;
             var wasWhiplashV2 = IsWhiplashV2;
             var exe = IsXmem ? await _xmem.InstallAsync(rel, progress, _cts.Token)
+                : IsLarpXmem ? await _larpXmem.InstallAsync(rel, progress, _cts.Token)
                 : amd ? await _xen.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsSixmoon ? await _sixmoon.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsDonnie ? await _donnie.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
@@ -877,7 +887,7 @@ public partial class MainWindow : Window
             SetReady(F("Atualizado para {0}! Pronto para jogar.", rel.Tag));
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (!rel.FromMirror && !IsXmem && IsDownloadFailure(ex))
+        catch (Exception ex) when (!rel.FromMirror && !IsLinuxPort && IsDownloadFailure(ex))
         {
             // Download da origem falhou: tenta o backup da mesma versão no repositório do launcher.
             var mirror = IsAmd ? await _xen.GetMirrorOfAsync(rel.Tag, _cts.Token)
@@ -1053,6 +1063,7 @@ public partial class MainWindow : Window
         var turing = IsTuring;
         var leila = IsLeila;
         var xmem = IsXmem;
+        var lxmem = IsLarpXmem;
         var whip = IsWhiplash;
         var whipNv = IsWhipNv;
         VendorWhipAmdBtn.Classes.Set("selected", whip && !whipNv);
@@ -1079,8 +1090,9 @@ public partial class MainWindow : Window
         VendorTuringBtn.Classes.Set("selected", turing);
         VendorLeilaBtn.Classes.Set("selected", leila);
         VendorXmemBtn.Classes.Set("selected", xmem);
+        VendorLarpXmemBtn.Classes.Set("selected", lxmem);
         Title = amd ? "Launcher do Rafa · RAZDA4A XEN (AMD)" : six ? "Launcher do Rafa · sixmoon" : don ? (donAmd ? "Launcher do Rafa · Donnie AMD (beta)" : "Launcher do Rafa · Donnie (beta)") : dar ? "Launcher do Rafa · Darner" : fox ? "Launcher do Rafa · cool_fox"
-            : hound ? "Launcher do Rafa · foxhound" : vamd ? "Launcher do Rafa · VIctory AMD" : mandy ? "Launcher do Rafa · mandy" : jnv ? "Launcher do Rafa · jaxe NVIDIA" : scarlett ? "Launcher do Rafa · ScarlettPort" : rev ? "Launcher do Rafa · ReVIctory" : wolf ? "Launcher do Rafa · Old Wolf (RX 580)" : belo ? "Launcher do Rafa · Belobug" : bogdy ? "Launcher do Rafa · " + Bogdy.Name : larp ? "Launcher do Rafa · " + CurLarp.Name : sand ? "Launcher do Rafa · SandBar" : mini ? "Launcher do Rafa · MiniXS" : turing ? "Launcher do Rafa · Turing (RTX 20)" : leila ? "Launcher do Rafa · Leila" : whip ? (whipNv ? "Launcher do Rafa · Whiplash NVIDIA" : "Launcher do Rafa · Whiplash AMD") : xmem ? "Launcher do Rafa · VIctory xmem (Linux)" : "Launcher do Rafa · Victory NVIDIA";
+            : hound ? "Launcher do Rafa · foxhound" : vamd ? "Launcher do Rafa · VIctory AMD" : mandy ? "Launcher do Rafa · mandy" : jnv ? "Launcher do Rafa · jaxe NVIDIA" : scarlett ? "Launcher do Rafa · ScarlettPort" : rev ? "Launcher do Rafa · ReVIctory" : wolf ? "Launcher do Rafa · Old Wolf (RX 580)" : belo ? "Launcher do Rafa · Belobug" : bogdy ? "Launcher do Rafa · " + Bogdy.Name : larp ? "Launcher do Rafa · " + CurLarp.Name : sand ? "Launcher do Rafa · SandBar" : mini ? "Launcher do Rafa · MiniXS" : turing ? "Launcher do Rafa · Turing (RTX 20)" : leila ? "Launcher do Rafa · Leila" : whip ? (whipNv ? "Launcher do Rafa · Whiplash NVIDIA" : "Launcher do Rafa · Whiplash AMD") : xmem ? "Launcher do Rafa · VIctory xmem (Linux)" : lxmem ? "Launcher do Rafa · larp-xmem (Linux)" : "Launcher do Rafa · Victory NVIDIA";
         VendorFoxhoundBtn.Classes.Set("selected", hound);
         VendorNvidiaBtn.Classes.Set("selected", IsVictory);
         VendorAmdBtn.Classes.Set("selected", amd);
@@ -1097,15 +1109,15 @@ public partial class MainWindow : Window
         SceneArt.Source = (don || IsAlpha) && DonnieBanner() is { } donnieArt ? donnieArt : _sceneDefault;
         HeroTitle.IsVisible = true;
         HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || sand || whip ? 52 : amd || fox ? 56 : 64;
-        HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka || IsClancy ? "" : IsCoop4 ? T("MESMA TELA") : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
-        HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && (donAmd || DonnieBanner() is null)) || scarlett || xmem || whip; // Donnie: a etiqueta BETA basta
-        VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsClancy ? "CLANCY" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : "VICTORY";
+        HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka || IsClancy ? "" : IsCoop4 ? T("MESMA TELA") : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : lxmem ? "LINUX" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
+        HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && (donAmd || DonnieBanner() is null)) || scarlett || xmem || lxmem || whip; // Donnie: a etiqueta BETA basta
+        VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsClancy ? "CLANCY" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : lxmem ? "LARP-XMEM" : "VICTORY";
         VersionLabel.Text = T("VERSÃO"); // o nome do port já está no título
         SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
         ToolTip.SetTip(SettingsBtn, amd ? T("Configurações do RAZDA4A XEN") : six ? T("Configurações do sixmoon (as mesmas do F1)") : donAmd ? T("Configurações do Donnie AMD") : don ? T("Configurações do Donnie (as mesmas do F1)") : dar ? T("Configurações do Darner (as mesmas do F1)") : fox ? T("Perfil do cool_fox") : mandy ? T("Configurações do mandy") : jnv ? T("Configurações do jaxe NVIDIA") : sand ? T("Configurações do SandBar (as mesmas do F1)") : mini ? T("Configurações do MiniXS") : turing ? T("Configurações do Turing (as mesmas do F1)") : T("Configurações do Victory (as mesmas do F1)"));
         SettingsTitle.Text = amd ? T("CONFIGURAÇÕES DO RAZDA4A XEN") : six ? T("CONFIGURAÇÕES DO SIXMOON") : donAmd ? T("CONFIGURAÇÕES DO DONNIE AMD") : don ? T("CONFIGURAÇÕES DO DONNIE") : dar ? T("CONFIGURAÇÕES DO DARNER") : fox ? T("CONFIGURAÇÕES DO COOL FOX") : mandy ? T("CONFIGURAÇÕES DO MANDY") : jnv ? T("CONFIGURAÇÕES DO JAXE NVIDIA")
-            : hound ? T("CONFIGURAÇÕES DO FOXHOUND") : vamd ? T("CONFIGURAÇÕES DO VICTORY AMD") : scarlett ? T("CONFIGURAÇÕES DO SCARLETTPORT") : rev ? T("CONFIGURAÇÕES DO REVICTORY") : wolf ? T("CONFIGURAÇÕES DO OLD WOLF") : belo ? T("CONFIGURAÇÕES DO BELOBUG") : bogdy ? T("CONFIGURAÇÕES DO VICTORY BOGDY") : IsAlpha ? T("CONFIGURAÇÕES DO DONNIE ALPHA") : larp ? T("CONFIGURAÇÕES DO LARP") : sand ? T("CONFIGURAÇÕES DO SANDBAR") : mini ? T("CONFIGURAÇÕES DO MINIXS") : turing ? T("CONFIGURAÇÕES DO TURING") : leila ? T("CONFIGURAÇÕES DO LEILA") : whip ? (whipNv ? T("CONFIGURAÇÕES DO WHIPLASH NVIDIA") : T("CONFIGURAÇÕES DO WHIPLASH AMD")) : xmem ? T("CONFIGURAÇÕES DO VICTORY XMEM") : T("CONFIGURAÇÕES DO VICTORY");
+            : hound ? T("CONFIGURAÇÕES DO FOXHOUND") : vamd ? T("CONFIGURAÇÕES DO VICTORY AMD") : scarlett ? T("CONFIGURAÇÕES DO SCARLETTPORT") : rev ? T("CONFIGURAÇÕES DO REVICTORY") : wolf ? T("CONFIGURAÇÕES DO OLD WOLF") : belo ? T("CONFIGURAÇÕES DO BELOBUG") : bogdy ? T("CONFIGURAÇÕES DO VICTORY BOGDY") : IsAlpha ? T("CONFIGURAÇÕES DO DONNIE ALPHA") : larp ? T("CONFIGURAÇÕES DO LARP") : sand ? T("CONFIGURAÇÕES DO SANDBAR") : mini ? T("CONFIGURAÇÕES DO MINIXS") : turing ? T("CONFIGURAÇÕES DO TURING") : leila ? T("CONFIGURAÇÕES DO LEILA") : whip ? (whipNv ? T("CONFIGURAÇÕES DO WHIPLASH NVIDIA") : T("CONFIGURAÇÕES DO WHIPLASH AMD")) : xmem ? T("CONFIGURAÇÕES DO VICTORY XMEM") : lxmem ? T("CONFIGURAÇÕES DO LARP-XMEM") : T("CONFIGURAÇÕES DO VICTORY");
         SettingsTitle.Text = F("Configurações do {0}", InfoOf(PortKey).Name); // título de janela: uma frase, sem caixa alta
         SettingsSub.Text = IsWhiplashV2
             ? IsWhipNv ? T("Whiplash NVIDIA v2: opções de abertura. No jogo, F10 abre as opções gráficas e F9 mostra o desempenho.") : T("Whiplash AMD v2: opções de abertura com os padrões da equipe. O cache e as configurações ficam separados da versão anterior.")
@@ -1113,6 +1125,8 @@ public partial class MainWindow : Window
             ? T("As opções de imagem do ScarlettPort (as mesmas do launcher dele). Cada mudança já fica salva e vale quando você clicar em JOGAR.")
             : xmem
             ? T("As opções do run.sh do VIctory xmem (as mesmas do README dele). Cada mudança já fica salva e vale quando você clicar em JOGAR.")
+            : lxmem
+            ? T("As opções do larp-xmem (as do launcher dele). O DLSS, o FSR e o resto da imagem também ficam no menu do jogo (F10). Cada mudança já fica salva e vale quando você clicar em JOGAR.")
             : whipNv
             ? T("As mesmas opções do menu F1 do Whiplash NVIDIA (o mesmo arquivo: mudou aqui, muda lá). Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu, F3 o painel.")
             : whip
@@ -1146,7 +1160,7 @@ public partial class MainWindow : Window
             : fox ? T("O cool_fox não tem menu F1: cada perfil liga as opções que ele recomenda para um tipo de placa. Vale quando você clicar em JOGAR.")
             : T("São as mesmas opções do menu F1. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu completo, F3 mostra o painel de estatísticas.");
         SettingsResetBtn.Content = amd ? T("PADRÃO DO XEN") : six ? T("PADRÃO DO SIXMOON") : don ? T("PADRÃO DO DONNIE") : dar ? T("PADRÃO DO DARNER") : fox ? T("PADRÃO DO COOL FOX") : mandy ? T("PADRÃO DO MANDY")
-            : whip ? T("PADRÃO DO WHIPLASH") : hound || vamd || jnv || scarlett || rev || wolf || belo || bogdy || larp || sand || mini || turing || leila || xmem ? T("PADRÃO") : T("PADRÃO DO VICTORY");
+            : whip ? T("PADRÃO DO WHIPLASH") : hound || vamd || jnv || scarlett || rev || wolf || belo || bogdy || larp || sand || mini || turing || leila || xmem || lxmem ? T("PADRÃO") : T("PADRÃO DO VICTORY");
         BindingsOpenBtn.Content = hound || vlike ? T("Janela do port") : T("Teclas e mouse");
         ToolTip.SetTip(BindingsOpenBtn, hound || vlike ? T("Abre a janela do próprio port: opções avançadas, teclas, consertar shaders, logs") : T("Escolher as teclas do mouse e teclado do Victory"));
         ToolTip.SetTip(SettingsResetBtn, amd ? T("Volta todas as opções do XEN ao padrão (perfil Principal)")
@@ -1191,6 +1205,7 @@ public partial class MainWindow : Window
         ToolTip.SetTip(VendorMandyBtn, T("mandy (em teste): a continuação do Leonida, da família do Victory, para NVIDIA e AMD, com menu F1, trainer no F4 e Frame Generation. Compilado pelo launcher a partir do código deles."));
         ToolTip.SetTip(VendorScarlettBtn, T("ScarlettPort (em teste): runtime próprio com a engine baseada no Victory NVIDIA, para NVIDIA e AMD, com DLSS, geração de quadros e importação de save do PS5."));
         ToolTip.SetTip(VendorFoxhoundBtn, T("foxhound (em teste): port novo para placas NVIDIA RTX, com DLSS e Frame Generation."));
+        ToolTip.SetTip(VendorLarpXmemBtn, T("larp-xmem (Linux, em teste): o larp no Linux com placa AMD, no driver e no Proton comuns. Pede o umu-launcher e um Proton."));
         ToolTip.SetTip(VendorXmemBtn, T("VIctory xmem (Linux, em teste): o VIctory no Linux com placa AMD, com um driver Mesa modificado. O launcher baixa e prepara tudo pelo setup.sh dele."));
         ToolTip.SetTip(VendorReVictoryBtn, T("ReVIctory: fork do VIctory para placas AMD RX 9000, com FSR 4, geração de quadros e ray tracing. Compilado pelo launcher a partir do código dele."));
         ToolTip.SetTip(VendorLeilaBtn, T("Leila: o VIctory NVIDIA com os patches do Leila (de tshado), mais leve no processador, com DLSS e mod menu F4. Compilado pelo launcher a partir do código dele."));
@@ -1415,6 +1430,7 @@ public partial class MainWindow : Window
             else if (IsLeila) StartLeila();
             else if (IsWhiplash) StartWhiplash();
             else if (IsXmem) await StartXmemAsync();
+            else if (IsLarpXmem) await StartLarpXmemAsync();
             else
             {
                 // sem janela preta: o que o Victory escreve vai para o TERMINAL da página (e as variáveis extras do AVANÇADO)
@@ -1522,6 +1538,14 @@ public partial class MainWindow : Window
             list.Add(new(T("LOGS"), T("Mande estes arquivos quando pedir ajuda com um erro."), Xmem.LogDir));
             list.Add(CacheItem(Xmem.CacheDir, "xmem"));
             list.Add(new(T("PORT INSTALADO"), "VIctory xmem", Xmem.Root));
+        }
+        else if (IsLarpXmem)
+        {
+            list.Add(new(F("DADOS DO {0}", "LARP-XMEM"), T("O prefixo do Proton, os saves, o cache de shaders e o play.log do larp-xmem."), LarpXmem.Home));
+            list.Add(new(T("SAVES"), T("O progresso do jogo."), SaveSource ?? LarpXmem.DataDir));
+            list.Add(new(T("LOGS"), T("Mande estes arquivos quando pedir ajuda com um erro."), LarpXmem.Home));
+            list.Add(CacheItem(LarpXmem.CacheDir, LarpXmem.Key));
+            list.Add(new(T("PORT INSTALADO"), LarpXmem.Name, LarpXmem.Root));
         }
         else if (IsWhiplash)
         {
@@ -2029,6 +2053,7 @@ public partial class MainWindow : Window
             new("Whiplash AMD", WhiplashHome(Whiplash.AmdKey), new SolidColorBrush(Color.Parse("#F0532D")), System.IO.Path.Combine(WhiplashHome(Whiplash.AmdKey), "cache"), Whiplash.AmdKey),
             new("Whiplash NVIDIA", WhiplashHome(Whiplash.NvidiaKey), new SolidColorBrush(Color.Parse("#5BC236")), System.IO.Path.Combine(WhiplashHome(Whiplash.NvidiaKey), "cache"), Whiplash.NvidiaKey),
             new("VIctory xmem", Xmem.StateDir, new SolidColorBrush(Color.Parse("#2EC4B6")), Xmem.CacheDir, "xmem"),
+            new(LarpXmem.Name, LarpXmem.Home, new SolidColorBrush(Color.Parse("#F25F5C")), LarpXmem.CacheDir, LarpXmem.Key),
             new(T("Backups dos saves"), SaveDest, Green, null, ""),
             new(T("Launcher do Rafa"), Settings.Dir, Yellow, null, "", me is null ? null : [me]),
         ];
@@ -2763,7 +2788,7 @@ public partial class MainWindow : Window
         if (StarsNagOverlay.IsVisible) UpdateStarsNag(); // os números chegaram com a tela aberta
         OnlineText.Text = c.Playing > 0 ? F("{0} online · {1} jogando", c.Online.ToString("N0", Tr.Culture), c.Playing.ToString("N0", Tr.Culture))
                                         : F("{0} online", c.Online.ToString("N0", Tr.Culture));
-        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
+        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
                      .Select(p => F("{0}: {1} online, {2} jogando", Name(p.Key), p.Value.Online, p.Value.Playing));
         ToolTip.SetTip(OnlineBox, string.Join("\n", new[] { T("Com o Launcher do Rafa aberto agora") }.Concat(lines)));
@@ -2797,6 +2822,7 @@ public partial class MainWindow : Window
                 Leila.Key => Leila.LogDir,
                 Whiplash.AmdKey or Whiplash.NvidiaKey => WhiplashV2.Installed(port, _settings) ? LauncherLogDir : Whiplash.LogDir(port),
                 "xmem" => Xmem.LogDir,
+                LarpXmem.Key => LarpXmem.Home,
                 "sixmoon" => System.IO.Path.Combine(Sixmoon.Home, "logs"),
                 Donnie.Key => Donnie.LogDir,
                 Darner.Key => Darner.LogDir,
@@ -2855,6 +2881,7 @@ public partial class MainWindow : Window
             if (IsLeila) return Leila.MainSettings(_settings);
             if (IsWhiplash) return Whiplash.MainSettings(PortKey, _settings);
             if (IsXmem) return Xmem.MainSettings(_settings);
+            if (IsLarpXmem) return LarpXmem.MainSettings(_settings);
             var current = IsAmd ? Xen.Current(_settings) : IsSixmoon ? SixmoonSettings.Current() : IsDonnie ? DonnieSettings.Current() : IsDarner ? DarnerSettings.Current()
                 : IsCoolFox ? CoolFoxSettings.Current(_settings) : VictorySettings.Current();
             var copy = new Dictionary<string, string>(current);
@@ -3146,7 +3173,7 @@ public partial class MainWindow : Window
                 if (log is null || !had || File.GetLastWriteTime(log) <= until) continue; // primeira vez: só marca, não manda o passado
                 if (ErrorReports.CrashLine(log) is not { } crash) continue;
                 var rec = _settings.InstalledFor(_settings.GamePath, port);
-                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA" };
+                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
                 var portName = rec?.Tag is { Length: > 0 } t ? $"{name} {t}" : name;
                 var known = LarpAdvice(port, ErrorReports.Classify(crash, log), log);
                 var session = new SessionReport("caiu", port, rec?.Tag ?? "", 0, null, null, known?.Code);
@@ -3161,7 +3188,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Nome do port escolhido como aparece no "LRafa" por cima do jogo.</summary>
-    private string PortDisplayName => IsAmd ? "RAZDA4A XEN" : IsSixmoon ? "sixmoon" : IsDonnie ? "Donnie" : IsDonnieAmd ? "Donnie AMD" : IsDarner ? "Darner" : IsCoolFox ? "cool_fox" : IsFoxhound ? "foxhound" : IsVamd ? "VIctory AMD" : IsMandy ? "mandy" : IsJaxeNv ? "jaxe NVIDIA" : IsScarlett ? "ScarlettPort" : IsReVictory ? "ReVIctory" : IsOldWolf ? "Old Wolf" : IsBelobug ? "Belobug" : IsBogdy ? Bogdy.Name : IsLarpAny ? CurLarp.Name : IsSandBar ? "SandBar" : IsMiniVi ? "MiniXS" : IsTuring ? "Turing" : IsLeila ? "Leila" : IsWhiplash ? (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") : IsXmem ? "VIctory xmem" : "Victory NVIDIA";
+    private string PortDisplayName => IsAmd ? "RAZDA4A XEN" : IsSixmoon ? "sixmoon" : IsDonnie ? "Donnie" : IsDonnieAmd ? "Donnie AMD" : IsDarner ? "Darner" : IsCoolFox ? "cool_fox" : IsFoxhound ? "foxhound" : IsVamd ? "VIctory AMD" : IsMandy ? "mandy" : IsJaxeNv ? "jaxe NVIDIA" : IsScarlett ? "ScarlettPort" : IsReVictory ? "ReVIctory" : IsOldWolf ? "Old Wolf" : IsBelobug ? "Belobug" : IsBogdy ? Bogdy.Name : IsLarpAny ? CurLarp.Name : IsSandBar ? "SandBar" : IsMiniVi ? "MiniXS" : IsTuring ? "Turing" : IsLeila ? "Leila" : IsWhiplash ? (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") : IsXmem ? "VIctory xmem" : IsLarpXmem ? LarpXmem.Name : "Victory NVIDIA";
 
     /// <summary>Espera a janela do jogo e mostra "LRafa" no canto dela por alguns segundos.</summary>
     private async Task ShowGameSplashAsync()
@@ -3316,6 +3343,18 @@ public partial class MainWindow : Window
         var psi = Scarlett.PlayInfo(exe, _settings.GamePath, Scarlett.Current(_settings), scan.Xbox + scan.PlayStation.Count);
         ApplyExtraEnv(psi, "scarlett");
         TrackStarter(StartPort(psi, "scarlett"));
+    }
+
+    /// <summary>JOGAR do larp-xmem: o linux/run.sh dele (antes, o setup.sh se o prefixo do Proton ainda não foi preparado).</summary>
+    private async Task StartLarpXmemAsync()
+    {
+        if (!LarpXmem.Installed) throw new InvalidOperationException(T("O larp-xmem ainda não foi baixado inteiro. Clique em tentar de novo."));
+        if (!LarpXmem.Prepared)
+        {
+            SetBusy(T("Preparando o larp-xmem (o prefixo do Proton)..."), indeterminate: true);
+            await _larpXmem.SetupAsync(new Progress<(long, long)>(_ => StatusText.Text = F("Preparando o larp-xmem · {0}", _larpXmem.Step)), _cts.Token);
+        }
+        TrackStarter(StartPort(LarpXmem.PlayInfo(_settings.GamePath, LarpXmem.Current(_settings)), LarpXmem.Key));
     }
 
     /// <summary>JOGAR do VIctory xmem: o run.sh play dele (antes, o "setup.sh fsr4" se o FSR 4 foi escolhido e falta).</summary>
@@ -3499,7 +3538,7 @@ public partial class MainWindow : Window
                 SetBusy(F("Não deu para gravar o shader heap ({0}). O jogo abre do mesmo jeito.", ex.Message), true);
             }
         }
-        // o Donnie Alpha tem o mesmo tradutor de shaders do larp v1.3.0: a primeira partida aproveita o que o larp (NVIDIA
+        // o Donnie Alpha tem o mesmo tradutor de shaders do larp: a primeira partida aproveita o que o larp (NVIDIA
         // ou AMD, o mesmo da base) já montou, em vez de montar tudo de novo (ver CacheSeed)
         if (lp.Alpha)
         {
@@ -3855,6 +3894,7 @@ public partial class MainWindow : Window
         if (rec is null || rec.Tag != latest.Tag || ResolveLaunchExe() is null) return false;
         if (IsAmd) return XenDir is { } xd && Xen.LooksComplete(xd); // faltou algum arquivo do XEN: baixa de novo
         if (IsXmem) return Xmem.Built; // o setup.sh parou no meio: roda de novo
+        if (IsLarpXmem) return LarpXmem.Installed; // o setup.sh que faltar roda no JOGAR
 
         if (latest.Asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && latest.Asset.Size > 0)
         {
@@ -4345,7 +4385,7 @@ public partial class MainWindow : Window
             : IsOldWolf ? T("Feito para placas sem mesh shaders (RX 580 8 GB): 10 a 18 fps. Pede 32 GB de RAM e a memória virtual ligada num SSD. Os primeiros 10 a 20 minutos são lentos (ele monta os gráficos).")
             : IsBelobug ? T("Feito numa RX 7900 XTX: uns 22 fps na rua no Series S. Pede placa com mesh shaders, processador com AVX2 e 64 GB de RAM por enquanto (usa uns 30 GB).")
             : IsBogdy ? T("Para Radeon RX 6000 ou mais nova. F1 no jogo abre as configurações. A primeira partida demora: ele monta os shaders.")
-            : IsAlpha ? T("O port do Launcher do Rafa na base do larp v1.3.0, com as correções das quedas mais comuns que o painel mostrou. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
+            : IsAlpha ? T("O port do Launcher do Rafa na base do larp, com as correções das quedas mais comuns que o painel mostrou. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
             : IsCoop4 ? T("De 2 a 4 pessoas na mesma tela. No jogo, aperte F8 (ou RB + seta esquerda, ou L3 + R3) para criar os clones e dar um controle a cada um. Roda sobre o larp v1.2.4.")
             : IsClancy ? T("Para AMD, NVIDIA e Intel Arc com 8 GB ou mais. Configurações dentro do jogo: aperte F10 (FSR, DLSS, geração de quadros). Pede 32 GB de RAM. A primeira partida demora: ele monta os shaders.")
             : IsVodka ? T("Só para NVIDIA RTX. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros, ultrawide). A primeira partida demora: ele monta os shaders.")
@@ -4391,7 +4431,7 @@ public partial class MainWindow : Window
         VersionsOverlay.IsVisible = true;
 
         List<VersionChoice> list;
-        try { list = IsXmem ? await _xmem.ListVersionsAsync(_cts.Token) : IsAmd ? await _xen.ListVersionsAsync(_cts.Token) : await PortUpdater!.ListVersionsAsync(_cts.Token); }
+        try { list = IsXmem ? await _xmem.ListVersionsAsync(_cts.Token) : IsLarpXmem ? await _larpXmem.ListVersionsAsync(_cts.Token) : IsAmd ? await _xen.ListVersionsAsync(_cts.Token) : await PortUpdater!.ListVersionsAsync(_cts.Token); }
         catch (OperationCanceledException) { return; }
         catch
         {
@@ -4409,7 +4449,7 @@ public partial class MainWindow : Window
         {
             using var quick = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
             quick.CancelAfter(TimeSpan.FromSeconds(8));
-            latest = (IsXmem ? await _xmem.GetLatestAsync(quick.Token) : IsAmd ? await _xen.GetLatestAsync(quick.Token) : await PortUpdater!.GetLatestAsync(quick.Token)).Tag;
+            latest = (IsXmem ? await _xmem.GetLatestAsync(quick.Token) : IsLarpXmem ? await _larpXmem.GetLatestAsync(quick.Token) : IsAmd ? await _xen.GetLatestAsync(quick.Token) : await PortUpdater!.GetLatestAsync(quick.Token)).Tag;
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested) { return; }
         catch { /* sem resposta: fica a instalada (sem nada fixado ela é a "Latest"), ou nenhuma */ }
@@ -4428,7 +4468,7 @@ public partial class MainWindow : Window
         // "a origem apagou" só quando o repositório saiu do ar mesmo. Os ports que vêm só dos backups e das compilações do
         // launcher (o larp, o mandy, o Old Wolf...) nem consultam a origem: todas as versões dele são "do backup"
         // (Discord, 08/12: "tá dizendo que a origem apagou mas o larp está on")
-        var mirrorOnly = !IsAmd && !IsXmem && PortUpdater is { MirrorOnly: true };
+        var mirrorOnly = IsLarpXmem || (!IsAmd && !IsXmem && PortUpdater is { MirrorOnly: true });
         var originGone = OnlyBackup(PortKey);
         foreach (var v in list.Take(40))
         {
@@ -4806,6 +4846,7 @@ public partial class MainWindow : Window
             : IsLeila ? T("Selecione a pasta do jogo: o Leila fica numa pasta dentro dela.")
             : IsWhiplash ? T("Selecione a pasta do jogo: o Whiplash fica numa pasta dentro dela.")
             : IsXmem ? T("Selecione a pasta do jogo (o seu dump). O VIctory xmem fica na pasta do launcher.")
+            : IsLarpXmem ? T("Selecione a pasta do jogo (o seu dump). O larp-xmem fica na pasta do launcher.")
             : T("Selecione a pasta onde o Victory deve ficar para começar."), Yellow);
         Progress.IsVisible = false;
         ChangeFolderBtn.IsEnabled = true;
@@ -4830,7 +4871,7 @@ public partial class MainWindow : Window
 
     /// <summary>As opções do que está escolhido: F1 do Victory (NVIDIA) ou as do launcher do XEN (AMD).</summary>
     private VictoryOption[] CurrentOptions =>
-        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.Options : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.Options : VictorySettings.Options;
+        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.Options : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsLarpXmem ? LarpXmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.Options : VictorySettings.Options;
 
     private void BuildSettingsPanel()
     {
@@ -4937,6 +4978,7 @@ public partial class MainWindow : Window
             : IsWhipNv ? Whiplash.NvidiaCurrent()
             : IsWhiplash ? Whiplash.AmdCurrent(_settings)
             : IsXmem ? Xmem.Current(_settings)
+            : IsLarpXmem ? LarpXmem.Current(_settings)
             : VictorySettings.Current();
         if (IsVictory && _settings.MnkSuspended) current["VICTORY_MNK"] = "1";
         if (IsSixmoon && _settings.SixmoonMnkSuspended) current["SIXMOON_MNK"] = "1";
@@ -4999,7 +5041,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ presets (NVIDIA)
 
     private (string Name, string Detail, Dictionary<string, string> Values)[] Presets =>
-        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsVamdLike ? VamdPresets : IsFoxhound ? FoxhoundPresets
+        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsLarpXmem ? [] : IsVamdLike ? VamdPresets : IsFoxhound ? FoxhoundPresets
         : IsCoolFox ? [] : VictoryPresets;
 
     /// <summary>VIctory xmem: o run.sh dele (1440p, ray tracing ligado e Series X são o padrão).</summary>
@@ -5498,9 +5540,9 @@ public partial class MainWindow : Window
                 SettingsNote.Text = T("✓ Salvo, vale no JOGAR");
                 return;
             }
-            if (IsMandy || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsMiniVi || IsLeila || IsXmem || IsWhiplash)
+            if (IsMandy || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsMiniVi || IsLeila || IsLinuxPort || IsWhiplash)
             {
-                var store = IsMandy ? _settings.MandyOptions : IsJaxeNv ? _settings.JaxeNvOptions : IsReVictory ? _settings.ReVictoryOptions : IsOldWolf ? _settings.OldWolfOptions : IsBelobug ? _settings.BelobugOptions : IsBogdy ? _settings.BogdyOptions : IsLarpAny ? CurLarp.Store(_settings) : IsMiniVi ? _settings.MiniXsOptions : IsLeila ? _settings.LeilaOptions : IsXmem ? _settings.XmemOptions : IsWhiplashV2 ? WhiplashV2.Saved(PortKey, _settings) : IsWhiplash ? _settings.WhipAmdOptions : _settings.ScarlettOptions;
+                var store = IsMandy ? _settings.MandyOptions : IsJaxeNv ? _settings.JaxeNvOptions : IsReVictory ? _settings.ReVictoryOptions : IsOldWolf ? _settings.OldWolfOptions : IsBelobug ? _settings.BelobugOptions : IsBogdy ? _settings.BogdyOptions : IsLarpAny ? CurLarp.Store(_settings) : IsMiniVi ? _settings.MiniXsOptions : IsLeila ? _settings.LeilaOptions : IsXmem ? _settings.XmemOptions : IsLarpXmem ? _settings.LarpXmemOptions : IsWhiplashV2 ? WhiplashV2.Saved(PortKey, _settings) : IsWhiplash ? _settings.WhipAmdOptions : _settings.ScarlettOptions;
                 foreach (var (k, v) in selected)
                 {
                     if (v.Length == 0) store.Remove(k);
@@ -5588,12 +5630,13 @@ public partial class MainWindow : Window
             else if (IsWhipNv) Whiplash.NvidiaReset();
             else if (IsWhiplash) { _settings.WhipAmdOptions.Clear(); _settings.Save(); }
             else if (IsXmem) { _settings.XmemOptions.Clear(); _settings.Save(); }
+            else if (IsLarpXmem) { _settings.LarpXmemOptions.Clear(); _settings.Save(); }
             else if (IsFoxhound) FoxhoundSettings.Reset();
             else if (IsVamdLike) VamdSettings.Reset(VamdDir);
             else VictorySettings.Reset();
             OpenSettings();
             SettingsNote.Foreground = Green;
-            SettingsNote.Text = IsMandy ? T("Tudo de volta ao padrão do mandy.") : IsFoxhound || IsVamdLike || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsSandBar || IsMiniVi || IsTuring || IsLeila || IsXmem || IsWhiplash ? F("Tudo de volta ao padrão do {0}.", EngineName) : IsAmd ? T("Tudo de volta ao padrão do XEN.") : IsSixmoon ? T("Tudo de volta ao padrão do sixmoon.") : IsDonnie ? T("Tudo de volta ao padrão do Donnie.") : IsDarner ? T("Tudo de volta ao padrão do Darner.") : IsCoolFox ? T("De volta ao perfil automático e às opções do perfil.") : T("Tudo de volta ao padrão do Victory.");
+            SettingsNote.Text = IsMandy ? T("Tudo de volta ao padrão do mandy.") : IsFoxhound || IsVamdLike || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsSandBar || IsMiniVi || IsTuring || IsLeila || IsLinuxPort || IsWhiplash ? F("Tudo de volta ao padrão do {0}.", EngineName) : IsAmd ? T("Tudo de volta ao padrão do XEN.") : IsSixmoon ? T("Tudo de volta ao padrão do sixmoon.") : IsDonnie ? T("Tudo de volta ao padrão do Donnie.") : IsDarner ? T("Tudo de volta ao padrão do Darner.") : IsCoolFox ? T("De volta ao perfil automático e às opções do perfil.") : T("Tudo de volta ao padrão do Victory.");
         }
         catch (Exception ex)
         {
@@ -5807,7 +5850,7 @@ public partial class MainWindow : Window
             color = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
             tip = T("No jogo, F2 ou ~ liga o mouse na câmera (Esc solta o cursor). Pode conectar um controle de Xbox a qualquer momento.");
         }
-        else if (IsCoolFox || IsFoxhound || IsVamdLike || IsMandy || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsSandBar || IsMiniVi || IsTuring || IsLeila || IsXmem || IsWhiplash)
+        else if (IsCoolFox || IsFoxhound || IsVamdLike || IsMandy || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsSandBar || IsMiniVi || IsTuring || IsLeila || IsLinuxPort || IsWhiplash)
         {
             var names = new List<string>();
             if (p.Xbox == 1) names.Add(T("controle de Xbox"));
@@ -6011,7 +6054,7 @@ public partial class MainWindow : Window
 
     /// <summary>Cada marca tem a sua pré-compilação (pastas e programas diferentes).</summary>
     private string PreloadKey(string path) =>
-        System.IO.Path.GetFullPath(path).TrimEnd('\\', '/').ToLowerInvariant() + (IsAmd ? "|amd" : IsSixmoon ? "|sixmoon" : IsDonnie ? "|donnie" : IsDonnieAmd ? "|donnieamd" : IsDarner ? "|darner" : IsCoolFox ? "|coolfox" : IsFoxhound ? "|foxhound" : IsVamd ? "|vamd" : IsMandy ? "|mandy" : IsJaxeNv ? "|" + JaxeNvidia.Key : IsScarlett ? "|scarlett" : IsReVictory ? "|revictory" : IsOldWolf ? "|" + OldWolf.Key : IsBelobug ? "|" + Belobug.Key : IsBogdy ? "|" + Bogdy.Key : IsLarpAny ? "|" + _settings.Gpu : IsSandBar ? "|" + SandBar.Key : IsMiniVi ? "|" + MiniVi.Key : IsTuring ? "|" + Turing.Key : IsLeila ? "|leila" : IsWhiplash ? "|" + PortKey + (IsWhiplashV2 ? "|v2" : "") : IsXmem ? "|xmem" : "");
+        System.IO.Path.GetFullPath(path).TrimEnd('\\', '/').ToLowerInvariant() + (IsAmd ? "|amd" : IsSixmoon ? "|sixmoon" : IsDonnie ? "|donnie" : IsDonnieAmd ? "|donnieamd" : IsDarner ? "|darner" : IsCoolFox ? "|coolfox" : IsFoxhound ? "|foxhound" : IsVamd ? "|vamd" : IsMandy ? "|mandy" : IsJaxeNv ? "|" + JaxeNvidia.Key : IsScarlett ? "|scarlett" : IsReVictory ? "|revictory" : IsOldWolf ? "|" + OldWolf.Key : IsBelobug ? "|" + Belobug.Key : IsBogdy ? "|" + Bogdy.Key : IsLarpAny ? "|" + _settings.Gpu : IsSandBar ? "|" + SandBar.Key : IsMiniVi ? "|" + MiniVi.Key : IsTuring ? "|" + Turing.Key : IsLeila ? "|leila" : IsWhiplash ? "|" + PortKey + (IsWhiplashV2 ? "|v2" : "") : IsXmem ? "|xmem" : IsLarpXmem ? "|larpxmem" : "");
 
     /// <summary>NVIDIA e AMD na mesma pasta têm caches diferentes: cada um com o seu registro (o NVIDIA mantém a chave de antes).</summary>
     private string PreloadRecKey => PreloadKey(_settings.GamePath) + (IsAmd ? "|amd" : "");
@@ -6211,6 +6254,7 @@ public partial class MainWindow : Window
         System.Diagnostics.ProcessStartInfo[]? steps = null; // ports que preparam em programas (vale o código de saída)
         try
         {
+            if (IsLarpXmem) throw new InvalidOperationException(T("O larp-xmem não tem pré-compilação: ele monta os shaders sozinho, na primeira partida."));
             if (IsVamdLike || IsMandy || IsJaxeNv || IsScarlett || IsReVictory || IsOldWolf || IsBelobug || IsBogdy || IsLarpAny || IsSandBar || IsMiniVi || IsTuring || IsLeila || IsXmem || IsWhiplash || IsDarner)
             {
                 if (SaveBackups.GameRunning()) throw new InvalidOperationException(T("Feche o jogo antes: a pré-compilação não roda junto com ele."));
@@ -6588,6 +6632,7 @@ public partial class MainWindow : Window
         Leila.Key => Leila.DataDir,
         Whiplash.AmdKey or Whiplash.NvidiaKey => System.IO.Path.Combine(WhiplashHome(port), "data"),
         "xmem" => Xmem.DataDir,
+        LarpXmem.Key => LarpXmem.DataDir,
         _ => System.IO.Path.Combine(VictorySettings.Home, "data"),
     };
 
@@ -6627,7 +6672,7 @@ public partial class MainWindow : Window
 
     private string PortName(string port) => port switch
     {
-        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", _ => "Victory NVIDIA",
+        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA",
     };
 
     /// <summary>

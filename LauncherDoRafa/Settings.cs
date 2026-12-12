@@ -131,6 +131,7 @@ public sealed class Settings
     public Dictionary<string, InstallRecord> InstalledTuring { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledLeila { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledXmem { get; set; } = new();
+    public Dictionary<string, InstallRecord> InstalledLarpXmem { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledWhipAmd { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledWhipNv { get; set; } = new();
     /// <summary>Opções do Whiplash AMD escolhidas na ⚙ (WA_*, viram as VICTORY_* e o --console da partida; vazio = o padrão da equipe).</summary>
@@ -141,6 +142,8 @@ public sealed class Settings
     public Dictionary<string, string> ServerExtrasInstalled { get; set; } = new();
     /// <summary>Opções do VIctory xmem escolhidas na ⚙ (viram VAR=valor no run.sh dele; vazio = o padrão dele).</summary>
     public Dictionary<string, string> XmemOptions { get; set; } = new();
+    /// <summary>Opções do larp-xmem escolhidas na ⚙ (viram LARP_*=valor no run.sh dele; vazio = o padrão dele).</summary>
+    public Dictionary<string, string> LarpXmemOptions { get; set; } = new();
     /// <summary>Opções do ReVIctory escolhidas na ⚙ (REV_*, viram as VICTORY_* da partida; vazio = o padrão dele).</summary>
     public Dictionary<string, string> ReVictoryOptions { get; set; } = new();
 
@@ -463,7 +466,7 @@ public sealed class Settings
 
     /// <summary>Os instalados de cada port: "amd", "sixmoon" ou o Victory (qualquer outro).</summary>
     private Dictionary<string, InstallRecord> InstalledOf(string port) =>
-        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.ClancyKey => InstalledClancy, Larp.Coop4Key => InstalledCoop4, Larp.Sixmoon3Key => InstalledSixmoon3, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
+        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.ClancyKey => InstalledClancy, Larp.Coop4Key => InstalledCoop4, Larp.Sixmoon3Key => InstalledSixmoon3, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, LarpXmem.Key => InstalledLarpXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
 
     public InstallRecord? InstalledFor(string path, string port) =>
         string.IsNullOrWhiteSpace(path) ? null : InstalledOf(port).GetValueOrDefault(Key(path));

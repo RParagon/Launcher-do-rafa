@@ -13,7 +13,7 @@ from ldr.util import LdrErro
 
 NOMES_PORT = {"donnie": "Donnie", "donnieamd": "Donnie AMD", "nvidia": "Victory NVIDIA", "amd": "Victory AMD / XEN",
               "darner": "Darner", "foxhound": "Foxhound", "coolfox": "Coolfox", "oldwolf": "Old Wolf", "sixmoon": "Sixmoon",
-              "vamd": "VAMD", "sandbar": "SandBar", "revictory": "ReVIctory", "xmem": "VIctory xmem", "jaxenv": "Jaxe NVIDIA",
+              "vamd": "VAMD", "sandbar": "SandBar", "revictory": "ReVIctory", "xmem": "VIctory xmem", "larpxmem": "larp-xmem", "jaxenv": "Jaxe NVIDIA",
               "jaxe": "Jaxe", "leila": "Leila", "whipnv": "Whiplash NVIDIA", "whipamd": "Whiplash AMD", "mandy": "Mandy",
               "minivi": "MiniXS", "scarlett": "Scarlett", "turing": "Turing"}
 
