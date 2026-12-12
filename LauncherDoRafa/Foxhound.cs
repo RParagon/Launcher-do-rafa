@@ -188,8 +188,42 @@ public static class Foxhound
     {
         Directory.CreateDirectory(Home);
         var ini = ReadIni();
-        foreach (var (k, v) in values) ini[k] = v;
+        foreach (var (k, v) in values) Put(ini, k, v);
         File.WriteAllLines(IniPath, ini.Select(p => $"{p.Key}={Escape(p.Value)}"), new UTF8Encoding(false));
+    }
+
+    /// <summary>
+    /// Os valores mais novos que o launcher v0.8.2 dele (Older do Store do Launcher.cs): ficam em "chave.v2" como
+    /// "valor;o que a chave guarda", e a própria chave leva o mais próximo que a v0.8.2 conhece.
+    /// </summary>
+    private static readonly Dictionary<string, Dictionary<string, string>> Older = new()
+    {
+        ["resolution"] = new() { ["3440"] = "1440" },
+        ["dlss"] = new() { ["ultraperformance"] = "performance" },
+        ["framegen"] = new() { ["5"] = "4", ["6"] = "4" },
+        ["fps"] = new() { ["none"] = "60" },
+    };
+
+    /// <summary>Grava um valor como o Set do Store deles (com a chave ".v2" para os valores novos).</summary>
+    public static void Put(Dictionary<string, string> ini, string key, string value)
+    {
+        if (Older.TryGetValue(key, out var map) && map.TryGetValue(value, out var older))
+        {
+            ini[key] = older;
+            ini[key + ".v2"] = value + ";" + older;
+        }
+        else
+        {
+            ini[key] = value;
+            ini.Remove(key + ".v2");
+        }
+    }
+
+    /// <summary>Lê um valor como o Get do Store deles: o ".v2" vale enquanto a chave ainda guarda o que ele anotou.</summary>
+    public static string? Get(IReadOnlyDictionary<string, string> ini, string key)
+    {
+        if (ini.TryGetValue(key + ".v2", out var v) && v.LastIndexOf(';') is > 0 and var semi && ini.TryGetValue(key, out var now) && now == v[(semi + 1)..]) return v[..semi];
+        return ini.TryGetValue(key, out var plain) ? plain : null;
     }
 
     /// <summary>O Foxhound.exe com a pasta do jogo e o modo ("--play", "--prepare" ou vazio = a janela de opções).</summary>

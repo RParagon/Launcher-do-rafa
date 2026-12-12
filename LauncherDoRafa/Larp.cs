@@ -276,9 +276,109 @@ public sealed class LarpPort
             if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
         }
         if (Sixmoon3) ToSixmoonNames(psi);
+        if (!Alpha && !Coop4) OpenEnvironment(psi, o, exe); // o Donnie Alpha e o 4 Players Co-op ficam como estão
         if (Clancy) RenameLarpVars(psi, "CLANCY_");
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log
         return psi;
+    }
+
+    /// <summary>
+    /// As opções do launcher do Clancy, como ele passa ao abrir o jogo (play.rs environment): só o que a pessoa escolheu
+    /// (vazio = nada, e vale o F10). Os nomes saem LARP_* e viram CLANCY_* no RenameLarpVars. Também grava no
+    /// settings.ini o que não tem variável (ClancyIni).
+    /// </summary>
+    private void OpenEnvironment(ProcessStartInfo psi, IReadOnlyDictionary<string, string> o, string exe)
+    {
+        // só o que este port tem na lista dele, e só um valor da lista (nunca texto solto, nem a opção de outro port)
+        string V(string k) => o.GetValueOrDefault(k, "") is { Length: > 0 } v && Options.FirstOrDefault(x => x.Var == k) is { } opt && opt.Values.Any(x => x.Value == v) ? v : "";
+        var bin = Path.GetDirectoryName(exe)!;
+        var e = psi.Environment;
+        if (V("LP_RES") != "") e["LARP_RESOLUTION"] = V("LP_RES");
+        if (V("LP_WINDOW") is "borderless" or "windowed") e["LARP_DISPLAY_MODE"] = V("LP_WINDOW");
+        if (V("LP_MONITOR") is "1" or "2" or "3" or "4") e["LARP_MONITOR"] = V("LP_MONITOR");
+        if (V("LP_EXPOSURE") is "-1.0" or "-0.5" or "-0.25" or "0.25" or "0.5" or "1.0") e["LARP_EXPOSURE"] = V("LP_EXPOSURE");
+        if (V("LP_VSYNC") is "on" or "off") e["LARP_VSYNC"] = V("LP_VSYNC");
+        // os limites acima de 60 (o PlayInfo já pôs 30, 40 ou 60; o do iceboerg vem do IceEnvironment)
+        if (!Ice && V("LP_FPS") is { Length: > 0 } fps and not ("30" or "40" or "60")) e["LARP_FRAME_RATE"] = fps;
+        if (V("LP_TEAR") == "1") e["LARP_NO_TEARING"] = "1";
+        if (V("LP_ULTRAWIDE") == "1") e["LARP_ULTRAWIDE"] = "1";
+        if (V("LP_VIGNETTE") == "off") e["LARP_NO_VIGNETTE"] = "1";
+        if (V("LP_FLARE") == "off") e["LARP_NO_LENS_FLARE"] = "1";
+        if (V("LP_DOF") == "off") e["LARP_NO_DOF"] = "1";
+        if (V("LP_REFLEX") is "off" or "on" or "boost") e["LARP_REFLEX"] = V("LP_REFLEX");
+        if (V("LP_AUTOCENTER") is "auto" or "off") e["LARP_VEHICLE_AUTO_CENTER"] = V("LP_AUTOCENTER");
+        // o mouse como analógico: no DILIH a variável tem outro nome; no iceboerg o LP_MOUSE é o darner_mouse dele
+        if (!Ice && V("LP_MOUSE") == "stick") e[Dilih ? "LARP_MOUSE_MODE" : "LARP_MOUSE_CAMERA"] = "stick";
+        var up = V("LP_UPSCALER");
+        var seriesS = Clancy && IceSeriesS(o);
+        if (up == "game taa") e["LARP_UPSCALER"] = "off";
+        else if (up.Split(' ', 2) is [("dlss" or "fsr") and var by, var mode] && Larp.ClancyScale(mode) is not null)
+        {
+            // sem a DLL do DLSS (outra placa, pacote sem ela): o mesmo modo pelo FSR, como o launcher dele
+            if (by == "dlss" && !File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) by = "fsr";
+            if (mode == "native" && seriesS) mode = "quality"; // o Series S não tem memória para o nativo
+            e["LARP_UPSCALER"] = by;
+            e["LARP_UPSCALER_SCALE"] = Larp.ClancyScale(mode)!;
+        }
+        if (V("LP_FSRVER") == "3.1") e["LARP_FSR_VERSION"] = "3";
+        if (V("LP_SHARP") is "off" or "0.2" or "0.4" or "0.6" or "0.8" or "1") e["LARP_SHARPENING"] = V("LP_SHARP");
+        switch (V("LP_FRAMEGEN").Split(' ', 2))
+        {
+            case ["off"]: e["LARP_FRAME_GENERATION"] = "off"; break;
+            case [("dlss" or "fsr" or "mvfg") and var gen, ("2x" or "3x" or "4x") and var times] when gen != "fsr" || times == "2x":
+                e["LARP_FRAME_GENERATOR"] = gen;
+                e["LARP_FRAME_GENERATION"] = times;
+                break;
+            // o da Intel é uma swap chain própria, pedida por variável: a do jogo fica desligada com ela
+            case ["xess", ("2x" or "3x" or "4x") and var times]
+                when File.Exists(Path.Combine(bin, "xess", "libxess_fg.dll")) && File.Exists(Path.Combine(bin, "xess", "libxell.dll")):
+                e["LARP_XESS_FG"] = times[..1];
+                e["LARP_XESS_PATH"] = Path.Combine(bin, "xess");
+                e["LARP_FRAME_GENERATION"] = "off";
+                break;
+        }
+        if (V("LP_FGBACKEND") == "streamline" && V("LP_FRAMEGEN").StartsWith("dlss ", StringComparison.Ordinal)
+            && (File.Exists(Path.Combine(bin, "streamline", "sl.interposer.dll")) || !Clancy && File.Exists(Path.Combine(bin, "dlss", "sl.interposer.dll")))) e["LARP_FG_BACKEND"] = "streamline";
+        if (V("LP_TEXDETAIL") is "full" or "1 level down" or "2 levels down") e["LARP_TEXTURE_DETAIL"] = V("LP_TEXDETAIL");
+        if (V("LP_OMM") == "off") e["LARP_RT_OMM"] = "0";
+        if (V("LP_PACING") == "1") e["LARP_EVEN_PACING"] = "1";
+        if (V("LP_PIPEALL") == "1") e["LARP_PIPELINES_ALL"] = "1";
+        if (V("LP_PIPEWAIT") is "4" or "8" or "16") e["LARP_PIPELINE_WAIT_MS"] = V("LP_PIPEWAIT");
+        if (V("LP_INPUT") is "mnk" or "pad") e["LARP_CONTROLS"] = V("LP_INPUT");
+        if (V("LP_SENS") is "0.5" or "0.75" or "1.25" or "1.5" or "2.0") e["LARP_MOUSE_SENS"] = V("LP_SENS");
+        if (V("LP_INVERTY") == "1") e["LARP_MOUSE_INVERT_Y"] = "1";
+        if (V("LP_PROMPTS") is "xbox" or "playstation" or "keys") e["LARP_PROMPTS"] = V("LP_PROMPTS");
+        if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
+        if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
+        if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
+        if (!Vodka && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
+        if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
+        if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
+        if (V("LP_WEATHER") == "1") e["LARP_WEATHER_FIX"] = "1";
+        if (V("LP_MODS") == "off") e["LARP_NO_MODS"] = "1";
+        if (V("LP_METRICS") == "1")
+        {
+            var logs = Path.Combine(PackageDir(exe), "logs");
+            try { Directory.CreateDirectory(logs); } catch { /* sem a pasta, o Clancy só não grava */ }
+            e["LARP_METRICS"] = Path.Combine(logs, $"metrics-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+        }
+        if (!Clancy) return;
+        // o que só existe no settings.ini do jogo (data\<título>): sem a pasta do título ainda, fica para a próxima abertura
+        try
+        {
+            var ini = Directory.Exists(DataDir)
+                ? Directory.GetFiles(DataDir, "settings.ini", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+                : null;
+            ini ??= Directory.Exists(DataDir) && Directory.GetDirectories(DataDir).FirstOrDefault(d => Path.GetFileName(d).Length == 8) is { } title
+                ? Path.Combine(title, "settings.ini") : null;
+            if (ini is not null)
+            {
+                var now = File.Exists(ini) ? File.ReadAllText(ini) : "";
+                var next = Larp.ClancyIni(now, o);
+                if (next.TrimEnd() != now.Replace("\r\n", "\n").TrimEnd().Replace("\n", "\r\n")) File.WriteAllText(ini, next, new System.Text.UTF8Encoding(false));
+            }
+        }
+        catch { /* arquivo aberto pelo jogo ou sem permissão: vale o que está lá */ }
     }
 
     /// <summary>
@@ -587,6 +687,11 @@ public sealed class LarpPort
         return all;
     }
 
+    /// <summary>O CONFIGURAR pediu a geração de quadros por variável nesta abertura (as opções do Clancy)?</summary>
+    public static bool FrameGenAsked(ProcessStartInfo psi, LarpPort lp) =>
+        psi.Environment.ContainsKey(lp.Var("XESS_FG"))
+        || psi.Environment.TryGetValue(lp.Var("FRAME_GENERATION"), out var fg) && fg is not (null or "" or "off" or "0");
+
     /// <summary>A geração de quadros está ligada no F10 (o settings.ini mais novo diz 2x a 6x)?</summary>
     public static bool FrameGenOn(string dataDir) =>
         GameMenuChoices(dataDir).GetValueOrDefault("LP_GAME_FG", "padrão") is not ("padrão" or "off" or "0");
@@ -727,7 +832,7 @@ public static class Larp
             [("", "Desligado (padrão)"), ("direct", "Ligado")], Section: "CONTROLES"),
     ];
 
-    public static readonly VictoryOption[] NvidiaOptions =
+    public static readonly VictoryOption[] NvidiaBaseOptions =
     [
         .. Common("Automático (pela placa)"),
         new("LP_HEAP", "Shader heap do driver", "Um ajuste do driver da NVIDIA (o perfil \"Larp (shader heap)\") que evita o travamento 0x887A0005 (device lost). Ao clicar em JOGAR, o Windows pede permissão de administrador uma vez para o larp gravar. No automático: 2048 MB nas placas de 12 GB ou mais e 1024 nas outras.",
@@ -736,7 +841,7 @@ public static class Larp
             [("", "Automático"), ("on", "Sempre usar"), ("off", "Não usar")], Section: "DRIVER"),
     ];
 
-    public static readonly VictoryOption[] AmdOptions = Common("Automático (pela placa)");
+    public static readonly VictoryOption[] AmdBaseOptions = Common("Automático (pela placa)");
 
     /// <summary>
     /// As do larp, com a memória para texturas a partir de 2000 MB (abaixo disso o jogo para no carregamento) e as duas
@@ -756,8 +861,8 @@ public static class Larp
             OffDefault),
     ];
 
-    public static readonly VictoryOption[] AlphaNvidiaOptions = AlphaOf(NvidiaOptions);
-    public static readonly VictoryOption[] AlphaAmdOptions = AlphaOf(AmdOptions);
+    public static readonly VictoryOption[] AlphaNvidiaOptions = AlphaOf(NvidiaBaseOptions);
+    public static readonly VictoryOption[] AlphaAmdOptions = AlphaOf(AmdBaseOptions);
 
     /// <summary>
     /// As do 4 Players Co-op: as do larp sem a câmera no mouse (cada jogador escolhe o aparelho no menu F8) e sem a da
@@ -769,7 +874,7 @@ public static class Larp
     /// As do larp, sem as de DRIVER (o larp.exe do DILIH não grava o shader heap) e sem a câmera no mouse 1:1 (o
     /// LARP_MOUSE_CAMERA não existe nele nem no VODKA).
     /// </summary>
-    public static readonly VictoryOption[] DilihOptions = Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").ToArray();
+    private static readonly VictoryOption[] DilihBase = Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").ToArray();
 
     /// <summary>As resoluções que o VODKA aceita no LARP_RESOLUTION (a lista do próprio jogo, com as 16:10 da v0.5.5).</summary>
     public static readonly string[] VodkaResolutions =
@@ -788,30 +893,261 @@ public static class Larp
     /// VODKA passa só na abertura do jogo, que não existem no menu F10: a resolução, o V-Sync, o idioma do jogo, a faixa
     /// "Compiling pipelines" e o painel de desempenho (report 104, 11/12: "não dá para trocar a resolução aqui").
     /// </summary>
-    public static readonly VictoryOption[] VodkaOptions =
+    private static readonly VictoryOption[] VodkaBase =
     [
-        .. DilihOptions.TakeWhile(o => o.Var != "LP_FPS"),
+        .. DilihBase.TakeWhile(o => o.Var != "LP_FPS"),
         new("LP_RES", "Resolução", "O tamanho em que o jogo desenha a tela. Só vale ao abrir o jogo (no F10 não tem). Menor = mais fps. No padrão, é a do console: 1080p no Series S e 4K no Series X. As 16:10 (1920x1200, 2560x1600...) precisam do VODKA v0.5.5 ou mais novo.",
             [("", "A do console (padrão)"), .. VodkaResolutions.Select(r => (r, r))]),
         new("LP_VSYNC", "V-Sync", "Trava os quadros na frequência do monitor, para a imagem não rasgar. Pode aumentar o atraso do controle.", OffDefault),
-        .. DilihOptions.SkipWhile(o => o.Var != "LP_FPS"),
+        .. DilihBase.SkipWhile(o => o.Var != "LP_FPS"),
         new("LP_OVERLAY", "Painel de desempenho", "Mostra o fps e o tempo de cada quadro num canto, desde o começo do jogo.", OffDefault),
         new("LP_BANNER", "Faixa \"Compiling pipelines\"", "A faixa no alto da tela enquanto o jogo monta os pipelines. Escondida, ele continua montando do mesmo jeito. Precisa do VODKA v0.5.5 ou mais novo.",
             [("", "Mostrar (padrão)"), ("hide", "Esconder")]),
         new("LP_LANG", "Idioma do jogo", "O idioma dos textos e legendas do jogo. No padrão, o jogo usa o idioma do Windows. Precisa do VODKA v0.5.5 ou mais novo.", VodkaLanguages, Section: "JOGO"),
     ];
 
+    /// <summary>As resoluções do launcher do Clancy (a lista do jogo e as ultrawide; desde a 1.7.2 ele aceita qualquer tamanho par).</summary>
+    public static readonly string[] ClancyResolutions =
+        ["3840x2160", "2560x1440", "1920x1080", "1664x936", "1600x900", "1280x720", "5120x2160", "3840x1600", "3440x1440", "2560x1080", "5120x1440", "3840x1080"];
+
+    private static readonly string[] ClancyModes = ["native", "ultra quality", "quality", "balanced", "performance", "ultra performance"];
+
+    /// <summary>O tamanho de desenho de cada modo do upscaler, como o launcher do Clancy passa no CLANCY_UPSCALER_SCALE.</summary>
+    public static string? ClancyScale(string mode) => mode switch
+    {
+        "native" => "1", "ultra quality" => "0.77", "quality" => "0.667", "balanced" => "0.58", "performance" => "0.5", "ultra performance" => "0.333", _ => null,
+    };
+
+    private static readonly (string, string)[] AsInGame = [("", "Como está no jogo (F10)"), ("on", "Ligado"), ("off", "Desligado")];
+
+    /// <summary>
+    /// Tudo o que o launcher do Clancy oferece (as páginas Jogo, Qualidade, Entrada e Avançado dele), passado como ele
+    /// passa: pelas variáveis CLANCY_* (que valem mais que o settings.ini) e, no que só existe no arquivo, pelo
+    /// settings.ini do jogo. Vazio = o launcher não diz nada e vale o que está no F10. Ficam de fora só as ferramentas
+    /// dele (OptiScaler, MFG Unlocker) e a caixa de variáveis à mão.
+    /// </summary>
     /// <summary>
     /// As do larp sem a câmera no mouse 1:1 (no Clancy ela já é o padrão com teclado e mouse), com a memória para texturas
     /// a partir de 2000 MB (abaixo disso o Clancy não passa o valor) e o shader heap do README dele (2048 MB).
     /// </summary>
-    public static readonly VictoryOption[] ClancyOptions =
+    public static readonly VictoryOption[] ClancyOptions = BuildClancyOptions();
+
+    private static VictoryOption[] BuildClancyOptions()
+    {
+        static string ModeName(string m) => m switch
+        {
+            "native" => "nativo", "ultra quality" => "ultra qualidade", "quality" => "qualidade", "balanced" => "equilibrado",
+            "performance" => "desempenho", _ => "ultra desempenho",
+        };
+        var common = Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").ToDictionary(o => o.Var);
+        return
+        [
+            common["LP_CONSOLE"],
+            new("LP_RES", "Resolução", "O tamanho em que o jogo desenha a tela. Menor = mais fps e menos memória da placa. As 21:9 e 32:9 são para monitor ultrawide. Só vale ao abrir o jogo.",
+                [("", "A do jogo (padrão)"), .. ClancyResolutions.Select(r => (r, r.Replace("x", " × ") + (r == "3840x2160" ? " (4K)" : r is "5120x2160" or "3840x1600" or "3440x1440" or "2560x1080" ? " (21:9)" : r is "5120x1440" or "3840x1080" ? " (32:9)" : "")))]),
+            new("LP_WINDOW", "Modo da janela", "Tela cheia sem borda cobre o monitor inteiro; janela deixa o jogo numa janela comum.",
+                [("", "Como está no jogo (F10)"), ("borderless", "Tela cheia sem borda"), ("windowed", "Janela")]),
+            new("LP_MONITOR", "Monitor", "Em qual monitor o jogo abre, num PC com dois ou mais (o número é o da lista do Windows, em Configurações > Tela).",
+                [("", "O principal (padrão)"), ("1", "Monitor 1"), ("2", "Monitor 2"), ("3", "Monitor 3"), ("4", "Monitor 4")]),
+            common["LP_HDR"],
+            new("LP_EXPOSURE", "Exposição (brilho)", "Deixa a imagem mais clara ou mais escura. Também muda no F10 durante o jogo.",
+                [("", "Como está no jogo (F10)"), ("-1.0", "-1,0 (mais escuro)"), ("-0.5", "-0,5"), ("-0.25", "-0,25"), ("0.25", "+0,25"), ("0.5", "+0,5"), ("1.0", "+1,0 (mais claro)")]),
+            new("LP_VSYNC", "V-Sync", "Cada quadro espera a atualização do monitor: a imagem não rasga, com um pouco mais de atraso no controle. Com G-SYNC ou FreeSync, desligado é melhor.", AsInGame),
+
+            new("LP_UPSCALER", "Antialiasing e upscaling", "DLSS (placas NVIDIA RTX) ou FSR (qualquer placa) desenham o jogo menor e aumentam: quanto mais para o lado do desempenho, mais fps e menos nitidez. Nativo é o mais nítido e o mais pesado (no Series S ele roda como Qualidade).",
+                [("", "Como está no jogo (F10)"), .. ClancyModes.Select(m => ("dlss " + m, "DLSS " + ModeName(m))), .. ClancyModes.Select(m => ("fsr " + m, "FSR " + ModeName(m))), ("game taa", "O do próprio jogo (TAA)")], Section: "QUALIDADE"),
+            new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem. O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
+            new("LP_SHARP", "Nitidez", "Quanto a imagem aumentada pelo DLSS ou FSR é realçada.",
+                [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("0.2", "0,2"), ("0.4", "0,4"), ("0.6", "0,6"), ("0.8", "0,8"), ("1", "1 (máxima)")]),
+            new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. MVFG: o do Clancy, em qualquer placa. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Intel XeSS: qualquer placa, se os arquivos do XeSS estiverem no pacote. Ocupa 1,5 a 2 GB da placa.",
+                [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("mvfg 2x", "MVFG 2×"), ("mvfg 3x", "MVFG 3×"), ("mvfg 4x", "MVFG 4×"),
+                 ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×"), ("xess 2x", "Intel XeSS 2×"), ("xess 3x", "Intel XeSS 3×"), ("xess 4x", "Intel XeSS 4×")]),
+            new("LP_FGBACKEND", "Geração de quadros DLSS por", "O caminho do Clancy ou o NVIDIA Streamline (se os arquivos dele estiverem no pacote), que acerta o ritmo dos quadros do DLSS.",
+                [("", "O do Clancy (padrão)"), ("streamline", "NVIDIA Streamline")]),
+            common["LP_FG_MODS"],
+            new("LP_TEXDETAIL", "Detalhe das texturas", "Texturas um ou dois níveis mais simples, em qualquer distância: para a placa cuja memória enche.",
+                [("", "Como está no jogo (F10)"), ("full", "Completo"), ("1 level down", "1 nível abaixo"), ("2 levels down", "2 níveis abaixo")]),
+            new("LP_TEXUP", "Melhorias de textura por quadro", "Quantas texturas o jogo melhora por quadro, no máximo. Mais = as texturas ficam nítidas mais rápido, com mais engasgo.",
+                [("", "Como está no jogo (F10)"), ("10", "10"), ("20", "20"), ("40", "40")]),
+            new("LP_ULTRA", "Qualidade ultra (em teste)", "Põe no nível ultra todas as opções de qualidade do jogo que têm esse nível (sombras, reflexos, água, vegetação...). Bem mais pesado. Desligando, o que estava em ultra volta para o padrão do jogo.",
+                [("", "Desligada (padrão)"), ("on", "Ligada")]),
+            new("LP_OMM", "Micromapas de opacidade (ray tracing)", "Acelera o ray tracing em folhagem e grades nas placas que têm (o Clancy confere a placa). Desligue se aparecer defeito na vegetação.",
+                [("", "Ligados (padrão)"), ("off", "Desligados")]),
+
+            common["LP_FPS"] with { Values = [("", "60 (padrão)"), ("30", "30"), ("40", "40"), ("45", "45"), ("50", "50"), ("75", "75"), ("90", "90"), ("120", "120"), ("144", "144"), ("165", "165"), ("240", "240")] },
+            new("LP_PACING", "Ritmo uniforme de quadros", "Cada quadro começa pelo menos um intervalo depois do anterior, nunca antes para compensar um quadro lento. Suaviza os piores quadros.", OffDefault),
+            common["LP_BUDGET"] with { Values = [("", "A do jogo (padrão)"), ("3977", "3977 MB"), ("3500", "3500 MB"), ("3000", "3000 MB"), ("2800", "2800 MB"), ("2500", "2500 MB"), ("2200", "2200 MB"), ("2000", "2000 MB")] },
+            new("LP_PIPEALL", "Criar todos os pipelines na abertura", "Menos engasgos quando uma cena nova aparece; o jogo abre cerca de 1 minuto mais devagar e usa cerca de 1 GB a mais de memória.", OffDefault),
+            new("LP_PIPEWAIT", "Esperar os pipelines a cada quadro", "Quanto cada quadro pode esperar um pipeline que ainda está sendo montado, para tirar o engasgo ao dirigir.",
+                [("", "Não esperar (padrão)"), ("4", "4 ms"), ("8", "8 ms"), ("16", "16 ms")]),
+
+            new("LP_INPUT", "Entrada", "No automático, o jogo usa mouse e teclado até um controle ser usado.",
+                [("", "Automático (padrão)"), ("mnk", "Só mouse e teclado"), ("pad", "Só controle")], Section: "CONTROLES"),
+            new("LP_SENS", "Sensibilidade do mouse", "Quanto a câmera gira por movimento do mouse.",
+                [("", "1,0 (padrão)"), ("0.5", "0,5"), ("0.75", "0,75"), ("1.25", "1,25"), ("1.5", "1,5"), ("2.0", "2,0")]),
+            new("LP_INVERTY", "Inverter o eixo vertical do mouse", "Mover o mouse para cima olha para baixo.", OffDefault),
+            new("LP_PROMPTS", "Ícones dos botões", "Os botões que o jogo mostra na tela. No automático, troca para o último aparelho usado (teclado e mouse ou controle).",
+                [("", "Automático (padrão)"), ("xbox", "Xbox"), ("playstation", "PlayStation"), ("keys", "Teclado")]),
+            new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
+                [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
+            new("LP_SDL", "Controles de Nintendo e outros (SDL)", "Lê outros controles pelo SDL3, se os arquivos dele estiverem no pacote. Com ele, os gatilhos e a luz do DualSense não funcionam.", OffDefault),
+            new("LP_FP", "Primeira pessoa ao abrir", "Abre o jogo na visão em primeira pessoa (F7 alterna durante o jogo).", OffDefault),
+
+            new("LP_LANG", "Idioma dos menus do Clancy", "O idioma do menu F10 e dos avisos do Clancy. No padrão, é o do Windows.",
+                [("", "O do Windows (padrão)"), ("pt-BR", "Português (Brasil)"), ("en", "English"), ("es", "Español"), ("de", "Deutsch"), ("fr", "Français"), ("it", "Italiano"),
+                 ("pl", "Polski"), ("ru", "Русский"), ("tr", "Türkçe"), ("zh-CN", "中文 (简体)"), ("zh-TW", "中文 (繁體)")], Section: "JOGO"),
+            common["LP_INTRO"],
+            new("LP_OVERLAY", "Painel de desempenho", "Mostra o fps e o tempo de cada quadro desde o começo do jogo (F9 alterna durante o jogo).",
+                [("", "Desligado (padrão)"), ("mini", "Pequeno"), ("1", "Médio")]),
+            new("LP_AUDIO", "Manter o áudio do jogo na memória", "Para som que picota ou engasga em sessões longas; reserva até 1 GB de RAM para ele. No automático: ligado com 24 GB de RAM ou mais.",
+                [("", "Automático (padrão)"), ("on", "Ligado"), ("off", "Desligado")]),
+            new("LP_WEATHER", "Correção do clima (em teste)", "Conserta o clima que fica preso (sempre chuva, sempre sol) e acerta a estação do capítulo da história.", OffDefault),
+            new("LP_MODS", "Mods da pasta mods do Clancy", "O Clancy carrega todo .dll e .asi da pasta mods dele ao abrir o jogo. Desligado, não carrega nenhum (bom para saber se uma queda é de um mod).",
+                [("", "Carregar (padrão)"), ("off", "Não carregar")]),
+            new("LP_METRICS", "Gravar tempos de quadro e memória", "Grava um arquivo metrics-<hora>.csv na pasta logs do Clancy, para investigar engasgos.", OffDefault),
+
+            new("LP_HEAP", "Shader heap do driver", "Só nas placas NVIDIA: o ajuste do driver (o perfil \"Clancy (shader heap)\") que evita o travamento 0x887A0005 (device lost). Ao clicar em JOGAR, o Windows pede permissão de administrador uma vez para o Clancy gravar. No automático: 2048 MB, como o Clancy recomenda.",
+                [("", "Automático (2048 MB)"), ("1024", "1024 MB"), ("off", "Não mexer no driver")], Section: "DRIVER"),
+        ];
+    }
+
+    /// <summary>As opções de qualidade do jogo que têm o nível ultra (a lista do launcher do Clancy, play.rs ULTRA_KEYS).</summary>
+    public static readonly string[] ClancyUltraKeys =
     [
-        .. Common("Automático (pela placa)").Where(o => o.Var != "LP_MOUSE").Select(x => x.Var == "LP_BUDGET"
-            ? x with { Values = [("", "A do jogo (padrão)"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB")] } : x),
-        new("LP_HEAP", "Shader heap do driver", "Só nas placas NVIDIA: o ajuste do driver (o perfil \"Clancy (shader heap)\") que evita o travamento 0x887A0005 (device lost). Ao clicar em JOGAR, o Windows pede permissão de administrador uma vez para o Clancy gravar. No automático: 2048 MB, como o Clancy recomenda.",
-            [("", "Automático (2048 MB)"), ("1024", "1024 MB"), ("off", "Não mexer no driver")], Section: "DRIVER"),
+        "directional_shadow_quality", "global_illumination_quality", "lighting_quality", "local_shadow_quality", "mirror_quality", "particle_quality",
+        "reflection_quality", "subsurface_scatter_quality", "tessellation", "volumetrics_quality", "water_quality", "alpha_transmission", "bvh_quality",
+        "decal_quality", "deepsurface_quality", "fur_display_quality", "hair_gpu_memory_budget", "hair_simulation_quality", "texture_streaming_quality",
+        "people_texture_limit", "people_props_texture_limit", "pom_quality", "rt_directional_shadows", "rt_local_shadows", "shadow_alpha_shadow_quality",
+        "shadow_grass_shadows", "shadow_soft_shadows", "tree_quality", "imposter_quality", "vehicle_texture_limit", "volumetrics_lighting_quality",
+        "water_lighting_quality", "water_simulation_quality", "water_surface_wave_sim_quality", "water_tessellation_quality", "weapon_texture_limit",
+        "timecycle_quality",
     ];
+
+    /// <summary>
+    /// O que os larp leem ao abrir (as mesmas variáveis LARP_* dos scripts e dos launchers deles, conferidas no código de
+    /// cada um): vazio = nada passado, e vale o que está no F10. Cada port leva só as que o programa dele lê.
+    /// </summary>
+    private static VictoryOption[] OpenPool(bool dlss)
+    {
+        static string ModeName(string m) => m switch
+        {
+            "native" => "nativo", "ultra quality" => "ultra qualidade", "quality" => "qualidade", "balanced" => "equilibrado",
+            "performance" => "desempenho", _ => "ultra desempenho",
+        };
+        var c = ClancyOptions.ToDictionary(o => o.Var);
+        return
+        [
+            c["LP_RES"] with { Values = [("", "A do jogo (padrão)"), ("3840x2160", "3840 × 2160 (4K)"), ("2560x1440", "2560 × 1440"), ("1920x1080", "1920 × 1080"), ("1664x936", "1664 × 936"), ("1280x720", "1280 × 720"), ("3440x1440", "3440 × 1440 (21:9)"), ("5120x1440", "5120 × 1440 (32:9)")] },
+            c["LP_WINDOW"], c["LP_MONITOR"], c["LP_EXPOSURE"], c["LP_SHARP"], c["LP_FSRVER"], c["LP_TEXDETAIL"], c["LP_PACING"],
+            c["LP_INPUT"], c["LP_SENS"], c["LP_INVERTY"], c["LP_PROMPTS"], c["LP_FP"], c["LP_OVERLAY"], c["LP_WEATHER"],
+            new("LP_TEAR", "Imagem rasgando", "Se aparece uma faixa rasgada na tela cheia sem borda, tire o tearing. Com G-SYNC ou FreeSync, deixe no padrão.",
+                [("", "Padrão"), ("1", "Tirar o tearing")]),
+            new("LP_UPSCALER", "Antialiasing e upscaling", dlss
+                    ? "DLSS (placas NVIDIA RTX) ou FSR (qualquer placa) desenham o jogo menor e aumentam: quanto mais para o lado do desempenho, mais fps e menos nitidez. Nativo é o mais nítido e o mais pesado."
+                    : "O FSR desenha o jogo menor e aumenta: quanto mais para o lado do desempenho, mais fps e menos nitidez. Nativo é o mais nítido e o mais pesado.",
+                [("", "Como está no jogo (F10)"), .. dlss ? ClancyModes.Select(m => ("dlss " + m, "DLSS " + ModeName(m))) : [], .. ClancyModes.Select(m => ("fsr " + m, "FSR " + ModeName(m))), ("game taa", "O do próprio jogo (TAA)")]),
+            new("LP_FRAMEGEN", "Geração de quadros", dlss
+                    ? "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. MVFG: o do próprio larp, em qualquer placa. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa."
+                    : "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. MVFG: o do próprio larp, em qualquer placa. Ocupa 1,5 a 2 GB da placa.",
+                [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("mvfg 2x", "MVFG 2×"), ("mvfg 3x", "MVFG 3×"), ("mvfg 4x", "MVFG 4×"),
+                 .. dlss ? new (string, string)[] { ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×") } : []]),
+            new("LP_FGBACKEND", "Geração de quadros DLSS por", "O caminho do próprio larp ou o NVIDIA Streamline (se os arquivos dele estiverem no pacote), que acerta o ritmo dos quadros do DLSS.",
+                [("", "O do larp (padrão)"), ("streamline", "NVIDIA Streamline")]),
+            new("LP_REFLEX", "NVIDIA Reflex", "Diminui o atraso entre o controle e a tela. Com reforço, a placa também fica no clock mais alto. Só nas placas NVIDIA.",
+                [("", "Como está no jogo (F10)"), ("off", "Desligado"), ("on", "Ligado"), ("boost", "Ligado com reforço")]),
+            new("LP_MOUSE", "Câmera no mouse", "Direta: a câmera segue o mouse 1:1, sem a zona morta e a suavização do analógico. Como analógico: o mouse faz o papel do analógico direito, como era antes.",
+                [("", "Direta 1:1 (padrão)"), ("stick", "Como analógico")]),
+            new("LP_AUTOCENTER", "Câmera do carro", "Se a câmera volta sozinha para trás do carro enquanto você dirige.",
+                [("", "A do jogo (padrão)"), ("auto", "Voltar depois de 1,5 s com o mouse parado"), ("off", "Nunca voltar sozinha")]),
+            new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
+                [("", "Ligados (padrão)"), ("0", "Desligados")]),
+            new("LP_LANG", "Idioma dos menus do larp", "O idioma do menu F10 e dos avisos do larp. No padrão, é o do Windows.", c["LP_LANG"].Values),
+            new("LP_VIGNETTE", "Vinheta", "O escurecimento das bordas da tela que o jogo traz.", [("", "Como no jogo (padrão)"), ("off", "Tirar")]),
+            new("LP_FLARE", "Reflexos de lente", "Os halos e as estrelas das luzes fortes.", [("", "Como no jogo (padrão)"), ("off", "Tirar")]),
+            new("LP_DOF", "Profundidade de campo", "O desfoque do que está mais perto ou mais longe do foco. Sem ela, tudo fica em foco.", [("", "Como no jogo (padrão)"), ("off", "Tirar")]),
+            new("LP_ULTRAWIDE", "Ultrawide", "O jogo na resolução do seu monitor (21:9, 32:9 ou outra), com os menus e o HUD no lugar certo.", OffDefault),
+        ];
+    }
+
+    /// <summary>As opções na ordem das abas: a primeira de cada grupo abre a seção, as outras ficam nela (a última definição de uma opção vale).</summary>
+    private static VictoryOption[] Assemble(IEnumerable<VictoryOption> pool, (string Section, string[] Vars)[] groups)
+    {
+        var by = pool.GroupBy(o => o.Var).ToDictionary(g => g.Key, g => g.Last());
+        return [.. groups.SelectMany(g => g.Vars.Select((v, i) => by[v] with { Section = i == 0 ? g.Section : null }))];
+    }
+
+    private static readonly (string, string)[] MoreFps = [("", "60 (padrão)"), ("30", "30"), ("40", "40"), ("90", "90"), ("120", "120"), ("144", "144"), ("165", "165"), ("240", "240")];
+    private const string FpsHelp = "Quantos quadros por segundo o jogo busca (o do próprio jogo é 30).";
+
+    private static VictoryOption[] LarpOpen(VictoryOption[] basis, bool dlss) => Assemble(
+        [.. basis, .. OpenPool(dlss), basis.First(o => o.Var == "LP_FPS") with { Help = FpsHelp, Values = MoreFps }],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_HDR", "LP_EXPOSURE", "LP_TEAR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", .. dlss ? new[] { "LP_FGBACKEND", "LP_REFLEX" } : [], "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_INPUT", "LP_MOUSE", "LP_SENS", "LP_INVERTY", "LP_AUTOCENTER", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_WEATHER"]),
+        .. dlss ? new (string, string[])[] { ("DRIVER", ["LP_HEAP", "LP_SOMBRA"]) } : []]);
+
+    /// <summary>As do larp (v1.3.1): as de abertura de sempre e as variáveis que os scripts e os atalhos deles usam.</summary>
+    public static readonly VictoryOption[] NvidiaOptions = LarpOpen(NvidiaBaseOptions, dlss: true);
+    public static readonly VictoryOption[] AmdOptions = LarpOpen(AmdBaseOptions, dlss: false);
+
+    /// <summary>
+    /// As do DILIH: as do larp sem as de DRIVER e sem o idioma (não tem a variável), com as linhas que o launcher dele
+    /// passa por variável (monitor, versão do FSR, ritmo, vinheta, reflexos de lente, profundidade de campo).
+    /// </summary>
+    public static readonly VictoryOption[] DilihOptions = Assemble(
+        [.. DilihBase, .. OpenPool(dlss: true), DilihBase.First(o => o.Var == "LP_FPS") with { Help = FpsHelp + " Um limite escolhido no F10 ou no launcher do DILIH ganha deste.", Values = MoreFps }],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_MONITOR", "LP_HDR", "LP_EXPOSURE", "LP_TEAR", "LP_VIGNETTE", "LP_FLARE", "LP_DOF"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_FGBACKEND", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_PACING", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_INPUT", "LP_MOUSE", "LP_SENS", "LP_INVERTY", "LP_AUTOCENTER", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("JOGO", ["LP_INTRO", "LP_OVERLAY", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// As do VODKA: as que o launcher dele passa só na abertura (resolução, V-Sync, idioma do jogo, faixa dos pipelines,
+    /// painel; report 104) e as linhas do F10 que também têm variável (janela, upscaling, geração de quadros, Reflex...).
+    /// O shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile.
+    /// </summary>
+    public static readonly VictoryOption[] VodkaOptions = Assemble(
+        [.. OpenPool(dlss: true), .. VodkaBase,
+         new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
+             [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
+         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")])],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// O que do Clancy só existe no settings.ini (sem variável): as melhorias de textura por quadro e a qualidade ultra,
+    /// como o launcher dele grava. Ligada: cada chave da lista em "ultra". Desligada: volta para "default" só as que
+    /// estão em "ultra" (uma opção posta à mão no F10 em outro nível fica como está). Devolve o texto novo.
+    /// </summary>
+    public static string ClancyIni(string current, IReadOnlyDictionary<string, string> o)
+    {
+        var lines = current.Replace("\r\n", "\n").Split('\n').ToList();
+        while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+        int At(string key) => lines.FindLastIndex(l =>
+        {
+            var t = l.TrimStart();
+            return t.Length > key.Length && t.StartsWith(key, StringComparison.OrdinalIgnoreCase) && t[key.Length..].TrimStart().StartsWith('=');
+        });
+        void Set(string key, string value)
+        {
+            var i = At(key);
+            if (i >= 0) lines[i] = $"{key} = {value}"; else lines.Add($"{key} = {value}");
+        }
+        bool AtUltra(string key) => At(key) is >= 0 and var i && lines[i][(lines[i].IndexOf('=') + 1)..].Trim().Equals("ultra", StringComparison.OrdinalIgnoreCase);
+        if (o.GetValueOrDefault("LP_TEXUP", "") is "10" or "20" or "40") Set("texture_upgrades_a_frame", o["LP_TEXUP"]);
+        var ultra = o.GetValueOrDefault("LP_ULTRA", "") == "on";
+        foreach (var k in ClancyUltraKeys)
+            if (ultra) Set(k, "ultra");
+            else if (AtUltra(k)) Set(k, "default");
+        return lines.Count == 0 ? "" : string.Join("\r\n", lines) + "\r\n";
+    }
 
     /// <summary>
     /// As do larp NVIDIA sem o shader de sombra (é do pacote do larp). O shader heap é gravado pelo nv-profile do próprio
@@ -821,7 +1157,7 @@ public static class Larp
     public static readonly VictoryOption[] Sixmoon3Options = [];
 
     /// <summary>As do larp, com o limite de fps do F10 como padrão e os ajustes do options.ini dele que resolvem um problema.</summary>
-    public static readonly VictoryOption[] IceOptions =
+    private static readonly VictoryOption[] IceBase =
     [
         .. Common("Automático (pela placa)").Select(x => x.Var == "LP_FPS"
             ? x with { Values = [("", "O do F10 (padrão)"), ("60", "60"), ("40", "40"), ("30", "30")] } : x),
@@ -835,4 +1171,16 @@ public static class Larp
             [("", "A mais nova (padrão)"), ("3.1", "3.1")]),
         new("LP_FGPROXY", "Ritmo da geração de quadros pela AMD", "Deixa a própria AMD cuidar do ritmo dos quadros gerados: fica mais uniforme em alguns PCs.", OffDefault),
     ];
+
+    /// <summary>As do iceboerg (amd-4.6.1): as do options.ini dele e as variáveis de abertura que o larp.exe dele lê.</summary>
+    public static readonly VictoryOption[] IceOptions = Assemble(
+        [.. OpenPool(dlss: false), .. IceBase,
+         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa.",
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")])],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_HDR", "LP_EXPOSURE", "LP_TEAR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_PACING", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_INPUT", "LP_MOUSE", "LP_SENS", "LP_INVERTY", "LP_AUTOCENTER", "LP_PROMPTS", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY"]),
+        ("PROBLEMAS", ["LP_WAIT", "LP_THREADS", "LP_WAVE", "LP_FGVER", "LP_FGPROXY"])]);
 }

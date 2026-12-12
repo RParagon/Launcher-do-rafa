@@ -1167,6 +1167,10 @@ public partial class MainWindow : Window
             ? T("As mesmas opções do menu F1 do SandBar (o mesmo arquivo: mudou aqui, muda lá). Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F1 abre o menu, F3 o painel.")
             : wolf
             ? T("As opções da janela do Old Wolf, aqui no launcher, com os mesmos padrões. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F3 mostra o painel; com o MOD MENU ligado, F4 abre o LDR Menu.")
+            : larp && PortKey == Larp.ClancyKey
+            ? T("As opções do launcher do Clancy, aqui, com os mesmos padrões. O que fica em \"Como está no jogo\" é o que você ajustou no menu F10; o que você escolher aqui vale no próximo JOGAR e ganha do F10. No jogo: F10 abre o menu, F9 o painel.")
+            : larp && Larp.Of(PortKey).Options.Any(x => x.Var == "LP_UPSCALER")
+            ? T("O que você escolher aqui vale no próximo JOGAR e ganha do menu do jogo. O que fica em \"Como está no jogo\" é o que você ajustou dentro do jogo, apertando F10 (fica salvo para as próximas partidas). No jogo: F10 abre o menu, F9 o painel.")
             : larp
             ? T("Diferente dos outros ports: os gráficos do larp se ajustam DENTRO do jogo, apertando F10 (DLSS ou FSR, geração de quadros, Reflex e idioma; fica salvo para as próximas partidas). Aqui ficam só as opções de abertura, que valem no próximo JOGAR.")
             : bogdy
@@ -3638,9 +3642,10 @@ public partial class MainWindow : Window
         // da placa e o jogo fecha (Discord, 10/12: "o Donnie Alpha fecha toda hora por causa do frame gen e do mod menu, e
         // assim não dá para testar o online"). Só nesta partida: o F10 não muda, e sem o mod menu volta a valer.
         if (_gameWithMods && o.GetValueOrDefault("LP_FG_MODS", "") != "keep" && LarpPort.SmallCardForFrameGen(GpuInfo.VideoMemory)
-            && await Task.Run(() => LarpPort.FrameGenOn(lp.DataDir)))
+            && (LarpPort.FrameGenAsked(psi, lp) || await Task.Run(() => LarpPort.FrameGenOn(lp.DataDir))))
         {
             psi.Environment[lp.Var("FRAME_GENERATION")] = "off";
+            psi.Environment.Remove(lp.Var("XESS_FG")); // a da Intel, que o CONFIGURAR do Clancy pede por variável
             _launchNote = T("Mod menu ligado numa placa de até 10 GB: a geração de quadros do F10 fica desligada nesta partida, porque as duas coisas juntas enchem a memória da placa e o jogo fecha. Dá para mudar em CONFIGURAR.");
             SetBusy(_launchNote, true);
         }

@@ -54,13 +54,23 @@ public static class Scarlett
         new("SCARLETT_RES", "Resolução", "O tamanho da imagem. 1080 a 1440: o próprio jogo escolhe pela cena.",
             [("", "1440p (padrão)"), ("1080to1440", "1080p a 1440p"), ("4k", "4K")]),
         new("SCARLETT_DLSS", "DLSS", "Placas NVIDIA RTX, com o Streamline da NVIDIA (o launcher oferece baixar). Desligado: o upscaler do próprio jogo. Equilibrado e Desempenho ainda deixam cabelo e plantas pontilhados.",
-            [("", "Desligado (o do jogo)"), ("quality", "Qualidade"), ("balanced", "Equilibrado"), ("performance", "Desempenho"), ("dlaa", "DLAA (cena inteira)")]),
+            [("", "Desligado (o do jogo)"), ("quality", "Qualidade"), ("balanced", "Equilibrado"), ("performance", "Desempenho"), ("ultraperformance", "Ultra desempenho"), ("dlaa", "DLAA (cena inteira)")]),
+        new("SCARLETT_DLSS_PRESET", "Modelo do DLSS", "Qual modelo da NVIDIA o DLSS usa. No padrão, o ScarlettPort escolhe. K, J, M e L são os modelos novos (transformer); troque se a imagem tremer ou borrar.",
+            [("", "Padrão"), ("auto", "Automático (pelo modo)"), ("k", "K"), ("j", "J"), ("m", "M"), ("l", "L")]),
         new("SCARLETT_FRAMEGEN", "Geração de quadros", "DLSS Frame Generation: RTX 40 ou mais nova, com o Streamline. Mostra mais quadros; o jogo responde no ritmo de antes. Liga o DLSS Qualidade se estiver desligado.",
-            [("", "Desligada"), ("2", "2x"), ("3", "3x (RTX 50)"), ("4", "4x (RTX 50)")]),
+            [("", "Desligada"), ("2", "2x"), ("3", "3x (RTX 50)"), ("4", "4x (RTX 50)"), ("5", "5x (RTX 50)"), ("6", "6x (RTX 50)")]),
+        new("SCARLETT_FGTYPE", "Tipo da geração de quadros", "Automático usa o DLSS. FSR 3 roda em qualquer placa com os arquivos da AMD e da NVIDIA; FSR 4 só com os da AMD. Com o FSR, a geração é sempre 2x.",
+            [("", "Automático"), ("dlss", "DLSS"), ("fsr", "FSR 3"), ("fsr4", "FSR 4")]),
         new("SCARLETT_FPS", "Limite de FPS", "Sem limite é o padrão dele. 30 é o ritmo original do jogo e o mais firme.",
             [("", "Sem limite (padrão)"), ("30", "30"), ("60", "60"), ("120", "120")]),
+        new("SCARLETT_FULLSCREEN", "Tela cheia sem borda", "Ligado: o jogo cobre o monitor inteiro, numa janela sem borda. Desligado: uma janela comum.", OffOn),
         new("SCARLETT_MNK", "Mouse e teclado", "Automático: liga quando não tem controle conectado na hora de jogar (e mostra as teclas nos avisos do jogo).",
             [("", "Automático"), ("1", "Sempre ligado"), ("0", "Desligado")], Section: "CONTROLE"),
+        new("SCARLETT_CONTROLS", "Controles", "Automático: os ícones do controle, e os do teclado quando o mouse e teclado está ligado. Controle e DualSense: só controles. Teclado: o jogo sempre vê o teclado e o mouse.",
+            [("", "Automático"), ("keyboard", "Teclado"), ("gamepad", "Controle"), ("dualsense", "DualSense (nativo)")]),
+        new("SCARLETT_DUALSENSE", "Controle de PlayStation junto com o de Xbox", "No padrão, o controle de PlayStation só é lido quando não tem um de Xbox conectado. Ligado: os dois ao mesmo tempo.", OffOn),
+        new("SCARLETT_SENS", "Sensibilidade do mouse", "Quanto a câmera gira por movimento do mouse.",
+            [("", "1,0 (padrão)"), ("0.5", "0,5"), ("0.75", "0,75"), ("1.25", "1,25"), ("1.5", "1,5"), ("2.0", "2,0")]),
         new("SCARLETT_RT", "Ray tracing do jogo", "A luz do próprio jogo: mais bonita e bem mais lenta.", OffOn, Section: "OUTROS"),
         new("SCARLETT_OVERLAY", "Painel de FPS ao abrir", "Mostra o painel com o FPS e os números desde o começo.", OffOn),
     ];
@@ -73,17 +83,30 @@ public static class Scarlett
     {
         string V(string k) => o.GetValueOrDefault(k, "");
         var seriesS = V("SCARLETT_CONSOLE") != "X";
-        var fg = V("SCARLETT_FRAMEGEN") is "2" or "3" or "4" ? V("SCARLETT_FRAMEGEN") : null;
+        var fgType = V("SCARLETT_FGTYPE") is "dlss" or "fsr" or "fsr4" ? V("SCARLETT_FGTYPE") : "auto";
+        var fg = V("SCARLETT_FRAMEGEN") is "2" or "3" or "4" or "5" or "6" ? V("SCARLETT_FRAMEGEN") : null;
+        if (fg is not null && fgType is "fsr" or "fsr4") fg = "2"; // o FSR gera só 2x (fg_most)
         var dlss = V("SCARLETT_DLSS") is { Length: > 0 } d ? d : "off";
         if (dlss == "dlaa" && seriesS) dlss = "quality"; // no Series S o DLAA vira Qualidade (dlss_mode_for)
-        if (fg is not null && dlss is "off" or "dlaa") dlss = "quality"; // a geração de quadros roda sobre o DLSS
+        // a geração de quadros do DLSS e do FSR 3 roda sobre o DLSS (o FSR 3 também não roda no DLAA); o FSR 4 aumenta sozinho
+        if (fg is not null && (fgType == "fsr" ? dlss is "off" or "dlaa" : fgType != "fsr4" && dlss == "off")) dlss = "quality";
         var a = new List<string> { "play", Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe") };
         if (seriesS) a.Add("--series-s");
         a.AddRange(["--res", V("SCARLETT_RES") is { Length: > 0 } r ? r : "1440"]);
         a.AddRange(["--dlss", dlss]);
         a.AddRange(["--fps", V("SCARLETT_FPS") is { Length: > 0 } f ? f : "1000"]);
         if (fg is not null) a.AddRange(["--framegen", fg]);
-        a.AddRange(["--fg-type", "auto"]);
+        a.AddRange(["--fg-type", fgType]);
+        // como o launcher deles: as escolhas daqui são as que valem (sem isto, o que o F1 guardou passava por cima do
+        // --res, --dlss, --fps e --framegen)
+        a.AddRange(["--set", "SCARLETT_LAUNCHER_SETTINGS=1"]);
+        if (V("SCARLETT_DLSS_PRESET") is "auto" or "k" or "j" or "m" or "l") a.AddRange(["--set", "SCARLETT_DLSS_PRESET=" + V("SCARLETT_DLSS_PRESET")]);
+        if (V("SCARLETT_CONTROLS") is "keyboard" or "gamepad" or "dualsense") a.AddRange(["--set", "SCARLETT_CONTROLS=" + V("SCARLETT_CONTROLS")]);
+        if (V("SCARLETT_FULLSCREEN") == "1") a.AddRange(["--set", "SCARLETT_FULLSCREEN=1"]);
+        if (V("SCARLETT_DUALSENSE") == "1") a.AddRange(["--set", "SCARLETT_DUALSENSE=1"]);
+        // a velocidade do mouse da engine (0,06) vezes o passo escolhido, como o launcher deles
+        if (V("SCARLETT_SENS") is "0.5" or "0.75" or "1.25" or "1.5" or "2.0")
+            a.AddRange(["--set", "SCARLETT_MOUSE_SENS=" + (double.Parse(V("SCARLETT_SENS"), System.Globalization.CultureInfo.InvariantCulture) * 0.06).ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture)]);
         var mnk = V("SCARLETT_MNK") switch { "1" => true, "0" => false, _ => pads == 0 };
         if (mnk) a.AddRange(["--set", "SCARLETT_MNK=1"]);
         if (V("SCARLETT_RT") == "1") a.AddRange(["--set", "SCARLETT_BVH_BUILDER=1"]);

@@ -330,9 +330,87 @@ static class PortwatchTests
         var vbad = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "999x1", ["LP_LANG"] = "xx" });
         check(!vp.Environment.ContainsKey("LARP_RESOLUTION") && !vp.Environment.ContainsKey("LARP_VSYNC") && !vp.Environment.ContainsKey("LARP_GAME_LANGUAGE")
               && !vbad.Environment.ContainsKey("LARP_RESOLUTION") && !vbad.Environment.ContainsKey("LARP_GAME_LANGUAGE"), "VODKA: default and unknown values pass nothing");
+        // cada larp só recebe o valor da lista dele: as 16:10 são do VODKA, o idioma do jogo também
         check(vodka.Options.Select(o => o.Var).Distinct().Count() == vodka.Options.Length && vodka.Options.Any(o => o.Var == "LP_RES")
-              && !Larp.DilihPort.Options.Any(o => o.Var == "LP_RES") && !Larp.DilihPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720" }).Environment.ContainsKey("LARP_RESOLUTION"),
-              "VODKA: resolution option only in VODKA");
+              && !Larp.DilihPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1920x1200", ["LP_LANG"] = "pt-BR", ["LP_ULTRAWIDE"] = "1" }).Environment.Keys
+                  .Any(k => k is "LARP_RESOLUTION" or "LARP_LANGUAGE" or "LARP_GAME_LANGUAGE" or "LARP_ULTRAWIDE"),
+              "VODKA: its resolutions and game language only in VODKA");
+        // as opções de abertura dos larp: nada escolhido = nada novo passado; cada escolha vira a variável que o port lê
+        string[] openVars = ["LARP_RESOLUTION", "LARP_DISPLAY_MODE", "LARP_UPSCALER", "LARP_UPSCALER_SCALE", "LARP_SHARPENING", "LARP_FRAME_GENERATION", "LARP_FRAME_GENERATOR", "LARP_REFLEX",
+            "LARP_TEXTURE_DETAIL", "LARP_CONTROLS", "LARP_MOUSE_SENS", "LARP_MOUSE_INVERT_Y", "LARP_VEHICLE_AUTO_CENTER", "LARP_FIRST_PERSON", "LARP_LANGUAGE", "LARP_PERF_OVERLAY", "LARP_WEATHER_FIX",
+            "LARP_NO_TEARING", "LARP_EXPOSURE", "LARP_MONITOR", "LARP_FSR_VERSION", "LARP_EVEN_PACING", "LARP_NO_VIGNETTE", "LARP_NO_DOF", "LARP_NO_LENS_FLARE", "LARP_ULTRAWIDE", "LARP_FG_BACKEND", "LARP_MOUSE_MODE"];
+        var nothing = new Dictionary<string, string>();
+        foreach (var port in new[] { Larp.NvidiaPort, Larp.AmdPort, Larp.DilihPort, Larp.VodkaPort, Larp.IcePort })
+        {
+            var none = port.PlayInfo(vexe, game, nothing).Environment;
+            check(!openVars.Any(none.ContainsKey) && port.Options.Select(o => o.Var).Distinct().Count() == port.Options.Length
+                  && port.Options.All(o => o.Values.Select(v => v.Value).Distinct().Count() == o.Values.Length) && port.Options[0].Section == "IMAGEM", port.Name + ": nothing chosen, nothing new passed");
+        }
+        var all = new Dictionary<string, string>
+        {
+            ["LP_RES"] = "2560x1440", ["LP_WINDOW"] = "borderless", ["LP_MONITOR"] = "2", ["LP_EXPOSURE"] = "0.5", ["LP_TEAR"] = "1", ["LP_UPSCALER"] = "fsr quality", ["LP_FSRVER"] = "3.1", ["LP_SHARP"] = "0.6",
+            ["LP_FRAMEGEN"] = "mvfg 2x", ["LP_REFLEX"] = "boost", ["LP_TEXDETAIL"] = "2 levels down", ["LP_FPS"] = "120", ["LP_PACING"] = "1", ["LP_INPUT"] = "mnk", ["LP_MOUSE"] = "stick", ["LP_SENS"] = "0.75",
+            ["LP_INVERTY"] = "1", ["LP_AUTOCENTER"] = "off", ["LP_PROMPTS"] = "keys", ["LP_DSTRIG"] = "0", ["LP_FP"] = "1", ["LP_LANG"] = "pt-BR", ["LP_OVERLAY"] = "mini", ["LP_WEATHER"] = "1",
+            ["LP_VIGNETTE"] = "off", ["LP_FLARE"] = "off", ["LP_DOF"] = "off", ["LP_ULTRAWIDE"] = "1",
+        };
+        var ln = Larp.NvidiaPort.PlayInfo(vexe, game, all).Environment;
+        check(ln["LARP_RESOLUTION"] == "2560x1440" && ln["LARP_DISPLAY_MODE"] == "borderless" && ln["LARP_EXPOSURE"] == "0.5" && ln["LARP_NO_TEARING"] == "1" && ln["LARP_UPSCALER"] == "fsr"
+              && ln["LARP_UPSCALER_SCALE"] == "0.667" && ln["LARP_SHARPENING"] == "0.6" && ln["LARP_FRAME_GENERATOR"] == "mvfg" && ln["LARP_FRAME_GENERATION"] == "2x" && ln["LARP_REFLEX"] == "boost"
+              && ln["LARP_TEXTURE_DETAIL"] == "2 levels down" && ln["LARP_FRAME_RATE"] == "120" && ln["LARP_CONTROLS"] == "mnk" && ln["LARP_MOUSE_CAMERA"] == "stick" && ln["LARP_MOUSE_SENS"] == "0.75"
+              && ln["LARP_MOUSE_INVERT_Y"] == "1" && ln["LARP_VEHICLE_AUTO_CENTER"] == "off" && ln["LARP_PROMPTS"] == "keys" && ln["LARP_DS_TRIGGERS"] == "0" && ln["LARP_FIRST_PERSON"] == "1"
+              && ln["LARP_LANGUAGE"] == "pt-BR" && ln["LARP_PERF_OVERLAY"] == "mini" && ln["LARP_WEATHER_FIX"] == "1"
+              // o que o larp 1.3.1 não lê não vai
+              && !ln.Keys.Any(k => k is "LARP_MONITOR" or "LARP_FSR_VERSION" or "LARP_EVEN_PACING" or "LARP_NO_VIGNETTE" or "LARP_NO_DOF" or "LARP_ULTRAWIDE" or "LARP_MOUSE_MODE"), "larp NVIDIA: the opening options");
+        var la = Larp.AmdPort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_UPSCALER"] = "dlss quality", ["LP_FRAMEGEN"] = "dlss 2x", ["LP_REFLEX"] = "on" }).Environment;
+        check(!la.ContainsKey("LARP_UPSCALER") && !la.ContainsKey("LARP_FRAME_GENERATOR") && !la.ContainsKey("LARP_REFLEX") && la["LARP_RESOLUTION"] == "2560x1440", "larp AMD: no DLSS or Reflex choice");
+        var ld = Larp.DilihPort.PlayInfo(vexe, game, all).Environment;
+        check(ld["LARP_MONITOR"] == "2" && ld["LARP_FSR_VERSION"] == "3" && ld["LARP_EVEN_PACING"] == "1" && ld["LARP_NO_VIGNETTE"] == "1" && ld["LARP_NO_LENS_FLARE"] == "1" && ld["LARP_NO_DOF"] == "1"
+              && ld["LARP_MOUSE_MODE"] == "stick" && !ld.ContainsKey("LARP_MOUSE_CAMERA") && !ld.ContainsKey("LARP_LANGUAGE") && ld["LARP_FRAME_RATE"] == "120", "DILIH: its launcher's rows");
+        var lv = Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "dlss 3x", ["LP_FPS"] = "120" }).Environment;
+        check(lv["LARP_ULTRAWIDE"] == "1" && lv["LARP_DISPLAY_MODE"] == "borderless" && lv["LARP_FRAME_GENERATOR"] == "dlss" && lv["LARP_FRAME_GENERATION"] == "3x" && lv["LARP_GAME_LANGUAGE"] == "pt-BR"
+              && lv["LARP_FRAME_RATE"] == "60" && lv["LARP_DS_TRIGGERS"] == "0" && !lv.Keys.Any(k => k is "LARP_LANGUAGE" or "LARP_CONTROLS" or "LARP_MOUSE_SENS" or "LARP_MONITOR" or "LARP_EXPOSURE")
+              && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
+        var li = Larp.IcePort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "fsr 2x", ["LP_MOUSE"] = "direct" }).Environment;
+        check(li["LARP_RESOLUTION"] == "2560x1440" && li["LARP_FSR_VERSION"] == "3" && li["LARP_FRAME_GENERATOR"] == "fsr" && li["LARP_EVEN_PACING"] == "1" && li["LARP_LANGUAGE"] == "pt-BR" && li["LARP_MNK"] == "1"
+              && !li.Keys.Any(k => k is "LARP_MOUSE_CAMERA" or "LARP_WEATHER_FIX" or "LARP_REFLEX" or "LARP_DS_TRIGGERS"), "larp iceboerg: the opening options its larp.exe reads");
+        // o Donnie Alpha e o 4 Players Co-op ficam como estavam
+        check(!Larp.AlphaPort.PlayInfo(vexe, game, all).Environment.Keys.Any(k => k is "LARP_RESOLUTION" or "LARP_UPSCALER" or "LARP_CONTROLS")
+              && Larp.Coop4Port.PlayInfo(vexe, game, all).Environment["LARP_CONTROLS"] == "pad" && !Larp.AlphaPort.Options.Any(o => o.Var is "LP_RES" or "LP_UPSCALER"), "Alpha and 4 Players Co-op: unchanged");
+
+        // ScarlettPort: como o launcher deles, as escolhas daqui são as que valem (SCARLETT_LAUNCHER_SETTINGS=1)
+        var sc0 = string.Join(' ', Scarlett.PlayArgs(game, new Dictionary<string, string>(), pads: 1).Skip(2));
+        check(sc0 == "--series-s --res 1440 --dlss off --fps 1000 --fg-type auto --set SCARLETT_LAUNCHER_SETTINGS=1", "ScarlettPort: the defaults, owned by the launcher: " + sc0);
+        var sc1 = string.Join(' ', Scarlett.PlayArgs(game, new Dictionary<string, string>
+        {
+            ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_DLSS"] = "ultraperformance", ["SCARLETT_FRAMEGEN"] = "6", ["SCARLETT_DLSS_PRESET"] = "k", ["SCARLETT_CONTROLS"] = "dualsense",
+            ["SCARLETT_FULLSCREEN"] = "1", ["SCARLETT_DUALSENSE"] = "1", ["SCARLETT_SENS"] = "1.5", ["SCARLETT_MNK"] = "0",
+        }, pads: 0).Skip(2));
+        check(sc1 == "--res 1440 --dlss ultraperformance --fps 1000 --framegen 6 --fg-type auto --set SCARLETT_LAUNCHER_SETTINGS=1 --set SCARLETT_DLSS_PRESET=k --set SCARLETT_CONTROLS=dualsense"
+              + " --set SCARLETT_FULLSCREEN=1 --set SCARLETT_DUALSENSE=1 --set SCARLETT_MOUSE_SENS=0.09", "ScarlettPort: the launcher's own rows: " + sc1);
+        var sc2 = Scarlett.PlayArgs(game, new Dictionary<string, string> { ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_FRAMEGEN"] = "4", ["SCARLETT_FGTYPE"] = "fsr4" }, pads: 1);
+        var sc3 = Scarlett.PlayArgs(game, new Dictionary<string, string> { ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_FRAMEGEN"] = "3", ["SCARLETT_FGTYPE"] = "fsr", ["SCARLETT_DLSS"] = "dlaa" }, pads: 1);
+        check(string.Join(' ', sc2).Contains("--dlss off --fps 1000 --framegen 2 --fg-type fsr4") && string.Join(' ', sc3).Contains("--dlss quality --fps 1000 --framegen 2 --fg-type fsr")
+              && Scarlett.Options.Select(o => o.Var).Distinct().Count() == Scarlett.Options.Length, "ScarlettPort: FSR frame generation is 2x; FSR 3 runs on DLSS, FSR 4 by itself");
+
+        // foxhound: os valores mais novos que o launcher v0.8.2 dele vão na chave ".v2", como o Store do Launcher.cs
+        var fini = new Dictionary<string, string> { ["dlss"] = "balanced" };
+        Foxhound.Put(fini, "resolution", "3440");
+        Foxhound.Put(fini, "fps", "none");
+        Foxhound.Put(fini, "rt", "software");
+        check(fini["resolution"] == "1440" && fini["resolution.v2"] == "3440;1440" && Foxhound.Get(fini, "resolution") == "3440" && Foxhound.Get(fini, "fps") == "none" && fini["rt"] == "software"
+              && Foxhound.Get(fini, "dlss") == "balanced" && Foxhound.Get(fini, "nada") is null, "foxhound: newer values under .v2");
+        fini["resolution"] = "1080"; // a v0.8.2 mexeu depois: a chave ganha
+        Foxhound.Put(fini, "fps", "40");
+        check(Foxhound.Get(fini, "resolution") == "1080" && fini["fps"] == "40" && !fini.ContainsKey("fps.v2")
+              && FoxhoundSettings.Options.All(o => FoxhoundSettings.Defaults.ContainsKey(o.Var) && o.Values.Any(v => v.Value == FoxhoundSettings.Defaults[o.Var]))
+              && FoxhoundSettings.Options.Select(o => o.Var).Distinct().Count() == FoxhoundSettings.Options.Length, "foxhound: the key wins when it changed; every row has its default");
+
+        // xmem: o FSR 4 vai como VICTORY_FSR, e a geração de quadros com as três chaves do README dele
+        var xa = Xmem.Assignments(new Dictionary<string, string> { ["VICTORY_FSR_4K"] = "balanced", ["VICTORY_FIDELITYFX_FRAMEGEN"] = "1", ["VICTORY_SKIP_BINK"] = "all", ["VICTORY_PANEL"] = "fps", ["MUTE"] = "" });
+        var xb = Xmem.Assignments(new Dictionary<string, string> { ["VICTORY_FIDELITYFX_FRAMEGEN"] = "1", ["VICTORY_FSR_SHARPNESS"] = "0.4", ["VICTORY_FRAME_INTERVAL_MS"] = "16.667" });
+        check(xa.SequenceEqual(["VICTORY_FSR=balanced", "VICTORY_FIDELITYFX_FRAMEGEN=1", "VICTORY_FIDELITYFX_FRAMEGEN_DIRECT=1", "VICTORY_UI_PLANE=3840x2160", "VICTORY_SKIP_INTRO=1", "VICTORY_PANEL=fps"])
+              && xb.SequenceEqual(["VICTORY_FRAME_INTERVAL_MS=16.667"]) && Xmem.Options.Select(o => o.Var).Distinct().Count() == Xmem.Options.Length,
+              "xmem: VICTORY_FSR, frame generation's three switches, intro skip: " + string.Join(' ', xa));
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));
@@ -397,6 +475,42 @@ static class PortwatchTests
               && cp2.Environment["CLANCY_DLSS_PATH"] == Path.Combine(game, "clancy", "bin", "dlss") && cp2.Environment["CLANCY_FRAME_RATE"] == "60", "Clancy: series-x, budget, DLSS when the DLL is there");
         check(cl.Options.Any(o => o.Var == "LP_HEAP") && !cl.Options.Any(o => o.Var is "LP_SOMBRA" or "LP_MOUSE") && !cl.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true)
               && cl.Var("FRAME_GENERATION") == "CLANCY_FRAME_GENERATION" && Larp.NvidiaPort.Var("FRAME_GENERATION") == "LARP_FRAME_GENERATION", "Clancy: its own options");
+        // as opções do launcher do Clancy: nada escolhido = nada passado (vale o F10); cada escolha vira a variável dele
+        check(!cp2.Environment.Keys.Any(k => k is "CLANCY_RESOLUTION" or "CLANCY_UPSCALER" or "CLANCY_VSYNC" or "CLANCY_FRAME_GENERATION" or "CLANCY_LANGUAGE" or "CLANCY_CONTROLS" or "CLANCY_NO_MODS"
+                  or "CLANCY_DISPLAY_MODE" or "CLANCY_TEXTURE_DETAIL" or "CLANCY_PERF_OVERLAY" or "CLANCY_AUDIO_LOCK" or "CLANCY_XESS_FG" or "CLANCY_METRICS"), "Clancy: nothing chosen, nothing passed");
+        var cp3 = cl.PlayInfo(cexe, game, new Dictionary<string, string>
+        {
+            ["LP_CONSOLE"] = "x", ["LP_RES"] = "3440x1440", ["LP_WINDOW"] = "borderless", ["LP_MONITOR"] = "2", ["LP_EXPOSURE"] = "-0.5", ["LP_VSYNC"] = "off", ["LP_FPS"] = "144",
+            ["LP_UPSCALER"] = "dlss balanced", ["LP_FSRVER"] = "3.1", ["LP_SHARP"] = "0.4", ["LP_FRAMEGEN"] = "mvfg 3x", ["LP_TEXDETAIL"] = "1 level down", ["LP_OMM"] = "off", ["LP_PACING"] = "1",
+            ["LP_PIPEALL"] = "1", ["LP_PIPEWAIT"] = "8", ["LP_INPUT"] = "pad", ["LP_SENS"] = "1.5", ["LP_INVERTY"] = "1", ["LP_PROMPTS"] = "playstation", ["LP_DSTRIG"] = "0", ["LP_FP"] = "1",
+            ["LP_LANG"] = "pt-BR", ["LP_OVERLAY"] = "mini", ["LP_AUDIO"] = "off", ["LP_WEATHER"] = "1", ["LP_MODS"] = "off", ["LP_SDL"] = "1", ["LP_FGBACKEND"] = "streamline",
+        });
+        var ce = cp3.Environment;
+        check(ce["CLANCY_RESOLUTION"] == "3440x1440" && ce["CLANCY_DISPLAY_MODE"] == "borderless" && ce["CLANCY_MONITOR"] == "2" && ce["CLANCY_EXPOSURE"] == "-0.5" && ce["CLANCY_VSYNC"] == "off"
+              && ce["CLANCY_FRAME_RATE"] == "144" && ce["CLANCY_UPSCALER"] == "dlss" && ce["CLANCY_UPSCALER_SCALE"] == "0.58" && ce["CLANCY_FSR_VERSION"] == "3" && ce["CLANCY_SHARPENING"] == "0.4"
+              && ce["CLANCY_FRAME_GENERATOR"] == "mvfg" && ce["CLANCY_FRAME_GENERATION"] == "3x" && ce["CLANCY_TEXTURE_DETAIL"] == "1 level down" && ce["CLANCY_RT_OMM"] == "0", "Clancy: picture and quality options");
+        check(ce["CLANCY_EVEN_PACING"] == "1" && ce["CLANCY_PIPELINES_ALL"] == "1" && ce["CLANCY_PIPELINE_WAIT_MS"] == "8" && ce["CLANCY_CONTROLS"] == "pad" && ce["CLANCY_MOUSE_SENS"] == "1.5"
+              && ce["CLANCY_MOUSE_INVERT_Y"] == "1" && ce["CLANCY_PROMPTS"] == "playstation" && ce["CLANCY_DS_TRIGGERS"] == "0" && ce["CLANCY_FIRST_PERSON"] == "1" && ce["CLANCY_LANGUAGE"] == "pt-BR"
+              && ce["CLANCY_PERF_OVERLAY"] == "mini" && ce["CLANCY_AUDIO_LOCK"] == "0" && ce["CLANCY_WEATHER_FIX"] == "1" && ce["CLANCY_NO_MODS"] == "1"
+              // o SDL e o Streamline só com os arquivos no pacote (e o Streamline só com a geração DLSS)
+              && !ce.ContainsKey("CLANCY_SDL_PATH") && !ce.ContainsKey("CLANCY_FG_BACKEND") && !ce.Keys.Any(k => k!.StartsWith("LARP_", StringComparison.Ordinal)), "Clancy: performance, controls and game options");
+        File.Delete(Path.Combine(game, "clancy", "bin", "dlss", "nvngx_dlss.dll"));
+        var cp4 = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_UPSCALER"] = "dlss native", ["LP_FRAMEGEN"] = "xess 2x", ["LP_RES"] = "999x1", ["LP_FRAMEGEN2"] = "" });
+        check(cp4.Environment["CLANCY_UPSCALER"] == "fsr" && cp4.Environment["CLANCY_UPSCALER_SCALE"] == "0.667" && !cp4.Environment.ContainsKey("CLANCY_XESS_FG") && !cp4.Environment.ContainsKey("CLANCY_RESOLUTION"),
+              "Clancy: no DLSS DLL = FSR, native on Series S = quality, XeSS only with its files, unknown resolution ignored");
+        Put(game, "clancy/bin/xess/libxess_fg.dll", "x");
+        Put(game, "clancy/bin/xess/libxell.dll", "x");
+        var cp5 = cl.PlayInfo(cexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "xess 3x" });
+        check(cp5.Environment["CLANCY_XESS_FG"] == "3" && cp5.Environment["CLANCY_FRAME_GENERATION"] == "off" && LarpPort.FrameGenAsked(cp5, cl) && !LarpPort.FrameGenAsked(cp2, cl) && LarpPort.FrameGenAsked(cp3, cl),
+              "Clancy: XeSS frame generation, and the launcher knows frame generation was asked");
+        var ini0 = "resolution = 1920x1080\r\nshadow_quality = high\r\nwater_quality = ultra\r\n";
+        var iniOn = Larp.ClancyIni(ini0, new Dictionary<string, string> { ["LP_ULTRA"] = "on", ["LP_TEXUP"] = "20" });
+        var iniOff = Larp.ClancyIni(iniOn, new Dictionary<string, string>());
+        check(iniOn.Contains("resolution = 1920x1080") && iniOn.Contains("texture_upgrades_a_frame = 20") && Larp.ClancyUltraKeys.All(k => iniOn.Contains(k + " = ultra"))
+              && iniOff.Contains("texture_upgrades_a_frame = 20") && !iniOff.Contains("= ultra") && Larp.ClancyIni(ini0, new Dictionary<string, string>()).Contains("shadow_quality = high")
+              && Larp.ClancyIni("", new Dictionary<string, string>()) == "", "Clancy: settings.ini (ultra quality on and off, texture upgrades)");
+        check(Larp.ClancyOptions.Select(o => o.Var).Distinct().Count() == Larp.ClancyOptions.Length && Larp.ClancyOptions.All(o => o.Values.Select(v => v.Value).Distinct().Count() == o.Values.Length),
+              "Clancy: no repeated option or value");
         var csrc = PortSource.Clancy(new Config());
         check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
 
