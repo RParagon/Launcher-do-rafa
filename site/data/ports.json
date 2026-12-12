@@ -137,6 +137,39 @@
   "pw": "ka1qux/clancy-larp"
  },
  {
+  "key": "sherex",
+  "name": "Sherex AMD",
+  "by": "lyrio4148-code",
+  "url": "https://github.com/lyrio4148-code/Sherex-AMD",
+  "vendor": "amd",
+  "tags": [
+   "AMD Radeon",
+   "FSR 4",
+   "Frame Gen"
+  ],
+  "desc": "O motor do VODKA trazido para placa AMD: os ganhos de quadros do VODKA com o tradutor de shaders do larp AMD e a trava em Radeon corrigida. Feito numa RX 6600 de 8 GB, com FSR 4 e geração de quadros.",
+  "color": "#E8505B",
+  "status": "novo",
+  "group": "main",
+  "aka": "VODKA AMD"
+ },
+ {
+  "key": "gellhorn",
+  "name": "Port Gellhorn",
+  "by": "luannzin",
+  "url": "https://github.com/luannzin/port-gellhorn",
+  "vendor": "amd",
+  "tags": [
+   "AMD 8 GB",
+   "PC fraco",
+   "FSR 3.1"
+  ],
+  "desc": "O larp AMD ajustado para PC fraco: feito numa RX 7600 de 8 GB com 16 GB de RAM e um Xeon de 2016, uns 36 quadros na cidade. Ray tracing nos interiores, FSR e geração de quadros no F11.",
+  "color": "#F4A259",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "larpdilih",
   "name": "larp DILIH",
   "by": "RicerBoy",
