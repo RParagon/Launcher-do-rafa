@@ -121,8 +121,15 @@ if ($PodeGit -and $Beta) {
     if ($branch -ne "main") { Write-Host "Atenção: você está no branch '$branch', não no main." -ForegroundColor Yellow }
     else {
         Write-Host "Pegando o código mais novo do main..." -ForegroundColor Cyan
+        $antes = (Get-FileHash -LiteralPath $PSCommandPath).Hash
         git -C $Raiz pull -q --ff-only origin main
         if ($LASTEXITCODE -ne 0) { Falha "Não deu para atualizar o main (tem mudança local?). Rode git status e resolva antes." }
+        # o próprio publicar mudou no main: o PowerShell já leu a versão velha, então roda a nova com os mesmos pedidos
+        if ((Get-FileHash -LiteralPath $PSCommandPath).Hash -ne $antes) {
+            Write-Host "O publicar mudou no main: abrindo a versão nova dele..." -ForegroundColor Cyan
+            & $PSCommandPath @PSBoundParameters   # chamar pelo caminho lê o arquivo de novo
+            exit $LASTEXITCODE
+        }
     }
 }
 
@@ -145,8 +152,12 @@ if (-not $Versao) {
     $ultima = $tags | Where-Object { $_ -like "launcher-v*" } |
         ForEach-Object { try { [version]($_ -replace "^launcher-v", "") } catch { $null } } |
         Where-Object { $_ } | Sort-Object -Descending | Select-Object -First 1
+    # o primeiro número sobe por decisão (versão grande, como o visual novo da 4): troque $Principal aqui quando for a hora.
+    # Enquanto a última publicada for de um número abaixo, a próxima é a $Principal.0.0; depois segue 4.0.1, 4.0.2...
+    $Principal = 4
     # o terceiro número vai até 100: depois da 3.0.100 vem a 3.1.0 (e da 3.1.100, a 3.2.0)
-    if ($ultima -and $ultima.Build -ge 100) { $Versao = "{0}.{1}.0" -f $ultima.Major, ($ultima.Minor + 1); $Anterior = "launcher-v$ultima" }
+    if ($ultima -and $ultima.Major -lt $Principal) { $Versao = "$Principal.0.0"; $Anterior = "launcher-v$ultima" }
+    elseif ($ultima -and $ultima.Build -ge 100) { $Versao = "{0}.{1}.0" -f $ultima.Major, ($ultima.Minor + 1); $Anterior = "launcher-v$ultima" }
     elseif ($ultima) { $Versao = "{0}.{1}.{2}" -f $ultima.Major, $ultima.Minor, ([math]::Max($ultima.Build, 0) + 1); $Anterior = "launcher-v$ultima" }
     else { $Versao = "3.0.0" }
 }
