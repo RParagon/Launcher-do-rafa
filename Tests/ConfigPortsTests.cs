@@ -7,6 +7,20 @@ static class ConfigPortsTests
     {
         ReVictoryTests(check);
         JaxeTests(check);
+        StaleFixes(check);
+    }
+
+    private static void StaleFixes(Action<bool, string> check)
+    {
+        // Victory NVIDIA: sem 1080 no Series S (S_MODES no menu.rs: com a cena em 1080 o jogo para nas telas de abertura)
+        var sres = VictorySettings.Options.First(o => o.Var == "VICTORY_MENU_S_RES");
+        check(sres.Values.All(v => v.Value != "1080") && VictorySettings.SeriesSSizes.All(s => s.Height != "1080"), "Victory NVIDIA: no 1080 on Series S");
+        // cool_fox: os tamanhos que o jogo tem (MODES no resolution.rs), escala até 0,5 e até 4 níveis de textura
+        var cf = CoolFoxSettings.Options;
+        check(cf.First(o => o.Var == "VICTORY_OUTPUT").Values.Select(v => v.Value).SequenceEqual(["", "1280x720", "1664x936", "1920x1080", "2560x1440", "3840x2160"]), "cool_fox: output sizes the game has");
+        check(cf.First(o => o.Var == "VICTORY_RENDER_SCALE").Values.Any(v => v.Value == "0.5") && cf.First(o => o.Var == "VICTORY_TEXTURE_DROP_MIPS").Values.Any(v => v.Value == "4"), "cool_fox: scale 0.5 and 4 mips");
+        // Whiplash AMD (v1): o DRED leve do scripts\play.ps1 deles
+        check(Whiplash.AmdEnv(new Dictionary<string, string>(), "x")["VICTORY_D3D12_DRED"] == "light", "Whiplash AMD: DRED light as play.ps1");
     }
 
     private static void JaxeTests(Action<bool, string> check)

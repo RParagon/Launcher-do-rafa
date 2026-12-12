@@ -8125,6 +8125,7 @@ public partial class MainWindow : Window
         BindingsIntro.Text = amd
             ? T("No RAZDA4A XEN as teclas são fixas (ele não tem arquivo de teclas). A sensibilidade do mouse e o eixo Y ficam em CONFIGURAR. O controle funciona junto com o teclado.")
             : IsCoolFox ? T("No cool_fox as teclas são fixas e o teclado vira um controle de Xbox. Ele não lê o mouse: a câmera fica nas teclas I, J, K e L (ou no controle). O controle funciona junto com o teclado.")
+            : IsVamdLike && JaxeScript.Read(VamdDir) is not null ? T("No VIctory AMD (o jaxe novo) as teclas mudam dentro do jogo: F10 > Controls. Mouse e teclado sempre, só o controle ou automático: em CONFIGURAR (Controles). F9 mostra o painel de desempenho.")
             : IsVamdLike ? T("No VIctory AMD e no Donnie AMD as teclas são fixas (as do RAZDA4A XEN). O mouse e teclado liga e desliga em CONFIGURAR. O controle funciona junto com o teclado.")
             : IsMandy ? T("No mandy o mouse e teclado segue o GTA V de PC. Para trocar uma tecla, use o F1 dentro do jogo. O controle funciona junto com o teclado.")
             : IsJaxeNv ? T("No jaxe NVIDIA as teclas são as do próprio port: o launcher não troca. No jogo, F1 abre o menu dele e F3 o painel. O controle funciona junto com o teclado.")

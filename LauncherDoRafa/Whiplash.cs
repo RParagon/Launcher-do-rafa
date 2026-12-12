@@ -82,6 +82,7 @@ public static class Whiplash
         ("VICTORY_JOIN_COPIES", "1"), ("VICTORY_INDIRECT_WINDOW", "1"), ("VICTORY_RELAY_COPY", "1"), ("VICTORY_CARD_STEPS", "2"),
         ("VICTORY_INDIRECT_BATCH", "2"), ("VICTORY_MAP_THREADS", "1"), ("VICTORY_TITLE_PRIORITIES", "0"), ("VICTORY_CARD_AWAKE", "1"),
         ("VICTORY_SHOW_AFTER", "1"), ("VICTORY_AMBIENT", "0.8"),
+        ("VICTORY_D3D12_DRED", "light"), // o scripts\play.ps1 deles: guarda onde a placa parou quando cai (o log mostra)
     ];
     private static readonly (string, string)[] TeamFast = [("VICTORY_THIN", "1"), ("VICTORY_JOIN_PARTS", "8"), ("VICTORY_UPLOAD_AHEAD", "1")];
     private static readonly (string, string)[] TeamSafe = [("VICTORY_UNDER_WIDE", "0"), ("VICTORY_LAND_ECHO", "0")];

@@ -40,7 +40,7 @@ public static class VictorySettings
             [("1440", "2560x1440"), ("1080to1440", "1080p → 1440p"), ("4k", "3840x2160")],
             OnlyWhenVar: "VICTORY_MENU_CONSOLE", OnlyWhenValue: "series-x"),
         new("VICTORY_MENU_S_RES", "Resolução (Series S)", "Fora de 720 precisa de DLSS ligado.",
-            [("1080", "1920x1080 (DLAA)"), ("720", "1280x720 (do jogo)"), ("626", "1113x626"), ("540", "960x540"), ("360", "640x360 (mais rápido)")],
+            [("720", "1280x720 (do jogo)"), ("626", "1113x626"), ("540", "960x540"), ("360", "640x360 (mais rápido)")],
             OnlyWhenVar: "VICTORY_MENU_CONSOLE", OnlyWhenValue: "series-s"),
         // VICTORY_WINDOW_MAX (crates/victory-hle/src/modules/lifecycle.rs): limita a janela, a imagem é esticada nela.
         new("VICTORY_WINDOW_MAX", "Tamanho da janela", "Limite da janela do jogo. Não muda a resolução em que ele renderiza.",
@@ -84,7 +84,7 @@ public static class VictorySettings
 
     /// <summary>Resolução do Series S de cada modo do DLSS (S_SIZES em apps/victory/src/play.rs).</summary>
     public static readonly (string Height, string Dlss)[] SeriesSSizes =
-        [("1080", "dlaa"), ("720", "quality"), ("626", "balanced"), ("540", "performance"), ("360", "ultraperformance")];
+        [("720", "quality"), ("626", "balanced"), ("540", "performance"), ("360", "ultraperformance")];
 
     /// <summary>
     /// Valor atual de cada opção, como o Victory vai usar ao iniciar: o do arquivo, ou o padrão dele
