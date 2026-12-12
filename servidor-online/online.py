@@ -18,7 +18,7 @@ Só a biblioteca padrão do Python 3 (nenhum pip install). Tudo fica na memória
 volta sozinha (os launchers reconectam). Nenhum IP é guardado em disco (só na memória, para limitar quantos
 códigos cada IP pode mandar).
 
-    POST /ping    {"id": "<32 hex>", "port": "nvidia|amd|sixmoon|donnie|donnieamd|darner|coolfox|foxhound|vamd|mandy|jaxenv|scarlett|revictory|oldwolf|belobug|larp|larpamd|larpice|larpdilih|vodka|clancy|coop4|donniealpha|donniealphaamd|bogdy|sandbar|minivi|turing|leila|whipamd|whipnv|xmem|larpxmem", "playing": true|false}
+    POST /ping    {"id": "<32 hex>", "port": "nvidia|amd|sixmoon|donnie|donnieamd|darner|coolfox|foxhound|vamd|mandy|jaxenv|scarlett|revictory|oldwolf|belobug|larp|larpamd|larpice|larpdilih|vodka|clancy|sherex|coop4|donniealpha|donniealphaamd|bogdy|sandbar|minivi|turing|leila|whipamd|whipnv|xmem|larpxmem", "playing": true|false}
     POST /bye     {"id": "<32 hex>"}
     GET  /online  → {"online": 248, "playing": 97, "ports": {"nvidia": {"online": 120, "playing": 50}, ...}, "peak": 310,
                      "stars": 163}
@@ -88,7 +88,7 @@ MAX_STREAMS = 5_000     # teto de conexões abertas no /stream (todas numa threa
 MAX_BODY = 1024
 MAX_REPORT = 700_000    # um relatório de erro, com o fim do log
 REPORTS_PER_HOUR = 30   # por IP (relatórios de erro + partidas): ninguém enche o banco
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "sherex", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem"}
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "RParagon/Launcher-do-rafa")  # de onde vêm as estrelas
@@ -234,7 +234,7 @@ WATCH_WORKFLOWS = {
     "backup-foxhound.yml": 60, "backup-coolfox.yml": 60, "backup-scarlett.yml": 60, "backup-darner.yml": 60,
     "build-leila.yml": 60, "build-mandy.yml": 60, "build-minivi.yml": 60, "build-oldwolf.yml": 60, "backup-larp.yml": 60, "backup-bogdy.yml": 60, "build-victory-nvidia.yml": 360,
     "build-revictory.yml": 60, "build-turing.yml": 360, "backup-codigo.yml": 360,
-    "backup-vodka.yml": 60, "backup-clancy.yml": 60, "backup-coop4.yml": 360, "backup-sixmoon3.yml": 60, "backup-larp-dilih.yml": 60, "backup-larp-ice.yml": 60,
+    "backup-vodka.yml": 60, "backup-clancy.yml": 60, "backup-sherex.yml": 60, "backup-coop4.yml": 360, "backup-sixmoon3.yml": 60, "backup-larp-dilih.yml": 60, "backup-larp-ice.yml": 60,
 }
 WATCH_EVERY = 10 * 60  # de quanto em quanto tempo o vigia confere
 

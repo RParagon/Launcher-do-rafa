@@ -514,6 +514,32 @@ static class PortwatchTests
         var csrc = PortSource.Clancy(new Config());
         check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
 
+        // Sherex AMD (lyrio4148-code/Sherex-AMD): o vodka.exe na raiz do pacote, como o JOGAR-sem-launcher.cmd deles
+        var sh = Larp.Of(Larp.SherexKey);
+        check(Larp.Is(Larp.SherexKey) && sh == Larp.SherexPort && sh.Sherex && !sh.Vodka && !sh.Nvidia && sh.ExeFile == "vodka.exe" && Path.GetFileName(sh.DefaultHome) == "sherex-amd",
+              "Sherex: its own larp port, vodka.exe, %LOCALAPPDATA%\\sherex-amd");
+        var shexe = Path.Combine(game, "sherex-amd", "vodka.exe");
+        Put(game, "sherex-amd/vodka.exe", "x");
+        Put(game, "vodka/vodka.exe", "x"); // o VODKA instalado ao lado não pode ser confundido com o Sherex
+        check(sh.Exe(game, null) == shexe && LarpPort.PackageDir(shexe) == Path.Combine(game, "sherex-amd"), "Sherex: finds sherex-amd\\vodka.exe");
+        var shp = sh.PlayInfo(shexe, game, new Dictionary<string, string>());
+        check(string.Join(' ', shp.ArgumentList.Skip(2)) == "--execute --console series-s --stream-budget 2500 -- -skipToIIS" && shp.ArgumentList[0] == "run",
+              "Sherex: arguments as the .cmd: " + string.Join(' ', shp.ArgumentList));
+        check(shp.Environment["LARP_SHADER_REPLACE"] == Path.Combine(game, "sherex-amd", "shader-replace-amd-wide") && shp.Environment["LARP_FSR_PATH"] == Path.Combine(game, "sherex-amd", "fsr")
+              && shp.Environment["LARP_FSR_VERSION"] == "4" && shp.Environment["LARP_RT"] == "hardware" && shp.Environment["LARP_RT_HOLD_FRAMES"] == "300" && shp.Environment["LARP_KEPT_MIPS_MB"] == "256"
+              && shp.Environment["LARP_NO_MODS"] == "1" && shp.Environment["LARP_GAME_DIR"] == game.TrimEnd('\\', '/') && shp.Environment["LARP_DATA_DIR"] == sh.DataDir
+              && !shp.Environment.ContainsKey("LARP_TRAINER") && !shp.Environment.ContainsKey("LARP_DS_TRIGGERS") && shp.Environment["NO_COLOR"] == "1",
+              "Sherex: the .cmd's environment");
+        var shp2 = sh.PlayInfo(shexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_BUDGET"] = "3000", ["LP_FSRVER"] = "3.1", ["LP_RES"] = "2560x1440", ["LP_LANG"] = "pt-BR", ["LP_INTRO"] = "1" });
+        check(string.Join(' ', shp2.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 3000 --" && shp2.Environment["LARP_FSR_VERSION"] == "3"
+              && shp2.Environment["LARP_RESOLUTION"] == "2560x1440" && shp2.Environment["LARP_GAME_LANGUAGE"] == "pt-BR" && !shp2.Environment.ContainsKey("LARP_LANGUAGE"),
+              "Sherex: CONFIGURAR wins over the .cmd's defaults: " + string.Join(' ', shp2.ArgumentList));
+        check(sh.HeapWanted(new Dictionary<string, string>()) is null && !sh.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS")
+              && !sh.Options.Any(o => o.Values.Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal))), "Sherex: nothing of NVIDIA's");
+        var shsrc = PortSource.Sherex(new Config());
+        check(shsrc.MirrorOnly && shsrc.SubDir == "sherex-amd" && shsrc.ExeName == "vodka.exe" && shsrc.MirrorPrefix == "sherex-"
+              && !shsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix, StringComparison.Ordinal), "Sherex: installs from its own backups");
+
         // 4 Players Co-op (vyksav/4PlayersCoop): o larp v1.2.4 com o bin\larp-coop.exe e o ScriptHook VI do mod em runtime\shvi
         var c4 = Larp.Of(Larp.Coop4Key);
         check(Larp.Is(Larp.Coop4Key) && c4 == Larp.Coop4Port && c4.Coop4 && !c4.Nvidia && c4.ExeFile == "larp-coop.exe" && Path.GetFileName(c4.DefaultHome) == "coop4", "4 Players Co-op: its own larp port, larp-coop.exe");

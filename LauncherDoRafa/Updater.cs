@@ -759,6 +759,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Clancy(Config c) =>
         new(c.ClancyOwner, c.ClancyRepo, c.ClancyAssetName, LauncherDoRafa.Larp.ClancyExeName, c.ClancyMirrorTagPrefix, LauncherDoRafa.Larp.ClancyPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Sherex AMD fica em &lt;pasta do jogo&gt;\sherex-amd (o zip traz o vodka.exe na raiz, com shader-replace-amd-wide, D3D12 e fsr ao lado).</summary>
+    public static PortSource Sherex(Config c) =>
+        new(c.SherexOwner, c.SherexRepo, c.SherexAssetName, LauncherDoRafa.Larp.VodkaExeName, c.SherexMirrorTagPrefix, LauncherDoRafa.Larp.SherexPort.Folder) { MirrorOnly = true };
+
     /// <summary>O sixmoon 3 fica em &lt;pasta do jogo&gt;\sixmoon3 (o zip traz o sixmoon.exe na raiz; o DLSS e o D3D12 ele baixa ao lado).</summary>
     public static PortSource Sixmoon3(Config c) =>
         new(c.Sixmoon3Owner, c.Sixmoon3Repo, c.Sixmoon3AssetName, LauncherDoRafa.Larp.Sixmoon3ExeName, c.Sixmoon3MirrorTagPrefix, LauncherDoRafa.Larp.Sixmoon3Port.Folder) { MirrorOnly = true };

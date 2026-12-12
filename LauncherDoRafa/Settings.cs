@@ -122,6 +122,7 @@ public sealed class Settings
     public Dictionary<string, InstallRecord> InstalledLarpDilih { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledVodka { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledClancy { get; set; } = new();
+    public Dictionary<string, InstallRecord> InstalledSherex { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledCoop4 { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledSixmoon3 { get; set; } = new();
     public Dictionary<string, InstallRecord> InstalledDonnieAlpha { get; set; } = new();
@@ -157,6 +158,7 @@ public sealed class Settings
     public Dictionary<string, string> LarpDilihOptions { get; set; } = new();
     public Dictionary<string, string> VodkaOptions { get; set; } = new();
     public Dictionary<string, string> ClancyOptions { get; set; } = new();
+    public Dictionary<string, string> SherexOptions { get; set; } = new();
     /// <summary>As opções do 4 Players Co-op (o co-op na mesma tela).</summary>
     public Dictionary<string, string> Coop4Options { get; set; } = new();
     /// <summary>O shader heap que o "clancy.exe nv-profile" já gravou (ou que a pessoa recusou no pedido do Windows).</summary>
@@ -468,7 +470,7 @@ public sealed class Settings
 
     /// <summary>Os instalados de cada port: "amd", "sixmoon" ou o Victory (qualquer outro).</summary>
     private Dictionary<string, InstallRecord> InstalledOf(string port) =>
-        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.ClancyKey => InstalledClancy, Larp.Coop4Key => InstalledCoop4, Larp.Sixmoon3Key => InstalledSixmoon3, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, LarpXmem.Key => InstalledLarpXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
+        port switch { "amd" => InstalledAmd, "sixmoon" => InstalledSixmoon, Donnie.Key => InstalledDonnie, Donnie.AmdKey => InstalledDonnieAmd, Darner.Key => InstalledDarner, "coolfox" => InstalledCoolFox, "foxhound" => InstalledFoxhound, "vamd" => InstalledVamd, "mandy" => InstalledMandy, JaxeNvidia.Key => InstalledJaxeNv, "scarlett" => InstalledScarlett, "revictory" => InstalledReVictory, OldWolf.Key => InstalledOldWolf, Belobug.Key => InstalledBelobug, Bogdy.Key => InstalledBogdy, Larp.Key => InstalledLarp, Larp.AmdKey => InstalledLarpAmd, Larp.IceKey => InstalledLarpIce, Larp.DilihKey => InstalledLarpDilih, Larp.VodkaKey => InstalledVodka, Larp.ClancyKey => InstalledClancy, Larp.SherexKey => InstalledSherex, Larp.Coop4Key => InstalledCoop4, Larp.Sixmoon3Key => InstalledSixmoon3, Larp.AlphaKey => InstalledDonnieAlpha, Larp.AlphaAmdKey => InstalledDonnieAlphaAmd, SandBar.Key => InstalledSandBar, MiniVi.Key => InstalledMiniVi, Turing.Key => InstalledTuring, Leila.Key => InstalledLeila, "xmem" => InstalledXmem, LarpXmem.Key => InstalledLarpXmem, Whiplash.AmdKey => InstalledWhipAmd, Whiplash.NvidiaKey => InstalledWhipNv, _ => Installed };
 
     public InstallRecord? InstalledFor(string path, string port) =>
         string.IsNullOrWhiteSpace(path) ? null : InstalledOf(port).GetValueOrDefault(Key(path));

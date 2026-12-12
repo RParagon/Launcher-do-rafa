@@ -203,6 +203,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v1.7.5 vira clancy-v1.7.5).</summary>
     public string ClancyMirrorTagPrefix { get; set; } = "clancy-";
 
+    // ---- Sherex AMD (lyrio4148-code/Sherex-AMD, o motor do VODKA para Radeon): o backup-sherex.yml guarda aqui o pacote deles sem a pasta de cima
+    public string SherexOwner { get; set; } = "lyrio4148-code";
+    public string SherexRepo { get; set; } = "Sherex-AMD";
+    public string SherexAssetName { get; set; } = "sherex-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles 1.15.28 vira sherex-1.15.28).</summary>
+    public string SherexMirrorTagPrefix { get; set; } = "sherex-";
+
     // ---- 4 Players Co-op (vyksav/4PlayersCoop, o co-op na mesma tela sobre o larp v1.2.4): o backup-coop4.yml guarda aqui o pacote pronto
     public string Coop4Owner { get; set; } = "vyksav";
     public string Coop4Repo { get; set; } = "4PlayersCoop";

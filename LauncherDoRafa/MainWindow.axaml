@@ -1310,6 +1310,7 @@
                 <Button x:Name="VendorLarpDilihBtn" Classes="vendor portrow" Content="LARP DILIH"/>
                 <Button x:Name="VendorVodkaBtn" Classes="vendor portrow" Content="VODKA"/>
                 <Button x:Name="VendorClancyBtn" Classes="vendor portrow" Content="Clancy"/>
+                <Button x:Name="VendorSherexBtn" Classes="vendor portrow" Content="Sherex AMD"/>
                 <Button x:Name="VendorCoop4Btn" Classes="vendor portrow" Content="4 Players Co-op"/>
                 <Button x:Name="VendorSixmoon3Btn" Classes="vendor portrow" Content="sixmoon 3"/>
                 <Button x:Name="VendorSandBarBtn" Classes="vendor portrow" Content="SANDBAR"/>

@@ -70,9 +70,17 @@ public sealed class LarpPort
     /// o pacote do larp v1.2.4 guardado aqui com a release deles (conferida pelo SHA-256 que o BUILD.md deles publica).
     /// </summary>
     public bool Coop4 { get; init; }
+    /// <summary>
+    /// O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD, GPL-3.0): o motor do VODKA (vodka.exe) com o tradutor de shaders
+    /// do canal AMD do larp e a correção da trava que o VODKA tem nas Radeon. Segue cada versão do VODKA sozinho (as tags
+    /// terminam em .28). O pacote já traz tudo ao lado do vodka.exe (shader-replace-amd-wide, D3D12, fsr): o backup daqui
+    /// só tira a pasta de cima. Abre como o JOGAR-sem-launcher.cmd deles, com as mesmas LARP_* e a mesma pasta
+    /// (%LOCALAPPDATA%\sherex-amd), e nada da NVIDIA do VODKA (o nvprofile e o DLSS ficam de fora).
+    /// </summary>
+    public bool Sherex { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -103,10 +111,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -205,6 +213,7 @@ public sealed class LarpPort
             psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
             psi.Environment["LARP_DISPLAY_SIZE"] = "host";
         }
+        if (Sherex) SherexEnvironment(psi, exe, game);
         if (Ice) IceEnvironment(psi, o);
         else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         // o Clancy só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
@@ -215,7 +224,7 @@ public sealed class LarpPort
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
             // (o Clancy também: sem a variável, só com um controle de PlayStation ligado)
-            if (!Vodka && !Clancy) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            if (!Vodka && !Clancy && !Sherex) psi.Environment["LARP_DS_TRIGGERS"] = "1";
             // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
             // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
             else psi.Environment["NO_COLOR"] = "1";
@@ -232,9 +241,10 @@ public sealed class LarpPort
             psi.Environment["VICTORY_SCRIPTHOOK_DIR"] = runtime;
             try { File.Delete(Path.Combine(runtime, "shvi", "probe_status.txt")); } catch { /* sem ele, tudo bem */ }
         }
-        else psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
+        // a página do controle que os mod menus usam para segurar os botões (o Sherex abre sem mods, como o .cmd deles)
+        else if (!Sherex) psi.Environment["LARP_TRAINER"] = "1";
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
-        if (Vodka)
+        if (Vodka || Sherex)
         {
             // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
             if (Larp.VodkaResolutions.Contains(V("LP_RES"))) psi.Environment["LARP_RESOLUTION"] = V("LP_RES");
@@ -252,11 +262,12 @@ public sealed class LarpPort
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         if (!Sixmoon3) psi.ArgumentList.Add("--execute");
-        if (Clancy)
+        if (Clancy || Sherex)
         {
-            // o launcher deles diz sempre o console (sem dizer, vale o do F10)
+            // o launcher deles diz sempre o console (sem dizer, vale o do F10); o Sherex: Series S, como o .cmd deles (o
+            // Series X só se a pessoa escolher)
             psi.ArgumentList.Add("--console");
-            psi.ArgumentList.Add(IceSeriesS(o) ? "series-s" : "series-x");
+            psi.ArgumentList.Add((Clancy ? IceSeriesS(o) : V("LP_CONSOLE") != "x") ? "series-s" : "series-x");
         }
         else if (Coop4 ? V("LP_CONSOLE") != "x" : Ice ? IceSeriesS(o) : SeriesS(o)) // o 4 Players Co-op: Series S, como o Play-Coop.cmd deles
         {
@@ -265,7 +276,8 @@ public sealed class LarpPort
         }
         // o Clancy não aceita menos de 2000 MB: abaixo disso o próprio jogo para no carregamento (+0x2279daa). No Donnie
         // Alpha vale o mesmo: no painel, quem joga o larp com 1500 MB cai em 21% das partidas, contra 12% com a do jogo
-        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
+        // o Sherex abre sempre com 2500 MB (o .cmd deles), a não ser que a pessoa escolha outro
+        if ((V("LP_BUDGET") is { Length: > 0 } chosen ? chosen : Sherex ? "2500" : "") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
         {
             psi.ArgumentList.Add("--stream-budget");
             psi.ArgumentList.Add(mb);
@@ -351,7 +363,7 @@ public sealed class LarpPort
         if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
-        if (!Vodka && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
+        if (!Vodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
         if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
         if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
         if (V("LP_WEATHER") == "1") e["LARP_WEATHER_FIX"] = "1";
@@ -457,6 +469,19 @@ public sealed class LarpPort
             throw;
         }
         return p.ExitCode == 0;
+    }
+
+    /// <summary>
+    /// O que o JOGAR-sem-launcher.cmd do Sherex AMD põe antes de abrir o vodka.exe: os shaders AMD do pacote, a pasta do
+    /// jogo e os ajustes dele para Radeon (Larp.SherexDefaults). O CONFIGURAR vem depois (OpenEnvironment) e ganha destes.
+    /// </summary>
+    private static void SherexEnvironment(ProcessStartInfo psi, string exe, string game)
+    {
+        var pkg = PackageDir(exe);
+        psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
+        psi.Environment["LARP_SHADER_REPLACE"] = Path.Combine(pkg, "shader-replace-amd-wide");
+        psi.Environment["LARP_XESS_PATH"] = Path.Combine(pkg, "xess");
+        foreach (var (name, value) in Larp.SherexDefaults) psi.Environment[name] = value;
     }
 
     /// <summary>
@@ -778,6 +803,8 @@ public static class Larp
     /// <summary>O 4 Players Co-op (github.com/vyksav/4PlayersCoop), guardado pelo backup-coop4.yml sobre o larp v1.2.4.</summary>
     public const string Coop4Key = "coop4";
     public const string Coop4ExeName = "larp-coop.exe";
+    /// <summary>O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD), guardado pelo backup-sherex.yml. O programa é o vodka.exe dele.</summary>
+    public const string SherexKey = "sherex";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
     public const string Sixmoon3Key = "sixmoon3";
     public const string Sixmoon3ExeName = "sixmoon.exe";
@@ -792,12 +819,13 @@ public static class Larp
     public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
+    public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -805,6 +833,7 @@ public static class Larp
         DilihKey => DilihPort,
         VodkaKey => VodkaPort,
         ClancyKey => ClancyPort,
+        SherexKey => SherexPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
         AmdKey => AmdPort,
@@ -1120,6 +1149,44 @@ public static class Larp
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// As LARP_* fixas do JOGAR-sem-launcher.cmd do Sherex AMD (1.15.28), na ordem dele: o FSR 4, o ray tracing em
+    /// hardware (sem ele a Radeon parava com 0x887A0006 uns 10 s depois de entrar no mundo), a fila de cópias e as
+    /// esperas que ele acertou para AMD, e o jogo sem mods. As pastas (shaders, FSR, XeSS, DLSS, dados) o launcher põe à
+    /// parte. O LARP_MNK=0 também é dele: o teclado e o mouse ficam no modo do jogo, não no do VODKA.
+    /// </summary>
+    public static readonly (string Name, string Value)[] SherexDefaults =
+    [
+        ("LARP_FSR_VERSION", "4"), ("LARP_NO_MODS", "1"), ("LARP_LOG", "info"), ("LARP_BORDERLESS_STRETCH", "1"),
+        ("LARP_KEPT_MIPS_MB", "256"), ("LARP_MEM_LOG", "1"), ("LARP_RT", "hardware"), ("LARP_LAZY_PIPELINES", "0"),
+        ("LARP_ULTRAWIDE", "0"), ("LARP_SUBRENDER_WORKERS", "8"), ("LARP_SEND_AS_PREPARED", "1"), ("LARP_SEND_AS_PREPARED_MIN_WEIGHT", "256"),
+        ("LARP_RT_FAST_TRACE", "0"), ("LARP_ALIAS_DIRECT", "0"), ("LARP_PLACE_MOVE", "0"), ("LARP_ASYNC_COMPUTE", "0"),
+        ("LARP_DEFER_LISTS", "1"), ("LARP_RT_HOLD_FRAMES", "300"), ("LARP_RESIDENCY_ALIAS_POOL", "0"), ("LARP_ANTILAG", "1"), ("LARP_MNK", "0"),
+    ];
+
+    /// <summary>
+    /// As do Sherex AMD: as de abertura do VODKA (o motor é o mesmo, base 0.5.5: resolução, V-Sync, idioma do jogo, faixa
+    /// dos pipelines, painel) e as linhas do F10 com variável, só com FSR (sem DLSS nem Reflex, que são da NVIDIA). O
+    /// console e a memória para texturas começam como o .cmd deles: Series S e 2500 MB. Sem a da geração de quadros com
+    /// o mod menu: o Sherex abre sem mods.
+    /// </summary>
+    public static readonly VictoryOption[] SherexOptions = Assemble(
+        [.. OpenPool(dlss: false), .. VodkaBase,
+         VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do Sherex)"), ("x", "Series X")] },
+         VodkaBase.First(o => o.Var == "LP_BUDGET") with
+         {
+             Help = "Quanto da memória da placa o jogo usa para texturas e geometria. O Sherex abre com 2500 MB, o conselho do larp para placas de 8 GB. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe; numa placa de 12 GB ou mais, dá para subir.",
+             Values = [("", "2500 MB (padrão do Sherex)"), ("4000", "4000 MB"), ("3000", "3000 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")],
+         },
+         new("LP_FSRVER", "Versão do FSR", "O Sherex usa o FSR 4. O FSR 3.1 é para quando o 4 dá problema (ou numa placa sem ele, como as RX 6000 e mais antigas).", [("", "FSR 4 (padrão do Sherex)"), ("3.1", "FSR 3.1")]),
+         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa.",
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")])],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_PROMPTS", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
 
     /// <summary>
     /// O que do Clancy só existe no settings.ini (sem variável): as melhorias de textura por quadro e a qualidade ultra,

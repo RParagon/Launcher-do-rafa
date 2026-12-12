@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Port novo: Sherex AMD, o motor do VODKA adaptado para placas AMD (Radeon RX 6000 em diante), com FSR 4 e geração de quadros.
+
 ## v4.0.0 · 11/12/2026
 
 - 🎨 **Launcher do Rafa 4**. Visual novo, com a arte de cada port ocupando a janela inteira, com o menu de ports na lateral (dá para abrir e fechar), as abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima e uma tela de cada vez. As artes de GTA VI são do **Luigi Brescacin** (Behance), usadas com a permissão dele. O Donnie continua com as artes dele.
