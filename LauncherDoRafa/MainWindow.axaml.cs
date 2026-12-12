@@ -2190,6 +2190,7 @@ public partial class MainWindow : Window
         }
         if (SystemCacheRow(ct) is { } systemRow) FoldersSummary.Children.Add(systemRow);
         FoldersSummary.Children.Add(sub);
+        FoldersSummary.Children.Add(ResetFromScratchBlock(parts, ct)); // RECOMEÇAR DO ZERO: o último, longe dos botões do dia a dia
 
         _ = Task.Run(() => parts.Select(p =>
                 (p.Dir is not null && Directory.Exists(p.Dir) ? FolderSize(p.Dir, ct) : 0)
@@ -7772,7 +7773,7 @@ public partial class MainWindow : Window
         {
             var done = SetRevealAt((DateTime.Now - _revealStart).TotalSeconds);
             if (!done) RequestAnimationFrame(Frame);
-            else { var nudge = MaybeShowDonateNudgeAsync(); var pw = MaybeShowPortWatchNudgeAsync(); } // o aviso da caixinha e o do PortWatch, depois da entrada (a estrela: só depois de uma partida)
+            else { var nudge = MaybeShowDonateNudgeAsync(); var pw = MaybeShowPortWatchNudgeAsync(); var unused = MaybeShowUnusedNudgeAsync(); } // o aviso da caixinha e o do PortWatch, depois da entrada (a estrela: só depois de uma partida)
         }
         RequestAnimationFrame(Frame);
     }
@@ -9046,12 +9047,16 @@ public partial class MainWindow : Window
                 DemoLibrary(true);
                 {
                     var demoFly = new Flyout();
+                    _demoMenu = state == "cardmenu"; // o menu de um port instalado, com as pastas
                     var menu = MenuShell(state == "cardmenu" ? CardMenu(Larp.Key, demoFly) : UninstallConfirm(Larp.Key, demoFly));
                     menu.HorizontalAlignment = HorizontalAlignment.Left;
                     menu.VerticalAlignment = VerticalAlignment.Top;
                     menu.Margin = new Thickness(430, 150, 0, 0);
                     ((Grid)((Border)Content!).Child!).Children.Add(menu);
                 }
+                break;
+            case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":
+                DemoWipe(state);
                 break;
             case "library" or "librarymin":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

@@ -9,6 +9,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- No ⋯ de cada port (e no botão direito da barra lateral e da Biblioteca): "Abrir a pasta do port" agora aparece sempre que o port está instalado (no Victory NVIDIA abre a pasta do .exe), e "Abrir a pasta dos saves e configurações" leva direto para onde ficam os saves.
+- Novo "Desinstalar e apagar tudo…" no ⋯ de cada port: tira o programa, os mods, o cache, as configurações, os logs, os downloads pela metade e os saves dele, sem sobrar nenhum mega. O jogo fica, e antes sai um backup dos saves em Documentos\Launcher do Rafa.
+- Novo "Recomeçar do zero" em Configurações > Pastas e espaço: apaga tudo de todos os ports, os caches do Windows e da placa e os logs do launcher, e reabre como na primeira vez (com o backup dos saves antes). No fim, o launcher mede de novo e mostra quanto sobrou e o que estava em uso.
+- Port instalado e parado há 14 dias: um aviso no canto oferece desinstalar (com backup dos saves) para liberar espaço. Dá para responder Manter (não pergunta mais) ou Agora não (pergunta em 7 dias).
+
 ## v4.0.1 · 12/12/2026
 
 - Port novo: Sherex AMD, o motor do VODKA adaptado para placas AMD (Radeon RX 6000 em diante), com FSR 4 e geração de quadros.

@@ -123,7 +123,7 @@ public partial class MainWindow
     private Control CardMenu(string port, Flyout fly)
     {
         var info = InfoOf(port);
-        var rec = HasFolder ? _settings.InstalledFor(_settings.GamePath, port) : null;
+        var rec = _demoMenu ? new InstallRecord { Tag = "v3.5" } : HasFolder ? _settings.InstalledFor(_settings.GamePath, port) : null;
         var pinned = _settings.PinnedVersion.GetValueOrDefault(port) is { Length: > 0 } p ? p : null;
         // maquete: o menu direto, sem cabeçalho (Instalar, Página do port, e o lugar na barra); o estado vai na dica
         var box = new StackPanel { Width = 230, Spacing = 1 };
@@ -136,7 +136,16 @@ public partial class MainWindow
             }, icon: IcoInstall));
         box.Children.Add(MenuItem(T("Página do port"), async () => { fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); }, icon: IcoOpen));
         AddSidebarPlaceItems(box, port, fly);
-        if (rec is null) return box;
+        var home = PortHomeOf(port);
+        if (rec is null)
+        {
+            // não instalado, mas com dados de antes (saves, cache, configurações): dá para abrir e para apagar
+            if (home is null) return box;
+            box.Children.Add(MenuLine());
+            box.Children.Add(MenuItem(T("Abrir a pasta dos saves e configurações"), () => { fly.Hide(); OpenFolder(home); }, icon: IcoFolder));
+            box.Children.Add(MenuItem(T("Apagar tudo do port…"), () => ShowWipeConfirm(port, fly), "#FF5A6E", IcoTrash));
+            return box;
+        }
         box.Children.Add(MenuLine());
         if (port != "amd" && rec.Tag is { Length: > 0 } installed) // o XEN segue as waves pela tela VERSÕES
             box.Children.Add(pinned is null
@@ -148,9 +157,11 @@ public partial class MainWindow
         {
             fly.Hide(); ShowPortView(); await SwitchVendorAsync(port); await OpenVersionsAsync();
         }, icon: IcoVersions));
-        if (PortProgramDir(port) is { } dir && Directory.Exists(dir))
+        if (PortFolderToOpen(port, rec) is { } dir)
             box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }, icon: IcoFolder));
-        if (SpaceParts().FirstOrDefault(sp => sp.Port == port)?.CacheDir is { } cacheDir && Directory.Exists(cacheDir))
+        if (home is not null)
+            box.Children.Add(MenuItem(T("Abrir a pasta dos saves e configurações"), () => { fly.Hide(); OpenFolder(home); }, icon: IcoFolder));
+        if (SpaceParts().FirstOrDefault(sp => sp.Port == port)?.CacheDir is { } cacheDir && (_demoMenu || Directory.Exists(cacheDir)))
             box.Children.Add(MenuItem(T("Limpar o cache…"), () => { fly.Hide(); OpenClearCacheOf(port); }, icon: IcoTrash));
         box.Children.Add(MenuLine());
         box.Children.Add(MenuItem(T("Desinstalar…"), () =>
@@ -159,7 +170,43 @@ public partial class MainWindow
             // pelo controle (ou teclado): a seleção vai para o CANCELAR, e não some com as linhas que saíram
             Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (fly.Content is Control c && PadTargets(c).FirstOrDefault() is { } first) PadFocus(first); }, Avalonia.Threading.DispatcherPriority.Background);
         }, "#FF9AA5", IcoTrash));
+        box.Children.Add(MenuItem(T("Desinstalar e apagar tudo…"), () => ShowWipeConfirm(port, fly), "#FF5A6E", IcoTrash));
         return box;
+    }
+
+    /// <summary>Na prévia: o menu como o de um port instalado, com as pastas (que não existem no PC da prévia).</summary>
+    private bool _demoMenu;
+
+    /// <summary>
+    /// A pasta que o "Abrir a pasta do port" abre: a do programa do port; no Victory NVIDIA (e nos que ficam soltos na
+    /// pasta do jogo), a pasta do .exe instalado; sem nenhuma das duas, a pasta do jogo.
+    /// </summary>
+    private string? PortFolderToOpen(string port, InstallRecord rec)
+    {
+        if (_demoMenu) return "C:\\Jogos\\GTA VI\\" + port;
+        if (!HasFolder) return null;
+        if (PortProgramDir(port) is { } dir && Directory.Exists(dir)) return dir;
+        if (rec.Exe is { Length: > 0 } exe && System.IO.Path.GetDirectoryName(System.IO.Path.Combine(_settings.GamePath, exe)) is { } exeDir && Directory.Exists(exeDir))
+            return exeDir;
+        return _settings.GamePath;
+    }
+
+    /// <summary>
+    /// A pasta de dados do port (saves, configurações, cache), a da PASTAS se a pessoa escolheu outra; null se não existe
+    /// ou se é a mesma pasta do programa (o XEN e o VIctory AMD guardam tudo na pasta deles).
+    /// </summary>
+    private string? PortHomeOf(string port)
+    {
+        if (_demoMenu) return "C:\\Users\\Rafa\\AppData\\Local\\" + port;
+        if (port.Length == 0 || SpaceParts().FirstOrDefault(sp => sp.Port == port)?.Dir is not { } home || !Directory.Exists(home)) return null;
+        if (PortProgramDir(port) is { } dir && FullWipe.Same(dir, home)) return null;
+        return home;
+    }
+
+    private void ShowWipeConfirm(string port, Flyout fly)
+    {
+        fly.Content = MenuShell(WipeConfirm(port, fly));
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (fly.Content is Control c && PadTargets(c).FirstOrDefault() is { } first) PadFocus(first); }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     private Control UninstallConfirm(string port, Flyout fly)
