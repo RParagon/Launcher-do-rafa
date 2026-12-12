@@ -1169,6 +1169,8 @@ public partial class MainWindow : Window
             ? T("As opções da janela do Old Wolf, aqui no launcher, com os mesmos padrões. Cada mudança já fica salva e vale quando você clicar em JOGAR. No jogo: F3 mostra o painel; com o MOD MENU ligado, F4 abre o LDR Menu.")
             : larp && PortKey == Larp.ClancyKey
             ? T("As opções do launcher do Clancy, aqui, com os mesmos padrões. O que fica em \"Como está no jogo\" é o que você ajustou no menu F10; o que você escolher aqui vale no próximo JOGAR e ganha do F10. No jogo: F10 abre o menu, F9 o painel.")
+            : larp && Larp.Of(PortKey).Options.Any(x => x.Var == "LP_UPSCALER")
+            ? T("O que você escolher aqui vale no próximo JOGAR e ganha do menu do jogo. O que fica em \"Como está no jogo\" é o que você ajustou dentro do jogo, apertando F10 (fica salvo para as próximas partidas). No jogo: F10 abre o menu, F9 o painel.")
             : larp
             ? T("Diferente dos outros ports: os gráficos do larp se ajustam DENTRO do jogo, apertando F10 (DLSS ou FSR, geração de quadros, Reflex e idioma; fica salvo para as próximas partidas). Aqui ficam só as opções de abertura, que valem no próximo JOGAR.")
             : bogdy

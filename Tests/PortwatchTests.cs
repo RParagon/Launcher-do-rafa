@@ -330,9 +330,52 @@ static class PortwatchTests
         var vbad = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "999x1", ["LP_LANG"] = "xx" });
         check(!vp.Environment.ContainsKey("LARP_RESOLUTION") && !vp.Environment.ContainsKey("LARP_VSYNC") && !vp.Environment.ContainsKey("LARP_GAME_LANGUAGE")
               && !vbad.Environment.ContainsKey("LARP_RESOLUTION") && !vbad.Environment.ContainsKey("LARP_GAME_LANGUAGE"), "VODKA: default and unknown values pass nothing");
+        // cada larp só recebe o valor da lista dele: as 16:10 são do VODKA, o idioma do jogo também
         check(vodka.Options.Select(o => o.Var).Distinct().Count() == vodka.Options.Length && vodka.Options.Any(o => o.Var == "LP_RES")
-              && !Larp.DilihPort.Options.Any(o => o.Var == "LP_RES") && !Larp.DilihPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720" }).Environment.ContainsKey("LARP_RESOLUTION"),
-              "VODKA: resolution option only in VODKA");
+              && !Larp.DilihPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1920x1200", ["LP_LANG"] = "pt-BR", ["LP_ULTRAWIDE"] = "1" }).Environment.Keys
+                  .Any(k => k is "LARP_RESOLUTION" or "LARP_LANGUAGE" or "LARP_GAME_LANGUAGE" or "LARP_ULTRAWIDE"),
+              "VODKA: its resolutions and game language only in VODKA");
+        // as opções de abertura dos larp: nada escolhido = nada novo passado; cada escolha vira a variável que o port lê
+        string[] openVars = ["LARP_RESOLUTION", "LARP_DISPLAY_MODE", "LARP_UPSCALER", "LARP_UPSCALER_SCALE", "LARP_SHARPENING", "LARP_FRAME_GENERATION", "LARP_FRAME_GENERATOR", "LARP_REFLEX",
+            "LARP_TEXTURE_DETAIL", "LARP_CONTROLS", "LARP_MOUSE_SENS", "LARP_MOUSE_INVERT_Y", "LARP_VEHICLE_AUTO_CENTER", "LARP_FIRST_PERSON", "LARP_LANGUAGE", "LARP_PERF_OVERLAY", "LARP_WEATHER_FIX",
+            "LARP_NO_TEARING", "LARP_EXPOSURE", "LARP_MONITOR", "LARP_FSR_VERSION", "LARP_EVEN_PACING", "LARP_NO_VIGNETTE", "LARP_NO_DOF", "LARP_NO_LENS_FLARE", "LARP_ULTRAWIDE", "LARP_FG_BACKEND", "LARP_MOUSE_MODE"];
+        var nothing = new Dictionary<string, string>();
+        foreach (var port in new[] { Larp.NvidiaPort, Larp.AmdPort, Larp.DilihPort, Larp.VodkaPort, Larp.IcePort })
+        {
+            var none = port.PlayInfo(vexe, game, nothing).Environment;
+            check(!openVars.Any(none.ContainsKey) && port.Options.Select(o => o.Var).Distinct().Count() == port.Options.Length
+                  && port.Options.All(o => o.Values.Select(v => v.Value).Distinct().Count() == o.Values.Length) && port.Options[0].Section == "IMAGEM", port.Name + ": nothing chosen, nothing new passed");
+        }
+        var all = new Dictionary<string, string>
+        {
+            ["LP_RES"] = "2560x1440", ["LP_WINDOW"] = "borderless", ["LP_MONITOR"] = "2", ["LP_EXPOSURE"] = "0.5", ["LP_TEAR"] = "1", ["LP_UPSCALER"] = "fsr quality", ["LP_FSRVER"] = "3.1", ["LP_SHARP"] = "0.6",
+            ["LP_FRAMEGEN"] = "mvfg 2x", ["LP_REFLEX"] = "boost", ["LP_TEXDETAIL"] = "2 levels down", ["LP_FPS"] = "120", ["LP_PACING"] = "1", ["LP_INPUT"] = "mnk", ["LP_MOUSE"] = "stick", ["LP_SENS"] = "0.75",
+            ["LP_INVERTY"] = "1", ["LP_AUTOCENTER"] = "off", ["LP_PROMPTS"] = "keys", ["LP_DSTRIG"] = "0", ["LP_FP"] = "1", ["LP_LANG"] = "pt-BR", ["LP_OVERLAY"] = "mini", ["LP_WEATHER"] = "1",
+            ["LP_VIGNETTE"] = "off", ["LP_FLARE"] = "off", ["LP_DOF"] = "off", ["LP_ULTRAWIDE"] = "1",
+        };
+        var ln = Larp.NvidiaPort.PlayInfo(vexe, game, all).Environment;
+        check(ln["LARP_RESOLUTION"] == "2560x1440" && ln["LARP_DISPLAY_MODE"] == "borderless" && ln["LARP_EXPOSURE"] == "0.5" && ln["LARP_NO_TEARING"] == "1" && ln["LARP_UPSCALER"] == "fsr"
+              && ln["LARP_UPSCALER_SCALE"] == "0.667" && ln["LARP_SHARPENING"] == "0.6" && ln["LARP_FRAME_GENERATOR"] == "mvfg" && ln["LARP_FRAME_GENERATION"] == "2x" && ln["LARP_REFLEX"] == "boost"
+              && ln["LARP_TEXTURE_DETAIL"] == "2 levels down" && ln["LARP_FRAME_RATE"] == "120" && ln["LARP_CONTROLS"] == "mnk" && ln["LARP_MOUSE_CAMERA"] == "stick" && ln["LARP_MOUSE_SENS"] == "0.75"
+              && ln["LARP_MOUSE_INVERT_Y"] == "1" && ln["LARP_VEHICLE_AUTO_CENTER"] == "off" && ln["LARP_PROMPTS"] == "keys" && ln["LARP_DS_TRIGGERS"] == "0" && ln["LARP_FIRST_PERSON"] == "1"
+              && ln["LARP_LANGUAGE"] == "pt-BR" && ln["LARP_PERF_OVERLAY"] == "mini" && ln["LARP_WEATHER_FIX"] == "1"
+              // o que o larp 1.3.1 não lê não vai
+              && !ln.Keys.Any(k => k is "LARP_MONITOR" or "LARP_FSR_VERSION" or "LARP_EVEN_PACING" or "LARP_NO_VIGNETTE" or "LARP_NO_DOF" or "LARP_ULTRAWIDE" or "LARP_MOUSE_MODE"), "larp NVIDIA: the opening options");
+        var la = Larp.AmdPort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_UPSCALER"] = "dlss quality", ["LP_FRAMEGEN"] = "dlss 2x", ["LP_REFLEX"] = "on" }).Environment;
+        check(!la.ContainsKey("LARP_UPSCALER") && !la.ContainsKey("LARP_FRAME_GENERATOR") && !la.ContainsKey("LARP_REFLEX") && la["LARP_RESOLUTION"] == "2560x1440", "larp AMD: no DLSS or Reflex choice");
+        var ld = Larp.DilihPort.PlayInfo(vexe, game, all).Environment;
+        check(ld["LARP_MONITOR"] == "2" && ld["LARP_FSR_VERSION"] == "3" && ld["LARP_EVEN_PACING"] == "1" && ld["LARP_NO_VIGNETTE"] == "1" && ld["LARP_NO_LENS_FLARE"] == "1" && ld["LARP_NO_DOF"] == "1"
+              && ld["LARP_MOUSE_MODE"] == "stick" && !ld.ContainsKey("LARP_MOUSE_CAMERA") && !ld.ContainsKey("LARP_LANGUAGE") && ld["LARP_FRAME_RATE"] == "120", "DILIH: its launcher's rows");
+        var lv = Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "dlss 3x", ["LP_FPS"] = "120" }).Environment;
+        check(lv["LARP_ULTRAWIDE"] == "1" && lv["LARP_DISPLAY_MODE"] == "borderless" && lv["LARP_FRAME_GENERATOR"] == "dlss" && lv["LARP_FRAME_GENERATION"] == "3x" && lv["LARP_GAME_LANGUAGE"] == "pt-BR"
+              && lv["LARP_FRAME_RATE"] == "60" && lv["LARP_DS_TRIGGERS"] == "0" && !lv.Keys.Any(k => k is "LARP_LANGUAGE" or "LARP_CONTROLS" or "LARP_MOUSE_SENS" or "LARP_MONITOR" or "LARP_EXPOSURE")
+              && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
+        var li = Larp.IcePort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "fsr 2x", ["LP_MOUSE"] = "direct" }).Environment;
+        check(li["LARP_RESOLUTION"] == "2560x1440" && li["LARP_FSR_VERSION"] == "3" && li["LARP_FRAME_GENERATOR"] == "fsr" && li["LARP_EVEN_PACING"] == "1" && li["LARP_LANGUAGE"] == "pt-BR" && li["LARP_MNK"] == "1"
+              && !li.Keys.Any(k => k is "LARP_MOUSE_CAMERA" or "LARP_WEATHER_FIX" or "LARP_REFLEX" or "LARP_DS_TRIGGERS"), "larp iceboerg: the opening options its larp.exe reads");
+        // o Donnie Alpha e o 4 Players Co-op ficam como estavam
+        check(!Larp.AlphaPort.PlayInfo(vexe, game, all).Environment.Keys.Any(k => k is "LARP_RESOLUTION" or "LARP_UPSCALER" or "LARP_CONTROLS")
+              && Larp.Coop4Port.PlayInfo(vexe, game, all).Environment["LARP_CONTROLS"] == "pad" && !Larp.AlphaPort.Options.Any(o => o.Var is "LP_RES" or "LP_UPSCALER"), "Alpha and 4 Players Co-op: unchanged");
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));

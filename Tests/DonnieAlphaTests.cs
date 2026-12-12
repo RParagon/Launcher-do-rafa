@@ -96,9 +96,9 @@ static class DonnieAlphaTests
         // as opções: as do larp, guardadas à parte
         check(Larp.AlphaPort.Options == Larp.AlphaNvidiaOptions && Larp.AlphaAmdPort.Options == Larp.AlphaAmdOptions, "Alpha: its own option list");
         string[] own = ["LP_ZERO", "LP_GUARD"];
-        check(Larp.AlphaPort.Options.Select(x => x.Var).SequenceEqual(Larp.NvidiaOptions.Select(x => x.Var).Concat(own))
-            && Larp.AlphaAmdPort.Options.Select(x => x.Var).SequenceEqual(Larp.AmdOptions.Select(x => x.Var).Concat(own)), "Alpha: larp's options and its two switches");
-        check(!Larp.NvidiaOptions.Concat(Larp.AmdOptions).Any(x => own.Contains(x.Var)), "Alpha: larp itself has no Alpha switch");
+        check(Larp.AlphaPort.Options.Select(x => x.Var).SequenceEqual(Larp.NvidiaBaseOptions.Select(x => x.Var).Concat(own))
+            && Larp.AlphaAmdPort.Options.Select(x => x.Var).SequenceEqual(Larp.AmdBaseOptions.Select(x => x.Var).Concat(own)), "Alpha: larp's options and its two switches");
+        check(!Larp.NvidiaBaseOptions.Concat(Larp.AmdBaseOptions).Any(x => own.Contains(x.Var)), "Alpha: larp itself has no Alpha switch");
         check(Larp.AlphaPort.Options.First(x => x.Var == "LP_BUDGET").Values.All(v => v.Value.Length == 0 || int.Parse(v.Value) >= 2000), "Alpha: no texture budget under 2000 MB on offer");
         {
             // as chaves do Alpha 1.1.0 só saem ligadas quando pedidas, e só no Alpha; a memória de texturas abaixo de 2000 MB não é passada
