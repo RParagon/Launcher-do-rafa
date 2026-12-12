@@ -351,7 +351,7 @@ public partial class MainWindow : Window
         InstallLaterBtn.Click += (_, _) => CloseInstall();
         InstallBtn.Click += async (_, _) => await RunInstallAsync();
         FoldersCloseBtn.Click += (_, _) => CloseFolders();
-        ConfigLangBtn.Click += (_, _) => LanguageBtn.Flyout?.ShowAt(LanguageBtn);
+        ConfigLangBtn.Click += (_, _) => LanguageBtn.Flyout?.ShowAt(ConfigLangBtn); // abre ali mesmo (o botão de cima pode estar escondido atrás desta tela)
         ConfigShortcutsBtn.Click += (_, _) => OpenShortcuts(firstTime: false);
         ConfigIntroToggle.IsCheckedChanged += (_, _) =>
         {

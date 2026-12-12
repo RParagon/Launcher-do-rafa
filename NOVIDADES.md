@@ -9,7 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- 🎨 **Launcher do Rafa 4: visual novo.** A arte de cada port ocupa a janela inteira, com o menu de ports na lateral (dá para abrir e fechar), as abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima e uma tela de cada vez. As artes de GTA VI são do **Luigi Brescacin** (Behance), usadas com a permissão dele. O Donnie continua com as artes dele.
+- 🎨 **Launcher do Rafa 4**. Visual novo, com a arte de cada port ocupando a janela inteira, com o menu de ports na lateral (dá para abrir e fechar), as abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima e uma tela de cada vez. As artes de GTA VI são do **Luigi Brescacin** (Behance), usadas com a permissão dele. O Donnie continua com as artes dele.
 - 📚 **Biblioteca nova**: o "continuar jogando" em destaque, todos os ports em cartões, e ao lado quem está jogando agora, os últimos recados do mural e a caixinha de Natal.
 - 🎬 **Vídeos na página do port**: role para baixo (ou clique em VÍDEOS) para ver o port rodando nas placas da galera, e mande o seu jogando.
 - 🧩 **Mods mais claros**: cada mod virou um cartão com arte e chave de ligar. Quando um mod não pode entrar, o cartão diz o porquê (precisa de outro mod antes, ou não funciona junto com um que está ligado).

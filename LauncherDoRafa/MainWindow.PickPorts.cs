@@ -92,12 +92,11 @@ public partial class MainWindow
         var info = InfoOf(port ?? Donnie.Key);
         var on = port is not null && _pickChosen.Contains(port);
         var layers = new Grid();
-        var img = new Image { Source = port is null ? DonnieCover() ?? Cover() : Cover(), Stretch = Stretch.UniformToFill };
+        var img = new Image { Source = port is null ? DonnieCover() ?? Cover() : PortThumbFor(port, 240) ?? Cover(), Stretch = Stretch.UniformToFill }; // v4: a arte nova de cada port, como na Biblioteca
         RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
         layers.Children.Add(img);
         if (port is not null)
         {
-            layers.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse(info.Color)) { Opacity = 0.22 } });
             layers.Children.Add(new Border
             {
                 Background = new LinearGradientBrush
@@ -108,14 +107,10 @@ public partial class MainWindow
             });
             layers.Children.Add(new TextBlock
             {
-                Text = info.Name, FontSize = info.Name.Length > 12 ? 12.5 : 15.5, FontWeight = FontWeight.Black, FontStyle = FontStyle.Italic,
-                TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 13.5 : 16.5,
-                VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 7),
-                Foreground = new LinearGradientBrush // a paleta do jogo, como o título do banner
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                    GradientStops = { new GradientStop(Color.Parse("#FF6FA6"), 0), new GradientStop(Color.Parse("#FFA45C"), 0.55), new GradientStop(Color.Parse("#FFD45C"), 1) },
-                },
+                // o nome em Bebas, branco, como nos cartões da Biblioteca
+                Text = info.Name.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"),
+                FontSize = info.Name.Length > 12 ? 17 : 21, TextWrapping = TextWrapping.Wrap, LineHeight = info.Name.Length > 12 ? 16 : 20,
+                VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 6, 5), Foreground = Brushes.White,
                 Effect = new DropShadowEffect { BlurRadius = 6, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.9 },
             });
         }
