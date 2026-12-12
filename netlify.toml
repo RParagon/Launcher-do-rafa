@@ -3,8 +3,10 @@
 [build]
   publish = "site"
   command = "sed -i \"s#__SITE_URL__#${URL}#g\" site/index.html site/robots.txt site/sitemap.xml"
-  # só publica de novo quando algo dentro de site/ (ou este arquivo) mudou: um commit no launcher não gasta build
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
+  # só publica de novo quando algo dentro de site/ (ou este arquivo) mudou: um commit no launcher não gasta build.
+  # No primeiro deploy (e num "limpar cache") a Netlify dá o mesmo commit nas duas: aí publica sempre, senão o
+  # primeiro build era pulado por "nada mudou" e o site ficava vazio (404 em tudo)
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
 
 [[headers]]
   for = "/*"
