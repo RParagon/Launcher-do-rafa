@@ -201,19 +201,26 @@ foreach (var state in states.Where(s => only is null || only.Contains(s)))
     for (var i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     var frame = w.CaptureRenderedFrame();
     frame!.Save(Path.Combine(args[0], $"preview-{state}.png"));
+    if (Environment.GetEnvironmentVariable("LAUNCHERDORAFA_MEM") == "1")
+    {
+        // quanto a tela pesa sem a placa de vídeo: o heap .NET e a memória do processo
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        Console.WriteLine($"[mem] {state}: heap {GC.GetTotalMemory(false) / 1048576} MB, privada {me.PrivateMemorySize64 / 1048576} MB, ws {me.WorkingSet64 / 1048576} MB");
+    }
     w.Close();
 }
 // o "LRafa" que aparece por cima do jogo, num fundo escuro no lugar do jogo
 {
     var w = new Avalonia.Controls.Window
     {
-        Width = 520, Height = 200,
+        Width = 520, Height = 260,
         Background = new Avalonia.Media.LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
             GradientStops = { new(Avalonia.Media.Color.Parse("#3B1E4F"), 0), new(Avalonia.Media.Color.Parse("#C2456E"), 1) }
         },
-        Content = new Avalonia.Controls.Border { Padding = new Thickness(32), Child = LauncherDoRafa.GameSplash.BuildContent("Victory NVIDIA  ·  v2026.11.28.01") }
+        Content = new Avalonia.Controls.Border { Padding = new Thickness(32), Child = LauncherDoRafa.GameSplash.BuildContent("Donnie", "Donnie Alpha AMD  ·  v1.1.0  ·  F10: configurações", new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://LauncherDoRafa/Assets/donnie-banner.jpg")))) }
     };
     w.Show();
     for (var i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }

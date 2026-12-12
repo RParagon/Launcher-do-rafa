@@ -47,10 +47,11 @@ public partial class MainWindow
     /// </summary>
     private Control CommunityHeader(Border owner)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        // maquete: COMUNIDADE em Bebas e embaixo as abas em Bebas, a da página acesa num fundo de vidro
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
         Button Tab(string text, Border? page, Action click)
         {
-            var b = new Button { Classes = { "pagetab" }, Content = text };
+            var b = new Button { Classes = { "commtab" }, Content = text.ToUpper(Tr.Culture) };
             if (page == owner) b.Classes.Add("selected");
             b.Click += (_, _) => click();
             row.Children.Add(b);
@@ -63,30 +64,16 @@ public partial class MainWindow
         Tab(T("Ranking"), RankingOverlay, () => OpenCommunity(RankingOverlay));
         Tab(T("Reports"), ReportsOverlay, () => OpenCommunity(ReportsOverlay));
 
-        var title = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        title.Children.Add(new TextBlock { Classes = { "h1" }, Text = T("Comunidade") });
-        title.Children.Add(new TextBlock
+        var title = new TextBlock
         {
-            Classes = { "sub" },
-            Text = owner == RankingOverlay ? T("Ranking do PortWatch, relatórios, recados e vídeos de quem joga.")
+            Text = T("COMUNIDADE"), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 36, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, -6),
+        };
+        ToolTip.SetTip(title, owner == RankingOverlay ? T("Ranking do PortWatch, relatórios, recados e vídeos de quem joga.")
                  : owner == ReportsOverlay ? T("Reporte um problema, acompanhe os seus e veja os mais comuns de cada port.")
-                 : T("Recados de quem apoia o projeto, vídeos, ranking e relatórios de quem joga."),
-        });
-        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 6) };
-        top.Children.Add(title);
-        if (owner == RankingOverlay)
-        {
-            var site = new Button
-            {
-                Classes = { "ghost" }, Content = T("ABRIR O PORTWATCH"), Height = 32, Padding = new Thickness(14, 0), VerticalAlignment = VerticalAlignment.Bottom,
-            };
-            site.Click += (_, _) => OpenUrl(PortWatch.SiteUrl);
-            Grid.SetColumn(site, 1);
-            top.Children.Add(site);
-        }
-        var box = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        box.Children.Add(top);
-        box.Children.Add(new Border { BorderBrush = new SolidColorBrush(Color.Parse("#1FFFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1), Child = row });
+                 : T("Recados de quem apoia o projeto, vídeos, ranking e relatórios de quem joga."));
+        var box = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        title.IsVisible = false; // maquete: o COMUNIDADE fica na barra de cima (BarTitle); aqui só as abas
+        box.Children.Add(row);
         return box;
     }
 

@@ -28,49 +28,60 @@ public partial class MainWindow
             ? T("Mais de uma pessoa neste PC? Dê um nome ao save de cada uma: trocar de jogador guarda o save de quem estava e põe o do outro, sem misturar.")
             : F("Trocar guarda o save de quem estava jogando e põe o do outro. Só neste port ({0}), com o jogo fechado.", PortName(PortKey));
         PlayersList.Children.Clear();
+        ToolTip.SetTip(PlayersList, PlayersHint.Text);
+        if (players.Count == 0)
+            PlayersList.Children.Add(new TextBlock { Text = PlayersHint.Text, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        // maquete: linhas de lista (o ícone num quadrado, o nome, a missão embaixo e o "Jogar com este")
         foreach (var p in players)
         {
             var mine = active is not null && p.Name.Equals(active, StringComparison.OrdinalIgnoreCase);
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
+            row.Children.Add(new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Color.Parse(mine ? "#223DDC97" : "#14FFFFFF")),
+                Child = new Avalonia.Controls.Shapes.Path
+                {
+                    Width = 15, Height = 15, Stretch = Stretch.Uniform, StrokeThickness = 2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
+                    Stroke = new SolidColorBrush(Color.Parse(mine ? "#3DDC97" : "#D7D0E3")),
+                    Data = Geometry.Parse("M19,21 V19 A4,4 0 0 0 15,15 H9 A4,4 0 0 0 5,19 V21 M12,11 A4,4 0 1 0 12,3 A4,4 0 1 0 12,11 Z"),
+                },
+            });
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 1 };
-            text.Children.Add(new TextBlock { Text = mine ? p.Name + "  ·  " + T("jogando agora") : p.Name, FontSize = 13, FontWeight = FontWeight.Bold,
-                                              Foreground = mine ? Green : Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = p.Name, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
             if (PreviewMode)
-                text.Children.Add(new TextBlock { Text = mine ? "Carros da companhia  ·  70%" : "A festa  ·  4%", FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#FFB36B")) });
+                text.Children.Add(new TextBlock { Text = mine ? T("jogando agora") + " · 70%" : "A festa · 4% · 09/12", FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) });
             else
             {
                 var folder = PlayerSaveFolder;
-                text.Children.Add(mine ? ProgressLine(() => SaveProgress.InFolder(folder)) : ProgressLine(() => SaveProgress.InZip(p.Path)));
+                var line = mine ? ProgressLine(() => SaveProgress.InFolder(folder)) : ProgressLine(() => SaveProgress.InZip(p.Path));
+                if (mine) text.Children.Add(new TextBlock { Text = T("jogando agora"), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#7CF0BE")) });
+                text.Children.Add(line);
+                if (!mine) ToolTip.SetTip(text, F("Guardado em {0}", p.When.ToString("g", Tr.Culture)));
             }
-            if (!mine)
-                text.Children.Add(new TextBlock { Text = F("Guardado em {0}", p.When.ToString("g", Tr.Culture)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#8CFFFFFF")), TextWrapping = TextWrapping.Wrap });
+            Grid.SetColumn(text, 1);
             row.Children.Add(text);
 
             if (!mine)
             {
                 var armed = _restoreArmed == "player:" + p.Name;
-                var use = new Button { Content = armed ? T("CONFIRMAR") : T("JOGAR COM ESTE"), Padding = new Thickness(12, 6), FontSize = 10.5,
-                                       VerticalAlignment = VerticalAlignment.Center, IsEnabled = !_savesBusy, Margin = new Thickness(10, 0, 0, 0) };
-                use.Classes.Add("ghost");
-                if (armed) { use.Background = new SolidColorBrush(Color.Parse("#55FF2A6D")); use.BorderBrush = Pink; }
+                var use = new Button { Content = armed ? Cap(T("CONFIRMAR")) : T("Jogar com este"), VerticalAlignment = VerticalAlignment.Center, IsEnabled = !_savesBusy, Margin = new Thickness(10, 0, 0, 0) };
+                use.Classes.Add(armed ? "mk1" : "mk2"); use.Classes.Add("sm");
                 use.Click += async (_, _) => await PlayerActionAsync("switch", p.Name);
-                Grid.SetColumn(use, 1);
+                Grid.SetColumn(use, 2);
                 row.Children.Add(use);
             }
             var armedDel = _restoreArmed == "playerdel:" + p.Name;
-            var del = new Button { Content = armedDel ? T("CONFIRMAR") : "✕", Padding = new Thickness(9, 6), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center,
-                                   IsEnabled = !_savesBusy, Margin = new Thickness(6, 0, 0, 0) };
-            del.Classes.Add("ghost");
+            var del = new Button { Content = armedDel ? Cap(T("CONFIRMAR")) : "✕", VerticalAlignment = VerticalAlignment.Center, IsEnabled = !_savesBusy, Margin = new Thickness(6, 0, 0, 0) };
+            del.Classes.Add(armedDel ? "mk1" : "mkx"); if (armedDel) del.Classes.Add("sm");
             ToolTip.SetTip(del, T("Tira da lista. O save dele não é apagado: vai para BACKUPS."));
             del.Click += async (_, _) => await PlayerActionAsync("remove", p.Name);
-            Grid.SetColumn(del, 2);
+            Grid.SetColumn(del, 3);
             row.Children.Add(del);
 
             PlayersList.Children.Add(new Border
             {
-                Child = row, Background = new SolidColorBrush(Color.Parse(mine ? "#143DDC97" : "#0FFFFFFF")),
-                BorderBrush = new SolidColorBrush(Color.Parse(mine ? "#333DDC97" : "#00FFFFFF")), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8)
+                Child = row, BorderBrush = new SolidColorBrush(Color.Parse("#10FFFFFF")), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 9),
             });
         }
         PlayerNameBox.Watermark = T("Nome do jogador");

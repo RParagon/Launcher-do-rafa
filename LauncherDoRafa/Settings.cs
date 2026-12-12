@@ -417,6 +417,8 @@ public sealed class Settings
     public bool StarsNagDone { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>
     public bool SidebarCollapsed { get; set; }
+    /// <summary>Redesign: a barra lateral aberta (com os nomes). Começa fechada, só os ícones, como na maquete.</summary>
+    public bool SidebarOpen { get; set; }
     public DateTime? StarsNagLast { get; set; }
 
     /// <summary>O aviso da caixinha (MainWindow.DonateNudge): quando apareceu por último e quantas vezes o launcher abriu.</summary>

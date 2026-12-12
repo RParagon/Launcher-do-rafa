@@ -105,6 +105,7 @@ public partial class MainWindow
         ReportNewPanel.IsVisible = tab == "new";
         ReportMinePanel.IsVisible = tab == "mine";
         ReportsCommonPanel.IsVisible = tab == "common";
+        ReportsTabsRow.IsVisible = tab != "common"; // maquete: os problemas comuns têm o Reportar e o Meus reports no próprio cabeçalho
         if (tab == "common") OpenCommonProblems();
         if (tab == "mine") _ = LoadMyReportsAsync(markSeen: true);
         if (tab == "new") Avalonia.Threading.Dispatcher.UIThread.Post(() => ReportText.Focus(), Avalonia.Threading.DispatcherPriority.Background);

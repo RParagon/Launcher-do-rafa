@@ -31,8 +31,46 @@ public partial class MainWindow
     /// <summary>Botões que o controle não alcança (minimizar, maximizar, fechar: um A sem querer fecharia o launcher).</summary>
     private static readonly HashSet<string> PadSkip = ["MinBtn", "MaxBtn", "CloseBtn"];
 
+    /// <summary>A ajuda do controle (o clique no ícone verde lá em cima): cada botão e o que ele faz no launcher.</summary>
+    private void BuildPadHelp()
+    {
+        PadHelpList.Children.Clear();
+        PadHelpList.Children.Add(new TextBlock { Text = T("CONTROLE CONECTADO"), FontSize = 10, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.2, Foreground = new SolidColorBrush(Color.Parse("#3DDC97")) });
+        PadHelpList.Children.Add(new TextBlock { Text = T("Dá para usar o launcher inteiro pelo controle, como num console:"), FontSize = 11.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        (string Key, string What)[] rows =
+        [
+            (T("Direcional"), T("anda entre os botões (o escolhido fica em destaque)")),
+            ("A", T("escolhe / aperta")),
+            ("B", T("volta e fecha a tela de cima")),
+            ("Start", T("JOGAR")),
+            ("Y", T("configurações do port")),
+            ("X", T("versões")),
+            ("LB  RB", T("troca de port")),
+            ("LT", T("menu do port (⋯)")),
+            ("View", T("configurações do launcher")),
+            (T("Analógico direito"), T("rola a tela")),
+        ];
+        foreach (var (key, what) in rows)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            g.Children.Add(new Border
+            {
+                MinWidth = 46, Padding = new Thickness(7, 2), CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 10, 0),
+                Background = new SolidColorBrush(Color.Parse("#22FFFFFF")), BorderBrush = new SolidColorBrush(Color.Parse("#33FFFFFF")), BorderThickness = new Thickness(1),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Child = new TextBlock { Text = key, FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center },
+            });
+            var t = new TextBlock { Text = what, FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#D7D0E3")), TextWrapping = TextWrapping.Wrap, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            Grid.SetColumn(t, 1);
+            g.Children.Add(t);
+            PadHelpList.Children.Add(g);
+        }
+        PadHelpList.Children.Add(new TextBlock { Text = T("Com o jogo aberto, o controle é só do jogo. A legenda dos botões aparece embaixo enquanto você usa o controle."), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+    }
+
     private void SetupGamepad()
     {
+        BuildPadHelp();
         _padNavTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Input, (_, _) => PollPad());
         _padNavTimer.Start();
         PointerMoved += (_, _) =>
@@ -42,10 +80,20 @@ public partial class MainWindow
         Activated += (_, _) => _pad.Reset(); // voltou do jogo: o botão que estava apertado lá não vale aqui
     }
 
+    private bool? _padWasConnected;
+
     private void PollPad()
     {
         if (!IsVisible || _inBackground || QuietMode.Active || !IsActive) return;
         var (pressed, scroll) = _pad.Poll();
+        // o controle ligou ou desligou: o ícone verde lá em cima e, quando liga, a legenda dos botões por uns segundos
+        if (_padWasConnected != _pad.Connected)
+        {
+            var first = _padWasConnected is not null;
+            _padWasConnected = _pad.Connected;
+            PadBtn.IsVisible = _pad.Connected;
+            if (_pad.Connected && first) { _padUsedAt = DateTime.UtcNow; ShowPadHints(); }
+        }
         if (scroll != 0) PadScroll(scroll);
         foreach (var b in pressed) OnPad(b);
     }

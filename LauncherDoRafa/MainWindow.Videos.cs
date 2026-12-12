@@ -36,6 +36,12 @@ public partial class MainWindow
     {
         // o selo VÍDEOS ao lado das etiquetas leva até a galeria, embaixo dos cartões
         VideosBtn.Click += (_, _) => ScrollToVideos();
+        VideosAllBtn.Click += (_, _) => { _videosMine = false; ShowVideos(); };
+        VideosMineBtn.Click += (_, _) => { _videosMine = true; ShowVideos(); };
+        PortScroll.SizeChanged += (_, _) => SizeVideos();
+        PortScroll.ScrollChanged += (_, _) => SyncVideosTab();
+        VideosNote.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) Avalonia.Threading.Dispatcher.UIThread.Post(SizeVideos); };
+        LibraryView.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty && LibraryView.IsVisible && _videosMode) SetVideosMode(false); };
         VideosDiscordBtn.Click += (_, _) => OpenUrl(_cfg.DiscordInvite);
         VideoPlayerCloseBtn.Click += (_, _) => CloseVideoPlayer();
         VideoPlayerBrowserBtn.Click += (_, _) => { if (_playing is { } p) { CloseVideoPlayer(); OpenUrl(VideoLink(p.Id)); } };
@@ -43,7 +49,7 @@ public partial class MainWindow
         KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Escape && VideoPlayerOverlay.IsVisible) { CloseVideoPlayer(); e.Handled = true; } };
         SizeChanged += (_, _) => { if (VideoPlayerOverlay.IsVisible) FitVideoPlayer(); };
         VideoPlayerSlot.SizeChanged += (_, e) => { if (VideoPlayerHostBox.Content is VideoPlayerHost h) h.Fill(e.NewSize); };
-        VideosShareBtn.Click += async (_, _) => { if (_myVideoId is { } id) await CopyVideoLinkAsync(id, VideosShareBtn, T("COPIAR O LINK DO MEU VÍDEO")); };
+        VideosShareBtn.Click += async (_, _) => { if (_myVideoId is { } id) await CopyVideoLinkAsync(id, VideosShareBtn, T("Copiar o link do meu vídeo")); };
         VideosSendBtn.Click += (_, _) =>
         {
             VideosSendPanel.IsVisible = !VideosSendPanel.IsVisible;
@@ -64,6 +70,18 @@ public partial class MainWindow
         PortScroll.ScrollChanged += (_, _) => UpdateScrollHint();
         PortScroll.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty || e.Property == Layoutable.MarginProperty) UpdateScrollHint(); };
         PortScrollHintBtn.Click += (_, _) => ScrollToVideos();
+        // a página do port rola de tela em tela: a do JOGAR e a dos vídeos, cada uma enchendo a janela (antes parava
+        // no meio e os vídeos apareciam cortados embaixo); depois dos vídeos, os detalhes rolam normal
+        PortScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (!VideosSection.IsVisible || e.Delta.Y == 0) return;
+            var vy = VideosSection.TranslatePoint(new Point(0, 0), PortStack)?.Y ?? 0;
+            if (vy <= 0) return;
+            var o = PortScroll.Offset.Y;
+            if (e.Delta.Y < 0 && o < vy - 1) { SizeVideos(); PortScroll.Offset = new Vector(0, vy); e.Handled = true; }
+            else if (e.Delta.Y > 0 && o > 1 && o <= vy + 1) { PortScroll.Offset = default; e.Handled = true; }
+            else if (e.Delta.Y > 0 && o > vy + 1 && o < vy + 80) { PortScroll.Offset = new Vector(0, vy); e.Handled = true; }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
     /// <summary>
@@ -76,7 +94,8 @@ public partial class MainWindow
         PortScrollHint.Margin = new Thickness(m.Left, 0, m.Right, m.Bottom);
         var below = PortScroll.Extent.Height - PortScroll.Viewport.Height - PortScroll.Offset.Y;
         var show = PortScroll.IsVisible && below > 24;
-        PortScrollHint.IsVisible = show || PortScrollHint.Opacity > 0.01 && PortScroll.IsVisible;
+        // a sombra de baixo agora é só a da janela (toca a borda e vai de ponta a ponta); esta, com margem, sobrava
+        PortScrollHint.IsVisible = false;
         PortScrollHint.Opacity = show ? (PortScroll.Offset.Y < 40 ? 1 : 0.55) : 0;
         PortScrollHintBtn.IsVisible = false; // o atalho agora é o botão VÍDEOS, ao lado do CONFIGURAR
         PortScrollHintText.Text = T("VÍDEOS DA COMUNIDADE");
@@ -234,10 +253,58 @@ public partial class MainWindow
         if (!PreviewMode) _ = LoadVideosAsync();
     }
 
+    private bool _videosMode, _videosMine;
+
+    /// <summary>A aba VÍDEOS rola a página do port até a galeria (pedido do Rafa: os vídeos ao rolar a página).</summary>
     private void ScrollToVideos()
     {
-        var y = VideosSection.TranslatePoint(new Point(0, 0), PortStack)?.Y ?? 0;
-        PortScroll.Offset = new Vector(0, Math.Max(0, y - 8));
+        // vindo de outra tela (Configurar, Saves, Comunidade, biblioteca...): fecha ela e volta para a página do port antes
+        CloseAllPanels();
+        if (!PortScroll.IsVisible || LibraryView.IsVisible) ShowPortView();
+        SetVideosMode(true);
+    }
+
+    private void SetVideosMode(bool on)
+    {
+        if (on && _terminalMode) on = false; // jogando ou pré-compilando: o terminal fica sozinho na tela
+        if (!on) { PortScroll.Offset = new Vector(0, 0); SyncVideosTab(); return; }
+        SizeVideos();
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var y = VideosSection.TranslatePoint(new Point(0, 0), PortStack)?.Y ?? 0;
+            PortScroll.Offset = new Vector(0, Math.Max(0, y));
+            SyncVideosTab();
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>A aba VÍDEOS acende quando a galeria ocupa a tela; no topo, a do JOGAR.</summary>
+    private void SyncVideosTab()
+    {
+        var y = VideosSection.IsVisible ? VideosSection.TranslatePoint(new Point(0, 0), PortStack)?.Y ?? double.MaxValue : double.MaxValue;
+        var now = PortScroll.Offset.Y + PortScroll.Viewport.Height / 2 > y;
+        if (now == _videosMode) return;
+        _videosMode = now;
+        SyncPortTabs();
+    }
+
+    /// <summary>O destaque e a coluna do lado enchem a altura que sobra embaixo do título.</summary>
+    /// <summary>O convite: sozinho na coluna, da altura do destaque; com vídeos ao lado, um cartão embaixo deles.</summary>
+    private void SizeVideoInvite()
+    {
+        var alone = VideosSide.Children.Count == 0 && VideosInvite.IsVisible;
+        DockPanel.SetDock(VideosInvite, alone ? Dock.Top : Dock.Bottom);
+        VideosInvite.Height = alone ? Math.Max(180, double.IsNaN(VideosFeature.Height) ? 300 : VideosFeature.Height) : 200;
+        VideosInvite.Margin = alone ? default : new Thickness(0, 12, 0, 0);
+    }
+
+    private void SizeVideos()
+    {
+        var used = 58 + (VideosNote.IsVisible ? VideosNote.Bounds.Height + 10 : 0);
+        // com a seção já no lugar, a medida exata: do topo da seção até o destaque
+        if (VideosFeature.TranslatePoint(new Point(0, 0), VideosSection) is { } p && p.Y > 0) used = p.Y;
+        var view = PortScroll.Viewport.Height > 0 ? PortScroll.Viewport.Height : PortScroll.Bounds.Height;
+        VideosFeature.Height = Math.Max(240, Math.Floor(view - used));
+        SizeVideoInvite();
     }
 
     private async Task LoadVideosAsync()
@@ -271,14 +338,22 @@ public partial class MainWindow
 
     private void ShowVideos()
     {
-        VideosList.Children.Clear();
-        VideosList.Columns = 3;
-        VideosTitle.Text = T("VÍDEOS DA COMUNIDADE");
+        VideosMain.Children.Clear();
+        VideosSide.Children.Clear();
+        VideosInvite.Children.Clear();
+        VideosSideBox.IsVisible = true;
+        VideosTitle.Text = T("VÍDEOS");
+        VideosAllBtn.Classes.Set("selected", !_videosMine);
+        VideosMineBtn.Classes.Set("selected", _videosMine);
+        var name = InfoOf(PortKey).Name;
+        ToolTip.SetTip(VideosTitle, F("Gente de verdade jogando o {0}, com o PC de cada um. Cada vídeo é conferido antes de aparecer aqui.", name));
         if (_videosInfo is not { } info)
         {
-            VideosNote.Text = F("Gente de verdade jogando o {0}, com o PC de cada um.", InfoOf(PortKey).Name);
+            VideosNote.Text = "";
             VideosSendBtn.IsVisible = VideosDiscordBtn.IsVisible = VideosShareBtn.IsVisible = false;
-            for (var i = 0; i < 3; i++) VideosList.Children.Add(VideoSkeleton());
+            VideosMain.Children.Add(new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.Parse("#14FFFFFF")) });
+            VideosSide.Children.Add(new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.Parse("#14FFFFFF")), Height = 150 });
+            SyncVideosColumns();
             return;
         }
         var items = VideoItems(info);
@@ -289,25 +364,43 @@ public partial class MainWindow
         // o vídeo desta pessoa no ar: o botão de copiar o link dele (para mandar no Discord)
         _myVideoId = mine is { } myv && myv.GetProperty("status").GetString() == "aprovado" ? myv.GetProperty("id").GetInt64() : null;
         VideosShareBtn.IsVisible = _myVideoId is not null;
+        VideosBtnText.Text = items.Count > 0 ? F("VÍDEOS ({0})", items.Count) : T("VÍDEOS");
         if (items.Count == 0 && open)
         {
-            // nenhum vídeo ainda: no lugar da grade vazia, um convite largo para ser o primeiro
-            VideosList.Columns = 1;
-            VideosList.Children.Add(VideoFirstBanner());
-            VideosBtnText.Text = T("VÍDEOS");
+            // nenhum vídeo ainda: no lugar do destaque, um convite largo para ser o primeiro
+            VideosMain.Children.Add(VideoFirstBanner());
+            VideosSideBox.IsVisible = false;
             VideosSendBtn.IsVisible = false; // o botão do banner faz isso
             VideosDiscordBtn.IsVisible = false;
-            VideosNote.Text = F("Ainda não tem vídeo do {0}. O seu pode ser o primeiro.", InfoOf(PortKey).Name);
+            VideosNote.Text = "";
+            SyncVideosColumns();
             return;
         }
-        foreach (var it in items) VideosList.Children.Add(VideoTile(it));
-        // vaga livre: um cartão para mandar o seu (no lugar do vídeo que falta)
+        var shown = _videosMine ? items.Where(SameGpuAsMine).ToList() : items;
+        if (shown.Count == 0)
+            VideosMain.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.Parse("#B80E0A14")), BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = GpuName() is { Length: > 0 } g ? F("Ainda não tem vídeo com a {0}.", ShortGpu(g)) : T("Ainda não tem vídeo com a sua placa."),
+                    FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
+        else
+        {
+            VideosMain.Children.Add(VideoCard(shown[0], featured: true));
+            foreach (var it in shown.Skip(1)) VideosSide.Children.Add(VideoCard(it, featured: false));
+        }
+        // vaga livre: um cartão para mandar o seu
         if ((max <= 0 || items.Count < max) && (open || code is "pendente" or "espera"))
-            VideosList.Children.Add(VideoInviteTile(open, code));
-        while (VideosList.Children.Count < 3) VideosList.Children.Add(new Panel()); // a grade fica com 3 colunas do mesmo tamanho
-        VideosBtnText.Text = items.Count > 0 ? F("VÍDEOS ({0})", items.Count) : T("VÍDEOS");
+            VideosInvite.Children.Add(VideoInviteTile(open, code));
+        VideosInvite.IsVisible = VideosInvite.Children.Count > 0;
+        VideosSideBox.IsVisible = VideosSide.Children.Count > 0 || VideosInvite.IsVisible;
+        SyncVideosColumns();
+        SizeVideoInvite();
 
-        VideosSendBtn.Content = mine is { } mm && mm.GetProperty("status").GetString() == "aprovado" ? T("TROCAR MEU VÍDEO") : T("ENVIAR MEU VÍDEO");
+        VideosSendText.Text = mine is { } mm && mm.GetProperty("status").GetString() == "aprovado" ? T("Trocar meu vídeo") : T("Enviar meu vídeo");
         VideosSendBtn.IsVisible = open || _videoSending;
         VideosDiscordBtn.IsVisible = !open && code is "cheio" or "fila";
         VideosNote.Text = code switch
@@ -317,8 +410,96 @@ public partial class MainWindow
             "pendente" => T("O seu vídeo está esperando aprovação. Assim que for aprovado, aparece aqui."),
             "espera" when mine is { } me => F("Você pode trocar o seu vídeo a partir de {0}.",
                 DateTimeOffset.FromUnixTimeMilliseconds((long)(me.GetProperty("pode_em").GetDouble() * 1000)).LocalDateTime.ToString("g", Tr.Culture)),
-            _ => F("Gente de verdade jogando o {0}, com o PC de cada um. Cada vídeo é conferido antes de aparecer aqui.", InfoOf(PortKey).Name),
+            _ => "",
         };
+    }
+
+    /// <summary>Sem a coluna do lado (o convite para ser o primeiro), o destaque ocupa a largura toda.</summary>
+    private void SyncVideosColumns()
+    {
+        var side = VideosSideBox.IsVisible;
+        VideosFeature.ColumnDefinitions[1].Width = new GridLength(side ? 12 : 0);
+        VideosFeature.ColumnDefinitions[2].Width = new GridLength(side ? 250 : 0);
+    }
+
+    private static string ShortGpu(string gpu) => System.Text.RegularExpressions.Regex.Replace(gpu, @"^(NVIDIA GeForce|AMD Radeon|NVIDIA|AMD|Intel\(R\)|Intel)\s+", "").Trim();
+
+    private bool SameGpuAsMine(VideoItem it)
+    {
+        var mine = ShortGpu(GpuName());
+        var theirs = ShortGpu(it.Specs.FirstOrDefault(s => s.Key == "Placa").Value ?? "");
+        return mine.Length > 0 && theirs.Length > 0 && string.Equals(mine, theirs, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Um vídeo na maquete: a capa (a miniatura do servidor quando tem), o PC e o FPS em verde, quem gravou em Bebas e
+    /// "há 1 h · 212 MB". O destaque é grande e tem o play no meio.
+    /// </summary>
+    private Control VideoCard(VideoItem it, bool featured)
+    {
+        var poster = (IImage?)(featured ? ArtAt((int)(it.Id % 997)) : ArtThumbAt((int)(it.Id % 997))) ?? SceneArt.Source;
+        var image = new Image { Stretch = Stretch.UniformToFill, Source = poster };
+        RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.HighQuality);
+        if (it.Thumb) _ = LoadThumbAsync(it.Id, image);
+        string Spec(string key) => it.Specs.FirstOrDefault(s => s.Key == key).Value ?? "";
+        var gpu = ShortGpu(Spec("Placa"));
+        var fps = Spec("FPS médio") is { Length: > 0 } f && double.TryParse(f, System.Globalization.NumberStyles.Any, Tr.Culture, out var fv) ? F("{0} FPS", Math.Round(fv)) : "";
+        var kick = string.Join(" · ", new[] { featured ? T("EM DESTAQUE") : "", gpu.ToUpper(Tr.Culture), fps }.Where(x => x.Length > 0));
+        var shade = new Border
+        {
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#F00B0810"), 0), new GradientStop(Color.Parse("#000B0810"), featured ? 0.55 : 0.8) },
+            },
+        };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = featured ? new Thickness(18, 0, 18, 14) : new Thickness(12, 0, 12, 10) };
+        text.Children.Add(new TextBlock { Text = kick, FontSize = 10.5, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1, Foreground = new SolidColorBrush(Color.Parse("#3DDC97")), TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock
+        {
+            Text = it.Nick.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = featured ? 46 : 26,
+            Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, featured ? -6 : -3),
+        });
+        text.Children.Add(new TextBlock { Text = Ago(it.Ts) + " · " + F("{0} MB", it.Mb.ToString("0", Tr.Culture)), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#D7D0E3")) });
+        var shareLabel = T("Copiar link");
+        var share = new Button
+        {
+            Content = shareLabel, Classes = { "mk2", "sm" }, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(10), Opacity = 0,
+        };
+        ToolTip.SetTip(share, T("Copia o link do vídeo para mandar no Discord: lá ele aparece com a capa e o PC, e toca ali mesmo."));
+        share.Click += async (_, _) => await CopyVideoLinkAsync(it.Id, share, shareLabel);
+        var layers = new Panel { Children = { image, shade, text } };
+        Border? play = null;
+        if (featured)
+        {
+            play = new Border
+            {
+                Width = 58, Height = 58, CornerRadius = new CornerRadius(29), Background = new SolidColorBrush(Color.Parse("#D9FF2A6D")),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BoxShadow = BoxShadows.Parse("0 6 24 0 #80000000"),
+                Child = new Avalonia.Controls.Shapes.Path
+                {
+                    Width = 16, Height = 18, Stretch = Stretch.Uniform, Stroke = Brushes.White, StrokeThickness = 2, StrokeJoin = PenLineJoin.Round, Margin = new Thickness(4, 0, 0, 0),
+                    Data = Geometry.Parse("M0,0 L10,6 L0,12 Z"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            layers.Children.Add(play);
+        }
+        layers.Children.Add(share);
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(16), ClipToBounds = true, Background = new SolidColorBrush(Color.Parse("#120E1A")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(1),
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand), Child = layers,
+        };
+        if (!featured) card.Height = 150;
+        var tip = string.Join("\n", it.Specs.Select(s => $"{T(s.Key)}: {s.Value}"));
+        ToolTip.SetTip(card, (tip.Length > 0 ? tip + "\n\n" : "") + (VideoPlayerHost.Available ? T("Clique para assistir") : T("Clique para assistir (abre no navegador)")));
+        card.PointerEntered += (_, _) => { share.Opacity = 1; if (play is not null) play.Background = new SolidColorBrush(Color.Parse("#FF2A6D")); };
+        card.PointerExited += (_, _) => { share.Opacity = 0; if (play is not null) play.Background = new SolidColorBrush(Color.Parse("#D9FF2A6D")); };
+        card.PointerReleased += (_, e) => { if (e.Source is Visual v && v.FindAncestorOfType<Button>(true) is not null) return; PlayVideo(it, card, image.Source); };
+        PadClickable(card, () => PlayVideo(it, card, image.Source));
+        return card;
     }
 
     private static readonly Dictionary<long, Bitmap?> VideoThumbs = new();
@@ -413,33 +594,67 @@ public partial class MainWindow
         catch { VideoThumbs[id] = null; }
     }
 
-    /// <summary>A vaga livre na galeria: um cartão tracejado para mandar o seu vídeo.</summary>
+    /// <summary>
+    /// A vaga livre na galeria (pedido do Rafa: o "+" sozinho ficava feio): a arte do jogo por trás, o ícone de enviar num
+    /// círculo rosa, o título em Bebas, o que mandar e o botão. Sem outros vídeos ao lado, ele enche a coluna inteira.
+    /// </summary>
     private Control VideoInviteTile(bool open, string code)
     {
-        var text = open ? T("Mande o seu vídeo jogando!") : code == "pendente" ? T("O seu vídeo está em aprovação") : T("Você já mandou o seu");
-        var box = new Border
+        var title = open ? T("MANDE O SEU JOGANDO") : code == "pendente" ? T("SEU VÍDEO ESTÁ EM APROVAÇÃO") : T("VOCÊ JÁ MANDOU O SEU");
+        var sub = open ? T("Grave o port rodando no seu PC e mostre para a galera como fica na sua placa. MP4 até 300 MB.")
+            : code == "pendente" ? T("Assim que for aprovado, ele aparece aqui para todo mundo.") : T("Valeu! Cada pessoa manda um por port.");
+        var g = new Grid();
+        var art = new Image { Source = ArtThumbAt(PortArtCount + 9 + Math.Max(0, Array.IndexOf(DefaultPortOrder, PortKey)) % 30), Stretch = Stretch.UniformToFill, Opacity = 0.55 };
+        g.Children.Add(art);
+        g.Children.Add(new Border
         {
-            CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), BorderBrush = new SolidColorBrush(Color.Parse("#55FF7AA2")),
-            Background = new SolidColorBrush(Color.Parse("#140E0620")), Margin = new Thickness(0, 0, 12, 4),
-            Cursor = open ? new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) : null,
-            Child = new StackPanel
+            Background = new LinearGradientBrush
             {
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = open ? "+" : "⏳", FontSize = 30, FontWeight = FontWeight.Light, Foreground = new SolidColorBrush(Color.Parse("#FF7AA2")), HorizontalAlignment = HorizontalAlignment.Center },
-                    new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = open ? T("MP4 até 300 MB, com o seu PC junto") : "", FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#80FFFFFF")), HorizontalAlignment = HorizontalAlignment.Center, IsVisible = open },
-                },
+                StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#F50B0912"), 0), new GradientStop(Color.Parse("#B30B0912"), 0.5), new GradientStop(Color.Parse("#400B0912"), 1) },
+            },
+        });
+        var icon = new Border
+        {
+            Width = 34, Height = 34, CornerRadius = new CornerRadius(17), HorizontalAlignment = HorizontalAlignment.Left,
+            Background = open ? (IBrush)this.FindResource("PlayGradient")! : new SolidColorBrush(Color.Parse("#33FFFFFF")),
+            Child = new Avalonia.Controls.Shapes.Path
+            {
+                Width = 14, Height = 14, Stretch = Stretch.Uniform, Stroke = Brushes.White, StrokeThickness = 2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Data = Geometry.Parse(open ? "M7,12 L7,1 M2,6 L7,1 L12,6 M1,14 L13,14" : "M1,7 L5,11 L13,2"),
             },
         };
-        box.SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Height - e.NewSize.Width * 9 / 16) > 1) box.Height = Math.Round(e.NewSize.Width * 9 / 16); };
+        var text = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 12, 14, 14), Spacing = 4,
+            Children =
+            {
+                icon,
+                new TextBlock { Text = title, FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 24, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, -4) },
+                new TextBlock { Text = sub, FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#C9C1D6")), TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis },
+            },
+        };
         if (open)
         {
-            box.PointerReleased += (_, _) => { VideosSendPanel.IsVisible = true; ResetVideoSend(); };
+            var go = new Button { Content = T("Enviar meu vídeo"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            go.Classes.Add("mk1");
+            go.Click += (_, _) => { VideosSendPanel.IsVisible = true; ResetVideoSend(); };
+            text.Children.Add(go);
+        }
+        g.Children.Add(text);
+        var box = new Border
+        {
+            CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF")),
+            Background = new SolidColorBrush(Color.Parse("#B80E0A14")), ClipToBounds = true, Child = g,
+            Cursor = open ? new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) : null,
+        };
+        if (open)
+        {
+            box.PointerReleased += (_, e) => { if (e.Source is not Button && !IsInside<Button>(e.Source)) { VideosSendPanel.IsVisible = true; ResetVideoSend(); } };
             PadClickable(box, () => { VideosSendPanel.IsVisible = true; ResetVideoSend(); });
         }
-        return new StackPanel { Children = { box } };
+        return box;
     }
 
     /// <summary>
@@ -847,8 +1062,7 @@ public partial class MainWindow
     /// <summary>Para as prévias: o player aberto (t = 1) ou no meio da animação, a partir do primeiro vídeo.</summary>
     internal void DemoVideoPlayer(double t)
     {
-        if (VideosList.Children.OfType<Control>().FirstOrDefault() is not { } tile) return;
-        var thumb = tile.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.CornerRadius.TopLeft == 12) ?? tile;
+        if (VideosMain.Children.OfType<Control>().FirstOrDefault() is not { } thumb) return;
         _playing = new VideoItem(1, "Juvitando", 0, 212.4, [("Placa", "NVIDIA GeForce RTX 4070"), ("Processador", "AMD Ryzen 7 5700X3D"), ("RAM", "32 GB"), ("FPS médio", "31.4")], false);
         _playingFrom = thumb;
         VideoPlayerTitle.Text = F("{0} jogando o {1}", "Juvitando", PortName(PortKey));

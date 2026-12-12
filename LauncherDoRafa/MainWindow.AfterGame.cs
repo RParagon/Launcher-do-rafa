@@ -73,6 +73,7 @@ public partial class MainWindow
         _diagnostic = diagnostic;
         try { OfferAfterCrashButtons(known, version, opened); }
         finally { CopyDiagBtn.IsVisible = true; } // depois do SetStatus de lá (que esconde os botões)
+        ShowCrashCard(known, opened, _lastPlayedMinutes);
     }
 
     private void OfferAfterCrashButtons(KnownProblem? known, string version, bool opened)
@@ -320,13 +321,76 @@ public partial class MainWindow
     {
         _diagnostic = BuildDiagnostic(PortKey, _latest?.Tag ?? "", "caiu", 87, 58, 41, "memory allocation of 268435456 bytes failed", known, new Dictionary<string, string>(), null);
         CopyDiagBtn.IsVisible = true;
-        if (LightPreset is not { } light) return;
-        StatusText.Text += "\n" + F("Dica: o preset {0} pesa menos na memória e na placa.", T(light.Name));
-        ShowStatusAction2(FixAction.PresetPerformance, F("USAR O PRESET {0}", T(light.Name).ToUpper(Tr.Culture)));
+        if (LightPreset is { } light)
+        {
+            StatusText.Text += "\n" + F("Dica: o preset {0} pesa menos na memória e na placa.", T(light.Name));
+            ShowStatusAction2(FixAction.PresetPerformance, F("USAR O PRESET {0}", T(light.Name).ToUpper(Tr.Culture)));
+        }
+        ShowCrashCard(known, true, 27);
+    }
+
+    // ------------------------------------------------------------------ o aviso central (maquete: O JOGO FECHOU)
+
+    private double _lastPlayedMinutes;
+    private Func<Task>? _crashFix;
+
+    /// <summary>
+    /// A janela do meio depois de uma queda: o que aconteceu, a causa provável (o aviso do problema conhecido) e o
+    /// conserto num botão grande. Os mesmos botões continuam no cartão de jogar, para quem fechar a janela.
+    /// </summary>
+    private void ShowCrashCard(KnownProblem? known, bool opened, double minutes)
+    {
+        CrashTitle.Text = opened ? T("O JOGO FECHOU") : T("O JOGO NÃO ABRIU");
+        CrashSub.Text = opened && minutes >= 1
+            ? PortName(PortKey) + " · " + T("agora") + " · " + F("depois de {0} min jogando", Math.Round(minutes))
+            : PortName(PortKey) + " · " + T("agora");
+        if (known is { Advice.Length: > 0 } k)
+        {
+            var advice = k.Advice.TrimStart('⚠', ' ');
+            var cut = advice.IndexOfAny(['.', ':']);
+            CrashCauseTitle.Text = cut is > 8 and < 90 ? advice[..cut] : advice;
+            CrashCauseText.Text = cut is > 8 and < 90 ? advice[(cut + 1)..].Trim() : "";
+            CrashCauseText.IsVisible = CrashCauseText.Text.Length > 0;
+        }
+        else
+        {
+            CrashCauseTitle.Text = T("O log não diz o motivo");
+            CrashCauseText.Text = T("Copie o diagnóstico e mande no Discord, ou reporte: ajuda a achar a causa.");
+            CrashCauseText.IsVisible = true;
+        }
+        // o botão grande: o conserto do problema conhecido; senão o preset mais leve ou a versão anterior; senão abrir de novo
+        if (known is { Fix: not FixAction.None } kf)
+        {
+            CrashFixText.Text = Cap(kf.FixLabel);
+            _crashFix = () => DoFixAsync(kf.Fix);
+        }
+        else if (StatusAction2Btn.IsVisible)
+        {
+            CrashFixText.Text = Cap(StatusAction2Btn.Content as string ?? "");
+            _crashFix = () => { StatusAction2Btn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); return Task.CompletedTask; };
+        }
+        else
+        {
+            CrashFixText.Text = T("Abrir de novo");
+            _crashFix = () => _primaryAction?.Invoke() ?? Task.CompletedTask;
+        }
+        CrashAgainBtn.IsVisible = _crashFix is not null && CrashFixText.Text != T("Abrir de novo");
+        CrashOverlay.IsVisible = true;
+    }
+
+    private void InitCrashCard()
+    {
+        CrashFixBtn.Click += async (_, _) => { CrashOverlay.IsVisible = false; if (_crashFix is { } f) await f(); };
+        CrashAgainBtn.Click += async (_, _) => { CrashOverlay.IsVisible = false; if (_primaryAction is { } a) await a(); };
+        CrashCopyBtn.Click += async (_, _) => await CopyDiagnosticAsync();
+        CrashReportBtn.Click += (_, _) => { CrashOverlay.IsVisible = false; OpenReports(); };
+        // clicar fora fecha (o cartão de jogar continua com os mesmos botões)
+        CrashOverlay.PointerPressed += (_, e) => { if (e.Source == CrashOverlay) CrashOverlay.IsVisible = false; };
     }
 
     private void InitAfterGame()
     {
+        InitCrashCard();
         HeroTagline.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) UpdateTagline(); };
         StatusAction2Btn.Click += async (_, _) =>
         {

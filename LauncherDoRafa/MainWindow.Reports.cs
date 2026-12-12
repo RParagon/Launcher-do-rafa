@@ -24,20 +24,41 @@ public partial class MainWindow
         _ = LoadReportsAsync();
     }
 
+    private bool _reportsWired;
+
+    /// <summary>A lista de ports da maquete: a arte pequena e o nome, o escolhido aceso; a busca filtra pelo nome.</summary>
     private void BuildReportsPorts()
     {
+        if (!_reportsWired)
+        {
+            _reportsWired = true;
+            ReportsPortSearch.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) BuildReportsPorts(); };
+            ReportsNewBtn.Click += (_, _) => ShowReportsTab("new");
+            ReportsMineLink.Click += (_, _) => ShowReportsTab("mine");
+        }
         ReportsPorts.Children.Clear();
+        var q = (ReportsPortSearch.Text ?? "").Trim();
         foreach (var port in AllPorts)
         {
             var info = InfoOf(port);
+            if (q.Length > 0 && !info.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)) continue;
             var on = port == _reportsPort;
+            var row = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8,
+                Children =
+                {
+                    new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = new Image { Source = PortThumbFor(port, 160) ?? Cover(), Stretch = Stretch.UniformToFill } },
+                    new TextBlock { Text = info.Name, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                },
+            };
             var b = new Button
             {
-                Classes = { "ghost" }, Padding = new Thickness(11, 5), FontSize = 11, Margin = new Thickness(0, 0, 6, 6),
-                Content = new TextBlock { Text = info.Name },
-                Background = new SolidColorBrush(Color.Parse(on ? "#55FF2A6D" : "#14FFFFFF")),
-                BorderBrush = new SolidColorBrush(Color.Parse(on ? "#FF2A6D" : "#33FFFFFF")),
+                Classes = { "plain" }, Padding = new Thickness(6, 5), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
+                CornerRadius = new CornerRadius(8), Content = row, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+                Background = new SolidColorBrush(Color.Parse(on ? "#1FFFFFFF" : "#00FFFFFF")),
             };
+            if (on) b.Classes.Add("on");
             b.Click += (_, _) => { _reportsPort = port; BuildReportsPorts(); _ = LoadReportsAsync(); };
             ReportsPorts.Children.Add(b);
         }
@@ -57,7 +78,8 @@ public partial class MainWindow
     {
         var load = ++_reportsLoad;
         var port = _reportsPort;
-        ReportsTitle.Text = T("Relatórios") + " · " + InfoOf(port).Name;
+        ReportsTitle.Text = InfoOf(port).Name.ToUpper(Tr.Culture);
+        ReportsPill.IsVisible = false;
         ReportsList.Children.Clear();
         ReportsNote.Text = T("Carregando…");
         if (!Online.Enabled(_cfg)) { ReportsNote.Text = T("Sem o servidor do launcher: não dá para ver os relatórios."); return; }
@@ -81,7 +103,7 @@ public partial class MainWindow
         ReportsOverlay.IsVisible = true;
         ShowReportsTab("common");
         BuildReportsPorts();
-        ReportsTitle.Text = T("Relatórios") + " · " + InfoOf("nvidia").Name;
+        ReportsTitle.Text = InfoOf("nvidia").Name.ToUpper(Tr.Culture);
         ReportsList.Children.Clear();
         using var doc = JsonDocument.Parse(json);
         RenderReports(doc.RootElement);
@@ -97,33 +119,41 @@ public partial class MainWindow
             ReportsNote.Text = F("{0} partidas em {1} PCs nos últimos 7 dias · {2}% caíram ou não abriram.",
                 sessions.ToString("N0", Tr.Culture), pcs.ToString("N0", Tr.Culture), sessions > 0 ? Math.Round(100.0 * failed / sessions) : 0);
             var issues = root.GetProperty("issues");
-            if (issues.GetArrayLength() == 0)
+            // a pílula ao lado do nome (maquete): tudo certo, ou quantos problemas
+            var n = issues.GetArrayLength();
+            ReportsPill.IsVisible = true;
+            ReportsPill.Background = new SolidColorBrush(Color.Parse(n == 0 ? "#243DDC97" : "#2BFF2A6D"));
+            ReportsPillText.Foreground = new SolidColorBrush(Color.Parse(n == 0 ? "#7CF0BE" : "#FF8AB0"));
+            ReportsPillText.Text = n == 0 ? T("nenhum problema em 7 dias") : F("{0} problemas em 7 dias", n);
+            if (n == 0)
             {
-                ReportsList.Children.Add(Line(T("Nenhum problema relatado nesse port nos últimos 7 dias."), 12.5, "#3DDC97", FontWeight.SemiBold));
+                ReportsList.Children.Add(Line(T("Nenhum problema relatado nesse port nos últimos 7 dias."), 12, "#A79FB7"));
                 return;
             }
             foreach (var i in issues.EnumerateArray())
             {
+                // maquete: o problema em negrito, embaixo a linha do log e as placas; à direita "81 vezes · 81 PCs"
                 var known = i.TryGetProperty("known", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() is { Length: > 0 };
                 var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-                head.Children.Add(Line(T(i.GetProperty("kind").GetString() ?? "") + (known ? "  ·  " + T("conhecido, com solução") : ""), 12, known ? "#3DDC97" : "#FF9AA5", FontWeight.Bold));
-                var count = Line(F("{0} vezes · {1} PCs", i.GetProperty("count").GetInt32(), i.GetProperty("pcs").GetInt32()), 11, "#CCFFFFFF", FontWeight.SemiBold);
-                Grid.SetColumn(count, 1);
-                head.Children.Add(count);
-                var body = new StackPanel { Spacing = 3 };
-                body.Children.Add(head);
-                if (i.GetProperty("line").GetString() is { Length: > 0 } line)
-                    body.Children.Add(new Border
-                    {
-                        Background = new SolidColorBrush(Color.Parse("#40000000")), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 4),
-                        Child = new TextBlock { Text = line, FontFamily = new FontFamily("Consolas,Menlo,monospace"), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#E6FFFFFF")), TextWrapping = TextWrapping.Wrap },
-                    });
-                body.Children.Add(Line(T("Placas") + ": " + Tops(i, "gpus"), 10.5, "#A6FFFFFF"));
-                body.Children.Add(Line(T("Drivers") + ": " + Tops(i, "drivers") + "   ·   " + T("Versões") + ": " + Tops(i, "versions"), 10.5, "#A6FFFFFF"));
+                var texts = new StackPanel { Spacing = 2 };
+                texts.Children.Add(new TextBlock { Text = T(i.GetProperty("kind").GetString() ?? "") + (known ? "  ·  " + T("conhecido, com solução") : ""), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
+                var sub = new List<string>();
+                if (i.GetProperty("line").GetString() is { Length: > 0 } line) sub.Add(line);
+                sub.Add(Tops(i, "gpus"));
+                texts.Children.Add(new TextBlock { Text = string.Join(" · ", sub), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextTrimming = TextTrimming.CharacterEllipsis });
+                ToolTip.SetTip(texts, T("Placas") + ": " + Tops(i, "gpus") + "\n" + T("Drivers") + ": " + Tops(i, "drivers") + "\n" + T("Versões") + ": " + Tops(i, "versions"));
+                head.Children.Add(texts);
+                var pill = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse(known ? "#243DDC97" : "#24FFD166")), CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0),
+                    Child = new TextBlock { Text = F("{0} vezes · {1} PCs", i.GetProperty("count").GetInt32(), i.GetProperty("pcs").GetInt32()), FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse(known ? "#7CF0BE" : "#FFD166")) },
+                };
+                Grid.SetColumn(pill, 1);
+                head.Children.Add(pill);
                 ReportsList.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.Parse("#D90D0619")), BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF")),
-                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10), Child = body,
+                    Background = new SolidColorBrush(Color.Parse("#B80E0A14")), BorderBrush = new SolidColorBrush(Color.Parse("#17FFFFFF")),
+                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10), Child = head,
                 });
             }
         }

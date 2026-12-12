@@ -79,9 +79,9 @@ public partial class MainWindow
         DonateCopyBtn.Click += async (_, _) =>
         {
             if (Clipboard is { } cb && _donatePayload.Length > 0) await cb.SetTextAsync(_donatePayload);
-            DonateCopyBtn.Content = T("✓ COPIADO");
+            DonateCopyBtn.Content = Cap(T("✓ COPIADO"));
             await Task.Delay(2000);
-            DonateCopyBtn.Content = T("COPIAR PIX");
+            DonateCopyBtn.Content = T("Copiar Pix");
         };
     }
 
@@ -100,6 +100,7 @@ public partial class MainWindow
         ShowDonate();
         DonateOverlay.IsVisible = true;
         _ = LoadMuralAsync();
+        _ = ShowDonateRaisedAsync();
     }
 
     /// <summary>O mural: as últimas mensagens de quem fez um Pix pela caixinha (do servidor; o valor não aparece).</summary>
@@ -117,22 +118,30 @@ public partial class MainWindow
             }
             catch { /* sem mural agora */ }
         }
-        DonateMural.Children.Clear();
-        if (items.Count == 0)
+        // maquete: só os nomes ("Quem ajudou: …"); os recados inteiros ficam no Mural da Comunidade
+        var names = items.Select(m => m.Nick.Trim()).Where(n => n.Length > 0).Distinct().Take(4).ToList();
+        DonateMural.Text = null;
+        DonateMural.Inlines = new Avalonia.Controls.Documents.InlineCollection();
+        if (names.Count == 0) { DonateMural.Inlines = null; DonateMural.Text = T("Ainda vazio. Que tal ser o primeiro?"); return; }
+        DonateMural.Inlines.Add(new Avalonia.Controls.Documents.Run(T("Quem ajudou:") + " "));
+        for (var k = 0; k < names.Count; k++)
         {
-            DonateMural.Children.Add(new TextBlock { Text = T("Ainda vazio. Que tal ser o primeiro?"), FontSize = 11.5, Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#80FFFFFF")), TextWrapping = Avalonia.Media.TextWrapping.Wrap });
-            return;
+            if (k > 0) DonateMural.Inlines.Add(new Avalonia.Controls.Documents.Run(", "));
+            DonateMural.Inlines.Add(new Avalonia.Controls.Documents.Run(names[k]) { FontWeight = Avalonia.Media.FontWeight.Bold, Foreground = Avalonia.Media.Brushes.White });
         }
-        foreach (var (nick, msg, ts) in items)
-        {
-            var head = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6 };
-            head.Children.Add(new TextBlock { Text = nick, FontSize = 11.5, FontWeight = Avalonia.Media.FontWeight.Bold, Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FFD166")) });
-            head.Children.Add(new TextBlock { Text = Ago(ts), FontSize = 10, Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#66FFFFFF")), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-            var box = new StackPanel { Spacing = 1 };
-            box.Children.Add(head);
-            box.Children.Add(new TextBlock { Text = msg, FontSize = 11.5, Foreground = Avalonia.Media.Brushes.White, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
-            DonateMural.Children.Add(box);
-        }
+    }
+
+    /// <summary>O total da caixinha no cartão da esquerda (o mesmo do Mural): o valor grande, a meta e a barra.</summary>
+    private async Task ShowDonateRaisedAsync()
+    {
+        if (_muralRaised is null) await LoadMuralRaisedAsync();
+        if (_muralRaised is not { } raised || raised <= 0) { DonateRaisedRow.IsVisible = DonateBar.IsVisible = false; DonateIntro.IsVisible = true; return; }
+        var money = Tr.Culture.Name.StartsWith("pt") ? new System.Globalization.CultureInfo("pt-BR") : Tr.Culture;
+        DonateRaised.Text = "R$ " + raised.ToString(raised >= 100 ? "N0" : "N2", money);
+        DonateGoal.Text = F("de R$ {0}", _muralGoal.ToString("N0", money));
+        DonateBar.Value = Math.Clamp(raised * 100 / _muralGoal, 2, 100);
+        DonateRaisedRow.IsVisible = DonateBar.IsVisible = true;
+        DonateIntro.IsVisible = false;
     }
 
     private static string Ago(double ts)
@@ -169,6 +178,8 @@ public partial class MainWindow
         DonateSendBtn.IsEnabled = true;
     }
 
+    private bool _donateOtherWired;
+
     private void BuildDonateAmounts()
     {
         DonateAmounts.Children.Clear();
@@ -176,7 +187,12 @@ public partial class MainWindow
         var current = payPal ? _payPalValue : _donateValue;
         foreach (var v in payPal ? PayPalValues : DonateValues)
         {
-            var b = new Button { Classes = { "libfilter" }, Margin = new Avalonia.Thickness(3), Content = new TextBlock { Text = payPal ? UsdMoney(v) : Money(v) } };
+            var b = new Button
+            {
+                Classes = { "donatesq" }, Margin = new Avalonia.Thickness(3), Height = 48, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Content = new TextBlock { Text = payPal ? UsdMoney(v) : Money(v), FontFamily = new Avalonia.Media.FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 26, Margin = new Avalonia.Thickness(0, 3, 0, 0) },
+            };
             b.Classes.Set("selected", v == current);
             b.Click += (_, _) =>
             {
@@ -186,24 +202,26 @@ public partial class MainWindow
             };
             DonateAmounts.Children.Add(b);
         }
-        // outro valor: digita e o QR muda na hora
-        var other = new TextBox
+        // outro valor: digita e o QR muda na hora (a caixinha ao lado de "Quem ajudou")
+        var other = DonateOther;
+        other.Watermark = T("Outro");
+        if (!_donateOtherWired)
         {
-            Watermark = T("Outro"), Width = 76, Height = 26, MinHeight = 26, FontSize = 11, Margin = new Avalonia.Thickness(3), Padding = new Avalonia.Thickness(8, 3),
-            Text = (payPal ? PayPalValues : DonateValues).Contains(current) ? "" : current.ToString("0.##", Tr.Culture),
-        };
-        other.TextChanged += (_, _) =>
-        {
-            var t = (other.Text ?? "").Replace("R$", "").Replace("US$", "").Replace("$", "").Trim().Replace(',', '.');
-            if (decimal.TryParse(t, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v)
-                && v >= 1 && v <= (payPal ? 500 : 10000))
+            _donateOtherWired = true;
+            other.TextChanged += (_, _) =>
             {
-                if (payPal) _payPalValue = Math.Round(v, 2); else _donateValue = Math.Round(v, 2);
-                foreach (var c in DonateAmounts.Children.OfType<Button>()) c.Classes.Set("selected", false);
-                ShowDonate();
-            }
-        };
-        DonateAmounts.Children.Add(other);
+                var pp = _donateUsePayPal;
+                var t = (other.Text ?? "").Replace("R$", "").Replace("US$", "").Replace("$", "").Trim().Replace(',', '.');
+                if (decimal.TryParse(t, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v)
+                    && v >= 1 && v <= (pp ? 500 : 10000))
+                {
+                    if (pp) _payPalValue = Math.Round(v, 2); else _donateValue = Math.Round(v, 2);
+                    foreach (var c in DonateAmounts.Children.OfType<Button>()) c.Classes.Set("selected", false);
+                    ShowDonate();
+                }
+            };
+        }
+        other.Text = (payPal ? PayPalValues : DonateValues).Contains(current) ? "" : current.ToString("0.##", Tr.Culture);
     }
 
     private string UsdMoney(decimal v) =>

@@ -48,17 +48,17 @@ public partial class MainWindow
         // o teclado desenhado pede a janela larga, como a do truekeys
         BindingsCard.Width = double.NaN;
         BindingsCard.MaxWidth = 980;
-        BindingsCard.Margin = new Thickness(20, 52, 20, 24);
+        BindingsCard.Margin = new Thickness(16, 4, 16, 14); // redesign: a página fica abaixo da barra de cima
         BindingsMnkOff.IsVisible = false;
         BindingsPortBtn.IsVisible = false;
         BindingsFileBtn.IsVisible = false;
         SensitivityRow.IsVisible = false;
         BindingsResetBtn.IsVisible = true;
-        BindingsResetBtn.Content = T("PADRÃO DO LDR MENU");
+        BindingsResetBtn.Content = Cap(T("PADRÃO DO LDR MENU")).Replace("Ldr menu", "LDR Menu");
         ToolTip.SetTip(BindingsResetBtn, T("Volta todos os atalhos do LDR Menu para as teclas de fábrica"));
         // com o truekeys, as abas do alto levam de volta; sem ele, o botão de baixo
         BindingsLdrBtn.IsVisible = !TrueKeysKeysHere;
-        BindingsLdrBtn.Content = T("TECLAS DO PORT");
+        BindingsLdrBtn.Content = Cap(T("TECLAS DO PORT"));
         ToolTip.SetTip(BindingsLdrBtn, T("Volta para as teclas do port"));
         BindingsNote.Text = "";
         BuildLdrKeysList();
@@ -75,13 +75,13 @@ public partial class MainWindow
         ToolTip.SetTip(BindingsResetBtn, T("Volta as teclas e a sensibilidade para as que vêm com o Victory"));
         // com o truekeys a aba MOD MENU fica no alto; sem ele, o botão de baixo
         BindingsLdrBtn.IsVisible = ModMenu.Supported(PortKey) && !TrueKeysKeysHere;
-        BindingsLdrBtn.Content = T("TECLAS DO MOD MENU");
+        BindingsLdrBtn.Content = Cap(T("TECLAS DO MOD MENU"));
         ToolTip.SetTip(BindingsLdrBtn, T("Escolher as teclas do LDR Menu (o mod menu) e ver as teclas fixas do port"));
         if (was)
         {
-            BindingsCard.Width = 600;
+            BindingsCard.Width = double.NaN;
             BindingsCard.MaxWidth = double.PositiveInfinity;
-            BindingsCard.Margin = new Thickness(0, 52, 0, 24);
+            BindingsCard.Margin = new Thickness(16, 4, 16, 14);
         }
     }
 

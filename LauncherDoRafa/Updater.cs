@@ -531,7 +531,15 @@ public static class GitHub
         catch { /* não é importante */ }
     }
 
-    public static async Task DownloadAsync(ReleaseAsset asset, string dest,
+    /// <summary>
+    /// Baixa fora da tela: o laço de ler e gravar (e a conferência do SHA256 no fim) voltava para a thread da janela a
+    /// cada pedaço, e a tela engasgava enquanto um port atualizava. O progresso continua chegando na tela normalmente.
+    /// </summary>
+    public static Task DownloadAsync(ReleaseAsset asset, string dest,
+        IProgress<(long done, long total)>? progress, CancellationToken ct) =>
+        Task.Run(() => DownloadCoreAsync(asset, dest, progress, ct), ct);
+
+    private static async Task DownloadCoreAsync(ReleaseAsset asset, string dest,
         IProgress<(long done, long total)>? progress, CancellationToken ct)
     {
         // Baixa para "<dest>.part" e só no fim vira "<dest>". Se já tem um pedaço, pede o resto (Range);
@@ -1184,8 +1192,12 @@ public sealed class Updater(Config cfg, PortSource src)
                 mainExe = zip.Entries.FirstOrDefault(e => e.Name.Equals(src.ExeName, StringComparison.OrdinalIgnoreCase))?.FullName;
             }
             if (mainExe is null) return null;
-            ZipFile.ExtractToDirectory(zipTmp, into, overwriteFiles: true);
-            LightPackage.RemoveOldShaders(into, entries.Select(e => e.Path));
+            // fora da tela: descompactar centenas de MB aqui travava o launcher no fim da atualização
+            await Task.Run(() =>
+            {
+                ZipFile.ExtractToDirectory(zipTmp, into, overwriteFiles: true);
+                LightPackage.RemoveOldShaders(into, entries.Select(e => e.Path));
+            }, ct);
             return mainExe;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -1241,9 +1253,14 @@ public sealed class Updater(Config cfg, PortSource src)
                     throw new InvalidOperationException($"O arquivo {rel.Asset.Name} não tem o {src.ExeName.Split('|')[0]}. Tente outra versão em VERSÕES.");
                 var into = src.SubDir.Length > 0 ? Path.Combine(gameDir, src.SubDir) : gameDir;
                 Directory.CreateDirectory(into);
-                ZipFile.ExtractToDirectory(tmp, into, overwriteFiles: true);
-                // o Bogdy também carrega tudo que acha na shader-replace: os shaders da versão anterior saem
-                if (IsLarp || src.ExeName == LauncherDoRafa.Bogdy.ExeName) LightPackage.RemoveOldShaders(into, files);
+                // fora da tela: descompactar centenas de MB aqui travava o launcher no fim da atualização
+                var removeOld = IsLarp || src.ExeName == LauncherDoRafa.Bogdy.ExeName;
+                await Task.Run(() =>
+                {
+                    ZipFile.ExtractToDirectory(tmp, into, overwriteFiles: true);
+                    // o Bogdy também carrega tudo que acha na shader-replace: os shaders da versão anterior saem
+                    if (removeOld) LightPackage.RemoveOldShaders(into, files);
+                }, ct);
                 return mainExe is null ? "" : src.SubDir.Length > 0 ? Path.Combine(src.SubDir, mainExe) : mainExe;
             }
 
