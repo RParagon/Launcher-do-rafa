@@ -210,6 +210,14 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles 1.15.28 vira sherex-1.15.28).</summary>
     public string SherexMirrorTagPrefix { get; set; } = "sherex-";
 
+    // ---- Port Gellhorn (luannzin/port-gellhorn, o larp AMD para PC fraco): o backup-gellhorn.yml guarda aqui o motor
+    // deles (engine-v<versão>) com o D3D12 da Microsoft, que o zip deles não traz (o launcher deles baixa do nuget.org)
+    public string GellhornOwner { get; set; } = "luannzin";
+    public string GellhornRepo { get; set; } = "port-gellhorn";
+    public string GellhornAssetName { get; set; } = "gellhorn-windows.zip";
+    /// <summary>Backups em Launcher-do-rafa como "gellhorn-0.12.2" (a versão do motor, sem o "engine-v").</summary>
+    public string GellhornMirrorTagPrefix { get; set; } = "gellhorn-";
+
     // ---- 4 Players Co-op (vyksav/4PlayersCoop, o co-op na mesma tela sobre o larp v1.2.4): o backup-coop4.yml guarda aqui o pacote pronto
     public string Coop4Owner { get; set; } = "vyksav";
     public string Coop4Repo { get; set; } = "4PlayersCoop";

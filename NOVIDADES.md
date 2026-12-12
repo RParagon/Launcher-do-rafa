@@ -10,6 +10,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - Port novo: Sherex AMD, o motor do VODKA adaptado para placas AMD (Radeon RX 6000 em diante), com FSR 4 e geração de quadros.
+- Port novo: Port Gellhorn, o larp AMD com os ajustes medidos num PC fraco (Radeon RX 7600 de 8 GB). Abre no Series S com FSR; numa RX 7600, entram também os ajustes só dela.
 
 ## v4.0.0 · 11/12/2026
 

@@ -763,6 +763,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Sherex(Config c) =>
         new(c.SherexOwner, c.SherexRepo, c.SherexAssetName, LauncherDoRafa.Larp.VodkaExeName, c.SherexMirrorTagPrefix, LauncherDoRafa.Larp.SherexPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Port Gellhorn fica em &lt;pasta do jogo&gt;\port-gellhorn (o zip traz o larp.exe na raiz, com fsr, shader-replace, presets e D3D12 ao lado).</summary>
+    public static PortSource Gellhorn(Config c) =>
+        new(c.GellhornOwner, c.GellhornRepo, c.GellhornAssetName, LauncherDoRafa.Larp.ExeName, c.GellhornMirrorTagPrefix, LauncherDoRafa.Larp.GellhornPort.Folder) { MirrorOnly = true };
+
     /// <summary>O sixmoon 3 fica em &lt;pasta do jogo&gt;\sixmoon3 (o zip traz o sixmoon.exe na raiz; o DLSS e o D3D12 ele baixa ao lado).</summary>
     public static PortSource Sixmoon3(Config c) =>
         new(c.Sixmoon3Owner, c.Sixmoon3Repo, c.Sixmoon3AssetName, LauncherDoRafa.Larp.Sixmoon3ExeName, c.Sixmoon3MirrorTagPrefix, LauncherDoRafa.Larp.Sixmoon3Port.Folder) { MirrorOnly = true };

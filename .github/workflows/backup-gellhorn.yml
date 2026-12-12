@@ -1,0 +1,160 @@
+# Backup do Port Gellhorn (github.com/luannzin/port-gellhorn: o larp AMD v1.2.3-amd.2 com o patch e o preset dele, para
+# PC fraco com placa AMD de 8 GB): confere as últimas releases do motor e guarda aqui uma cópia de cada uma que ainda não tem:
+#   tag engine-v0.12.2, port-gellhorn-engine-0.12.2-win64.zip  ->  release "gellhorn-0.12.2", gellhorn-windows.zip
+#
+# O launcher deles (a release v<versão>) baixa o motor de uma release à parte (engine-v<versão>), com um
+# engine-manifest.txt que diz o tamanho e o SHA-256 do zip e de cada arquivo de dentro. O zip não traz o D3D12 (Agility
+# SDK): o launcher deles baixa do nuget.org e confere o SHA-256 fixado no código. Aqui o
+# .github/scripts/gellhorn_runtimes.py confere o zip com o manifesto e faz o mesmo com as constantes do engine.rs da tag
+# v<versão> (D3D12\ ao lado do larp.exe, como lá).
+#
+# Cada backup leva o pacote e o código-fonte daquela versão: o do repositório deles na tag v<versão> e, se a release do
+# motor tiver, o port-gellhorn-source-<versão>.zip (o larp e as bibliotecas de que o motor foi feito). É GPL-3.0. Nenhum
+# arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar.
+name: Backup do Port Gellhorn
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-gellhorn.yml', '.github/scripts/gellhorn_runtimes.py']
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: luannzin/port-gellhorn
+  PREFIX: gellhorn-
+  PACKAGE: gellhorn-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          SCRIPTS="$PWD/.github/scripts"
+          if ! gh api "repos/$UPSTREAM/releases?per_page=20" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do Port Gellhorn não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          # só as releases do motor (engine-v<número>.<número>...; as do launcher, v<versão>, trazem só o programa deles),
+          # com o zip "port-gellhorn-engine-<versão>-win64.zip". Pré-lançamento também: a do motor fica à parte da que as
+          # pessoas veem, e o launcher deles baixa dela do mesmo jeito
+          jq -r '.[] | select(.draft | not) | select(.tag_name | test("^engine-v[0-9]{1,3}([.][0-9]+)+$")) | . as $r
+            | [.assets[] | select(.name == "port-gellhorn-engine-\($r.tag_name | ltrimstr("engine-v"))-win64.zip")][0] | select(. != null)
+            | [$r.tag_name, .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" name="$2" size="$3" sha="$4" ver="${1#engine-v}" mine="$PREFIX${1#engine-v}"
+            if gh release view "$mine" -R "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+              echo "Backup $mine já existe."
+              return 0
+            fi
+            work=$(mktemp -d)
+            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
+            # o manifesto da mesma release (o tamanho e o SHA-256 do zip e de cada arquivo dele)
+            gh release download "$tag" -R "$UPSTREAM" -p engine-manifest.txt -D "$work"
+            # o código daquela versão (a tag do launcher, v<versão>): vai junto no backup, e é dele que saem a versão e o
+            # SHA-256 do D3D12
+            gh api "repos/$UPSTREAM/zipball/v$ver" > "$work/$mine-source.zip"
+            python3 -I - "$work/$mine-source.zip" "$work/engine.rs" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              found = [n for n in z.namelist() if n.endswith("/launcher/src/engine.rs") and n.count("/") == 3]
+              if len(found) != 1:
+                  sys.exit("O código desta versão não tem o launcher/src/engine.rs.")
+              open(sys.argv[2], "wb").write(z.read(found[0]))
+          PY
+            mkdir "$work/pkg"
+            python3 -I "$SCRIPTS/gellhorn_runtimes.py" "$work/engine-manifest.txt" "$work/engine.rs" "$work/$name" "$work/pkg"
+            for f in larp.exe presets/larp-rx7600.txt D3D12/D3D12Core.dll fsr/amd_fidelityfx_loader_dx12.dll; do
+              [ -f "$work/pkg/$f" ] || { echo "Faltou o $f."; return 1; }
+            done
+            # o código do motor (o larp e as bibliotecas), se a release tiver
+            src_zip="port-gellhorn-source-$ver.zip"
+            extra=()
+            if gh release download "$tag" -R "$UPSTREAM" -p "$src_zip" -D "$work" 2>/dev/null; then
+              mv "$work/$src_zip" "$work/$mine-engine-source.zip"
+              extra+=("$work/$mine-engine-source.zip")
+            fi
+            python3 -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                  z.write(f, f.relative_to(src).as_posix())
+          PY
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" ${extra:+"$mine-engine-source.zip"} > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [Port Gellhorn](https://github.com/$UPSTREAM) do luannzin, feito pelo Launcher do Rafa. O pacote é o \`$name\`"
+              echo "> deles, conferido com o engine-manifest.txt da release, com o D3D12 (Agility SDK) que o launcher deles"
+              echo "> baixaria do nuget.org, conferido com o SHA-256 fixado no código desta versão (veja \`RUNTIMES-ORIGEM.txt\`)."
+              echo "> O Port Gellhorn é software livre sob a GPL-3.0; o código-fonte desta versão está anexado. Nenhum arquivo"
+              echo "> do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" ${extra:+"${extra[@]}"} "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "Port Gellhorn ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          export SCRIPTS
+          failed=0
+          while IFS=$'\t' read -r tag name size sha; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh gellhorn- gellhorn-windows.zip
