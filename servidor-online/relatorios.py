@@ -1055,11 +1055,13 @@ def players(days=30):
 
 
 def summary_body(days=30):
-    """O /api/resumo pronto para mandar: (JSON, o mesmo em gzip). Um minuto de cache, com a hora da conta no "generated"."""
+    """O /api/resumo pronto para mandar: (JSON, o mesmo em gzip), com a hora da conta no "generated". Hoje: um
+    minuto de cache. Os períodos longos mudam devagar e custam vários segundos de processador: 5 minutos (o painel aberto
+    pede a cada minuto), e até meia hora parado ainda abre na hora, com a conta nova saindo por trás."""
     def build():
         raw = json.dumps(summary(days), separators=(",", ":")).encode()
         return raw, gzip.compress(raw, 5)
-    return _cache.get(("resumo", days), 60, 600, build)
+    return _cache.get(("resumo", days), *((60, 600) if days == 1 else (300, 1800)), build)
 
 
 def settings_impact_cached(port, days):
@@ -1073,7 +1075,7 @@ def warm():
         players(30)
         for port in sorted(PORTS):
             recommend("", port)
-        for days in (1, 30):
+        for days in (1, 7, 30):  # os períodos que o painel abre
             summary_body(days)
     except Exception as e:
         print(f"relatórios: não deu para aquecer o cache ({e})", flush=True)

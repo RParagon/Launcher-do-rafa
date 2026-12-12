@@ -5,8 +5,8 @@ agora (e, passando o mouse, quantos em cada port), e as **estrelas do GitHub**, 
 
 Cada launcher aberto manda um "estou aqui" com um código anônimo (sorteado na instalação; não leva nome, PC nem nada
 da pessoa), o port escolhido e se o jogo está aberto: ao abrir, quando o jogo abre ou fecha, e a cada 25 s. E fica
-com uma conexão aberta (`/stream`, Server-Sent Events) por onde o servidor manda a conta nova **na hora** em que
-alguém entra, sai, abre ou fecha o jogo. Fechou ou caiu o launcher, a conexão cai e ele sai da conta na hora.
+com uma conexão aberta (`/stream`, Server-Sent Events) por onde o servidor manda a conta nova **em até 2 segundos**
+quando alguém entra, sai, abre ou fecha o jogo. Fechou ou caiu o launcher, a conexão cai e ele sai da conta na hora.
 Quem some sem fechar a conexão (versões antigas) sai em 75 s.
 
 As conexões `/stream` compartilham uma thread de envio, com atualizações em até 2 segundos, em vez de manter uma
@@ -218,7 +218,7 @@ E um proxy com HTTPS na frente (Caddy: `online.seudominio.com { reverse_proxy 12
 | `GET /extras` | os extras publicados pelo painel: `{"versao":3,"arquivos":[{"caminho":"pasta/x.dll","tamanho":123,"sha256":"..."}]}` |
 | `GET /v/<id>` | a página de um vídeo aprovado para compartilhar (no Discord vira um cartão com a capa, o PC e o vídeo tocando). O endereço do link vem de `PUBLIC_URL`, se definido (ex.: `https://online.seudominio.com`); senão, do domínio do pedido |
 | `GET /extras/arquivo/<sha256>` | um arquivo da lista publicada (com Range: o launcher continua um download parado) |
-| `GET /stream?id=<32 hex>` | `text/event-stream`: `data: <o mesmo JSON>` a cada mudança (e `: ka` a cada 15 s para manter viva) |
+| `GET /stream?id=<32 hex>` | `text/event-stream`: `data: <o mesmo JSON>` quando muda, no máximo a cada 2 s (e `: ka` a cada 15 s para manter viva) |
 
 Proteções: cada IP conta no máximo 8 códigos (uma casa com vários PCs passa; inventar códigos para inflar a conta,
 não), pedidos com mais de 1 KB são recusados, conexão parada cai em 20 s, no máximo 5000 conexões abertas, e nenhum IP vai para o disco ou para log.

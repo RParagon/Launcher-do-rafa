@@ -6,9 +6,9 @@ em tempo real.
 Cada launcher aberto:
   - manda um "estou aqui" (POST /ping) com um código anônimo (sorteado na instalação, sem nome, PC ou nada da
     pessoa), o port escolhido e se o jogo está aberto: ao abrir, quando o jogo abre ou fecha, e a cada 25 s;
-  - fica com uma conexão aberta em GET /stream (Server-Sent Events): o servidor manda a conta nova na hora em que
-    alguém entra, sai, abre ou fecha o jogo. Se essa conexão cai (fechou o launcher, o PC desligou, a internet
-    caiu), aquele código sai da conta na hora.
+  - fica com uma conexão aberta em GET /stream (Server-Sent Events): o servidor manda a conta nova até 2 s
+    depois de alguém entrar, sair, abrir ou fechar o jogo (todas as conexões numa thread só: aovivo.py).
+    Se essa conexão cai (fechou o launcher, o PC desligou, a internet caiu), aquele código sai da conta na hora.
 Quem não mandar nada por 75 s também sai (versões antigas do launcher só mandam o ping, a cada 60 s).
 
 Também as estrelas do repositório no GitHub: o servidor pergunta a cada 2 minutos (uma consulta para todo mundo,
@@ -22,7 +22,7 @@ códigos cada IP pode mandar).
     POST /bye     {"id": "<32 hex>"}
     GET  /online  → {"online": 248, "playing": 97, "ports": {"nvidia": {"online": 120, "playing": 50}, ...}, "peak": 310,
                      "stars": 163}
-    GET  /stream?id=<32 hex>  → text/event-stream: "data: <o mesmo JSON do /online>" a cada mudança
+    GET  /stream?id=<32 hex>  → text/event-stream: "data: <o mesmo JSON do /online>" quando muda (no máximo a cada 2 s)
 
 Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não, com FPS), num SQLite.
     POST /report   um erro (com o fim do log)
