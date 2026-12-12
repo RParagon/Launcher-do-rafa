@@ -54,6 +54,9 @@ public partial class MainWindow
         while (start < text.Length && !char.IsLetterOrDigit(text[start]) && text[start] != '*') start++;
         text = text[start..];
         var colon = text.IndexOf(": ", StringComparison.Ordinal);
+        // dois-pontos dentro de um negrito ("**Launcher do Rafa 4: visual novo.** ..."): não corta ali, senão o negrito
+        // fica sem par e a tela mostra os asteriscos
+        if (colon > 0 && System.Text.RegularExpressions.Regex.Matches(text[..colon], @"\*\*").Count % 2 == 1) colon = -1;
         if (colon is > 2 and <= 48)
         {
             var title = text[..colon].Replace("**", "").Trim();
