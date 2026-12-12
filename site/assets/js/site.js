@@ -60,7 +60,20 @@
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle("is-active", a.hash === "#" + e.target.id));
   }, { rootMargin: "-45% 0px -50% 0px" });
-  ["em-alta", "instalar", "placa", "ports", "mods", "novidades", "faq"].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  // o topo (#baixar) também: lá nenhum item do menu fica marcado (antes ficava o último por onde a pessoa passou)
+  ["baixar", "em-alta", "instalar", "placa", "ports", "mods", "novidades", "faq"].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+
+  /* link com #seção (compartilhado, ou F5 parado nela): a página pula antes de os ports, os cards "em alta" e os mods
+     chegarem, e eles empurram a seção para baixo. Enquanto a pessoa não mexer, volta para ela a cada mudança de altura */
+  if (location.hash.length > 1 && "ResizeObserver" in window) {
+    let moved = false;
+    const stop = () => { moved = true; };
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    const target = () => { try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return null; } };
+    const keep = new ResizeObserver(() => { const t = !moved && target(); if (t) t.scrollIntoView({ behavior: "instant", block: "start" }); });
+    keep.observe(document.body);
+    setTimeout(() => keep.disconnect(), 12000);
+  }
 
   /* ------------------------------------------------------------------ sistema: qual botão de download vem primeiro */
   const ua = navigator.userAgent;

@@ -523,3 +523,18 @@ textarea { resize: vertical; min-height: 64px; }
   .mods { grid-template-columns: 1fr; }
   .mods.is-short .mod:nth-child(n+6) { display: none; }
 }
+
+/* telas baixas: notebook 1366x768 ou 1280x720 com a barra do navegador deixam uns 550-650 px de altura. O topo
+   cabe com o botão de baixar à vista, e as seções não gastam meia tela de espaço vazio em cima */
+@media (min-width: 961px) and (max-height: 820px) {
+  .hero { min-height: 0; padding: calc(var(--nav-h) + 24px) 0 36px; }
+  .hero__title { margin-top: 12px; font-size: clamp(46px, 10vh, 80px); }
+  .hero__lead { margin-top: 14px; font-size: 16.5px; }
+  .hero__names { margin-top: 10px; }
+  .cta { margin-top: 20px; }
+  .trust { margin-top: 26px; }
+  .trust strong { font-size: 28px; }
+  .section { padding: clamp(52px, 9vh, 92px) 0; }
+  .section--hot { padding-top: clamp(44px, 7vh, 76px); }
+  .mural { max-height: calc(100vh - var(--nav-h) - 32px); }
+}
