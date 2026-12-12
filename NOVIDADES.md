@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.0.3 · 12/12/2026
+
 - Escolheu a pasta de um port ou a do launcher (como "Launcher do Rafa\sixmoon") no lugar da pasta do jogo? O launcher agora avisa e diz qual pasta escolher; se o jogo estiver uma ou duas pastas acima, ele usa essa pasta (ou mostra o botão USAR A PASTA DO JOGO). A queda "os arquivos do jogo não estão ao lado de..." também explica isso.
 - Jogo dentro do OneDrive: o SEU PC ESTÁ PRONTO? explica melhor o problema (com os "Arquivos sob demanda", os arquivos ficam só na nuvem e o jogo trava ou cai ao abrir) e como resolver: tirar a pasta do OneDrive ou marcar "Sempre manter neste dispositivo". Avisa também ao escolher a pasta, aponta os arquivos que estão só na nuvem e, quando o jogo cai, lembra que o OneDrive pode ser a causa.
 - A queda na abertura em +0x1dac734 (larp, VODKA, jaxe, VIctory AMD) agora tem explicação: é uma conferência do próprio jogo, de causa ainda não conhecida, com o que costuma ajudar, em ordem.
