@@ -1,0 +1,57 @@
+# Site do Launcher do Rafa (pasta site/): estático, sem build de verdade.
+# O comando só troca __SITE_URL__ pelo endereço do site na Netlify (para o link de compartilhar e a imagem do WhatsApp/Discord).
+[build]
+  publish = "site"
+  command = "sed -i \"s#__SITE_URL__#${URL}#g\" site/index.html site/robots.txt site/sitemap.xml"
+  # só publica de novo quando algo dentro de site/ (ou este arquivo) mudou: um commit no launcher não gasta build.
+  # No primeiro deploy (e num "limpar cache") a Netlify dá o mesmo commit nas duas: aí publica sempre, senão o
+  # primeiro build era pulado por "nada mudou" e o site ficava vazio (404 em tudo)
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+
+# o arquivo público do PortWatch pelo domínio do site (o deles não libera CORS); a Netlify só repassa
+[[redirects]]
+  from = "/portwatch.json"
+  to = "https://portwatch-vi.xyz/data/community.json"
+  status = 200
+  force = true
+
+# atalhos fáceis de mandar no Discord/WhatsApp
+[[redirects]]
+  from = "/baixar"
+  to = "https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa.exe"
+  status = 302
+[[redirects]]
+  from = "/linux"
+  to = "https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa-linux-x64"
+  status = 302
+[[redirects]]
+  from = "/discord"
+  to = "https://discord.gg/XYz2nQbBRT"
+  status = 302
+[[redirects]]
+  from = "/doar"
+  to = "/#apoiar"
+  status = 302

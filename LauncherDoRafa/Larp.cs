@@ -70,9 +70,26 @@ public sealed class LarpPort
     /// o pacote do larp v1.2.4 guardado aqui com a release deles (conferida pelo SHA-256 que o BUILD.md deles publica).
     /// </summary>
     public bool Coop4 { get; init; }
+    /// <summary>
+    /// O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD, GPL-3.0): o motor do VODKA (vodka.exe) com o tradutor de shaders
+    /// do canal AMD do larp e a correção da trava que o VODKA tem nas Radeon. Segue cada versão do VODKA sozinho (as tags
+    /// terminam em .28). O pacote já traz tudo ao lado do vodka.exe (shader-replace-amd-wide, D3D12, fsr): o backup daqui
+    /// só tira a pasta de cima. Abre como o JOGAR-sem-launcher.cmd deles, com as mesmas LARP_* e a mesma pasta
+    /// (%LOCALAPPDATA%\sherex-amd), e nada da NVIDIA do VODKA (o nvprofile e o DLSS ficam de fora).
+    /// </summary>
+    public bool Sherex { get; init; }
+    /// <summary>
+    /// O Port Gellhorn (github.com/luannzin/port-gellhorn, GPL-3.0): o larp AMD v1.2.3-amd.2 com o larp-rx7600.patch dele,
+    /// feito e medido num PC fraco (RX 7600 de 8 GB, Xeon antigo, 16 GB). O pacote do motor (engine-v&lt;versão&gt;) é
+    /// o larp.exe na raiz com fsr\, shader-replace\ e presets\larp-rx7600.txt; o D3D12 o launcher deles baixa da
+    /// Microsoft, e o backup-gellhorn.yml junta com o SHA-256 que o engine.rs deles fixa. Abre como o play.rs deles: as
+    /// LARP_* do preset (lido do pacote, então cada versão traz as suas), sempre --console (Series S por padrão), o
+    /// Series S em 1920x1080, teclado e mouse e sem o "-- -skipToIIS" (a abertura sai pela LARP_SKIP_INTRO).
+    /// </summary>
+    public bool Gellhorn { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -103,10 +120,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -205,17 +222,20 @@ public sealed class LarpPort
             psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
             psi.Environment["LARP_DISPLAY_SIZE"] = "host";
         }
+        if (Sherex) SherexEnvironment(psi, exe, game);
+        if (Gellhorn) GellhornEnvironment(psi, exe, game, o);
         if (Ice) IceEnvironment(psi, o);
-        else psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
-        // o Clancy só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
-        if (!Clancy || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
+        else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
+        // o Clancy (e o Gellhorn, só de AMD) só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
+        if (!(Clancy || Gellhorn) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
         if (!Sixmoon3) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
         if (!Ice)
         {
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
             // (o Clancy também: sem a variável, só com um controle de PlayStation ligado)
-            if (!Vodka && !Clancy) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            if (!Vodka && !Clancy && !Sherex && !Gellhorn) psi.Environment["LARP_DS_TRIGGERS"] = "1";
             // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
             // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
             else psi.Environment["NO_COLOR"] = "1";
@@ -232,9 +252,11 @@ public sealed class LarpPort
             psi.Environment["VICTORY_SCRIPTHOOK_DIR"] = runtime;
             try { File.Delete(Path.Combine(runtime, "shvi", "probe_status.txt")); } catch { /* sem ele, tudo bem */ }
         }
-        else psi.Environment["LARP_TRAINER"] = "1"; // a página do controle que os mod menus usam para segurar os botões
+        // a página do controle que os mod menus usam para segurar os botões (o Sherex e o Gellhorn abrem sem mods, como
+        // o .cmd e o preset deles)
+        else if (!Sherex && !Gellhorn) psi.Environment["LARP_TRAINER"] = "1";
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
-        if (Vodka)
+        if (Vodka || Sherex)
         {
             // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
             if (Larp.VodkaResolutions.Contains(V("LP_RES"))) psi.Environment["LARP_RESOLUTION"] = V("LP_RES");
@@ -245,18 +267,19 @@ public sealed class LarpPort
         }
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
-        // o Clancy pula o vídeo de abertura por variável (o "-skipToIIS" é do jogo; o launcher deles usa esta)
-        if (Clancy && V("LP_INTRO") != "1") psi.Environment["LARP_SKIP_INTRO"] = "1";
+        // o Clancy e o Gellhorn pulam o vídeo de abertura por variável (o "-skipToIIS" é do jogo; os launchers deles usam esta)
+        if ((Clancy || Gellhorn) && V("LP_INTRO") != "1") psi.Environment["LARP_SKIP_INTRO"] = "1";
 
         // o sixmoon 3: "play" (prepara os shaders e pipelines antes, quando a versão, o jogo, a placa ou o driver mudam)
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         if (!Sixmoon3) psi.ArgumentList.Add("--execute");
-        if (Clancy)
+        if (Clancy || Sherex || Gellhorn)
         {
-            // o launcher deles diz sempre o console (sem dizer, vale o do F10)
+            // o launcher deles diz sempre o console (sem dizer, vale o do F10); o Sherex: Series S, como o .cmd deles (o
+            // Series X só se a pessoa escolher); o Gellhorn também (o settings.rs dele: series-s, a não ser o escolhido)
             psi.ArgumentList.Add("--console");
-            psi.ArgumentList.Add(IceSeriesS(o) ? "series-s" : "series-x");
+            psi.ArgumentList.Add((Clancy ? IceSeriesS(o) : V("LP_CONSOLE") != "x") ? "series-s" : "series-x");
         }
         else if (Coop4 ? V("LP_CONSOLE") != "x" : Ice ? IceSeriesS(o) : SeriesS(o)) // o 4 Players Co-op: Series S, como o Play-Coop.cmd deles
         {
@@ -265,12 +288,14 @@ public sealed class LarpPort
         }
         // o Clancy não aceita menos de 2000 MB: abaixo disso o próprio jogo para no carregamento (+0x2279daa). No Donnie
         // Alpha vale o mesmo: no painel, quem joga o larp com 1500 MB cai em 21% das partidas, contra 12% com a do jogo
-        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
+        // o Sherex abre sempre com 2500 MB (o .cmd deles), a não ser que a pessoa escolha outro; o Gellhorn, com a linha
+        // "--stream-budget" do preset, que é só da RX 7600 (GellhornThisCard)
+        if ((V("LP_BUDGET") is { Length: > 0 } chosen ? chosen : Sherex ? "2500" : Gellhorn ? GellhornBudget(exe, o) : "") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
         {
             psi.ArgumentList.Add("--stream-budget");
             psi.ArgumentList.Add(mb);
         }
-        if (!Clancy)
+        if (!Clancy && !Gellhorn)
         {
             psi.ArgumentList.Add("--");
             if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
@@ -293,7 +318,7 @@ public sealed class LarpPort
         string V(string k) => o.GetValueOrDefault(k, "") is { Length: > 0 } v && Options.FirstOrDefault(x => x.Var == k) is { } opt && opt.Values.Any(x => x.Value == v) ? v : "";
         var bin = Path.GetDirectoryName(exe)!;
         var e = psi.Environment;
-        if (V("LP_RES") != "") e["LARP_RESOLUTION"] = V("LP_RES");
+        if (V("LP_RES") != "" && !Gellhorn) e["LARP_RESOLUTION"] = V("LP_RES"); // o do Gellhorn é só do Series S (GellhornEnvironment)
         if (V("LP_WINDOW") is "borderless" or "windowed") e["LARP_DISPLAY_MODE"] = V("LP_WINDOW");
         if (V("LP_MONITOR") is "1" or "2" or "3" or "4") e["LARP_MONITOR"] = V("LP_MONITOR");
         if (V("LP_EXPOSURE") is "-1.0" or "-0.5" or "-0.25" or "0.25" or "0.5" or "1.0") e["LARP_EXPOSURE"] = V("LP_EXPOSURE");
@@ -321,6 +346,7 @@ public sealed class LarpPort
             e["LARP_UPSCALER_SCALE"] = Larp.ClancyScale(mode)!;
         }
         if (V("LP_FSRVER") == "3.1") e["LARP_FSR_VERSION"] = "3";
+        else if (V("LP_FSRVER") == "4") e["LARP_FSR_VERSION"] = "4"; // só o Gellhorn tem (o preset dele abre no 3)
         if (V("LP_SHARP") is "off" or "0.2" or "0.4" or "0.6" or "0.8" or "1") e["LARP_SHARPENING"] = V("LP_SHARP");
         switch (V("LP_FRAMEGEN").Split(' ', 2))
         {
@@ -351,7 +377,7 @@ public sealed class LarpPort
         if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
-        if (!Vodka && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
+        if (!Vodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
         if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
         if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
         if (V("LP_WEATHER") == "1") e["LARP_WEATHER_FIX"] = "1";
@@ -457,6 +483,80 @@ public sealed class LarpPort
             throw;
         }
         return p.ExitCode == 0;
+    }
+
+    /// <summary>
+    /// O que o JOGAR-sem-launcher.cmd do Sherex AMD põe antes de abrir o vodka.exe: os shaders AMD do pacote, a pasta do
+    /// jogo e os ajustes dele para Radeon (Larp.SherexDefaults). O CONFIGURAR vem depois (OpenEnvironment) e ganha destes.
+    /// </summary>
+    private static void SherexEnvironment(ProcessStartInfo psi, string exe, string game)
+    {
+        var pkg = PackageDir(exe);
+        psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
+        psi.Environment["LARP_SHADER_REPLACE"] = Path.Combine(pkg, "shader-replace-amd-wide");
+        psi.Environment["LARP_XESS_PATH"] = Path.Combine(pkg, "xess");
+        foreach (var (name, value) in Larp.SherexDefaults) psi.Environment[name] = value;
+    }
+
+    /// <summary>
+    /// O que o play.rs do Port Gellhorn põe antes de abrir o larp.exe: as LARP_* do preset do pacote (sem as quatro que
+    /// o F10 guarda no settings.ini, sem os argumentos "--", e as "This card only" só na RX 7600), a pasta do jogo, o
+    /// Series S em 1920x1080 (outro tamanho para em +0x247af2d) e teclado e mouse com o W e o S dirigindo. O CONFIGURAR
+    /// vem depois (OpenEnvironment) e ganha destes.
+    /// </summary>
+    private static void GellhornEnvironment(ProcessStartInfo psi, string exe, string game, IReadOnlyDictionary<string, string> o)
+    {
+        string V(string k) => o.GetValueOrDefault(k, "");
+        psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
+        var thisCard = GellhornThisCard(GpuInfo.Current, V("LP_CARD"));
+        foreach (var line in Larp.GellhornPreset(GellhornPresetFile(exe)))
+            if (!line.Name.StartsWith("--", StringComparison.Ordinal) && !Larp.GellhornShared.ContainsKey(line.Name) && (thisCard || !line.ThisCardOnly))
+                psi.Environment[line.Name] = line.Value;
+        if (V("LP_CONSOLE") != "x") psi.Environment["LARP_RESOLUTION"] = V("LP_RES") == "2560x1440" ? "2560x1440" : "1920x1080";
+        // o padrão deles: a câmera no mouse desde o primeiro clique, os ícones de teclado e o W e o S dirigindo ("auto" =
+        // o jeito do próprio larp, teclado e mouse até um controle ser usado; "pad" o OpenEnvironment põe)
+        if (V("LP_INPUT") == "")
+        {
+            psi.Environment["LARP_CONTROLS"] = "mnk";
+            psi.Environment["LARP_KEYBOARD_DRIVING"] = "1";
+        }
+    }
+
+    /// <summary>O presets\larp-rx7600.txt do pacote do Gellhorn, ao lado do larp.exe.</summary>
+    public static string GellhornPresetFile(string exe) => Path.Combine(PackageDir(exe), "presets", "larp-rx7600.txt");
+
+    /// <summary>
+    /// As linhas "This card only" do preset do Gellhorn (512 MB de mips guardados e 2500 MB de texturas): o launcher
+    /// deles só põe no perfil "RX 7600, as measured", que escolhe quando a placa é uma RX 7600 (sem XT, S ou M depois).
+    /// "1" = sempre (outra placa de 8 GB), "0" = nunca, vazio = pela placa.
+    /// </summary>
+    public static bool GellhornThisCard(string gpu, string choice) => choice switch
+    {
+        "1" => true,
+        "0" => false,
+        _ => gpu.Split(" | ").Any(c => System.Text.RegularExpressions.Regex.IsMatch(c, @"\bRX 7600(?=\s+\d|\s*$)")),
+    };
+
+    /// <summary>O "--stream-budget" do preset do Gellhorn, quando vale nesta placa (GellhornThisCard); vazio = o do jogo.</summary>
+    private static string GellhornBudget(string exe, IReadOnlyDictionary<string, string> o) =>
+        GellhornThisCard(GpuInfo.Current, o.GetValueOrDefault("LP_CARD", ""))
+            ? Larp.GellhornPreset(GellhornPresetFile(exe)).FirstOrDefault(l => l.Name == "--stream-budget")?.Value ?? ""
+            : "";
+
+    /// <summary>
+    /// O que o Gellhorn deixa no settings.ini do jogo (data\&lt;título&gt;) em vez de variável, para o F10 mudar e valer: o
+    /// FSR em "performance", a geração de quadros desligada e 60 fps, do preset, só nas chaves que ainda não têm nada.
+    /// No Series S, sem a escala 1 (nativo): esse console não abre com ela (+0x2219650), volta para "performance".
+    /// Como o with_shared e o safe do settings.rs deles.
+    /// </summary>
+    public static void GellhornIni(string dataDir, string titleId, string presetFile, bool seriesS)
+    {
+        var path = Path.Combine(dataDir, titleId, "settings.ini");
+        var now = File.Exists(path) ? File.ReadAllText(path) : "";
+        var next = Larp.GellhornIni(now, Larp.GellhornPreset(presetFile), seriesS);
+        if (next == now) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, next, new System.Text.UTF8Encoding(false));
     }
 
     /// <summary>
@@ -778,6 +878,10 @@ public static class Larp
     /// <summary>O 4 Players Co-op (github.com/vyksav/4PlayersCoop), guardado pelo backup-coop4.yml sobre o larp v1.2.4.</summary>
     public const string Coop4Key = "coop4";
     public const string Coop4ExeName = "larp-coop.exe";
+    /// <summary>O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD), guardado pelo backup-sherex.yml. O programa é o vodka.exe dele.</summary>
+    public const string SherexKey = "sherex";
+    /// <summary>O Port Gellhorn (github.com/luannzin/port-gellhorn), guardado pelo backup-gellhorn.yml com o D3D12.</summary>
+    public const string GellhornKey = "gellhorn";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
     public const string Sixmoon3Key = "sixmoon3";
     public const string Sixmoon3ExeName = "sixmoon.exe";
@@ -792,12 +896,14 @@ public static class Larp
     public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
+    public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
+    public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -805,6 +911,8 @@ public static class Larp
         DilihKey => DilihPort,
         VodkaKey => VodkaPort,
         ClancyKey => ClancyPort,
+        SherexKey => SherexPort,
+        GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
         AmdKey => AmdPort,
@@ -1120,6 +1228,159 @@ public static class Larp
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// As LARP_* fixas do JOGAR-sem-launcher.cmd do Sherex AMD (1.15.28), na ordem dele: o FSR 4, o ray tracing em
+    /// hardware (sem ele a Radeon parava com 0x887A0006 uns 10 s depois de entrar no mundo), a fila de cópias e as
+    /// esperas que ele acertou para AMD, e o jogo sem mods. As pastas (shaders, FSR, XeSS, DLSS, dados) o launcher põe à
+    /// parte. O LARP_MNK=0 também é dele: o teclado e o mouse ficam no modo do jogo, não no do VODKA.
+    /// </summary>
+    public static readonly (string Name, string Value)[] SherexDefaults =
+    [
+        ("LARP_FSR_VERSION", "4"), ("LARP_NO_MODS", "1"), ("LARP_LOG", "info"), ("LARP_BORDERLESS_STRETCH", "1"),
+        ("LARP_KEPT_MIPS_MB", "256"), ("LARP_MEM_LOG", "1"), ("LARP_RT", "hardware"), ("LARP_LAZY_PIPELINES", "0"),
+        ("LARP_ULTRAWIDE", "0"), ("LARP_SUBRENDER_WORKERS", "8"), ("LARP_SEND_AS_PREPARED", "1"), ("LARP_SEND_AS_PREPARED_MIN_WEIGHT", "256"),
+        ("LARP_RT_FAST_TRACE", "0"), ("LARP_ALIAS_DIRECT", "0"), ("LARP_PLACE_MOVE", "0"), ("LARP_ASYNC_COMPUTE", "0"),
+        ("LARP_DEFER_LISTS", "1"), ("LARP_RT_HOLD_FRAMES", "300"), ("LARP_RESIDENCY_ALIAS_POOL", "0"), ("LARP_ANTILAG", "1"), ("LARP_MNK", "0"),
+    ];
+
+    /// <summary>
+    /// As do Sherex AMD: as de abertura do VODKA (o motor é o mesmo, base 0.5.5: resolução, V-Sync, idioma do jogo, faixa
+    /// dos pipelines, painel) e as linhas do F10 com variável, só com FSR (sem DLSS nem Reflex, que são da NVIDIA). O
+    /// console e a memória para texturas começam como o .cmd deles: Series S e 2500 MB. Sem a da geração de quadros com
+    /// o mod menu: o Sherex abre sem mods.
+    /// </summary>
+    public static readonly VictoryOption[] SherexOptions = Assemble(
+        [.. OpenPool(dlss: false), .. VodkaBase,
+         VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do Sherex)"), ("x", "Series X")] },
+         VodkaBase.First(o => o.Var == "LP_BUDGET") with
+         {
+             Help = "Quanto da memória da placa o jogo usa para texturas e geometria. O Sherex abre com 2500 MB, o conselho do larp para placas de 8 GB. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe; numa placa de 12 GB ou mais, dá para subir.",
+             Values = [("", "2500 MB (padrão do Sherex)"), ("4000", "4000 MB"), ("3000", "3000 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")],
+         },
+         new("LP_FSRVER", "Versão do FSR", "O Sherex usa o FSR 4. O FSR 3.1 é para quando o 4 dá problema (ou numa placa sem ele, como as RX 6000 e mais antigas).", [("", "FSR 4 (padrão do Sherex)"), ("3.1", "FSR 3.1")]),
+         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa.",
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")])],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_PROMPTS", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+
+    /// <summary>
+    /// As opções do Port Gellhorn: as que o launcher dele tem (o console, o tamanho no Series S, a janela, a versão do FSR,
+    /// teclado e mouse, a abertura) e a memória para texturas. O resto o F10 guarda no settings.ini, como lá.
+    /// </summary>
+    public static readonly VictoryOption[] GellhornOptions = Assemble(
+        [.. OpenPool(dlss: false), .. VodkaBase,
+         VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do Gellhorn)"), ("x", "Series X")] },
+         new("LP_RES", "Resolução no Series S", "O tamanho da imagem no Series S. Só estes dois: com outro, o jogo para no primeiro quadro (o Gellhorn mediu). No Series X, vale a do jogo.",
+             [("", "1920 × 1080 (padrão)"), ("2560x1440", "2560 × 1440")]),
+         new("LP_FSRVER", "Versão do FSR", "O preset do Gellhorn usa o FSR 3.1. O FSR 4 só nas Radeon RX 9000.", [("", "FSR 3.1 (padrão do Gellhorn)"), ("4", "FSR 4")]),
+         new("LP_FPS", "Limite de fps", "No padrão, vale o do menu do jogo (F10), que o Gellhorn começa em 60.",
+             [("", "Como está no jogo (F10)"), ("30", "30"), ("40", "40"), ("60", "60"), ("90", "90"), ("120", "120"), ("144", "144")]),
+         new("LP_BUDGET", "Memória para texturas", "Quanto da memória da placa o jogo usa para texturas e geometria. No automático, 2500 MB numa RX 7600 (o conselho do larp para placas de 8 GB) e a do jogo nas outras. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe.",
+             [("", "Automático"), ("4000", "4000 MB"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")]),
+         new("LP_CARD", "Ajustes da RX 7600", "O preset do Gellhorn tem duas linhas só para a placa em que foi medido (RX 7600 de 8 GB): 512 MB de mips guardados e 2500 MB para texturas. No automático, só nessa placa.",
+             [("", "Automático (só numa RX 7600)"), ("1", "Sempre (outra placa de 8 GB)"), ("0", "Nunca")]),
+         new("LP_INPUT", "Entrada", "O padrão do Gellhorn: a câmera no mouse desde o primeiro clique, os ícones de teclado e o W e o S dirigindo. No automático, o do larp: teclado e mouse até um controle ser usado.",
+             [("", "Teclado e mouse (padrão do Gellhorn)"), ("auto", "Automático"), ("pad", "Só controle")])],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW"]),
+        ("QUALIDADE", ["LP_FSRVER"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET", "LP_CARD"]),
+        ("CONTROLES", ["LP_INPUT", "LP_PROMPTS"]),
+        ("JOGO", ["LP_INTRO"])]);
+
+    /// <summary>Uma linha do preset do Gellhorn: NAME=value, e se o comentário de cima começa com "This card only".</summary>
+    public sealed record GellhornLine(string Name, string Value, bool ThisCardOnly);
+
+    /// <summary>
+    /// As quatro LARP_* que o F10 também muda: o Gellhorn guarda no settings.ini (com estes nomes) e nunca passa como
+    /// variável, que ganharia do que a pessoa escolheu no jogo (o SHARED do settings.rs deles).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> GellhornShared = new Dictionary<string, string>
+    {
+        ["LARP_UPSCALER"] = "upscaler",
+        ["LARP_UPSCALER_SCALE"] = "upscaler_mode",
+        ["LARP_FRAME_GENERATION"] = "frame_generation",
+        ["LARP_FRAME_RATE"] = "frame_rate",
+    };
+
+    /// <summary>
+    /// O presets\larp-rx7600.txt lido como o preset() do settings.rs deles: cada NAME=value com os comentários logo acima
+    /// (uma linha sem nada separa). Só nomes LARP_* ou argumentos "--" e valores de uma palavra, que vão para o
+    /// ambiente e para a linha de comando. Sem o arquivo (pacote antigo ou mexido), nada.
+    /// </summary>
+    public static List<GellhornLine> GellhornPreset(string file)
+    {
+        var lines = new List<GellhornLine>();
+        string text;
+        try { text = File.ReadAllText(file); }
+        catch { return lines; }
+        var why = "";
+        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('#')) why += line[1..].Trim();
+            else if (line.Split('=', 2) is [var name, var value]
+                && System.Text.RegularExpressions.Regex.IsMatch(name, "^(LARP_[A-Z0-9_]+|--[a-z][a-z-]*)$")
+                && System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z0-9._-]+$"))
+            {
+                lines.Add(new(name, value, why.StartsWith("This card only", StringComparison.Ordinal)));
+                why = "";
+            }
+            else why = "";
+        }
+        return lines;
+    }
+
+    /// <summary>
+    /// O settings.ini com o que o preset do Gellhorn tem para as quatro chaves do F10 (GellhornShared), só onde ainda não
+    /// tem valor (vazio e "default" contam como nada: o with_shared deles), e sem escala 1 no Series S (o safe deles).
+    /// Uma chave nova entra no fim da seção [picture], como o menu do larp grava. Devolve o texto novo.
+    /// </summary>
+    public static string GellhornIni(string current, IEnumerable<GellhornLine> preset, bool seriesS)
+    {
+        var lines = current.TrimStart('\uFEFF').Replace("\r\n", "\n").Split('\n').ToList();
+        if (lines is [""]) lines.Clear();
+        while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+        static (string Key, string Value)? Entry(string l)
+        {
+            var t = l.Trim();
+            if (t.Length == 0 || t[0] is ';' or '#' or '[' || t.Split('=', 2) is not [var k, var v]) return null;
+            return (k.Trim(), v.Split(';', '#')[0].Trim());
+        }
+        string? Get(string key) => lines.Select(Entry).LastOrDefault(e => e?.Key == key)?.Value is { Length: > 0 } v && v != "default" ? v : null;
+        void Set(string key, string value)
+        {
+            var line = $"{key} = {value}";
+            var at = lines.FindLastIndex(l => Entry(l)?.Key == key);
+            if (at >= 0) { lines[at] = line; return; }
+            var start = lines.FindIndex(l => l.Trim() == "[picture]");
+            if (start < 0)
+            {
+                if (lines.Count > 0) lines.Add("");
+                lines.Add("[picture]");
+                lines.Add(line);
+                return;
+            }
+            var end = lines.FindIndex(start + 1, l => l.Trim().StartsWith('['));
+            if (end < 0) end = lines.Count;
+            var after = Enumerable.Range(start + 1, end - start - 1).Reverse().FirstOrDefault(i => Entry(lines[i]) is not null, start);
+            lines.Insert(after + 1, line);
+        }
+        var changed = false;
+        foreach (var l in preset)
+            if (GellhornShared.TryGetValue(l.Name, out var key) && Get(key) is null) { Set(key, l.Value); changed = true; }
+        // o Series S não abre com a escala 1 (+0x2219650): o modo do preset no lugar
+        if (seriesS && Get("upscaler_mode") is { } mode && (mode.Equals("native", StringComparison.OrdinalIgnoreCase)
+            || double.TryParse(mode, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scale) && scale >= 1))
+        {
+            Set("upscaler_mode", preset.FirstOrDefault(l => l.Name == "LARP_UPSCALER_SCALE")?.Value ?? "performance");
+            changed = true;
+        }
+        return changed ? string.Join("\n", lines) + "\n" : current;
+    }
 
     /// <summary>
     /// O que do Clancy só existe no settings.ini (sem variável): as melhorias de textura por quadro e a qualidade ultra,

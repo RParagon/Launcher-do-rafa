@@ -514,6 +514,83 @@ static class PortwatchTests
         var csrc = PortSource.Clancy(new Config());
         check(csrc.MirrorOnly && csrc.SubDir == "clancy" && csrc.ExeName == "clancy.exe" && csrc.MirrorPrefix == "clancy-", "Clancy: installs from the backups here");
 
+        // Sherex AMD (lyrio4148-code/Sherex-AMD): o vodka.exe na raiz do pacote, como o JOGAR-sem-launcher.cmd deles
+        var sh = Larp.Of(Larp.SherexKey);
+        check(Larp.Is(Larp.SherexKey) && sh == Larp.SherexPort && sh.Sherex && !sh.Vodka && !sh.Nvidia && sh.ExeFile == "vodka.exe" && Path.GetFileName(sh.DefaultHome) == "sherex-amd",
+              "Sherex: its own larp port, vodka.exe, %LOCALAPPDATA%\\sherex-amd");
+        var shexe = Path.Combine(game, "sherex-amd", "vodka.exe");
+        Put(game, "sherex-amd/vodka.exe", "x");
+        Put(game, "vodka/vodka.exe", "x"); // o VODKA instalado ao lado não pode ser confundido com o Sherex
+        check(sh.Exe(game, null) == shexe && LarpPort.PackageDir(shexe) == Path.Combine(game, "sherex-amd"), "Sherex: finds sherex-amd\\vodka.exe");
+        var shp = sh.PlayInfo(shexe, game, new Dictionary<string, string>());
+        check(string.Join(' ', shp.ArgumentList.Skip(2)) == "--execute --console series-s --stream-budget 2500 -- -skipToIIS" && shp.ArgumentList[0] == "run",
+              "Sherex: arguments as the .cmd: " + string.Join(' ', shp.ArgumentList));
+        check(shp.Environment["LARP_SHADER_REPLACE"] == Path.Combine(game, "sherex-amd", "shader-replace-amd-wide") && shp.Environment["LARP_FSR_PATH"] == Path.Combine(game, "sherex-amd", "fsr")
+              && shp.Environment["LARP_FSR_VERSION"] == "4" && shp.Environment["LARP_RT"] == "hardware" && shp.Environment["LARP_RT_HOLD_FRAMES"] == "300" && shp.Environment["LARP_KEPT_MIPS_MB"] == "256"
+              && shp.Environment["LARP_NO_MODS"] == "1" && shp.Environment["LARP_GAME_DIR"] == game.TrimEnd('\\', '/') && shp.Environment["LARP_DATA_DIR"] == sh.DataDir
+              && !shp.Environment.ContainsKey("LARP_TRAINER") && !shp.Environment.ContainsKey("LARP_DS_TRIGGERS") && shp.Environment["NO_COLOR"] == "1",
+              "Sherex: the .cmd's environment");
+        var shp2 = sh.PlayInfo(shexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_BUDGET"] = "3000", ["LP_FSRVER"] = "3.1", ["LP_RES"] = "2560x1440", ["LP_LANG"] = "pt-BR", ["LP_INTRO"] = "1" });
+        check(string.Join(' ', shp2.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 3000 --" && shp2.Environment["LARP_FSR_VERSION"] == "3"
+              && shp2.Environment["LARP_RESOLUTION"] == "2560x1440" && shp2.Environment["LARP_GAME_LANGUAGE"] == "pt-BR" && !shp2.Environment.ContainsKey("LARP_LANGUAGE"),
+              "Sherex: CONFIGURAR wins over the .cmd's defaults: " + string.Join(' ', shp2.ArgumentList));
+        check(sh.HeapWanted(new Dictionary<string, string>()) is null && !sh.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS")
+              && !sh.Options.Any(o => o.Values.Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal))), "Sherex: nothing of NVIDIA's");
+        var shsrc = PortSource.Sherex(new Config());
+        check(shsrc.MirrorOnly && shsrc.SubDir == "sherex-amd" && shsrc.ExeName == "vodka.exe" && shsrc.MirrorPrefix == "sherex-"
+              && !shsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix, StringComparison.Ordinal), "Sherex: installs from its own backups");
+
+        // Port Gellhorn (luannzin/port-gellhorn): o larp.exe na raiz, com o preset do pacote, como o play.rs deles
+        var gh = Larp.Of(Larp.GellhornKey);
+        check(Larp.Is(Larp.GellhornKey) && gh == Larp.GellhornPort && gh.Gellhorn && !gh.Nvidia && gh.ExeFile == "larp.exe" && Path.GetFileName(gh.DefaultHome) == "port-gellhorn",
+              "Gellhorn: its own larp port, larp.exe, %LOCALAPPDATA%\\port-gellhorn");
+        var ghexe = Path.Combine(game, "port-gellhorn", "larp.exe");
+        Put(game, "port-gellhorn/larp.exe", "x");
+        Put(game, "port-gellhorn/presets/larp-rx7600.txt", string.Join("\n",
+            "# The settings of one small PC on larp.", "", "# FSR upscales.", "LARP_UPSCALER=fsr", "# Half size.", "LARP_UPSCALER_SCALE=performance",
+            "LARP_FRAME_GENERATION=off", "LARP_FRAME_RATE=60", "", "# In every run of ours here:", "LARP_SSE4A_PATCH=1", "# Ported:", "# two lines of why.", "LARP_WAIT_SPIN_US=50",
+            "LARP_FSR_VERSION=3", "LARP_NO_MODS=1", "NOT_LARP=1", "LARP_BAD=two words", "",
+            "# This card only: at most 512 MB of unused mips.", "LARP_KEPT_MIPS_MB=512", "# This card only: streamed textures keep within 2500 MB.", "--stream-budget=2500", ""));
+        check(gh.Exe(game, null) == ghexe && LarpPort.PackageDir(ghexe) == Path.Combine(game, "port-gellhorn"), "Gellhorn: finds port-gellhorn\\larp.exe");
+        var ghPreset = Larp.GellhornPreset(LarpPort.GellhornPresetFile(ghexe));
+        check(ghPreset.Count == 10 && ghPreset.Single(l => l.Name == "LARP_KEPT_MIPS_MB").ThisCardOnly && ghPreset.Single(l => l.Name == "--stream-budget") is { Value: "2500", ThisCardOnly: true }
+              && !ghPreset.Single(l => l.Name == "LARP_WAIT_SPIN_US").ThisCardOnly && !ghPreset.Any(l => l.Name is "NOT_LARP" or "LARP_BAD"),
+              "Gellhorn: reads the preset as their settings.rs (" + ghPreset.Count + " lines)");
+        var ghp = gh.PlayInfo(ghexe, game, new Dictionary<string, string>());
+        check(string.Join(' ', ghp.ArgumentList.Skip(2)) == "--execute --console series-s" && ghp.ArgumentList[0] == "run", "Gellhorn: arguments as play.rs (no budget off the RX 7600, no title args): " + string.Join(' ', ghp.ArgumentList));
+        var ghe = ghp.Environment;
+        check(ghe["LARP_SSE4A_PATCH"] == "1" && ghe["LARP_WAIT_SPIN_US"] == "50" && ghe["LARP_FSR_VERSION"] == "3" && ghe["LARP_NO_MODS"] == "1"
+              && !ghe.ContainsKey("LARP_KEPT_MIPS_MB") && !ghe.ContainsKey("LARP_UPSCALER") && !ghe.ContainsKey("LARP_UPSCALER_SCALE") && !ghe.ContainsKey("LARP_FRAME_GENERATION") && !ghe.ContainsKey("LARP_FRAME_RATE")
+              && ghe["LARP_RESOLUTION"] == "1920x1080" && ghe["LARP_CONTROLS"] == "mnk" && ghe["LARP_KEYBOARD_DRIVING"] == "1" && ghe["LARP_SKIP_INTRO"] == "1"
+              && ghe["LARP_GAME_DIR"] == game.TrimEnd('\\', '/') && ghe["LARP_DATA_DIR"] == gh.DataDir && ghe["NO_COLOR"] == "1" && ghe["LARP_FSR_PATH"] == Path.Combine(game, "port-gellhorn", "fsr")
+              && !ghe.ContainsKey("LARP_TRAINER") && !ghe.ContainsKey("LARP_DS_TRIGGERS") && !ghe.ContainsKey("LARP_DLSS_PATH"),
+              "Gellhorn: the preset's environment, without F10's four and the card-only lines");
+        var ghp2 = gh.PlayInfo(ghexe, game, new Dictionary<string, string> { ["LP_CARD"] = "1" });
+        check(string.Join(' ', ghp2.ArgumentList.Skip(2)) == "--execute --console series-s --stream-budget 2500" && ghp2.Environment["LARP_KEPT_MIPS_MB"] == "512",
+              "Gellhorn: the RX 7600's lines when asked: " + string.Join(' ', ghp2.ArgumentList));
+        var ghp3 = gh.PlayInfo(ghexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_BUDGET"] = "3000", ["LP_FSRVER"] = "4", ["LP_FPS"] = "40", ["LP_INPUT"] = "auto", ["LP_INTRO"] = "1", ["LP_RES"] = "2560x1440" });
+        check(string.Join(' ', ghp3.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 3000" && ghp3.Environment["LARP_FSR_VERSION"] == "4" && ghp3.Environment["LARP_FRAME_RATE"] == "40"
+              && !ghp3.Environment.ContainsKey("LARP_CONTROLS") && !ghp3.Environment.ContainsKey("LARP_KEYBOARD_DRIVING") && !ghp3.Environment.ContainsKey("LARP_SKIP_INTRO") && !ghp3.Environment.ContainsKey("LARP_RESOLUTION"),
+              "Gellhorn: CONFIGURAR wins over the preset: " + string.Join(' ', ghp3.ArgumentList));
+        var ghp4 = gh.PlayInfo(ghexe, game, new Dictionary<string, string> { ["LP_RES"] = "2560x1440", ["LP_INPUT"] = "pad", ["LP_CARD"] = "0" });
+        check(ghp4.Environment["LARP_RESOLUTION"] == "2560x1440" && ghp4.Environment["LARP_CONTROLS"] == "pad" && !ghp4.Environment.ContainsKey("LARP_KEYBOARD_DRIVING"), "Gellhorn: 1440p on Series S, gamepad only");
+        check(LarpPort.GellhornThisCard("AMD Radeon RX 7600 31.0.24033.1003", "") && LarpPort.GellhornThisCard("AMD Radeon RX 7600", "")
+              && !LarpPort.GellhornThisCard("AMD Radeon RX 7600 XT 31.0.24033.1003", "") && !LarpPort.GellhornThisCard("AMD Radeon RX 7600S 31.0", "")
+              && LarpPort.GellhornThisCard("Intel(R) UHD Graphics 630 31.0 | AMD Radeon RX 7600 31.0", "") && !LarpPort.GellhornThisCard("AMD Radeon RX 7600 31.0", "0")
+              && LarpPort.GellhornThisCard("", "1"), "Gellhorn: the RX 7600 alone, as their pc.rs measured()");
+        var ghIni = Larp.GellhornIni("; larp\n[picture]\nupscaler = default\nframe_rate = 30 ; mine\n\n[untested]\ntaa = on\n", ghPreset, seriesS: true);
+        check(ghIni == "; larp\n[picture]\nupscaler = fsr\nframe_rate = 30 ; mine\nupscaler_mode = performance\nframe_generation = off\n\n[untested]\ntaa = on\n",
+              "Gellhorn: settings.ini gets the preset only where nothing was chosen: " + ghIni);
+        check(Larp.GellhornIni("[picture]\nupscaler = fsr\nupscaler_mode = native\nframe_generation = 2x\nframe_rate = 60\n", ghPreset, seriesS: true).Contains("upscaler_mode = performance\n")
+              && Larp.GellhornIni("[picture]\nupscaler = fsr\nupscaler_mode = 1.0\nframe_generation = 2x\nframe_rate = 60\n", ghPreset, seriesS: true).Contains("upscaler_mode = performance\n")
+              && Larp.GellhornIni("[picture]\nupscaler = fsr\nupscaler_mode = native\nframe_generation = 2x\nframe_rate = 60\n", ghPreset, seriesS: false) == "[picture]\nupscaler = fsr\nupscaler_mode = native\nframe_generation = 2x\nframe_rate = 60\n"
+              && Larp.GellhornIni("", ghPreset, seriesS: true) == "[picture]\nupscaler = fsr\nupscaler_mode = performance\nframe_generation = off\nframe_rate = 60\n",
+              "Gellhorn: no render scale of 1 on Series S; a new file");
+        check(!gh.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS" or "LP_UPSCALER" or "LP_FRAMEGEN") && !gh.Options.Any(o => o.Values.Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal)))
+              && gh.HeapWanted(new Dictionary<string, string>()) is null, "Gellhorn: nothing of NVIDIA's, F10's own in settings.ini");
+        var ghsrc = PortSource.Gellhorn(new Config());
+        check(ghsrc.MirrorOnly && ghsrc.SubDir == "port-gellhorn" && ghsrc.ExeName == "larp.exe" && ghsrc.MirrorPrefix == "gellhorn-", "Gellhorn: installs from its own backups");
+
         // 4 Players Co-op (vyksav/4PlayersCoop): o larp v1.2.4 com o bin\larp-coop.exe e o ScriptHook VI do mod em runtime\shvi
         var c4 = Larp.Of(Larp.Coop4Key);
         check(Larp.Is(Larp.Coop4Key) && c4 == Larp.Coop4Port && c4.Coop4 && !c4.Nvidia && c4.ExeFile == "larp-coop.exe" && Path.GetFileName(c4.DefaultHome) == "coop4", "4 Players Co-op: its own larp port, larp-coop.exe");

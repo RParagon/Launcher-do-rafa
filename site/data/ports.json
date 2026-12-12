@@ -1,0 +1,522 @@
+[
+ {
+  "key": "donnie",
+  "name": "Donnie",
+  "by": "RParagon",
+  "url": "https://github.com/RParagon/Donnie",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "Menu F1"
+  ],
+  "desc": "O port do próprio Launcher do Rafa. Nasceu do sixmoon 1.1.7, com menu F1 próprio e a pré-tradução dos shaders feita pelo launcher.",
+  "color": "#FF2F93",
+  "status": "beta",
+  "group": "donnie"
+ },
+ {
+  "key": "donnieamd",
+  "name": "Donnie AMD",
+  "by": "RParagon",
+  "url": "https://github.com/RParagon/Donnie",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR 4"
+  ],
+  "desc": "O Donnie para Radeon RX 6000 ou mais nova, na base do jaxe AMD, o port que mais funciona nas AMD pelos dados do launcher. FSR 4 e ajuste automático pela placa.",
+  "color": "#FF2F93",
+  "status": "beta",
+  "group": "donnie"
+ },
+ {
+  "key": "donniealpha",
+  "name": "Donnie Alpha",
+  "by": "RParagon",
+  "url": "https://github.com/RParagon/Donnie",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA",
+   "DLSS",
+   "Frame Gen"
+  ],
+  "desc": "O Donnie na base do larp, com correções para as quedas mais comuns que o painel do launcher mostrou. Visual do Donnie no menu F10, pasta e saves só dele.",
+  "color": "#7A3FFF",
+  "status": "alpha",
+  "group": "donnie"
+ },
+ {
+  "key": "donniealphaamd",
+  "name": "Donnie Alpha AMD",
+  "by": "RParagon",
+  "url": "https://github.com/RParagon/Donnie",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR",
+   "Frame Gen"
+  ],
+  "desc": "O Donnie Alpha para Radeon: a base AMD do larp, com as mesmas correções e uma proteção em volta do compilador do driver AMD.",
+  "color": "#24D6C5",
+  "status": "alpha",
+  "group": "donnie"
+ },
+ {
+  "key": "larp",
+  "name": "larp · LarpCity",
+  "by": "larpcity",
+  "url": "https://git.larpcity.xyz/larpcity/larp",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA",
+   "DLSS",
+   "Frame Gen",
+   "Reflex"
+  ],
+  "desc": "O larp da comunidade (Community Enhanced Fork, da LarpCity): roda no D3D12 do PC, com DLSS, geração de quadros, Reflex e o menu F10. O mais jogado do launcher e do PortWatch.",
+  "color": "#4FB0FF",
+  "status": "",
+  "group": "main",
+  "mods": true,
+  "pw": "larpcity/larp",
+  "aka": "LarpCity"
+ },
+ {
+  "key": "larpamd",
+  "name": "larp AMD · LarpCity",
+  "by": "larpcity",
+  "url": "https://git.larpcity.xyz/larpcity/larp",
+  "vendor": "amd",
+  "tags": [
+   "AMD",
+   "FSR",
+   "Frame Gen"
+  ],
+  "desc": "O mesmo larp compilado para Radeon, com FSR e geração de quadros no menu F10. 16 GB de vídeo ou mais vão no Series X; de 8 a 12, no Series S.",
+  "color": "#FF8A3D",
+  "status": "teste",
+  "group": "main",
+  "mods": true,
+  "aka": "LarpCity AMD"
+ },
+ {
+  "key": "vodka",
+  "name": "VODKA",
+  "by": "skuza-oss",
+  "url": "https://github.com/skuza-oss/vodka",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "DLSS",
+   "Ultrawide"
+  ],
+  "desc": "Fork do larp feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Sai versão nova quase todo dia, e o launcher atualiza sozinho. Só NVIDIA RTX.",
+  "color": "#7FD4FF",
+  "status": "novo",
+  "group": "main",
+  "mods": true,
+  "pw": "skuza-oss/vodka",
+  "aka": "Vodka"
+ },
+ {
+  "key": "clancy",
+  "name": "Clancy",
+  "by": "ka1qux",
+  "url": "https://github.com/ka1qux/clancy-larp",
+  "vendor": "both",
+  "tags": [
+   "AMD",
+   "NVIDIA",
+   "Intel Arc",
+   "FSR 4"
+  ],
+  "desc": "Sobre o larp AMD, para qualquer placa moderna com 8 GB ou mais: imagem no tamanho do monitor, FSR 3.1 e 4, DLSS, geração de quadros e HDR.",
+  "color": "#F2C14E",
+  "status": "novo",
+  "group": "main",
+  "pw": "ka1qux/clancy-larp"
+ },
+ {
+  "key": "larpdilih",
+  "name": "larp DILIH",
+  "by": "RicerBoy",
+  "url": "https://github.com/RicerBoy/DropItLikeItsHot",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA",
+   "Frame Gen",
+   "HDR"
+  ],
+  "desc": "O larp com o trabalho do DropItLikeItsHot: geração de quadros (DLSS FG nas RTX 40/50, FSR FG nas outras), HDR e controle.",
+  "color": "#FF5A36",
+  "status": "novo",
+  "group": "main",
+  "mods": true
+ },
+ {
+  "key": "larpice",
+  "name": "larp iceboerg",
+  "by": "iceboerg00",
+  "url": "https://github.com/iceboerg00/larp-amd",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR",
+   "Frame Gen"
+  ],
+  "desc": "Fork do larp feito para Radeon RX 6000, 7000 e 9000, com correções próprias para as quedas dessas placas.",
+  "color": "#8AD8FF",
+  "status": "teste",
+  "group": "main",
+  "mods": true,
+  "pw": "iceboerg00/larp-amd",
+  "aka": "larp-amd"
+ },
+ {
+  "key": "sixmoon3",
+  "name": "sixmoon 3",
+  "by": "srmooon",
+  "url": "https://github.com/srmooon/sixmoon3",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA",
+   "10 GB+",
+   "DLSS"
+  ],
+  "desc": "A terceira geração do sixmoon, refeita sobre o motor do larp: bem mais leve, com saves na nuvem, conquistas e loja de mods. NVIDIA com 10 GB ou mais.",
+  "color": "#C9B8FF",
+  "status": "novo",
+  "group": "main",
+  "mods": true
+ },
+ {
+  "key": "coop4",
+  "name": "4 Players Co-op",
+  "by": "vyksav",
+  "url": "https://github.com/vyksav/4PlayersCoop",
+  "vendor": "both",
+  "tags": [
+   "Mesma tela",
+   "2 a 4 jogadores",
+   "Parsec"
+  ],
+  "desc": "O modo história em co-op na mesma tela: de 2 a 4 pessoas no mesmo PC, cada uma com seu controle. De longe, dá para jogar pelo Parsec.",
+  "color": "#F58C1A",
+  "status": "novo",
+  "group": "main"
+ },
+ {
+  "key": "nvidia",
+  "name": "Victory NVIDIA",
+  "by": "trustno1-coder",
+  "url": "https://github.com/trustno1-coder/VIctory-NVIDIA",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "GTX 16",
+   "DLSS"
+  ],
+  "desc": "O port que começou tudo: placas NVIDIA RTX e GTX 16, com DLSS, geração de quadros e o menu F1 completo.",
+  "color": "#338CED",
+  "status": "",
+  "group": "main",
+  "pw": "trustno1-coder/VIctory-NVIDIA"
+ },
+ {
+  "key": "darner",
+  "name": "Darner",
+  "by": "tyr0nsur",
+  "url": "https://github.com/tyr0nsur/Darner",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "DLSS",
+   "Ray tracing"
+  ],
+  "desc": "O Victory NVIDIA com o nome novo, do mesmo autor, e o trabalho mais recente: DLSS, geração de quadros, ray tracing e o menu F1.",
+  "color": "#5CEBFF",
+  "status": "",
+  "group": "main",
+  "mods": true,
+  "pw": "Darner"
+ },
+ {
+  "key": "sixmoon",
+  "name": "sixmoon",
+  "by": "srmooon",
+  "url": "https://github.com/srmooon/sixmoon",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "Menu F1"
+  ],
+  "desc": "Port para NVIDIA RTX com menu F1 próprio e a pré-tradução dos shaders no launcher.",
+  "color": "#00A888",
+  "status": "",
+  "group": "main",
+  "pw": "srmooon/sixmoon"
+ },
+ {
+  "key": "vamd",
+  "name": "VIctory AMD (jaxe)",
+  "by": "eikkapine",
+  "url": "https://github.com/eikkapine/jaxe",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR 4"
+  ],
+  "desc": "Uma versão do XEN com FSR 4 também nas RX 6000/7000, ajuste automático pela placa e mouse e teclado no carro.",
+  "color": "#D8434F",
+  "status": "",
+  "group": "main",
+  "mods": true,
+  "pw": "eikkapine/victory-amd",
+  "aka": "jaxe"
+ },
+ {
+  "key": "amd",
+  "name": "RAZDA4A XEN",
+  "by": "crossducking",
+  "url": "https://github.com/crossducking/RAZDA4A-XEN",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR"
+  ],
+  "desc": "Para Radeon RX 6000, 7000 e 9000, com FSR, geração de quadros e as opções do launcher do XEN.",
+  "color": "#E76624",
+  "status": "",
+  "group": "main"
+ },
+ {
+  "key": "bogdy",
+  "name": "VIctory Bogdy",
+  "by": "ByBogdy",
+  "url": "https://github.com/ByBogdy/victory-bogdy",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 6000+",
+   "FSR 4"
+  ],
+  "desc": "Para Radeon RX 6000 ou mais nova, com FSR 4, geração de quadros, ray tracing e menu F1 em português.",
+  "color": "#E0B341",
+  "status": "teste",
+  "group": "main",
+  "pw": "ByBogdy/victory-bogdy"
+ },
+ {
+  "key": "oldwolf",
+  "name": "Old Wolf",
+  "by": "bymsec",
+  "url": "https://github.com/bymsec/victory-rx580",
+  "vendor": "both",
+  "tags": [
+   "RX 580",
+   "GTX 10"
+  ],
+  "desc": "Para placas antigas sem mesh shaders, como a RX 580 8 GB: de 10 a 18 fps, com cortes de qualidade ajustáveis.",
+  "color": "#C0C8D8",
+  "status": "teste",
+  "group": "main",
+  "pw": "bymsec/victory-rx580"
+ },
+ {
+  "key": "whipamd",
+  "name": "Whiplash AMD",
+  "by": "time Whiplash",
+  "url": "https://github.com/RParagon/Launcher-do-rafa",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 7000+",
+   "Ray tracing"
+  ],
+  "desc": "Fork do VIctory para Radeon RDNA 3 ou mais nova, com o ray tracing do Series X e o FSR 4K. Pede muita RAM.",
+  "color": "#F0532D",
+  "status": "teste",
+  "group": "main"
+ },
+ {
+  "key": "whipnv",
+  "name": "Whiplash NVIDIA",
+  "by": "time Whiplash",
+  "url": "https://github.com/RParagon/Launcher-do-rafa",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "DLSS",
+   "Frame Gen"
+  ],
+  "desc": "Fork do VIctory para NVIDIA RTX, com DLSS e geração de quadros até 6x nas RTX 50.",
+  "color": "#5BC236",
+  "status": "teste",
+  "group": "main"
+ },
+ {
+  "key": "minivi",
+  "name": "MiniXS",
+  "by": "Androtim",
+  "url": "https://github.com/Androtim/MiniXS",
+  "vendor": "both",
+  "tags": [
+   "8 GB",
+   "DLSS",
+   "FSR"
+  ],
+  "desc": "O antigo MiniVI refeito sobre o larp: gasta pouca memória e se ajusta sozinho às placas de 8 a 16 GB.",
+  "color": "#FFB4A2",
+  "status": "teste",
+  "group": "old",
+  "pw": "Androtim/MiniXS",
+  "aka": "MiniVI"
+ },
+ {
+  "key": "turing",
+  "name": "VIctory-Turing",
+  "by": "AirKyzzZ",
+  "url": "https://github.com/AirKyzzZ/VIctory-Turing",
+  "vendor": "nvidia",
+  "tags": [
+   "RTX 20",
+   "6 GB",
+   "FSR 3"
+  ],
+  "desc": "O Victory ajustado para os PCs mais comuns: RTX 20, placa de 6 GB e 16 GB de RAM.",
+  "color": "#7FE0C2",
+  "status": "teste",
+  "group": "old"
+ },
+ {
+  "key": "leila",
+  "name": "Leila",
+  "by": "tshadofr",
+  "url": "https://github.com/tshadofr/Leila",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "DLSS"
+  ],
+  "desc": "O Victory NVIDIA com 32 patches: mais leve no processador, sem cenas pretas nem manchas na água, e mod menu próprio.",
+  "color": "#E8A33D",
+  "status": "",
+  "group": "old",
+  "pw": "tshadofr/Leila"
+ },
+ {
+  "key": "revictory",
+  "name": "ReVIctory",
+  "by": "ReTerryDavis",
+  "url": "https://github.com/ReTerryDavis/ReVIctory",
+  "vendor": "amd",
+  "tags": [
+   "AMD RX 9000",
+   "FSR 4"
+  ],
+  "desc": "Feito para Radeon RX 9000 (RDNA 4), mirando 30 fps firmes, com FSR 4, geração de quadros e ray tracing.",
+  "color": "#9B5CFF",
+  "status": "",
+  "group": "old",
+  "mods": true,
+  "pw": "ReTerryDavis/ReVIctory"
+ },
+ {
+  "key": "scarlett",
+  "name": "ScarlettPort",
+  "by": "ZigZagBoi1",
+  "url": "https://github.com/ZigZagBoi1/ScarlettPort",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "DLSS"
+  ],
+  "desc": "Runtime próprio baseado no Victory, com DLSS, geração de quadros e importação de save do PS5.",
+  "color": "#FF2D95",
+  "status": "",
+  "group": "old"
+ },
+ {
+  "key": "mandy",
+  "name": "mandy",
+  "by": "ProjectLeonida",
+  "url": "https://github.com/ProjectLeonida/mandy",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "Trainer F4"
+  ],
+  "desc": "A continuação do Leonida, com menu F1, trainer no F4 e Frame Generation.",
+  "color": "#E236AA",
+  "status": "teste",
+  "group": "old",
+  "pw": "ProjectLeonida/mandy"
+ },
+ {
+  "key": "foxhound",
+  "name": "foxhound",
+  "by": "readmet3xt-lab",
+  "url": "https://github.com/readmet3xt-lab/foxhound",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "DLSS"
+  ],
+  "desc": "Port para NVIDIA RTX com DLSS e geração de quadros.",
+  "color": "#C05AD6",
+  "status": "teste",
+  "group": "old",
+  "pw": "readmet3xt-lab/foxhound"
+ },
+ {
+  "key": "coolfox",
+  "name": "cool_fox",
+  "by": "DoubleGhosty",
+  "url": "https://github.com/DoubleGhosty/cool_fox",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "Perfis"
+  ],
+  "desc": "Da família do Victory, com perfis prontos para placas de 4 GB, 8 GB e AMD.",
+  "color": "#D28E05",
+  "status": "",
+  "group": "old"
+ },
+ {
+  "key": "xmem",
+  "name": "VIctory xmem",
+  "by": "lobomfz",
+  "url": "https://github.com/lobomfz/VIctory-xmem",
+  "vendor": "linux",
+  "tags": [
+   "Linux",
+   "AMD",
+   "FSR 4"
+  ],
+  "desc": "O Victory no Linux com placa AMD: um Mesa modificado põe a memória do jogo direto na placa. O launcher prepara tudo pelo setup.sh dele.",
+  "color": "#2EC4B6",
+  "status": "teste",
+  "group": "main",
+  "pw": "lobomfz/VIctory-xmem"
+ },
+ {
+  "key": "larpxmem",
+  "name": "larp-xmem",
+  "by": "DekompileDisDih",
+  "url": "https://git.gtahub.st/github/DekompileDisDih--larp-xmem",
+  "vendor": "linux",
+  "tags": [
+   "Linux",
+   "AMD",
+   "Frame Gen"
+  ],
+  "desc": "O larp no Linux com Radeon RX 6000+, no driver e no Proton comuns. Pede o umu-launcher e um Proton.",
+  "color": "#F25F5C",
+  "status": "teste",
+  "group": "main",
+  "pw": "DekompileDisDih/larp-xmem"
+ }
+]

@@ -31,7 +31,7 @@ public partial class MainWindow
         "scarlett" => ["SCARLETT_", "MIMALLOC_"],
         Bogdy.Key => ["BOGDY_", "VICTORY_", "MIMALLOC_"], // o motor lê BOGDY_*; a camada dele, VICTORY_*
         Larp.AlphaKey or Larp.AlphaAmdKey => ["LARP_", "DONNIE_ALPHA_", "MIMALLOC_"], // as chaves das correções do Donnie Alpha
-        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.Coop4Key or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
+        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.SherexKey or Larp.GellhornKey or Larp.Coop4Key or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
         Larp.Sixmoon3Key => ["SIXMOON_"],
         Larp.ClancyKey => ["CLANCY_", "MIMALLOC_"],
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda

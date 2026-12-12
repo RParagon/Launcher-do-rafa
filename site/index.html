@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Launcher do Rafa · VODKA, larp (LarpCity), Donnie e todos os ports num launcher só</title>
+  <meta name="description" content="Launcher grátis e de código aberto que instala, atualiza e protege os ports de GTA VI para PC: VODKA, larp (LarpCity), larp AMD, Clancy, Donnie e mais 20, para NVIDIA e AMD, com mods em 1 clique.">
+  <meta name="keywords" content="VODKA, LarpCity, larp, larp AMD, Clancy, Donnie, Darner, PortWatch, mods, mod menu, Kerosene, VISE, launcher, ports, GTA VI PC">
+  <meta name="theme-color" content="#0B0912">
+  <link rel="canonical" href="__SITE_URL__/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Launcher do Rafa">
+  <meta property="og:title" content="Launcher do Rafa · todos os ports num launcher só">
+  <meta property="og:description" content="Instala, atualiza e protege seus ports. Grátis e de código aberto, para Windows e Linux.">
+  <meta property="og:url" content="__SITE_URL__/">
+  <meta property="og:image" content="__SITE_URL__/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/assets/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/img/art/hero.webp" as="image">
+  <link rel="stylesheet" href="/assets/css/site.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Launcher do Rafa","operatingSystem":"Windows 10, Windows 11, Linux","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"license":"https://github.com/RParagon/Launcher-do-rafa/blob/main/LICENSE","downloadUrl":"https://github.com/RParagon/Launcher-do-rafa/releases/latest","image":"__SITE_URL__/assets/img/og.jpg"}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- ====================================================== topo -->
+  <header class="nav" id="topo">
+    <div class="wrap nav__in">
+      <a class="nav__brand" href="#topo" aria-label="Launcher do Rafa, início">
+        <img src="/assets/img/logo-horizontal.png" alt="Launcher do Rafa" width="182" height="42">
+      </a>
+      <nav class="nav__links" aria-label="Seções">
+        <a href="#em-alta">Em alta</a>
+        <a href="#instalar">Como instalar</a>
+        <a href="#placa">Sua placa</a>
+        <a href="#ports">Ports</a>
+        <a href="#mods">Mods</a>
+        <a href="#novidades">Novidades</a>
+        <a href="#faq">Dúvidas</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--ghost btn--sm nav__donate" href="#apoiar"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span>Apoiar</span></a>
+        <a class="btn btn--primary btn--sm" href="#baixar" data-download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Baixar</span></a>
+        <button class="nav__menu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span></button>
+      </div>
+    </div>
+    <div class="nav__drawer" id="menu" hidden>
+      <a href="#em-alta">Em alta agora</a>
+      <a href="#instalar">Como instalar</a>
+      <a href="#placa">Qual port para a minha placa?</a>
+      <a href="#ports">Ports</a>
+      <a href="#mods">Mods</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#apoiar">Apoiar o projeto</a>
+      <a href="#novidades">Novidades</a>
+      <a href="#faq">Dúvidas</a>
+    </div>
+  </header>
+
+  <main id="conteudo">
+  <!-- ====================================================== hero -->
+  <section class="hero" id="baixar">
+    <div class="hero__bg" aria-hidden="true"></div>
+    <div class="wrap hero__in">
+      <div class="hero__text">
+        <p class="live" data-live-hero><span class="live__dot"></span><span data-live-text>Gente jogando agora</span></p>
+        <h1 class="hero__title"><span>Todos os ports.</span><br><span class="grad">Um launcher só.</span></h1>
+        <p class="hero__lead">Ele instala, atualiza e guarda backup dos ports de GTA&nbsp;VI para PC, para placa <strong>NVIDIA</strong> ou <strong>AMD</strong>. Você escolhe o port, aponta a pasta do seu dump e clica em <strong>JOGAR</strong>.</p>
+        <p class="hero__names">Tem <a href="#em-alta">VODKA</a>, <a href="#em-alta">larp (LarpCity)</a>, larp AMD, Clancy, Donnie e mais <span data-more-ports>20</span>, com <a href="#mods">mods em 1 clique</a>.</p>
+
+        <div class="cta" data-cta>
+          <a class="btn btn--primary btn--xl" data-download-main href="https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa.exe">
+            <svg class="i i--lg" aria-hidden="true"><use href="#i-windows"/></svg>
+            <span class="btn__stack"><span class="btn__label" data-dl-label>Baixar para Windows</span><span class="btn__meta" data-dl-meta>Windows 10 e 11 · grátis</span></span>
+          </a>
+          <div class="cta__alt">
+            <a data-download-alt href="https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa-linux-x64"><svg class="i" aria-hidden="true"><use href="#i-linux"/></svg><span data-alt-label>Linux (placa AMD)</span></a>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <a href="https://github.com/RParagon/Launcher-do-rafa/releases" rel="noopener">Todas as versões</a>
+          </div>
+          <p class="cta__mobile" hidden>O launcher é para PC. <button class="link" data-share>Mande o link para você</button> e baixe no computador.</p>
+        </div>
+
+        <ul class="trust" aria-label="Números do projeto">
+          <li><strong data-stat="pcs">9.000+</strong><span>PCs jogaram no último mês</span></li>
+          <li><strong data-stat="ports">29</strong><span>ports num lugar só</span></li>
+          <li><strong data-stat="stars">678</strong><span>estrelas no GitHub</span></li>
+          <li><strong>100%</strong><span>grátis e de código aberto</span></li>
+        </ul>
+      </div>
+
+      <figure class="hero__shot">
+        <div class="window">
+          <img src="/assets/img/telas/biblioteca.webp" srcset="/assets/img/telas/biblioteca-735.webp 735w, /assets/img/telas/biblioteca.webp 1470w" sizes="(max-width: 960px) 92vw, 640px" width="1470" height="870" alt="A Biblioteca do Launcher do Rafa: os ports em cartões, quem está jogando agora e a caixinha de doações">
+        </div>
+        <figcaption class="float-chip float-chip--a"><span class="dot dot--ok"></span>Donnie · 97% sem cair</figcaption>
+        <figcaption class="float-chip float-chip--b"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Atualizou sozinho</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================== aviso do jogo -->
+  <div class="wrap">
+    <aside class="notice" role="note">
+      <svg class="i i--lg" aria-hidden="true"><use href="#i-shield"/></svg>
+      <p><strong>O launcher não tem nem baixa nenhum arquivo do jogo.</strong> Os ports rodam o <strong>seu próprio dump</strong> do build de Xbox Series (v1.0.2.1), a pasta que tem o <code>game_scarlett_master.exe</code>.</p>
+    </aside>
+  </div>
+
+  <!-- ====================================================== em alta -->
+  <section class="section section--hot" id="em-alta" aria-labelledby="t-alta">
+    <div class="wrap">
+      <header class="section__head section__head--row">
+        <div>
+          <p class="eyebrow"><span class="live__dot"></span> Em alta agora</p>
+          <h2 id="t-alta" class="h2">Os ports que a galera <span class="grad">mais está jogando</span></h2>
+          <p class="section__lead">Ao vivo, contando quem está jogando pelo launcher neste minuto. São os mesmos que estão no topo do <a href="https://portwatch-vi.xyz/" rel="noopener">PortWatch</a>, e todos já vêm prontos aqui: o launcher instala, atualiza no dia em que sai versão nova e guarda backup de cada uma.</p>
+        </div>
+      </header>
+      <div class="hot" data-hot></div>
+      <div class="hot-more" data-hot-more></div>
+      <p class="hot__src muted" data-hot-src>“Jogando agora”: o servidor do launcher. Funciona, quedas e FPS: relatos dos testers do <a href="https://portwatch-vi.xyz/" rel="noopener">PortWatch</a>.</p>
+    </div>
+  </section>
+
+  <!-- ====================================================== como instalar -->
+  <section class="section" id="instalar" aria-labelledby="t-instalar">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="eyebrow">Em 3 passos</p>
+        <h2 id="t-instalar" class="h2">Do download ao <span class="grad">JOGAR</span></h2>
+        <p class="section__lead">Sem configurar nada na mão. O launcher acha a sua placa, sugere o port e prepara tudo.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__num">1</div>
+          <div class="step__body">
+            <h3 class="h3">Baixe e abra</h3>
+            <p>Um arquivo só, o <code>LauncherDoRafa.exe</code>. Não precisa instalar nada antes.</p>
+            <div class="smartscreen" aria-label="Como passar pelo aviso do Windows">
+              <p class="smartscreen__title"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>O Windows protegeu o computador?</p>
+              <p>É o aviso padrão para programas novos sem assinatura paga. Clique em <span class="kbd">Mais informações</span> e depois em <span class="kbd">Executar assim mesmo</span>.</p>
+            </div>
+          </div>
+          <figure class="step__shot"><img loading="lazy" src="/assets/img/telas/onde-instalar-735.webp" width="735" height="435" alt="Tela da primeira abertura: escolha o disco onde instalar, com o espaço livre de cada um"></figure>
+        </li>
+        <li class="step">
+          <div class="step__num">2</div>
+          <div class="step__body">
+            <h3 class="h3">Escolha os ports que quer testar</h3>
+            <p>Na primeira vez ele mostra os ports com a estabilidade de cada um, medida em quem joga pelo launcher. O <strong>Donnie</strong> já vem no menu; os outros ficam na Biblioteca para quando quiser.</p>
+          </div>
+          <figure class="step__shot"><img loading="lazy" src="/assets/img/telas/escolher-ports-735.webp" width="735" height="435" alt="Tela Quais ports você quer testar, com os cartões dos ports e a porcentagem sem cair"></figure>
+        </li>
+        <li class="step">
+          <div class="step__num">3</div>
+          <div class="step__body">
+            <h3 class="h3">Aponte a pasta do jogo e clique em JOGAR</h3>
+            <p>Escolha a pasta do seu dump (pode ser a de cima, ele procura). O port é instalado e atualizado sozinho a cada abertura, e o launcher avisa se o seu PC precisa de algum ajuste antes.</p>
+          </div>
+          <figure class="step__shot"><img loading="lazy" src="/assets/img/telas/port-735.webp" width="735" height="435" alt="Página de um port, com o botão JOGAR, o acesso rápido às configurações e os números da sua placa"></figure>
+        </li>
+      </ol>
+
+      <div class="reqs">
+        <div class="req"><svg class="i i--lg" aria-hidden="true"><use href="#i-windows"/></svg><div><strong>Windows 10 ou 11</strong><span>64 bits. Linux com placa AMD também.</span></div></div>
+        <div class="req"><svg class="i i--lg" aria-hidden="true"><use href="#i-gpu"/></svg><div><strong>NVIDIA ou AMD</strong><span>GTX 16 / RTX ou Radeon RX 6000+. Tem port até para RX 580.</span></div></div>
+        <div class="req"><svg class="i i--lg" aria-hidden="true"><use href="#i-ram"/></svg><div><strong>16 a 32 GB de RAM</strong><span>Depende do port. O launcher confere o seu PC.</span></div></div>
+        <div class="req"><svg class="i i--lg" aria-hidden="true"><use href="#i-disk"/></svg><div><strong>Espaço num SSD</strong><span>O cache de shaders pode passar de 10 GB.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== qual port para a minha placa -->
+  <section class="section section--tint" id="placa" aria-labelledby="t-placa">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="eyebrow">Com dados de verdade</p>
+        <h2 id="t-placa" class="h2">Qual port vai melhor <span class="grad">na sua placa?</span></h2>
+        <p class="section__lead">Os números vêm de quem já joga pelo launcher com a mesma placa: quantos PCs jogaram, quantas partidas não caíram e o FPS médio. Nada de ninguém, só números juntos.</p>
+      </header>
+
+      <div class="gpu">
+        <form class="gpu__form" data-gpu-form autocomplete="off">
+          <label for="gpu-input" class="gpu__label">Sua placa de vídeo</label>
+          <div class="gpu__row">
+            <input id="gpu-input" name="gpu" list="gpu-list" placeholder="Ex.: RTX 3060, RX 6600" required>
+            <button class="btn btn--primary" type="submit">Ver os ports</button>
+          </div>
+          <datalist id="gpu-list"></datalist>
+          <p class="gpu__hint" data-gpu-hint>Dica: o site tenta descobrir a placa pelo navegador. Se errar, é só digitar.</p>
+        </form>
+        <div class="gpu__out" data-gpu-out aria-live="polite">
+          <div class="gpu__empty">
+            <svg class="i i--xl" aria-hidden="true"><use href="#i-gpu"/></svg>
+            <p>Digite a sua placa para ver os ports que mais funcionam nela.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== ports -->
+  <section class="section" id="ports" aria-labelledby="t-ports">
+    <div class="wrap">
+      <header class="section__head section__head--row">
+        <div>
+          <p class="eyebrow">A biblioteca</p>
+          <h2 id="t-ports" class="h2"><span data-stat="ports">29</span> ports, <span class="grad">sempre atualizados</span></h2>
+          <p class="section__lead">Cada um é de um autor da comunidade, com o código aberto. O launcher instala, atualiza e guarda um backup de cada versão: se o repositório oficial cair, você continua jogando.</p>
+        </div>
+      </header>
+
+      <article class="featured" aria-labelledby="t-donnie">
+        <div class="featured__art" aria-hidden="true"></div>
+        <div class="featured__body">
+          <p class="eyebrow eyebrow--light">O port da casa</p>
+          <h3 id="t-donnie" class="featured__title"><img src="/assets/img/donnie-logo.webp" width="210" height="158" alt="Donnie"></h3>
+          <p>O <strong>Donnie</strong> é feito junto com o launcher, corrigindo as quedas que o painel de relatórios mostra. Tem versão <strong>beta</strong> e <strong>alpha</strong>, para <strong>NVIDIA</strong> e <strong>AMD</strong>, e vem no menu de todo mundo.</p>
+          <ul class="featured__list" data-donnie-list></ul>
+          <a class="btn btn--light btn--sm" href="https://github.com/RParagon/Donnie" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg>Código do Donnie</a>
+        </div>
+      </article>
+
+      <div class="filters" role="tablist" aria-label="Filtrar ports" data-filters>
+        <button role="tab" aria-selected="true" data-filter="all">Todos</button>
+        <button role="tab" aria-selected="false" data-filter="nvidia">NVIDIA</button>
+        <button role="tab" aria-selected="false" data-filter="amd">AMD</button>
+        <button role="tab" aria-selected="false" data-filter="linux">Linux</button>
+        <button role="tab" aria-selected="false" data-filter="live">Jogando agora</button>
+      </div>
+      <div class="ports is-short" data-ports aria-live="polite"></div>
+      <button class="btn btn--ghost ports-more" data-ports-more>Ver todos os ports</button>
+      <details class="ports-old">
+        <summary>Ver os ports com pouca gente jogando <span data-old-count></span></summary>
+        <p class="muted">Eles continuam instaláveis pelo launcher, só começam recolhidos na Biblioteca.</p>
+        <div class="ports ports--compact" data-ports-old></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================== mods -->
+  <section class="section" id="mods" aria-labelledby="t-mods">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="eyebrow">Modo história com mods</p>
+        <h2 id="t-mods" class="h2">Mods em <span class="grad">1 clique</span></h2>
+        <p class="section__lead">Nada de copiar DLL para pasta. Na aba <strong>MODS</strong> do port você escolhe o mod e o launcher baixa a versão mais nova direto do GitHub do autor, confere o SHA-256 e põe cada arquivo onde ele manda. Removeu, volta tudo como estava.</p>
+      </header>
+
+      <div class="ldr">
+        <div class="ldr__text">
+          <p class="eyebrow">O mod menu do launcher</p>
+          <h3 class="ldr__title">LDR Menu</h3>
+          <p>Fica ao lado do <strong>JOGAR</strong>: liga com uma chave, e o launcher escolhe a versão que funciona no seu port. Carros, roupas salvas, garagem, guarda-costas, clima e hora, câmera livre e o <strong>co-op</strong> com os amigos.</p>
+          <ul class="ldr__list">
+            <li>Funciona no controle e no teclado</li>
+            <li>Os atalhos que batem com o port são desligados sozinhos</li>
+            <li>As quedas do menu aparecem no painel para serem corrigidas</li>
+          </ul>
+        </div>
+        <figure class="ldr__shot"><img loading="lazy" src="/assets/img/telas/coop-735.webp" width="735" height="435" alt="A tela de co-op do launcher, com o LDR Menu"></figure>
+      </div>
+
+      <div class="mods-head">
+        <h3 class="h3">E mais <span data-mod-count>15</span> mods da comunidade</h3>
+        <p class="muted">Funcionam nos ports da família do <strong>larp</strong> (larp, larp AMD, larp iceboerg, DILIH, VODKA, sixmoon 3) e quase todos também no <strong>Darner</strong>, VIctory AMD (jaxe) e ReVIctory.</p>
+      </div>
+      <div class="mods" data-mods></div>
+    </div>
+  </section>
+
+  <!-- ====================================================== recursos -->
+  <section class="section section--tint" id="recursos" aria-labelledby="t-recursos">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="eyebrow">Por dentro do launcher</p>
+        <h2 id="t-recursos" class="h2">Feito para você <span class="grad">só jogar</span></h2>
+      </header>
+
+      <div class="tour" data-tour>
+        <div class="tour__tabs" role="tablist" aria-label="Telas do launcher">
+          <button role="tab" aria-selected="true" aria-controls="tour-panel" data-shot="port" data-alt="A página do port">
+            <strong>Página do port</strong><span>JOGAR, mod menu, configurar e a saúde do port</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-controls="tour-panel" data-shot="configurar" data-alt="As configurações do port com presets">
+            <strong>Configurações</strong><span>As opções do menu do port, com preset rápido</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-controls="tour-panel" data-shot="pc-pronto" data-alt="Seu PC está pronto? com os ajustes sugeridos">
+            <strong>Seu PC está pronto?</strong><span>Acha o que vai dar problema antes de abrir</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-controls="tour-panel" data-shot="saves" data-alt="Backup dos saves">
+            <strong>Saves</strong><span>Backup automático e save pronto com 70% da história</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-controls="tour-panel" data-shot="coop" data-alt="Co-op com amigos">
+            <strong>Co-op</strong><span>O modo história com os amigos, pelo LDR Menu</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-controls="tour-panel" data-shot="videos" data-alt="Vídeos da comunidade">
+            <strong>Comunidade</strong><span>Mural, vídeos e ranking de quem joga</span>
+          </button>
+        </div>
+        <div class="tour__view" id="tour-panel" role="tabpanel">
+          <div class="window window--flat"><img data-tour-img src="/assets/img/telas/port.webp" width="1470" height="870" loading="lazy" alt="A página do port"></div>
+        </div>
+      </div>
+
+      <ul class="features">
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-refresh"/></svg><h3>Sempre na última versão</h3><p>Confere a cada abertura e a cada 15 minutos. Atualiza o port e o próprio launcher.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-archive"/></svg><h3>Backup de cada versão</h3><p>Se o GitHub de um port cair, ele instala pela cópia guardada. Dá para voltar para a versão mais estável.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-check"/></svg><h3>Download conferido</h3><p>Tamanho e SHA-256 de cada arquivo. Parou no meio? Continua de onde parou.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-bolt"/></svg><h3>Pré-compilar shaders</h3><p>Prepara os shaders antes de jogar, com barra e tempo. Refaz só o que mudou.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-pad"/></svg><h3>Controle e teclado</h3><p>Xbox, DualShock e DualSense. Troque as teclas clicando, sem editar arquivo.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-menu"/></svg><h3>LDR Menu</h3><p>O mod menu do launcher, ao lado do JOGAR, com a versão que funciona em cada port.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-chart"/></svg><h3>Relatórios de quedas</h3><p>Quando o jogo cai, o painel junta os erros e os autores dos ports corrigem mais rápido.</p></li>
+        <li><svg class="i i--lg" aria-hidden="true"><use href="#i-globe"/></svg><h3>Em vários idiomas</h3><p>Português, inglês, espanhol, russo e mais. No Windows e no Linux.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ====================================================== apoiar -->
+  <section class="section donate" id="apoiar" aria-labelledby="t-apoiar">
+    <div class="donate__bg" aria-hidden="true"></div>
+    <div class="wrap donate__in">
+      <div class="donate__main">
+        <p class="eyebrow">Caixinha do projeto · ninguém é obrigado</p>
+        <h2 id="t-apoiar" class="h2 h2--xl">Ajude o launcher <span class="grad">a ir mais longe</span></h2>
+        <p class="section__lead">O launcher é grátis e sempre vai ser. As doações pagam o servidor dos relatórios e a meta de um <strong>PC de testes</strong>, para testar os ports em mais placas antes de chegarem em você.</p>
+
+        <div class="goal" data-goal>
+          <div class="goal__nums">
+            <span class="goal__raised" data-goal-raised>R$ 1.077</span>
+            <span class="goal__of">de <span data-goal-target>R$ 5.000</span></span>
+          </div>
+          <div class="goal__bar" role="progressbar" aria-label="Quanto já foi arrecadado da meta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="21" data-goal-bar><span style="width:21%"></span></div>
+          <p class="goal__meta"><span data-goal-count>158</span> doações até agora. Obrigado a cada uma.</p>
+        </div>
+
+        <div class="pay" data-pay>
+          <div class="pay__tabs" role="tablist" aria-label="Forma de doar">
+            <button role="tab" aria-selected="true" data-method="pix">Pix</button>
+            <button role="tab" aria-selected="false" data-method="paypal">PayPal (de fora do Brasil)</button>
+          </div>
+          <div class="pay__amounts" role="radiogroup" aria-label="Valor" data-amounts>
+            <button role="radio" aria-checked="false" data-v="5">R$ 5</button>
+            <button role="radio" aria-checked="true" data-v="10">R$ 10</button>
+            <button role="radio" aria-checked="false" data-v="20">R$ 20</button>
+            <button role="radio" aria-checked="false" data-v="50">R$ 50</button>
+            <label class="pay__other"><span class="sr">Outro valor</span><input type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Outro" data-other></label>
+          </div>
+          <button class="btn btn--primary btn--lg btn--block" data-pay-go><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span data-pay-label>Gerar Pix de R$ 10</span></button>
+          <p class="pay__note" data-pay-note>Quem doa pode deixar um recado no mural. O valor não aparece.</p>
+
+          <div class="pix" data-pix hidden>
+            <div class="pix__qr" data-pix-qr aria-label="QR code do Pix"></div>
+            <div class="pix__side">
+              <p class="pix__value" data-pix-value>R$ 10</p>
+              <p class="muted">No app do banco: <strong>Pix → Ler QR code</strong>, ou copie o código.</p>
+              <button class="btn btn--light btn--block" data-pix-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar Pix copia e cola</span></button>
+              <p class="pix__status" data-pix-status><span class="spinner" aria-hidden="true"></span>Esperando o pagamento…</p>
+            </div>
+          </div>
+
+          <form class="thanks" data-thanks hidden>
+            <p class="thanks__title">✓ Recebido! Valeu demais.</p>
+            <p class="muted">Quer deixar um recado no mural do launcher?</p>
+            <input name="apelido" maxlength="24" placeholder="Seu apelido (ou deixe em branco para Anônimo)">
+            <textarea name="mensagem" maxlength="140" rows="2" placeholder="Sua mensagem" required></textarea>
+            <button class="btn btn--primary" type="submit">Deixar no mural</button>
+            <p class="pay__note" data-thanks-note>Links e palavrões saem sozinhos.</p>
+          </form>
+        </div>
+
+        <div class="other-help">
+          <p class="other-help__title">Sem dinheiro agora? Ajuda do mesmo jeito:</p>
+          <ul>
+            <li><a href="https://github.com/RParagon/Launcher-do-rafa" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Dê uma estrela no GitHub</a></li>
+            <li><a href="https://discord.gg/XYz2nQbBRT" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-discord"/></svg>Entre no Discord</a></li>
+            <li><a href="#" data-share><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Mande o site para um amigo</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <aside class="mural" aria-labelledby="t-mural">
+        <div class="mural__head">
+          <h3 id="t-mural" class="h3">Mural de quem ajudou</h3>
+          <span class="live live--sm"><span class="live__dot"></span>ao vivo</span>
+        </div>
+        <ol class="mural__list" data-mural>
+          <li class="mural__skeleton"></li><li class="mural__skeleton"></li><li class="mural__skeleton"></li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ====================================================== novidades -->
+  <section class="section" id="novidades" aria-labelledby="t-novidades">
+    <div class="wrap">
+      <header class="section__head section__head--row">
+        <div>
+          <p class="eyebrow">O que mudou</p>
+          <h2 id="t-novidades" class="h2">Novidades <span class="grad" data-latest-version></span></h2>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="https://github.com/RParagon/Launcher-do-rafa/blob/main/NOVIDADES.md" rel="noopener">Histórico completo</a>
+      </header>
+      <div class="news" data-news>
+        <p class="muted">Carregando as últimas versões…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== dúvidas -->
+  <section class="section section--tint" id="faq" aria-labelledby="t-faq">
+    <div class="wrap wrap--narrow">
+      <header class="section__head">
+        <p class="eyebrow">Dúvidas</p>
+        <h2 id="t-faq" class="h2">Perguntas <span class="grad">frequentes</span></h2>
+      </header>
+      <div class="faq">
+        <details open>
+          <summary>Preciso ter o jogo?</summary>
+          <p>Sim. Os ports rodam o seu próprio dump do build de Xbox Series (v1.0.2.1). O launcher não baixa, não vende e não distribui nenhum arquivo do jogo: ele cuida só dos ports, que são programas de código aberto da comunidade.</p>
+        </details>
+        <details>
+          <summary>É seguro? Por que o Windows avisa?</summary>
+          <p>Todo o código está aberto no <a href="https://github.com/RParagon/Launcher-do-rafa" rel="noopener">GitHub</a>, e cada versão é compilada pelo GitHub Actions, com o SHA-256 publicado junto (<code>LauncherDoRafa.exe.sha256</code>). O aviso do Windows aparece para qualquer programa novo sem certificado pago: clique em <span class="kbd">Mais informações</span> e <span class="kbd">Executar assim mesmo</span>.</p>
+        </details>
+        <details>
+          <summary>Qual port eu escolho?</summary>
+          <p>Use o <a href="#placa">teste da placa</a> aqui em cima, ou deixe o launcher sugerir: ele lê a sua placa, mostra a estabilidade de cada port e aponta a versão mais estável. Na dúvida, comece pelo <strong>Donnie</strong> (NVIDIA ou AMD) ou pelo <strong>larp</strong>.</p>
+        </details>
+        <details>
+          <summary>O jogo caiu. E agora?</summary>
+          <p>O launcher manda o erro (sem nada pessoal) para o painel e, na próxima abertura, sugere o que fazer: outra versão, um preset mais leve ou um ajuste no PC. Se continuar, use <strong>Reportar</strong> na aba Comunidade ou chame no <a href="https://discord.gg/XYz2nQbBRT" rel="noopener">Discord</a>.</p>
+        </details>
+        <details>
+          <summary>Funciona no Linux? E no Mac?</summary>
+          <p>No Linux, sim, com placa AMD: o launcher mostra os dois ports que rodam lá (VIctory xmem e larp-xmem) e prepara tudo. No Mac ainda não: o único port para Mac está muito no começo (uns 2 FPS). Quando ficar jogável, a ideia é ter o launcher para Mac também.</p>
+        </details>
+        <details>
+          <summary>Onde ficam os meus saves? Perco algo ao trocar de port?</summary>
+          <p>Cada port guarda os saves numa pasta só dele, e o launcher faz backup automático ao clicar em JOGAR (os 10 últimos). Na aba Saves dá para restaurar, importar de outro port ou usar um save pronto com 70% da história.</p>
+        </details>
+        <details>
+          <summary>É de graça mesmo?</summary>
+          <p>É, e vai continuar sendo. A caixinha é opcional e só ajuda a pagar o servidor e os testes. Ninguém precisa doar para usar nada.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== chamada final -->
+  <section class="final">
+    <div class="wrap final__in">
+      <img src="/assets/img/icon-192.png" width="96" height="96" alt="" class="final__icon">
+      <h2 class="h2 h2--xl">Pronto para <span class="grad">jogar?</span></h2>
+      <p class="section__lead">Baixe, aponte a pasta do seu dump e deixe o resto com o launcher.</p>
+      <div class="final__ctas">
+        <a class="btn btn--primary btn--lg" data-download-main href="https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa.exe"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-dl-label>Baixar para Windows</span></a>
+        <a class="btn btn--ghost btn--lg" href="https://discord.gg/XYz2nQbBRT" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-discord"/></svg>Entrar no Discord</a>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ====================================================== rodapé -->
+  <footer class="footer">
+    <div class="wrap footer__in">
+      <div class="footer__brand">
+        <img src="/assets/img/logo-horizontal.png" alt="Launcher do Rafa" width="182" height="42" loading="lazy">
+        <p class="muted">Launcher open-source dos ports de GTA VI para PC. Licença GPL-3.0.</p>
+      </div>
+      <nav class="footer__cols" aria-label="Links">
+        <div>
+          <p class="footer__title">Launcher</p>
+          <a href="#baixar">Baixar</a>
+          <a href="https://github.com/RParagon/Launcher-do-rafa/releases" rel="noopener">Versões</a>
+          <a href="https://github.com/RParagon/Launcher-do-rafa" rel="noopener">Código no GitHub</a>
+          <a href="#novidades">Novidades</a>
+        </div>
+        <div>
+          <p class="footer__title">Comunidade</p>
+          <a href="https://discord.gg/XYz2nQbBRT" rel="noopener">Discord</a>
+          <a href="#apoiar">Apoiar o projeto</a>
+          <a href="https://github.com/RParagon/Donnie" rel="noopener">Donnie</a>
+          <a href="https://github.com/RParagon/Launcher-do-rafa/issues" rel="noopener">Reportar um problema</a>
+        </div>
+      </nav>
+      <div class="footer__legal">
+        <p>Projeto de fãs, sem relação com a Rockstar Games ou a Take-Two Interactive. Grand Theft Auto e GTA são marcas deles. Nenhum arquivo do jogo é distribuído aqui.</p>
+        <p>Cada port é dos seus autores, com a licença de cada um. Artes do launcher do projeto “Grand Theft Auto VI” de <a href="https://www.behance.net/" rel="noopener">Luigi Brescacin</a>, usadas com a permissão do autor. Fontes Bebas Neue e Inter (SIL OFL).</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+
+  <!-- ====================================================== ícones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z" fill="currentColor"/></symbol>
+      <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm0 13 7.5 1.1v-7H3v5.9ZM11.5 4.3 21 3v8.5h-9.5V4.3Zm0 15.4L21 21v-8.4h-9.5v7.1Z" fill="currentColor"/></symbol>
+      <symbol id="i-linux" viewBox="0 0 24 24"><path d="M12 2.5c-2.3 0-3.6 1.9-3.6 4.6 0 1.6-.2 2.6-1.3 4.1-1.2 1.7-2.4 3.6-2.4 5.6 0 .6.1 1.1.3 1.6-.8.5-1.5 1.1-1 1.9.6.9 2.6.4 3.7 1.1.9.6 2.2.6 2.8-.3h3c.6.9 1.9.9 2.8.3 1.1-.7 3.1-.2 3.7-1.1.5-.8-.2-1.4-1-1.9.2-.5.3-1 .3-1.6 0-2-1.2-3.9-2.4-5.6-1.1-1.5-1.3-2.5-1.3-4.1 0-2.7-1.3-4.6-3.6-4.6Zm-1.4 4.3a.8 1 0 1 1 0 2 .8 1 0 0 1 0-2Zm2.8 0a.8 1 0 1 1 0 2 .8 1 0 0 1 0-2ZM12 9.4c.9 0 1.9.5 1.9.9s-1 1.1-1.9 1.1-1.9-.7-1.9-1.1.9-.9 1.9-.9Z" fill="currentColor"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Zm-1.2 12.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4-6 6Z" fill="currentColor"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 10h4.5M14 14h4.5M5 17.5V20M9 17.5V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-ram" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 10.5v2M10 10.5v2M14 10.5v2M17.5 10.5v2M5 16v2.5M19 16v2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 15.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16.5" cy="15.5" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8m0-4v4h4m-4 5a8 8 0 0 0 14.3 4.6L20 16m0 4v-4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 9v9.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V9M10 13h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8 12.3 2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12l1-8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 3.8a2.6 2.6 0 0 1-4.5 1.2L14 16h-4l-2.1 2a2.6 2.6 0 0 1-4.5-1.2L2.6 13A5 5 0 0 1 7.5 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 10v3.5M5.8 11.7h3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="10.8" r="1.1" fill="currentColor"/><circle cx="17.6" cy="13" r="1.1" fill="currentColor"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9h10M7 12.5h6M7 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.5 2.5 3.7 5.5 3.7 9s-1.2 6.5-3.7 9c-2.5-2.5-3.7-5.5-3.7-9S9.5 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8L12 3Z" fill="currentColor"/></symbol>
+      <symbol id="i-discord" viewBox="0 0 24 24"><path d="M19.3 5.4A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.5 16.5 0 0 0-4.1 1.4C2.1 9.3 1.4 13.1 1.8 16.8a16.7 16.7 0 0 0 5 2.5l1.1-1.7c-.6-.2-1.2-.5-1.7-.9l.4-.3c3.4 1.6 7.1 1.6 10.4 0l.4.3c-.5.4-1.1.7-1.7.9l1.1 1.7a16.6 16.6 0 0 0 5-2.5c.5-4.3-.7-8.1-2.5-11.4ZM8.7 14.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" fill="currentColor"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z" fill="currentColor"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5c0 .8-.7 1.5-1.5 1.5h-11c-.8 0-1.5-.7-1.5-1.5v-11C4 6.7 4.7 6 5.5 6H10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="/assets/js/qrcode.js" defer></script>
+  <script src="/assets/js/site.js" defer></script>
+</body>
+</html>

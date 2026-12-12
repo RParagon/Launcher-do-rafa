@@ -1,0 +1,143 @@
+# Backup do Sherex AMD (github.com/lyrio4148-code/Sherex-AMD: o motor do VODKA com o tradutor de shaders do canal AMD do
+# larp, para Radeon): confere as últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que ainda
+# não tem:
+#   tag 1.15.28, Sherex-AMD-1.15.28-win64.zip  ->  release "sherex-1.15.28", sherex-windows.zip
+# Só as versões estáveis ("<números>.28", o "28" é o nome do Sherex): as da edição RDNA ("rdna-1.13.28", para placas
+# antigas, ainda em teste) e as marcadas como pré-lançamento ficam de fora.
+# O zip deles já traz tudo (vodka.exe, sherex-launcher.exe, shader-replace-amd-wide, D3D12, fsr, licencas) dentro de uma
+# pasta "Sherex-AMD-<versão>": ela sai, para o vodka.exe ficar na raiz como no backup do VODKA.
+#
+# Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no backup-codigo.yml). É GPL-3.0.
+# Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar (sai versão nova a cada VODKA).
+name: Backup do Sherex AMD
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-sherex.yml']
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: lyrio4148-code/Sherex-AMD
+  PREFIX: sherex-
+  PACKAGE: sherex-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do Sherex AMD não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          # o pacote completo "Sherex-AMD-<versão>-win64.zip" (o "-update.zip" é só o de dentro da pasta, para o launcher deles)
+          jq -r '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | test("^[0-9]+[.][0-9]+[.]28$")) | . as $r
+            | [.assets[] | select(.name | test("^Sherex-AMD-.*-win64[.]zip$"; "i"))][0] | select(. != null)
+            | [$r.tag_name, .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" name="$2" size="$3" sha="$4" mine="$PREFIX$1"
+            if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Backup $mine já existe."
+              return 0
+            fi
+            work=$(mktemp -d)
+            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
+            unzip -tq "$work/$name" >/dev/null
+            # vodka.exe na raiz; se o zip tem tudo dentro de uma pasta só (o normal deles), refaz sem ela
+            python3 -I - "$work/$name" "$work/$PACKAGE" <<'PY'
+          import shutil, sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(src) as z:
+              names = [i.filename for i in z.infolist()]
+              if "vodka.exe" in names:
+                  shutil.copyfile(src, dst)
+                  sys.exit(0)
+              tops = {n.split("/", 1)[0] for n in names}
+              if len(tops) != 1 or f"{next(iter(tops))}/vodka.exe" not in names:
+                  sys.exit("O pacote não tem o vodka.exe (nem numa pasta só).")
+              top = next(iter(tops)) + "/"
+              with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
+                  for i in z.infolist():
+                      rest = i.filename[len(top):]
+                      if not rest or i.is_dir():
+                          continue
+                      if "\\" in rest or rest.startswith("/") or ".." in rest.split("/"):
+                          sys.exit(f"caminho estranho no pacote: {i.filename}")
+                      out.writestr(zipfile.ZipInfo(rest, i.date_time), z.read(i), zipfile.ZIP_DEFLATED, 9)
+              print(f"Pacote refeito sem a pasta {top}")
+          PY
+            unzip -Z1 "$work/$PACKAGE" | grep -qx 'vodka.exe' || { echo "O $PACKAGE não tem o vodka.exe."; return 1; }
+            unzip -Z1 "$work/$PACKAGE" | grep -q '^shader-replace-amd-wide/' || { echo "O $PACKAGE não tem os shaders AMD (shader-replace-amd-wide)."; return 1; }
+            unzip -Z1 "$work/$PACKAGE" | grep -qx 'D3D12/D3D12Core.dll' || { echo "O $PACKAGE não tem o D3D12."; return 1; }
+            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [Sherex AMD](https://github.com/$UPSTREAM), feito pelo Launcher do Rafa. O pacote é o"
+              echo "> \`$name\` deles, com outro nome (e sem a pasta de cima). É software livre sob a GPL-3.0;"
+              echo "> o código-fonte desta versão está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "Sherex AMD ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag name size sha; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh sherex- sherex-windows.zip
