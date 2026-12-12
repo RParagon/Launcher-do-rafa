@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Launcher do Rafa · todos os ports num launcher só</title>
-  <meta name="description" content="Launcher grátis e de código aberto que instala, atualiza e protege os ports de GTA VI para PC (NVIDIA e AMD). Escolha o port, aponte a pasta do seu dump e clique em JOGAR.">
+  <title>Launcher do Rafa · VODKA, larp (LarpCity), Donnie e todos os ports num launcher só</title>
+  <meta name="description" content="Launcher grátis e de código aberto que instala, atualiza e protege os ports de GTA VI para PC: VODKA, larp (LarpCity), larp AMD, Clancy, Donnie e mais 20, para NVIDIA e AMD, com mods em 1 clique.">
+  <meta name="keywords" content="VODKA, LarpCity, larp, larp AMD, Clancy, Donnie, Darner, PortWatch, mods, mod menu, Kerosene, VISE, launcher, ports, GTA VI PC">
   <meta name="theme-color" content="#0B0912">
   <link rel="canonical" href="__SITE_URL__/">
   <meta property="og:type" content="website">
@@ -38,10 +39,11 @@
         <img src="/assets/img/logo-horizontal.png" alt="Launcher do Rafa" width="182" height="42">
       </a>
       <nav class="nav__links" aria-label="Seções">
+        <a href="#em-alta">Em alta</a>
         <a href="#instalar">Como instalar</a>
         <a href="#placa">Sua placa</a>
         <a href="#ports">Ports</a>
-        <a href="#recursos">Recursos</a>
+        <a href="#mods">Mods</a>
         <a href="#novidades">Novidades</a>
         <a href="#faq">Dúvidas</a>
       </nav>
@@ -52,9 +54,11 @@
       </div>
     </div>
     <div class="nav__drawer" id="menu" hidden>
+      <a href="#em-alta">Em alta agora</a>
       <a href="#instalar">Como instalar</a>
       <a href="#placa">Qual port para a minha placa?</a>
       <a href="#ports">Ports</a>
+      <a href="#mods">Mods</a>
       <a href="#recursos">Recursos</a>
       <a href="#apoiar">Apoiar o projeto</a>
       <a href="#novidades">Novidades</a>
@@ -71,6 +75,7 @@
         <p class="live" data-live-hero><span class="live__dot"></span><span data-live-text>Gente jogando agora</span></p>
         <h1 class="hero__title"><span>Todos os ports.</span><br><span class="grad">Um launcher só.</span></h1>
         <p class="hero__lead">Ele instala, atualiza e guarda backup dos ports de GTA&nbsp;VI para PC, para placa <strong>NVIDIA</strong> ou <strong>AMD</strong>. Você escolhe o port, aponta a pasta do seu dump e clica em <strong>JOGAR</strong>.</p>
+        <p class="hero__names">Tem <a href="#em-alta">VODKA</a>, <a href="#em-alta">larp (LarpCity)</a>, larp AMD, Clancy, Donnie e mais <span data-more-ports>20</span>, com <a href="#mods">mods em 1 clique</a>.</p>
 
         <div class="cta" data-cta>
           <a class="btn btn--primary btn--xl" data-download-main href="https://github.com/RParagon/Launcher-do-rafa/releases/latest/download/LauncherDoRafa.exe">
@@ -110,6 +115,22 @@
       <p><strong>O launcher não tem nem baixa nenhum arquivo do jogo.</strong> Os ports rodam o <strong>seu próprio dump</strong> do build de Xbox Series (v1.0.2.1), a pasta que tem o <code>game_scarlett_master.exe</code>.</p>
     </aside>
   </div>
+
+  <!-- ====================================================== em alta -->
+  <section class="section section--hot" id="em-alta" aria-labelledby="t-alta">
+    <div class="wrap">
+      <header class="section__head section__head--row">
+        <div>
+          <p class="eyebrow"><span class="live__dot"></span> Em alta agora</p>
+          <h2 id="t-alta" class="h2">Os ports que a galera <span class="grad">mais está jogando</span></h2>
+          <p class="section__lead">Ao vivo, contando quem está jogando pelo launcher neste minuto. São os mesmos que estão no topo do <a href="https://portwatch-vi.xyz/" rel="noopener">PortWatch</a>, e todos já vêm prontos aqui: o launcher instala, atualiza no dia em que sai versão nova e guarda backup de cada uma.</p>
+        </div>
+      </header>
+      <div class="hot" data-hot></div>
+      <div class="hot-more" data-hot-more></div>
+      <p class="hot__src muted" data-hot-src>“Jogando agora”: o servidor do launcher. Funciona, quedas e FPS: relatos dos testers do <a href="https://portwatch-vi.xyz/" rel="noopener">PortWatch</a>.</p>
+    </div>
+  </section>
 
   <!-- ====================================================== como instalar -->
   <section class="section" id="instalar" aria-labelledby="t-instalar">
@@ -225,6 +246,37 @@
         <p class="muted">Eles continuam instaláveis pelo launcher, só começam recolhidos na Biblioteca.</p>
         <div class="ports ports--compact" data-ports-old></div>
       </details>
+    </div>
+  </section>
+
+  <!-- ====================================================== mods -->
+  <section class="section" id="mods" aria-labelledby="t-mods">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="eyebrow">Modo história com mods</p>
+        <h2 id="t-mods" class="h2">Mods em <span class="grad">1 clique</span></h2>
+        <p class="section__lead">Nada de copiar DLL para pasta. Na aba <strong>MODS</strong> do port você escolhe o mod e o launcher baixa a versão mais nova direto do GitHub do autor, confere o SHA-256 e põe cada arquivo onde ele manda. Removeu, volta tudo como estava.</p>
+      </header>
+
+      <div class="ldr">
+        <div class="ldr__text">
+          <p class="eyebrow">O mod menu do launcher</p>
+          <h3 class="ldr__title">LDR Menu</h3>
+          <p>Fica ao lado do <strong>JOGAR</strong>: liga com uma chave, e o launcher escolhe a versão que funciona no seu port. Carros, roupas salvas, garagem, guarda-costas, clima e hora, câmera livre e o <strong>co-op</strong> com os amigos.</p>
+          <ul class="ldr__list">
+            <li>Funciona no controle e no teclado</li>
+            <li>Os atalhos que batem com o port são desligados sozinhos</li>
+            <li>As quedas do menu aparecem no painel para serem corrigidas</li>
+          </ul>
+        </div>
+        <figure class="ldr__shot"><img loading="lazy" src="/assets/img/telas/coop-735.webp" width="735" height="435" alt="A tela de co-op do launcher, com o LDR Menu"></figure>
+      </div>
+
+      <div class="mods-head">
+        <h3 class="h3">E mais <span data-mod-count>15</span> mods da comunidade</h3>
+        <p class="muted">Funcionam nos ports da família do <strong>larp</strong> (larp, larp AMD, larp iceboerg, DILIH, VODKA, sixmoon 3) e quase todos também no <strong>Darner</strong>, VIctory AMD (jaxe) e ReVIctory.</p>
+      </div>
+      <div class="mods" data-mods></div>
     </div>
   </section>
 

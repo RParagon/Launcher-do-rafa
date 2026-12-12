@@ -60,7 +60,7 @@
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle("is-active", a.hash === "#" + e.target.id));
   }, { rootMargin: "-45% 0px -50% 0px" });
-  ["instalar", "placa", "ports", "recursos", "novidades", "faq"].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  ["em-alta", "instalar", "placa", "ports", "mods", "novidades", "faq"].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
 
   /* ------------------------------------------------------------------ sistema: qual botão de download vem primeiro */
   const ua = navigator.userAgent;
@@ -156,7 +156,7 @@
         ${p.status ? `<span class="port__status port__status--${p.status}">${STATUS[p.status]}</span>` : ""}
       </div>
       <p class="port__desc">${esc(p.desc)}</p>
-      <div class="port__tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+      <div class="port__tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}${p.mods ? '<span class="is-mod">Mods em 1 clique</span>' : ""}</div>
       <div class="port__foot">
         <span class="port__live ${n ? "is-on" : ""}" data-live="${esc(p.key)}"><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : "Ninguém jogando agora"}</span>
         <a class="port__link" href="${esc(p.url)}" rel="noopener">Código ${icon("i-external")}</a>
@@ -193,6 +193,7 @@
       el.innerHTML = `<span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : "Ninguém jogando agora"}`;
     });
     if (filter === "live") renderPorts();
+    renderHot();
   }
   $("[data-ports-more]").addEventListener("click", (e) => { $("[data-ports]").classList.remove("is-short"); e.currentTarget.remove(); });
   $("[data-filters]").addEventListener("click", (e) => {
@@ -206,8 +207,90 @@
       PORTS = await getJSON("/data/ports.json");
       const windows = PORTS.filter((p) => p.vendor !== "linux").length;
       $$('[data-stat="ports"]').forEach((el) => (el.textContent = windows));
-      renderPorts(); renderDonnie();
+      $("[data-more-ports]").textContent = windows - 5;
+      renderPorts(); renderDonnie(); renderHot();
     } catch { $("[data-ports]").innerHTML = `<p class="muted">Não deu para carregar a lista agora.</p>`; }
+  }
+
+  /* ------------------------------------------------------------------ em alta (ao vivo) + PortWatch */
+  // sem ninguém online ainda (ou sem servidor): a ordem de hoje no PortWatch e no painel
+  const HOT_FALLBACK = ["vodka", "larp", "larpamd", "clancy", "donnie", "larpice", "darner", "vamd"];
+  let PW = null;
+  const pwOf = (p) => {
+    if (!PW || !p.pw) return null;
+    return Object.values(PW.builds || {}).find((b) => b.repo === p.pw || b.name === p.pw) || null;
+  };
+  function pwBox(p) {
+    const b = pwOf(p);
+    if (!b || !b.testers) return "";
+    const cells = [];
+    if (typeof b.worksShare === "number" && b.worksShare > 0) cells.push(`<div><strong>${pct(b.worksShare)}</strong><span>dizem que funciona</span></div>`);
+    if (Array.isArray(b.fpsRange)) cells.push(`<div><strong>~${Math.round((b.fpsRange[0] + b.fpsRange[1]) / 2)}</strong><span>FPS nos relatos</span></div>`);
+    cells.push(`<div><strong>${nf.format(b.testers)}</strong><span>testers</span></div>`);
+    return `<div class="pwstats">${cells.join("")}<span class="pwstats__src">No PortWatch${b.burst ? " · <strong style='color:#fff'>em alta lá também</strong>" : ""}</span></div>`;
+  }
+  function hotList() {
+    const pool = PORTS.filter((p) => p.vendor !== "linux" && p.group !== "old");
+    const anyLive = pool.some((p) => liveOf(p.key) > 0);
+    const order = (k) => { const i = HOT_FALLBACK.indexOf(k); return i < 0 ? 99 : i; };
+    return pool.slice().sort((a, b) => anyLive ? liveOf(b.key) - liveOf(a.key) || order(a.key) - order(b.key) : order(a.key) - order(b.key));
+  }
+  function renderHot() {
+    if (!PORTS.length) return;
+    const list = hotList();
+    const total = Object.values(portsOnline).reduce((s, x) => s + (x.playing || 0), 0);
+    const dl = $("[data-download-main]").href;
+    $("[data-hot]").innerHTML = list.slice(0, 3).map((p, i) => {
+      const n = liveOf(p.key);
+      const share = total ? Math.max(3, Math.round((n / total) * 100)) : 0;
+      return `<article class="hot-card" style="--c:${esc(p.color)}" data-rank="${i + 1}">
+        <div class="hot-card__top">${i === 0 ? '<span class="hot-card__badge">Nº 1 agora</span>' : ""}<span class="hot-card__vendor">${VENDOR[p.vendor] || ""}</span></div>
+        <div><h3 class="hot-card__name">${esc(p.name.split(" · ")[0])}</h3></div>
+        ${p.aka ? `<div class="hot-card__aka">Também conhecido como <strong>${esc(p.aka)}</strong> · por ${esc(p.by)}</div>` : `<div class="hot-card__aka">por ${esc(p.by)}</div>`}
+        ${n ? `<div class="hot-card__live"><strong>${nf.format(n)}</strong><span>jogando agora pelo launcher${share ? ` · ${share}% de todos` : ""}</span></div><div class="hot-card__bar"><span style="width:${share}%"></span></div>` : ""}
+        <p class="hot-card__desc">${esc(p.desc)}</p>
+        ${pwBox(p)}
+        <div class="hot-card__chips">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}${p.mods ? '<span class="is-mod">Mods em 1 clique</span>' : ""}</div>
+        <div class="hot-card__actions">
+          <a class="btn btn--primary btn--sm" href="${esc(dl)}">${icon("i-download")}Jogar pelo launcher</a>
+          <a class="btn btn--ghost btn--sm" href="${esc(p.url)}" rel="noopener">Código ${icon("i-external")}</a>
+        </div>
+      </article>`;
+    }).join("");
+    $("[data-hot-more]").innerHTML = list.slice(3, 7).map((p, i) => {
+      const n = liveOf(p.key);
+      return `<div class="hot-mini" style="--c:${esc(p.color)}"><span class="hot-mini__pos">${i + 4}</span><div><strong>${esc(p.name.split(" · ")[0])}</strong><span><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : (VENDOR[p.vendor] || "")}</span></div></div>`;
+    }).join("");
+  }
+  async function loadPortWatch() {
+    // a Netlify repassa o arquivo público do PortWatch pelo próprio domínio do site (o deles não libera CORS)
+    try { PW = await getJSON("/portwatch.json", {}, 12000); renderHot(); } catch {}
+  }
+
+  /* ------------------------------------------------------------------ mods */
+  async function loadMods() {
+    try {
+      const mods = await getJSON("/data/mods.json");
+      $("[data-mod-count]").textContent = mods.length;
+      const box = $("[data-mods]");
+      box.innerHTML = mods.map((m) => `<article class="mod">
+        <span class="mod__kind">${esc(m.kind)}</span>
+        <h4 class="mod__name">${esc(m.name)}</h4>
+        <span class="mod__by">por ${esc(m.by)}</span>
+        <p>${esc(m.desc)}</p>
+        ${m.needs.length ? `<span class="mod__needs">Precisa do ${m.needs.map(esc).join(" e ")} (o launcher instala junto)</span>` : ""}
+        <div class="mod__foot"><span>${esc(m.where)}</span><a href="https://github.com/${esc(m.repo)}" rel="noopener">Página ${icon("i-external")}</a></div>
+      </article>`).join("");
+      if (matchMedia("(max-width: 640px)").matches) {
+        box.classList.add("is-short");
+        const more = document.createElement("button");
+        more.className = "btn btn--ghost";
+        more.style.cssText = "display:flex;margin:16px auto 0";
+        more.textContent = "Ver todos os mods";
+        more.addEventListener("click", () => { box.classList.toggle("is-short", false); more.hidden = true; });
+        box.after(more);
+      }
+    } catch {}
   }
 
   /* ------------------------------------------------------------------ qual port para a minha placa */
@@ -500,7 +583,9 @@
 
   /* ------------------------------------------------------------------ começa */
   loadPorts().then(() => { loadOnline(); if (detected) lookupGPU(detected); });
-  loadMeta(); loadGitHub(); loadMural();
+  loadMeta(); loadGitHub(); loadMural(); loadMods();
+  const hotIO = new IntersectionObserver((e) => { if (e[0].isIntersecting) { hotIO.disconnect(); loadPortWatch(); } }, { rootMargin: "800px" });
+  hotIO.observe($("#em-alta"));
   // as novidades só quando chegar perto (é um arquivo grande)
   const newsIO = new IntersectionObserver((e) => { if (e[0].isIntersecting) { newsIO.disconnect(); loadNews(); } }, { rootMargin: "600px" });
   newsIO.observe($("#novidades"));

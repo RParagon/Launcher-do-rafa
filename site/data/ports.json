@@ -63,7 +63,7 @@
  },
  {
   "key": "larp",
-  "name": "larp",
+  "name": "larp · LarpCity",
   "by": "larpcity",
   "url": "https://git.larpcity.xyz/larpcity/larp",
   "vendor": "nvidia",
@@ -73,14 +73,17 @@
    "Frame Gen",
    "Reflex"
   ],
-  "desc": "A versão da comunidade do larp da CNF: roda no D3D12 do PC, com DLSS, geração de quadros, Reflex e o menu F10. O mais jogado do launcher.",
+  "desc": "O larp da comunidade (Community Enhanced Fork, da LarpCity): roda no D3D12 do PC, com DLSS, geração de quadros, Reflex e o menu F10. O mais jogado do launcher e do PortWatch.",
   "color": "#4FB0FF",
   "status": "",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "pw": "larpcity/larp",
+  "aka": "LarpCity"
  },
  {
   "key": "larpamd",
-  "name": "larp AMD",
+  "name": "larp AMD · LarpCity",
   "by": "larpcity",
   "url": "https://git.larpcity.xyz/larpcity/larp",
   "vendor": "amd",
@@ -92,7 +95,9 @@
   "desc": "O mesmo larp compilado para Radeon, com FSR e geração de quadros no menu F10. 16 GB de vídeo ou mais vão no Series X; de 8 a 12, no Series S.",
   "color": "#FF8A3D",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "aka": "LarpCity AMD"
  },
  {
   "key": "vodka",
@@ -105,10 +110,13 @@
    "DLSS",
    "Ultrawide"
   ],
-  "desc": "Fork do larp feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Só NVIDIA RTX.",
+  "desc": "Fork do larp feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Sai versão nova quase todo dia, e o launcher atualiza sozinho. Só NVIDIA RTX.",
   "color": "#7FD4FF",
   "status": "novo",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "pw": "skuza-oss/vodka",
+  "aka": "Vodka"
  },
  {
   "key": "clancy",
@@ -125,7 +133,8 @@
   "desc": "Sobre o larp AMD, para qualquer placa moderna com 8 GB ou mais: imagem no tamanho do monitor, FSR 3.1 e 4, DLSS, geração de quadros e HDR.",
   "color": "#F2C14E",
   "status": "novo",
-  "group": "main"
+  "group": "main",
+  "pw": "ka1qux/clancy-larp"
  },
  {
   "key": "larpdilih",
@@ -141,7 +150,8 @@
   "desc": "O larp com o trabalho do DropItLikeItsHot: geração de quadros (DLSS FG nas RTX 40/50, FSR FG nas outras), HDR e controle.",
   "color": "#FF5A36",
   "status": "novo",
-  "group": "main"
+  "group": "main",
+  "mods": true
  },
  {
   "key": "larpice",
@@ -157,7 +167,10 @@
   "desc": "Fork do larp feito para Radeon RX 6000, 7000 e 9000, com correções próprias para as quedas dessas placas.",
   "color": "#8AD8FF",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "pw": "iceboerg00/larp-amd",
+  "aka": "larp-amd"
  },
  {
   "key": "sixmoon3",
@@ -173,7 +186,8 @@
   "desc": "A terceira geração do sixmoon, refeita sobre o motor do larp: bem mais leve, com saves na nuvem, conquistas e loja de mods. NVIDIA com 10 GB ou mais.",
   "color": "#C9B8FF",
   "status": "novo",
-  "group": "main"
+  "group": "main",
+  "mods": true
  },
  {
   "key": "coop4",
@@ -205,7 +219,8 @@
   "desc": "O port que começou tudo: placas NVIDIA RTX e GTX 16, com DLSS, geração de quadros e o menu F1 completo.",
   "color": "#338CED",
   "status": "",
-  "group": "main"
+  "group": "main",
+  "pw": "trustno1-coder/VIctory-NVIDIA"
  },
  {
   "key": "darner",
@@ -221,7 +236,9 @@
   "desc": "O Victory NVIDIA com o nome novo, do mesmo autor, e o trabalho mais recente: DLSS, geração de quadros, ray tracing e o menu F1.",
   "color": "#5CEBFF",
   "status": "",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "pw": "Darner"
  },
  {
   "key": "sixmoon",
@@ -236,7 +253,8 @@
   "desc": "Port para NVIDIA RTX com menu F1 próprio e a pré-tradução dos shaders no launcher.",
   "color": "#00A888",
   "status": "",
-  "group": "main"
+  "group": "main",
+  "pw": "srmooon/sixmoon"
  },
  {
   "key": "vamd",
@@ -251,7 +269,10 @@
   "desc": "Uma versão do XEN com FSR 4 também nas RX 6000/7000, ajuste automático pela placa e mouse e teclado no carro.",
   "color": "#D8434F",
   "status": "",
-  "group": "main"
+  "group": "main",
+  "mods": true,
+  "pw": "eikkapine/victory-amd",
+  "aka": "jaxe"
  },
  {
   "key": "amd",
@@ -281,7 +302,8 @@
   "desc": "Para Radeon RX 6000 ou mais nova, com FSR 4, geração de quadros, ray tracing e menu F1 em português.",
   "color": "#E0B341",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "pw": "ByBogdy/victory-bogdy"
  },
  {
   "key": "oldwolf",
@@ -296,7 +318,8 @@
   "desc": "Para placas antigas sem mesh shaders, como a RX 580 8 GB: de 10 a 18 fps, com cortes de qualidade ajustáveis.",
   "color": "#C0C8D8",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "pw": "bymsec/victory-rx580"
  },
  {
   "key": "whipamd",
@@ -343,7 +366,9 @@
   "desc": "O antigo MiniVI refeito sobre o larp: gasta pouca memória e se ajusta sozinho às placas de 8 a 16 GB.",
   "color": "#FFB4A2",
   "status": "teste",
-  "group": "old"
+  "group": "old",
+  "pw": "Androtim/MiniXS",
+  "aka": "MiniVI"
  },
  {
   "key": "turing",
@@ -375,7 +400,8 @@
   "desc": "O Victory NVIDIA com 32 patches: mais leve no processador, sem cenas pretas nem manchas na água, e mod menu próprio.",
   "color": "#E8A33D",
   "status": "",
-  "group": "old"
+  "group": "old",
+  "pw": "tshadofr/Leila"
  },
  {
   "key": "revictory",
@@ -390,7 +416,9 @@
   "desc": "Feito para Radeon RX 9000 (RDNA 4), mirando 30 fps firmes, com FSR 4, geração de quadros e ray tracing.",
   "color": "#9B5CFF",
   "status": "",
-  "group": "old"
+  "group": "old",
+  "mods": true,
+  "pw": "ReTerryDavis/ReVIctory"
  },
  {
   "key": "scarlett",
@@ -422,7 +450,8 @@
   "desc": "A continuação do Leonida, com menu F1, trainer no F4 e Frame Generation.",
   "color": "#E236AA",
   "status": "teste",
-  "group": "old"
+  "group": "old",
+  "pw": "ProjectLeonida/mandy"
  },
  {
   "key": "foxhound",
@@ -437,7 +466,8 @@
   "desc": "Port para NVIDIA RTX com DLSS e geração de quadros.",
   "color": "#C05AD6",
   "status": "teste",
-  "group": "old"
+  "group": "old",
+  "pw": "readmet3xt-lab/foxhound"
  },
  {
   "key": "coolfox",
@@ -469,7 +499,8 @@
   "desc": "O Victory no Linux com placa AMD: um Mesa modificado põe a memória do jogo direto na placa. O launcher prepara tudo pelo setup.sh dele.",
   "color": "#2EC4B6",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "pw": "lobomfz/VIctory-xmem"
  },
  {
   "key": "larpxmem",
@@ -485,6 +516,7 @@
   "desc": "O larp no Linux com Radeon RX 6000+, no driver e no Proton comuns. Pede o umu-launcher e um Proton.",
   "color": "#F25F5C",
   "status": "teste",
-  "group": "main"
+  "group": "main",
+  "pw": "DekompileDisDih/larp-xmem"
  }
 ]

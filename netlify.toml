@@ -29,6 +29,13 @@
   [headers.values]
     Cache-Control = "public, max-age=300"
 
+# o arquivo público do PortWatch pelo domínio do site (o deles não libera CORS); a Netlify só repassa
+[[redirects]]
+  from = "/portwatch.json"
+  to = "https://portwatch-vi.xyz/data/community.json"
+  status = 200
+  force = true
+
 # atalhos fáceis de mandar no Discord/WhatsApp
 [[redirects]]
   from = "/baixar"

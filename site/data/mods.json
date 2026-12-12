@@ -1,0 +1,179 @@
+[
+ {
+  "id": "kerosene",
+  "name": "Kerosene",
+  "by": "ACDevkit",
+  "repo": "ACDevkit/Kerosene",
+  "desc": "Mod menu completo do modo história: carros, pedestres, armas, teleportes, clima e hora, noclip, câmera livre e primeira pessoa.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Mod menu",
+  "where": "larp e família (menos VODKA) · Darner"
+ },
+ {
+  "id": "vise",
+  "name": "VISE",
+  "by": "Letilav",
+  "repo": "letilav0/VISE",
+  "desc": "Mod menu e carregador de scripts: carros, objetos, roupas, trocar de personagem, teleportes e câmera livre. Base de vários mods abaixo.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Mod menu",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "menyoo",
+  "name": "Menyoo DX12",
+  "by": "joeplenty",
+  "repo": "joeplenty/menyoo-dx12",
+  "desc": "Mod menu com co-op próprio, carros, dinheiro, primeira pessoa e editor de objetos.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Mod menu",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "vimenu",
+  "name": "VImenu",
+  "by": "PEVsufferer",
+  "repo": "PEVsufferer/VImenu",
+  "desc": "Invencível, super pulo, carros, armas, clima, hora e teleportes.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Mod menu",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "protagonist-swap",
+  "name": "Protagonist Swap",
+  "by": "Sweet Victory",
+  "repo": "Sweet-Victory/protagonist-swap-mod",
+  "desc": "Jogue a história com outro personagem no lugar da Lucia ou do Jason, com rosto, corpo e roupas dele.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Personagem",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "open-all-interiors",
+  "name": "Open All Interiors",
+  "by": "AvixWinner",
+  "repo": "AvixWinner/open-all-interiors",
+  "desc": "Abre as portas quando você chega perto e libera 733 interiores da história.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Mundo",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "quicksilver",
+  "name": "QuicksilverVI",
+  "by": "ApolloVulpez",
+  "repo": "ApolloVulpez/QuicksilverVI",
+  "desc": "A supervelocidade do Quicksilver: o mundo fica 20 vezes mais lento, e você não.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Diversão",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "flying-cars",
+  "name": "Flying Cars",
+  "by": "iMex6K",
+  "repo": "iMex6K/FlyingCarsGTAVI",
+  "desc": "Carros que voam, como no truque do San Andreas.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Diversão",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "larpfpv",
+  "name": "LarpFPV",
+  "by": "Printathan",
+  "repo": "Printathan/LarpFPV",
+  "desc": "Pilote um drone FPV pela cidade, com a física do Betaflight. Aceita rádio de drone de verdade.",
+  "ports": "larp",
+  "needs": [],
+  "kind": "Diversão",
+  "where": "Só na família do larp"
+ },
+ {
+  "id": "spotify-radio",
+  "name": "Spotify Radio",
+  "by": "Yannam-Builds",
+  "repo": "Yannam-Builds/spotify-radio-kerosene",
+  "desc": "A música do seu PC toca no rádio do carro, com a capa e o nome da faixa.",
+  "ports": "larp",
+  "needs": [
+   "Kerosene"
+  ],
+  "kind": "Som",
+  "where": "larp e família (menos VODKA)"
+ },
+ {
+  "id": "lightbar",
+  "name": "Lightbar",
+  "by": "keiranross",
+  "repo": "keiranross/lightbar",
+  "desc": "Luzes e sirene de emergência em etapas, no botão da sirene do jogo.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Veículos",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "fp-drivecam",
+  "name": "FP DriveCam",
+  "by": "reqlay",
+  "repo": "reqlay/fp-drivecam",
+  "desc": "Uma câmera de primeira pessoa nova dentro do carro.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Câmera",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "vicecam",
+  "name": "ViceCam",
+  "by": "PEVsufferer",
+  "repo": "PEVsufferer/ViceCam",
+  "desc": "Câmera livre para fotos e vídeos, e teleporte para onde a câmera está.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Câmera",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "prone-firing",
+  "name": "Prone Firing",
+  "by": "Zyder99",
+  "repo": "Zyder99/worldsmith-prone-firing",
+  "desc": "Deitar no chão e atirar deitado.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Combate",
+  "where": "larp e família · Darner e família"
+ },
+ {
+  "id": "vicemon",
+  "name": "ViceMon",
+  "by": "PEVsufferer",
+  "repo": "PEVsufferer/ViceMon",
+  "desc": "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.",
+  "ports": "both",
+  "needs": [],
+  "kind": "Desempenho",
+  "where": "larp e família · Darner e família"
+ }
+]
