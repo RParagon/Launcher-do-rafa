@@ -23,6 +23,7 @@ import uuid
 
 import paypal
 import relatorios
+from cache import Cache
 
 TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
 PAYER_EMAIL = os.environ.get("MP_PAYER_EMAIL", "caixinha@launcherdorafa.app").strip()
@@ -141,6 +142,7 @@ def _save_message(pid, nick, msg):
         c = _mural_db()
         c.execute("INSERT OR IGNORE INTO mural (pid, ts, nick, msg) VALUES (?,?,?,?)", (pid, time.time(), nick, msg))
         c.commit()
+        _mural_version[0] += 1
 
 
 def _post_paypal_message(pid, nick, msg):
@@ -211,8 +213,12 @@ def _uid(uid):
 def _reactions_db(c):
     c.execute("""CREATE TABLE IF NOT EXISTS mural_reacoes (
         mid INTEGER, uid TEXT, emoji TEXT, ts REAL, PRIMARY KEY (mid, uid, emoji))""")
+    c.execute("CREATE INDEX IF NOT EXISTS mural_reacoes_uid ON mural_reacoes(uid)")
     return c
 
+
+_cache = Cache(200)
+_mural_version = [0]         # sobe a cada recado, reação ou recado escondido: a leitura guardada não vale mais
 
 # o mural mostra todos os recados (antes, só os 30 mais novos); o teto só protege o servidor e o launcher
 MURAL_MAX = 2000
@@ -221,23 +227,34 @@ MURAL_MAX = 2000
 def mural(limit=MURAL_MAX, admin=False, uid=None):
     """Os recados do mural, do mais novo para o mais antigo: todos (até MURAL_MAX), com as reações de cada um."""
     me = _uid(uid)
+    if admin:
+        return _mural(limit, True)
+    # os recados e as reações são os mesmos para todo mundo: uma leitura a cada 15 s (ou na hora, quando algo muda); só
+    # as reações deste launcher são dele
+    out = _cache.get(("mural", limit, _mural_version[0]), 15, 60, lambda: _mural(limit, False))
+    mine = {}
+    if me:
+        with relatorios._db_lock:
+            for r in _reactions_db(relatorios.db()).execute("SELECT mid, emoji FROM mural_reacoes WHERE uid=?", (me,)):
+                if r["emoji"] in REACTIONS:
+                    mine.setdefault(r["mid"], []).append(r["emoji"])
+    return [{**m, "minhas": mine.get(m["id"], [])} for m in out]
+
+
+def _mural(limit, admin):
     with relatorios._db_lock:
         c = _reactions_db(_mural_db())
         rows = c.execute(("SELECT rowid AS id, pid, ts, nick, msg, hidden FROM mural" if admin else
                           "SELECT rowid AS id, ts, nick, msg FROM mural WHERE hidden=0") + " ORDER BY ts DESC LIMIT ?", (limit,)).fetchall()
         out = [dict(r) for r in rows]
         # as reações de todos os recados de uma vez (antes eram duas consultas por recado)
-        counts, mine = {}, {}
+        counts = {}
         for r in c.execute("SELECT mid, emoji, COUNT(*) AS n FROM mural_reacoes GROUP BY mid, emoji"):
             if r["emoji"] in REACTIONS:
                 counts.setdefault(r["mid"], {})[r["emoji"]] = r["n"]
-        if me:
-            for r in c.execute("SELECT mid, emoji FROM mural_reacoes WHERE uid=?", (me,)):
-                if r["emoji"] in REACTIONS:
-                    mine.setdefault(r["mid"], []).append(r["emoji"])
         for m in out:
             m["reacoes"] = counts.get(m["id"], {})
-            m["minhas"] = mine.get(m["id"], [])
+            m["minhas"] = []
     return out
 
 
@@ -261,6 +278,7 @@ def react(mid, uid, emoji):
             c.execute("INSERT INTO mural_reacoes (mid, uid, emoji, ts) VALUES (?,?,?,?)", (mid, me, emoji, time.time()))
             on = True
         c.commit()
+        _mural_version[0] += 1
         n = c.execute("SELECT COUNT(*) FROM mural_reacoes WHERE mid=? AND emoji=?", (mid, emoji)).fetchone()[0]
     return 200, {"ok": True, "ligada": on, "total": n}
 
@@ -270,6 +288,7 @@ def hide(pid, hidden):
         c = _mural_db()
         c.execute("UPDATE mural SET hidden=? WHERE pid=?", (1 if hidden else 0, str(pid)[:30]))
         c.commit()
+        _mural_version[0] += 1
     return {"ok": True}
 
 
@@ -361,6 +380,10 @@ def totals():
         threading.Thread(target=_sync, daemon=True).start()
     if paypal.active() and time.time() - paypal._swept > paypal.SWEEP_EVERY:
         threading.Thread(target=paypal.sweep, daemon=True).start()
+    return dict(_cache.get("totais", 10, 60, _totals))
+
+
+def _totals():
     with relatorios._db_lock:
         row = _donations_db().execute("SELECT COALESCE(SUM(valor), 0), COUNT(*) FROM doacoes").fetchone()
     return {"arrecadado": round(float(row[0]), 2), "doacoes": int(row[1])}
@@ -370,7 +393,8 @@ def receipts(limit=500):
     """Para o painel: cada Pix pago da caixinha e dos vídeos (hora, valor doado, o que chegou na conta; no de vídeo, o
     vídeo que ele pagou, ou nada se o envio não chegou) e os totais, com o recebido de verdade (a soma dos líquidos; um
     Pix ainda sem o líquido conta pelo valor doado)."""
-    t = totals()
+    totals()  # dispara as buscas em segundo plano
+    t = _totals()
     with relatorios._db_lock:
         _mural_db()  # a tabela do mural existe (o LEFT JOIN usa)
         import videos  # aqui dentro: videos.py importa este arquivo

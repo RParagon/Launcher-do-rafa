@@ -11,6 +11,8 @@ launcher): só quando aparece um tipo de erro que nunca tinha acontecido, com o 
 O DISCORD_WEBHOOK (o canal da comunidade) recebe só o boletim do dia (boletim.py), sem erro nem log.
 """
 
+import functools
+import gzip
 import hashlib
 import json
 import os
@@ -20,7 +22,10 @@ import threading
 import time
 import urllib.request
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+
+from cache import Cache
 
 DATA_DIR = os.environ.get("DATA_DIR", "/data" if os.path.isdir("/data") else os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(DATA_DIR, "relatorios.db")
@@ -57,6 +62,8 @@ def db():
         conn.row_factory = sqlite3.Row
         conn.executescript("""
             PRAGMA journal_mode=WAL;
+            -- com o WAL, o NORMAL não corrompe o banco; sem ele cada gravação esperava o disco com a trava na mão
+            PRAGMA synchronous=NORMAL;
             CREATE TABLE IF NOT EXISTS errors (
                 sig TEXT PRIMARY KEY, kind TEXT, known TEXT, message TEXT,
                 first REAL, last REAL, count INTEGER DEFAULT 0, alerted INTEGER DEFAULT 0);
@@ -72,6 +79,10 @@ def db():
             CREATE INDEX IF NOT EXISTS sessions_gpu ON sessions(gpu_key, port, ts);
             -- o /recomenda e o painel procuram por port e data (sem esse índice, cada um lia a tabela inteira)
             CREATE INDEX IF NOT EXISTS sessions_port ON sessions(port, ts);
+            -- os PCs do mês (/doar/meta) saem só do índice, sem ler as partidas
+            CREATE INDEX IF NOT EXISTS sessions_ts ON sessions(ts, pc);
+            -- os problemas de um port (/problemas)
+            CREATE INDEX IF NOT EXISTS error_hits_port ON error_hits(port, ts);
         """)
         # coluna nova (as configurações da partida): bancos criados antes dela ganham agora
         have = {r[1] for r in conn.execute("PRAGMA table_info(sessions)")}
@@ -91,6 +102,48 @@ def db():
         conn.commit()
         _db = conn
         return _db
+
+
+_readers = []            # conexões só de leitura paradas: (caminho do banco, conexão)
+_readers_lock = threading.Lock()
+
+
+@contextmanager
+def reading():
+    """
+    Uma conexão só de leitura, fora da _db_lock: com o WAL, uma conta demorada não segura quem grava nem as consultas
+    rápidas (antes, o resumo do painel parava o mural, as partidas e os reports de todo mundo até acabar).
+    """
+    db()  # as tabelas existem
+    path, conn = DB_PATH, None
+    with _readers_lock:
+        for i, (where, c) in enumerate(_readers):
+            if where == path:
+                conn = _readers.pop(i)[1]
+                break
+    if conn is None:
+        conn = sqlite3.connect(path, check_same_thread=False, timeout=15, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only=1")
+    ok = False
+    try:
+        conn.execute("BEGIN")  # tudo o que esta conta ler é do mesmo instante
+        yield conn
+        ok = True
+    finally:
+        try:
+            conn.rollback()
+        except sqlite3.Error:
+            ok = False
+        with _readers_lock:
+            keep = ok and len(_readers) < 4
+            if keep:
+                _readers.append((path, conn))
+        if not keep:
+            conn.close()
+
+
+_cache = Cache()
 
 
 # ------------------------------------------------------------------ limpeza dos dados que chegam
@@ -577,6 +630,7 @@ def main_settings(port, cfg):
     return {k: cfg[k] for k, _ in MAIN_SETTINGS.get(port, []) if cfg.get(k) and k not in skip}
 
 
+@functools.lru_cache(maxsize=8192)  # as mesmas configurações se repetem em milhares de partidas
 def config_label(port, settings_json):
     """'console=series-s · DLSS=performance · FG=2' (só as opções principais; sem configurações: 'padrão')."""
     try:
@@ -668,15 +722,20 @@ def _alert(sig, d, log):
 # ------------------------------------------------------------------ ler
 
 def compat(gpu, days=60):
+    """O _compat com cache: a mesma placa é de muita gente, e a resposta muda devagar."""
+    key = gpu_key(gpu)
+    if not key:
+        return {"gpu": gpu, "ports": {}}
+    return {"gpu": gpu, "ports": _cache.get(("compat", key, days), 600, 3600, lambda: _compat(key, days))}
+
+
+def _compat(key, days):
     """Público (o launcher mostra embaixo de "Sua placa"): por port, quantos PCs com essa placa jogaram, quantos não
     conseguiram, o FPS médio e o mínimo típico, as quedas e as horas jogadas. Só números juntos, nada de cada pessoa."""
-    key = gpu_key(gpu)
     out = {}
-    if not key:
-        return {"gpu": gpu, "ports": out}
     since = time.time() - days * 86400
-    with _db_lock:
-        rows = db().execute("""
+    with reading() as c:
+        rows = c.execute("""
             SELECT port,
                    COUNT(DISTINCT CASE WHEN result IN ('ok','caiu') AND minutes >= 3 THEN pc END) AS pcs_ok,
                    COUNT(DISTINCT CASE WHEN result = 'nao_abriu' THEN pc END) AS pcs_fail,
@@ -684,27 +743,34 @@ def compat(gpu, days=60):
                    SUM(CASE WHEN result = 'caiu' THEN 1 ELSE 0 END) AS crashes,
                    SUM(CASE WHEN result IN ('ok','caiu') THEN minutes ELSE 0 END) AS minutes
             FROM sessions WHERE gpu_key=? AND ts>=? GROUP BY port""", (key, since)).fetchall()
-        played = db().execute("""SELECT port, pc, fps_avg, fps_low, minutes, samples, active_minutes FROM sessions
+        played = c.execute("""SELECT port, pc, fps_avg, fps_low, minutes, samples, active_minutes FROM sessions
                                  WHERE gpu_key=? AND ts>=? AND result IN ('ok','caiu')""", (key, since)).fetchall()
+    by_port = {}
+    for p in played:
+        by_port.setdefault(p["port"], []).append(p)
     for r in rows:
-        fps, low, _, _ = _per_pc([p for p in played if p["port"] == r["port"]])
+        fps, low, _, _ = _per_pc(by_port.get(r["port"], []))
         out[r["port"]] = {"pcs_ok": r["pcs_ok"], "pcs_fail": r["pcs_fail"], "sessions": r["sessions"], "crashes": r["crashes"],
                           "fps": fps, "fps_low": low,
                           # horas jogadas com essa placa (o launcher mostra quedas por hora, não só por partida)
                           "hours": round((r["minutes"] or 0) / 60, 1)}
-    return {"gpu": gpu, "ports": out}
+    return out
 
 
 def requirements(port, days=30):
+    port = port_of(port)
+    return _cache.get(("requisitos", port, days), 600, 3600, lambda: _requirements(port, days))
+
+
+def _requirements(port, days):
     """
     Público (o launcher compara com o PC da pessoa): a RAM e a memória da placa dos PCs que jogam bem este port nos
     últimos dias (jogaram 15 minutos ou mais numa partida e caíram em menos de 30% das partidas). Mínimo típico (o
     quartil de baixo: 3 de cada 4 têm isso ou mais) e a mediana. Só números juntos, nada de cada pessoa.
     """
-    port = port_of(port)
     since = time.time() - days * 86400
-    with _db_lock:
-        rows = db().execute("""SELECT pc, result, minutes, ram, vram FROM sessions
+    with reading() as c:
+        rows = c.execute("""SELECT pc, result, minutes, ram, vram FROM sessions
                                WHERE port=? AND ts>=? ORDER BY ts""", (port, since)).fetchall()
     by_pc = {}
     for r in rows:
@@ -744,11 +810,7 @@ def _fail_upper(failed, sessions, z=1.96):
 MOD_PORTS = PORTS - {"xmem", "larpxmem"}  # os ports com mod menu: todos menos os de Linux (xmem e larp-xmem); ReVIctory e Old Wolf desde 04/12
 
 
-REC_CACHE_S = 120          # o /recomenda muda devagar (14 dias de partidas): 2 minutos de cache
-_rec_cache = {}            # (port, placa, dias) -> (quando, resposta)
-_health_cache = {}         # (port, dias) -> (quando, (versões, PCs, mais estável, mais estável com mod menu))
-_rec_locks = {}
-_rec_locks_lock = threading.Lock()
+REC_FRESH_S = 300          # o /recomenda muda devagar (14 dias de partidas): 5 minutos de cache
 
 
 def recommend(gpu, port, days=14):
@@ -762,33 +824,18 @@ def recommend(gpu, port, days=14):
     mod menu ligando em 2 partidas longas ou mais, a escolha fica só entre essas.
     """
     port = port_of(port)
-    key = gpu_key(gpu)
-    ck = (port, key, days)
-    now = time.time()
-    hit = _rec_cache.get(ck)
-    if hit and now - hit[0] < REC_CACHE_S:
-        return hit[1]
-    with _rec_locks_lock:
-        plock = _rec_locks.setdefault(port, threading.Lock())
-    with plock:  # muitos launchers abrindo ao mesmo tempo: um calcula, os outros esperam e pegam o cache
-        hit = _rec_cache.get(ck)
-        if hit and time.time() - hit[0] < REC_CACHE_S:
-            return hit[1]
-        out = _recommend(gpu, port, key, days)
-        if len(_rec_cache) > 5000:
-            _rec_cache.clear()
-        _rec_cache[ck] = (time.time(), out)
-        return out
+    # a conta do port inteiro serve para todas as placas: com milhares de launchers, continua uma conta por port
+    vers, pcs_total, best, mod_best, configs = _cache.get(("recomenda", port, days), REC_FRESH_S, 3600,
+                                                          lambda: (*_port_health(port, days), _port_configs(port, days)))
+    return {"port": port, "gpu": gpu, "pcs": pcs_total, "versions": vers, "best_version": best, "mod_best_version": mod_best,
+            "config": configs.get(gpu_key(gpu))}
 
 
 def _port_health(port, days):
-    """A parte do /recomenda que não depende da placa (a saúde de cada versão), guardada REC_CACHE_S por port."""
-    hit = _health_cache.get((port, days))
-    if hit and time.time() - hit[0] < REC_CACHE_S:
-        return hit[1]
+    """A parte do /recomenda que não depende da placa: (a saúde de cada versão, PCs, a mais estável, a mais estável com
+    o mod menu)."""
     since = time.time() - days * 86400
-    with _db_lock:
-        c = db()
+    with reading() as c:
         vers = [dict(r) for r in c.execute("""
             SELECT version, COUNT(*) AS sessions, COUNT(DISTINCT pc) AS pcs,
                    SUM(CASE WHEN result IN ('caiu','nao_abriu') THEN 1 ELSE 0 END) AS failed
@@ -803,8 +850,8 @@ def _port_health(port, days):
     mod_best = None
     if port in MOD_PORTS:
         # o mod menu em cada versão: partidas, as de 3 min ou mais, em quantas dessas ligou, e as que caíram
-        with _db_lock:
-            mrows = db().execute("""SELECT version, result, minutes, mod_menu FROM sessions
+        with reading() as c:
+            mrows = c.execute("""SELECT version, result, minutes, mod_menu FROM sessions
                                     WHERE port=? AND ts>=? AND version != '' AND mod_menu IS NOT NULL""", (port, since)).fetchall()
         mm = {}
         for r in mrows:
@@ -826,36 +873,29 @@ def _port_health(port, days):
         proven = [v for v in ok if v.get("mod", {}).get("started_long", 0) >= 2]
         pick = min(proven or ok, key=lambda v: (v["fail_upper"], -v["sessions"]), default=None)
         mod_best = pick["version"] if pick else None
-    res = (vers, pcs_total, best, mod_best)
-    _health_cache[(port, days)] = (time.time(), res)
-    return res
+    return sorted(vers, key=lambda v: -v["sessions"]), pcs_total, best["version"] if best else None, mod_best
 
 
-def _recommend(gpu, port, key, days):
-    vers, pcs_total, best, mod_best = _port_health(port, days)
+def _port_configs(port, days):
+    """{placa: a configuração com mais FPS em jogo nela (de pelo menos 2 PCs)} de um port."""
     since = time.time() - days * 86400
-    played = []
-    if key:
-        with _db_lock:
-            played = db().execute("""SELECT pc, fps_avg, fps_low, minutes, samples, active_minutes, settings FROM sessions
-                                     WHERE gpu_key=? AND port=? AND ts>=? AND result IN ('ok','caiu')""", (key, port, since)).fetchall()
     by_cfg = {}
-    for p in played:
-        by_cfg.setdefault(config_label(port, p["settings"]), []).append(p)
-    config = None
-    for label, rows in by_cfg.items():
+    with reading() as c:
+        # só as partidas que contam no FPS (as outras o _per_pc deixa de fora do mesmo jeito)
+        for p in c.execute("""SELECT gpu_key, pc, fps_avg, fps_low, samples, active_minutes, settings FROM sessions
+                              WHERE port=? AND ts>=? AND result IN ('ok','caiu') AND samples>=? AND fps_avg<=?
+                                    AND settings IS NOT NULL AND gpu_key != ''""", (port, since, MIN_SAMPLES, MAX_FPS)):
+            label = config_label(port, p["settings"])
+            if label != "padrão":
+                by_cfg.setdefault((p["gpu_key"], label), []).append(p)
+    best = {}
+    for (key, label), rows in by_cfg.items():
         fps, low, _, pcs = _per_pc(rows)
-        if label == "padrão" or pcs < 2 or fps is None:
+        if pcs < 2 or fps is None or (key in best and fps <= best[key]["fps"]):
             continue
-        if config is None or fps > config["fps"]:
-            try:
-                cfg = json.loads(next(r["settings"] for r in rows if r["settings"]))
-            except (StopIteration, ValueError, TypeError):
-                continue
-            main = main_settings(port, cfg)
-            config = {"label": label, "fps": fps, "fps_low": low, "pcs": pcs, "settings": main}
-    return {"port": port, "gpu": gpu, "pcs": pcs_total, "versions": sorted(vers, key=lambda v: -v["sessions"]),
-            "best_version": best["version"] if best else None, "mod_best_version": mod_best, "config": config}
+        best[key] = {"label": label, "fps": fps, "fps_low": low, "pcs": pcs,
+                     "settings": main_settings(port, json.loads(rows[0]["settings"]))}
+    return best
 
 
 def compare_versions(port, a, b, days=30):
@@ -867,8 +907,8 @@ def compare_versions(port, a, b, days=30):
     """
     port = port_of(port)
     since = time.time() - days * 86400
-    with _db_lock:
-        rows = db().execute("""SELECT pc, version, result, minutes, fps_avg, fps_low, fps_fg, samples, active_minutes,
+    with reading() as c:
+        rows = c.execute("""SELECT pc, version, result, minutes, fps_avg, fps_low, fps_fg, samples, active_minutes,
                                       ram_game, commit_game, vram_game, ram_free_min, commit_free_min
                                FROM sessions WHERE port=? AND ts>=? AND version IN (?, ?)""", (port, since, a, b)).fetchall()
     pcs = {}
@@ -910,8 +950,8 @@ def settings_impact(port, days=14, min_sessions=8):
     """
     port = port_of(port)
     since = time.time() - days * 86400
-    with _db_lock:
-        rows = db().execute("""SELECT pc, version, result, minutes, settings, mod_menu, known, vram FROM sessions
+    with reading() as c:
+        rows = c.execute("""SELECT pc, version, result, minutes, settings, mod_menu, known, vram FROM sessions
                                WHERE port=? AND ts>=? AND result IN ('ok','caiu') AND settings IS NOT NULL""",
                             (port, since)).fetchall()
     parsed = []
@@ -1005,18 +1045,43 @@ def _today_start():
 
 def players(days=30):
     """Quantos PCs jogaram pelo launcher nos últimos `days` dias (para o aviso da caixinha: "se cada um mandasse R$ 1")."""
-    since = time.time() - days * 86400
-    with _db_lock:
-        row = db().execute("SELECT COUNT(DISTINCT pc) FROM sessions WHERE ts>=?", (since,)).fetchone()
-    return int(row[0] or 0)
+    def count():
+        with reading() as c:
+            row = c.execute("SELECT COUNT(DISTINCT pc) FROM sessions WHERE ts>=?", (time.time() - days * 86400,)).fetchone()
+        return int(row[0] or 0)
+    return _cache.get(("players", days), 900, 86400, count)
+
+
+def summary_body(days=30):
+    """O /api/resumo pronto para mandar: (JSON, o mesmo em gzip). Um minuto de cache, com a hora da conta no "generated"."""
+    def build():
+        raw = json.dumps(summary(days), separators=(",", ":")).encode()
+        return raw, gzip.compress(raw, 5)
+    return _cache.get(("resumo", days), 60, 600, build)
+
+
+def settings_impact_cached(port, days):
+    port = port_of(port)
+    return _cache.get(("opcoes", port, days), 300, 1800, lambda: settings_impact(port, days))
+
+
+def warm():
+    """Ao subir: as contas que todo launcher pede, antes de alguém esperar por elas."""
+    try:
+        players(30)
+        for port in sorted(PORTS):
+            recommend("", port)
+        for days in (1, 30):
+            summary_body(days)
+    except Exception as e:
+        print(f"relatórios: não deu para aquecer o cache ({e})", flush=True)
 
 
 def summary(days=30, limit=60):
     """Tudo para o painel e para a API de leitura: compatibilidade por placa e port, e os erros mais comuns.
     days=1 é "Hoje": desde a meia-noite de Brasília (não as últimas 24 horas), com o dia hora a hora."""
     since = _today_start() if days == 1 else time.time() - days * 86400
-    with _db_lock:
-        c = db()
+    with reading() as c:
         comp = [dict(r) for r in c.execute("""
             SELECT MAX(gpu) AS gpu, gpu_key, port,
                    COUNT(DISTINCT pc) AS pcs,
@@ -1140,8 +1205,7 @@ def summary(days=30, limit=60):
 
 def error_logs(sig):
     """Os logs guardados de um erro (com os detalhes do PC e da partida) e o resumo de todas as ocorrências."""
-    with _db_lock:
-        c = db()
+    with reading() as c:
         logs = [dict(r) for r in c.execute(
             "SELECT ts, port, version, gpu, message, log, extra FROM error_logs WHERE sig=? ORDER BY ts DESC", (sig,))]
         since = time.time() - 30 * 86400
@@ -1161,7 +1225,12 @@ def error_logs(sig):
     return {"error": dict(row) if row else None, "summary": summary, "logs": logs}
 
 
-def public_issues(port, days=7, limit=8):
+def public_issues(port, days=7):
+    port = port_of(port)
+    return _cache.get(("problemas", port, days), 300, 3600, lambda: _public_issues(port, days))
+
+
+def _public_issues(port, days, limit=8):
     """
     Público (a aba RELATÓRIOS do launcher, para a comunidade e os autores dos ports): os problemas mais comuns de um
     port, juntos e sem nada de ninguém: o tipo, a primeira linha (sem caminhos de pasta), quantas vezes, em quantos PCs,
@@ -1169,8 +1238,7 @@ def public_issues(port, days=7, limit=8):
     """
     port = port_of(port)
     since = time.time() - days * 86400
-    with _db_lock:
-        c = db()
+    with reading() as c:
         rows = c.execute("""
             SELECT e.sig, e.kind, e.known, e.message, COUNT(*) AS n, COUNT(DISTINCT h.pc) AS pcs, MAX(h.ts) AS last
             FROM error_hits h JOIN errors e ON e.sig = h.sig

@@ -9,6 +9,11 @@ com uma conexão aberta (`/stream`, Server-Sent Events) por onde o servidor mand
 alguém entra, sai, abre ou fecha o jogo. Fechou ou caiu o launcher, a conexão cai e ele sai da conta na hora.
 Quem some sem fechar a conexão (versões antigas) sai em 75 s.
 
+As conexões `/stream` compartilham uma thread de envio, com atualizações em até 2 segundos, em vez de manter uma
+thread por launcher. Consultas de estatísticas usam conexões de leitura em WAL e cache compartilhado; no máximo duas
+contas pesadas e duas atualizações de cache rodam ao mesmo tempo. Assim o resumo do painel não segura o mural e as
+gravações de partidas. O mapa e as outras abas com API própria abrem sem esperar o resumo completo.
+
 As estrelas: o servidor pergunta ao GitHub a cada 2 minutos (uma consulta para todo mundo, em vez de cada launcher
 gastar as 60 por hora que o GitHub deixa sem login) e manda junto. Opcional: a variável `GITHUB_TOKEN` (um token
 sem permissão nenhuma, só leitura pública) sobe o limite para 5000 por hora.

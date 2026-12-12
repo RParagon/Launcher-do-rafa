@@ -47,8 +47,7 @@ def stats(now=None):
     """As últimas 24 horas (e as 24 de antes, para comparar)."""
     now = now or time.time()
     since, before = now - 86400, now - 2 * 86400
-    with relatorios._db_lock:
-        c = relatorios.db()
+    with relatorios.reading() as c:
         rows = c.execute("""SELECT ts, pc, port, version, gpu_key, result, fps_avg, fps_low, fps_fg, minutes, samples,
                                    active_minutes FROM sessions WHERE ts >= ?""", (before,)).fetchall()
     today = [r for r in rows if r["ts"] >= since]
@@ -85,8 +84,8 @@ def stats(now=None):
     top = []
     for key, pcs in sorted(gpus.items(), key=lambda kv: -len(kv[1]))[:3]:
         rs = [r for r in today if r["gpu_key"] == key]
-        with relatorios._db_lock:
-            name = relatorios.db().execute("SELECT gpu FROM sessions WHERE gpu_key=? AND gpu != '' ORDER BY ts DESC LIMIT 1",
+        with relatorios.reading() as c:
+            name = c.execute("SELECT gpu FROM sessions WHERE gpu_key=? AND gpu != '' ORDER BY ts DESC LIMIT 1",
                                            (key,)).fetchone()
         fps, _, _, _ = relatorios._per_pc(rs)
         top.append({"gpu": (name["gpu"] if name else key), "pcs": len(pcs), "fps": fps})

@@ -60,7 +60,6 @@ import hmac
 import json
 import os
 import re
-import select
 import socket
 import threading
 import time
@@ -68,6 +67,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import aovivo
 import boletim
 import coop
 import doacao
@@ -82,10 +82,9 @@ import relatorios
 import testes
 
 WINDOW = 75             # segundos sem "estou aqui" até sair da conta (o launcher novo manda a cada 25, o antigo a cada 60)
-KEEPALIVE = 15          # o /stream manda um comentário vazio a cada 15 s: o proxy não fecha e uma conexão morta aparece
 MAX_IDS = 200_000       # teto de códigos na memória (proteção)
 MAX_IDS_PER_IP = 8      # uma casa com vários PCs passa; alguém inventando códigos para inflar a conta, não
-MAX_STREAMS = 5_000     # teto de conexões abertas no /stream (cada uma é uma thread)
+MAX_STREAMS = 5_000     # teto de conexões abertas no /stream (todas numa thread só: aovivo.py)
 MAX_BODY = 1024
 MAX_REPORT = 700_000    # um relatório de erro, com o fim do log
 REPORTS_PER_HOUR = 30   # por IP (relatórios de erro + partidas): ninguém enche o banco
@@ -102,7 +101,6 @@ READ_ONLY_PATHS = {"/api/resumo", "/api/testes", "/api/testes/lista", "/api/logs
 STARS_EVERY = 120
 
 lock = threading.Lock()
-changed = threading.Condition(lock)  # avisa os /stream que a conta mudou
 seen = {}               # id -> (quando, port, jogando, ip)
 streams = {}            # id -> quantas conexões /stream abertas com esse código
 open_streams = [0]
@@ -140,9 +138,8 @@ stars = [None]          # estrelas do repositório (None = ainda não deu para s
 
 
 def bump():
-    """A conta (pode ter) mudado: acorda os /stream. Chamar com o lock na mão."""
+    """A conta (pode ter) mudado: os /stream mandam a nova na próxima volta. Chamar com o lock na mão."""
     version[0] += 1
-    changed.notify_all()
 
 
 def prune(now):
@@ -179,6 +176,34 @@ def stream_counts():
     if _stream_snapshot is None or _stream_snapshot[:2] != key:
         _stream_snapshot = (*key, json.dumps(counts(), separators=(",", ":")))
     return _stream_snapshot[2]
+
+
+def counts_body():
+    """A conta de agora pronta para mandar (a mesma dos /stream, refeita só quando alguém entra, sai ou muda)."""
+    with lock:
+        return stream_counts().encode()
+
+
+def _stream_closed(uid):
+    """Uma conexão do /stream acabou: se era a última desse código, ele sai da conta na hora."""
+    with lock:
+        open_streams[0] -= 1
+        if uid:
+            left = streams.get(uid, 1) - 1
+            if left > 0:
+                streams[uid] = left
+            else:
+                streams.pop(uid, None)
+                if seen.pop(uid, None) is not None:  # fechou o launcher (ou caiu)
+                    bump()
+
+
+def _stream_snapshot_now():
+    with lock:
+        return stream_counts()
+
+
+listeners = aovivo.Broadcaster(_stream_snapshot_now, _stream_closed)
 
 
 def stars_loop():
@@ -310,7 +335,7 @@ def pruner():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "LauncherDoRafaOnline/2"
+    server_version = "LauncherDoRafaOnline/3"
     protocol_version = "HTTP/1.1"
     timeout = 20  # conexão parada (pedido pela metade, ou um /stream que não recebe nada) é derrubada
 
@@ -325,10 +350,26 @@ class Handler(BaseHTTPRequestHandler):
             return fwd.split(",")[0].strip()
         return self.client_address[0]
 
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except (ConnectionError, TimeoutError):
+            # quem pediu desistiu antes da resposta (fechou o launcher, trocou de tela, o proxy cansou): não é erro do
+            # servidor, e um traceback por pedido enchia o log e gastava processador justo na hora do aperto
+            self.close_connection = True
+
     def reply(self, code, obj):
-        body = json.dumps(obj, separators=(",", ":")).encode()
+        self.reply_body(code, json.dumps(obj, separators=(",", ":")).encode())
+
+    def reply_body(self, code, body, gz=None):
+        """Um JSON já pronto (gz: o mesmo comprimido, para quem aceita)."""
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
+        if gz is not None:
+            self.send_header("Vary", "Accept-Encoding")
+            if "gzip" in self.headers.get("Accept-Encoding", ""):
+                body = gz
+                self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -374,9 +415,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         if url.path in ("/online", "/"):
-            with lock:
-                prune(time.time())
-                self.reply(200, counts())
+            self.reply_body(200, counts_body())
         elif url.path == "/stream":
             self.stream(parse_qs(url.query).get("id", [""])[0])
         elif url.path.startswith("/github/"):
@@ -615,7 +654,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             days = 30
         if path == "/api/resumo":
-            self.reply(200, relatorios.summary(days))
+            self.reply_body(200, *relatorios.summary_body(days))
         elif path == "/api/mapa":
             port = q.get("port", [""])[0]
             with lock:
@@ -631,7 +670,7 @@ class Handler(BaseHTTPRequestHandler):
                 dias = max(1, min(60, int(q.get("dias", ["14"])[0])))
             except ValueError:
                 dias = 14
-            self.reply(200, relatorios.settings_impact(q.get("port", [""])[0][:20], dias))
+            self.reply(200, relatorios.settings_impact_cached(q.get("port", [""])[0][:20], dias))
         elif path == "/api/doacoes":
             self.reply(200, doacao.receipts())
         elif path == "/api/mural/ocultar":
@@ -729,13 +768,15 @@ class Handler(BaseHTTPRequestHandler):
         """Server-Sent Events: a conta agora e a cada mudança. Fechou, o código dela sai da conta na hora."""
         uid = uid if ID_RE.match(uid) else ""
         with lock:
-            if open_streams[0] >= MAX_STREAMS:
-                self.reply(503, {"erro": "cheio"})
-                return
-            open_streams[0] += 1
-            if uid:
-                streams[uid] = streams.get(uid, 0) + 1
+            full = open_streams[0] >= MAX_STREAMS
+            if not full:
+                open_streams[0] += 1
+                if uid:
+                    streams[uid] = streams.get(uid, 0) + 1
         self.close_connection = True
+        if full:
+            self.reply(503, {"erro": "cheio"})
+            return
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -743,47 +784,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Accel-Buffering", "no")  # nginx: não segura os eventos
             self.send_header("Connection", "close")
             self.end_headers()
-            last = None
-            last_write = 0.0
-            while not self.peer_closed():
-                with lock:
-                    data = stream_counts()
-                    if data == last:
-                        changed.wait(timeout=1.0)  # acorda na mudança, ou a cada 1 s para ver se a conexão caiu
-                        data = stream_counts()
-                now = time.time()
-                if data != last:
-                    time.sleep(0.3)  # junta as mudanças que chegam juntas (várias pessoas abrindo ao mesmo tempo)
-                    with lock:
-                        data = stream_counts()
-                    self.wfile.write(f"data: {data}\n\n".encode())
-                    self.wfile.flush()
-                    last, last_write = data, now
-                elif now - last_write >= KEEPALIVE:
-                    self.wfile.write(b": ka\n\n")  # mantém viva no proxy
-                    self.wfile.flush()
-                    last_write = now
+            # a conexão passa para a thread dos ouvintes (o detach tira ela deste pedido, que termina sem fechar nada)
+            sock = socket.socket(fileno=self.connection.detach())
         except (OSError, ValueError):
-            pass  # a conexão caiu
-        finally:
-            with lock:
-                open_streams[0] -= 1
-                if uid:
-                    left = streams.get(uid, 1) - 1
-                    if left > 0:
-                        streams[uid] = left
-                    else:
-                        streams.pop(uid, None)
-                        if seen.pop(uid, None) is not None:  # fechou o launcher (ou caiu): sai da conta já
-                            bump()
-
-    def peer_closed(self):
-        """O launcher fechou a conexão? (o socket fica "legível" com 0 bytes). Sem esperar."""
-        try:
-            ready, _, _ = select.select([self.connection], [], [], 0)
-            return bool(ready) and self.connection.recv(1, socket.MSG_PEEK) == b""
-        except (OSError, ValueError):
-            return True
+            _stream_closed(uid)  # a conexão caiu
+            return
+        listeners.add(sock, uid)
 
     def do_POST(self):
         path = urlparse(self.path).path
@@ -963,28 +969,38 @@ class Handler(BaseHTTPRequestHandler):
             return
         uid = data["id"]
         ip = self.client_ip()
+        if path not in ("/ping", "/bye"):
+            self.reply(404, {"erro": "não existe"})
+            return
+        code = 200
+        # as respostas saem fora do lock: uma conexão lenta segurava a conta (e os pedidos) de todo mundo
         with lock:
-            now = time.time()
-            prune(now)
             if path == "/bye":
                 if seen.pop(uid, None) is not None:
                     bump()
-                self.reply(200, counts())
-                return
-            if path != "/ping":
-                self.reply(404, {"erro": "não existe"})
-                return
-            port = data.get("port") if data.get("port") in PORTS else "nvidia"
-            playing = data.get("playing") is True
-            old = seen.get(uid)
-            if old is None:
-                if len(seen) >= MAX_IDS or sum(1 for v in seen.values() if v[3] == ip) >= MAX_IDS_PER_IP:
-                    self.reply(429, counts())
-                    return
-            seen[uid] = (now, port, playing, ip)
-            if old is None or old[1] != port or old[2] != playing:
-                bump()  # entrou, trocou de port ou abriu/fechou o jogo: os /stream mandam na hora
-            self.reply(200, counts())
+            else:
+                code = self.ping(uid, data, ip)
+        self.reply_body(code, counts_body())
+
+    def ping(self, uid, data, ip):
+        """O "estou aqui" de um launcher. Devolve o código HTTP. Chamar com o lock na mão."""
+        port = data.get("port") if data.get("port") in PORTS else "nvidia"
+        playing = data.get("playing") is True
+        old = seen.get(uid)
+        if old is None:
+            if len(seen) >= MAX_IDS or sum(1 for v in seen.values() if v[3] == ip) >= MAX_IDS_PER_IP:
+                return 429
+        seen[uid] = (time.time(), port, playing, ip)
+        if old is None or old[1] != port or old[2] != playing:
+            bump()  # entrou, trocou de port ou abriu/fechou o jogo: os /stream mandam a conta nova
+        return 200
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # a fila de conexões esperando o accept. O padrão do Python é 5: com centenas de launchers reconectando juntos (o
+    # servidor reiniciou, saiu versão nova), as outras eram recusadas e viravam 502 no proxy
+    request_queue_size = 1024
 
 
 def main():
@@ -1004,8 +1020,8 @@ def main():
     except Exception as e:
         print(f"first-chance: não deu para corrigir ({e})", flush=True)
     print(f"Relatórios em {relatorios.DB_PATH}" + ("" if relatorios.ADMIN_KEY else " (painel desligado: falta ADMIN_KEY)"), flush=True)
-    httpd = ThreadingHTTPServer((a.host, a.port), Handler)
-    httpd.daemon_threads = True
+    threading.Thread(target=relatorios.warm, daemon=True, name="aquece").start()
+    httpd = Server((a.host, a.port), Handler)
     print(f"Contador de online ouvindo em {a.host}:{a.port}", flush=True)
     httpd.serve_forever()
 

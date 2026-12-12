@@ -207,17 +207,32 @@ function live() {
         pill.title = PORTS.slice(1).map(p => `${p.name}: ${fmt(d.ports?.[p.key]?.online ?? 0)} online, ${fmt(d.ports?.[p.key]?.playing ?? 0)} jogando`).join("\n");
       } catch { /* ignora */ }
     };
-    es.onerror = () => { pill.classList.add("off"); text.textContent = "sem conexão ao vivo"; };
+    es.onerror = () => {
+      pill.classList.add("off"); text.textContent = "sem conexão ao vivo";
+      // com um erro do proxy (502, o servidor reiniciando) o navegador desiste de vez: tenta de novo aqui
+      if (es.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
+    };
   };
   connect();
 }
 
 // ------------------------------------------------------------------ montar
 
+let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
+// as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
+const SOZINHAS = { mapa: () => viewMapa(), mural: () => [viewReceipts(), viewMural()], videos: () => viewVideos(),
+                   extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash() };
+
 function render() {
   const d = state.data;
-  if (!d) return;
   renderShell();
+  const main = document.getElementById("main");
+  if (!d) {
+    if (state.tab === "mapa" && mapaNaTela === state.port) return;
+    mapaNaTela = state.tab === "mapa" ? state.port : null;
+    main.replaceChildren(...[].concat(SOZINHAS[state.tab] ? SOZINHAS[state.tab]() : el("p", { class: "small muted", text: "Carregando os números…" })));
+    return;
+  }
   document.getElementById("updated").textContent = `atualizado ${ago(d.generated)}`;
 
   const compat = d.compat.filter(inPort).filter(matchGpu);
@@ -237,9 +252,10 @@ function render() {
 
   const views = { geral: () => viewGeral(d, versions, errors), compat: () => viewCompat(compat), configs: () => viewConfigs(configs),
                   versoes: () => [viewVersions(versions), viewCompare(versions), viewOptions(versions)], erros: () => viewErrors(errors),
-                  modmenu: () => viewModMenu(mmGroups, mmFaults, mmExtra), mural: () => [viewReceipts(), viewMural()], videos: () => viewVideos(), extras: () => viewExtras(),
-                  reports: () => viewReports(), whiplash: () => viewWhiplash(), mapa: () => viewMapa() };
-  document.getElementById("main").replaceChildren(...[].concat((views[state.tab] || views.geral)()));
+                  modmenu: () => viewModMenu(mmGroups, mmFaults, mmExtra), ...SOZINHAS };
+  if (state.tab === "mapa" && mapaNaTela === state.port) return;
+  mapaNaTela = state.tab === "mapa" ? state.port : null;
+  main.replaceChildren(...[].concat((views[state.tab] || views.geral)()));
 }
 
 // o que fica em volta das abas: período, port escolhido, item do menu aceso, título da página, filtros que valem aqui
@@ -1449,8 +1465,8 @@ document.getElementById("search").addEventListener("input", ev => { clearTimeout
 document.getElementById("refresh").addEventListener("click", load);
 addEventListener("hashchange", () => { const t = tabFrom(location.hash); if (t) { state.tab = t; store.set("tab", t); render(); } });
 if (location.hash.slice(1) !== state.tab) history.replaceState(null, "", "#" + state.tab);
-setInterval(load, 60000); // a cada minuto, sozinho
+setInterval(() => { if (!document.hidden) load(); }, 60000); // a cada minuto, sozinho (com a aba à vista)
 setInterval(() => { if (state.data) document.getElementById("updated").textContent = `atualizado ${ago(state.data.generated)}`; }, 15000);
-renderShell();
+render(); // já mostra a aba: o mapa não espera o resumo
 live();
 load();
