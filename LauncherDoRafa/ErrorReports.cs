@@ -341,10 +341,31 @@ public static class ErrorReports
         return null;
     }
 
+    /// <summary>
+    /// O port recusou a linha de comando que o launcher usou (o erro do clap, a biblioteca de linha de comando dos ports em
+    /// Rust): "error: unrecognized subcommand 'play'" seguido de "Usage: darner.exe [OPTIONS] &lt;COMMAND&gt;" e
+    /// "For more information, try '--help'.". Devolve a linha do "error:", ou null. Report #109 (12/12): o Darner da base
+    /// nova não tem o "play", saía na hora e a partida entrava como "ok" de 0 minutos.
+    /// </summary>
+    public static string? CommandLineError(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var lines = text.Replace("\r", "").Split('\n');
+        if (!lines.Any(l => l.TrimStart().StartsWith("Usage:", StringComparison.Ordinal)
+                            || l.Contains("try '--help'", StringComparison.Ordinal)))
+            return null;
+        return lines.Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("error: ", StringComparison.Ordinal));
+    }
+
     public static KnownProblem? Classify(string? text)
     {
         if (string.IsNullOrEmpty(text)) return null;
         var t = text.ToLowerInvariant();
+        // a linha de comando recusada pelo port (CommandLineError): a versão instalada mudou o jeito de abrir
+        if (t.StartsWith("error: ", StringComparison.Ordinal)
+            && (t.Contains("unrecognized subcommand") || t.Contains("unexpected argument") || t.Contains("required arguments were not provided")))
+            return new KnownProblem("linha_de_comando", Tr.T("O port não aceitou o comando que o launcher usou para abrir o jogo: a versão instalada mudou o jeito de abrir. Atualize o launcher ou escolha outra versão do port em VERSÕES."),
+                FixAction.Versions, Tr.T("TENTAR OUTRA VERSÃO"));
         // placa sem Direct3D 12 no nível que o jogo pede (GT 730, placas de vídeo antigas): antes do "device removed",
         // porque o 0x887A0004 (DXGI_ERROR_UNSUPPORTED) também aparece aqui e virava "a placa parou de responder"
         if (t.Contains("there is no host gpu") || t.Contains("no host d3d12 device"))

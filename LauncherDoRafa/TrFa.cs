@@ -3313,5 +3313,13 @@ public static partial class Tr
         ["é um arquivo do jogo"] = "فایل بازی است",
         ["é um arquivo solto na pasta do jogo"] = "فایلی جدا در پوشه‌ی بازی است",
         ["… e mais {0}."] = "… و {0} مورد دیگر.",
+        // Darner da base nova (v2026.12.10.01 em diante)
+        ["O port não aceitou o comando que o launcher usou para abrir o jogo: a versão instalada mudou o jeito de abrir. Atualize o launcher ou escolha outra versão do port em VERSÕES."] = "پورت فرمانی را که لانچر برای باز کردن بازی به کار برد نپذیرفت: نسخه‌ی نصب‌شده روش باز شدن را عوض کرده است. لانچر را به‌روز کنید یا در نسخه‌ها نسخه‌ی دیگری از پورت را انتخاب کنید.",
+        ["Darner: esta versão não tem mais o \"play\". Abrindo do jeito novo (\"run\")..."] = "Darner: این نسخه دیگر \"play\" ندارد. باز کردن به روش جدید (\"run\")...",
+        ["Baixando o FSR da AMD para o Darner (uns 85 MB, uma vez só)..."] = "در حال دانلود FSR شرکت AMD برای Darner (حدود ۸۵ مگابایت، فقط یک بار)...",
+        ["As opções do menu F1 do jogo (o launcher não grava nada aqui)."] = "گزینه‌های منوی F1 بازی (لانچر اینجا چیزی نمی‌نویسد).",
+        ["Nas versões novas do Darner (v2026.12.10 em diante), as opções ficam no menu F1, dentro do jogo: imagem, DLSS e FSR, geração de quadros, console (Series X ou Series S), controles e o resto. O que você muda lá fica salvo para as próximas partidas. As escolhas feitas aqui no launcher para as versões antigas não passam para lá."] = "در نسخه‌های جدید Darner (از v2026.12.10 به بعد)، گزینه‌ها در منوی F1 داخل بازی هستند: تصویر، DLSS و FSR، تولید فریم، کنسول (Series X یا Series S)، کنترل‌ها و بقیه. هر چه آنجا تغییر دهید برای دفعه‌های بعد ذخیره می‌شود. انتخاب‌هایی که اینجا در لانچر برای نسخه‌های قدیمی کرده‌اید به آنجا منتقل نمی‌شوند.",
+        ["As opções do Darner ficam no F1, dentro do jogo:"] = "گزینه‌های Darner در F1، داخل بازی هستند:",
+        ["Nas versões novas do Darner, as opções ficam no menu F1, dentro do jogo. Aqui ficam só as variáveis do AVANÇADO, que valem no próximo JOGAR."] = "در نسخه‌های جدید Darner، گزینه‌ها در منوی F1 داخل بازی هستند. اینجا فقط متغیرهای پیشرفته می‌مانند که در اجرای بعدی اعمال می‌شوند.",
     };
 }

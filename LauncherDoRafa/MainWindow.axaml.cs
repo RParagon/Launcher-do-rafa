@@ -491,6 +491,13 @@ public partial class MainWindow : Window
     /// <summary>Darner: o VIctory NVIDIA com o nome novo, em &lt;jogo&gt;\darner, aberto com "darner.exe play" e a pasta dele (DARNER_HOME).</summary>
     private bool IsDarner => _settings.Gpu == Darner.Key;
     private string? DarnerExe => HasFolder && IsDarner ? Darner.Exe(_settings.GamePath, Installed?.Exe) : null;
+    /// <summary>
+    /// Darner da base nova (v2026.12.10.01 em diante, ou um darner.exe que já recusou o "play"): abre com o "run" e as
+    /// opções ficam só no F1 do jogo (Darner.cs).
+    /// </summary>
+    private bool IsDarnerNew => IsDarner && (Darner.IsNewBase(Installed?.Tag, DarnerExe) || PreviewMode && _demoDarnerNew);
+    /// <summary>Prévia: "darnernovo..." mostra as telas do Darner da base nova.</summary>
+    private bool _demoDarnerNew;
     /// <summary>cool_fox: NVIDIA e AMD, com perfis por placa (os scripts Play-VIctory*.cmd dele).</summary>
     private bool IsCoolFox => _settings.Gpu == "coolfox";
     /// <summary>foxhound: fork do VIctory para NVIDIA RTX, aberto pelo launcher dele (Foxhound.exe --play).</summary>
@@ -1155,13 +1162,15 @@ public partial class MainWindow : Window
         HeroSub.IsVisible = amd || vamd || belo || bogdy || larp || jnv || (don && donAmd) || scarlett || xmem || lxmem || whip; // Donnie: a etiqueta BETA basta
         VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsClancy ? "CLANCY" : IsGellhorn ? "GELLHORN" : IsSherex ? "SHEREX" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : lxmem ? "LARP-XMEM" : "VICTORY";
         VersionLabel.Text = T("VERSÃO"); // o nome do port já está no título
-        SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
+        SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : IsDarnerNew ? T("As opções do Darner ficam no F1, dentro do jogo:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
         ToolTip.SetTip(SettingsBtn, amd ? T("Configurações do RAZDA4A XEN") : six ? T("Configurações do sixmoon (as mesmas do F1)") : donAmd ? T("Configurações do Donnie AMD") : don ? T("Configurações do Donnie (as mesmas do F1)") : dar ? T("Configurações do Darner (as mesmas do F1)") : fox ? T("Perfil do cool_fox") : mandy ? T("Configurações do mandy") : jnv ? T("Configurações do jaxe NVIDIA") : sand ? T("Configurações do SandBar (as mesmas do F1)") : mini ? T("Configurações do MiniXS") : turing ? T("Configurações do Turing (as mesmas do F1)") : T("Configurações do Victory (as mesmas do F1)"));
         SettingsTitle.Text = amd ? T("CONFIGURAÇÕES DO RAZDA4A XEN") : six ? T("CONFIGURAÇÕES DO SIXMOON") : donAmd ? T("CONFIGURAÇÕES DO DONNIE AMD") : don ? T("CONFIGURAÇÕES DO DONNIE") : dar ? T("CONFIGURAÇÕES DO DARNER") : fox ? T("CONFIGURAÇÕES DO COOL FOX") : mandy ? T("CONFIGURAÇÕES DO MANDY") : jnv ? T("CONFIGURAÇÕES DO JAXE NVIDIA")
             : hound ? T("CONFIGURAÇÕES DO FOXHOUND") : vamd ? T("CONFIGURAÇÕES DO VICTORY AMD") : scarlett ? T("CONFIGURAÇÕES DO SCARLETTPORT") : rev ? T("CONFIGURAÇÕES DO REVICTORY") : wolf ? T("CONFIGURAÇÕES DO OLD WOLF") : belo ? T("CONFIGURAÇÕES DO BELOBUG") : bogdy ? T("CONFIGURAÇÕES DO VICTORY BOGDY") : IsAlpha ? T("CONFIGURAÇÕES DO DONNIE ALPHA") : larp ? T("CONFIGURAÇÕES DO LARP") : sand ? T("CONFIGURAÇÕES DO SANDBAR") : mini ? T("CONFIGURAÇÕES DO MINIXS") : turing ? T("CONFIGURAÇÕES DO TURING") : leila ? T("CONFIGURAÇÕES DO LEILA") : whip ? (whipNv ? T("CONFIGURAÇÕES DO WHIPLASH NVIDIA") : T("CONFIGURAÇÕES DO WHIPLASH AMD")) : xmem ? T("CONFIGURAÇÕES DO VICTORY XMEM") : lxmem ? T("CONFIGURAÇÕES DO LARP-XMEM") : T("CONFIGURAÇÕES DO VICTORY");
         SettingsTitle.Text = F("Configurações do {0}", InfoOf(PortKey).Name); // título de janela: uma frase, sem caixa alta
-        SettingsSub.Text = IsWhiplashV2
+        SettingsSub.Text = IsDarnerNew
+            ? T("Nas versões novas do Darner, as opções ficam no menu F1, dentro do jogo. Aqui ficam só as variáveis do AVANÇADO, que valem no próximo JOGAR.")
+            : IsWhiplashV2
             ? IsWhipNv ? T("Whiplash NVIDIA v2: opções de abertura. No jogo, F10 abre as opções gráficas e F9 mostra o desempenho.") : T("Whiplash AMD v2: opções de abertura com os padrões da equipe. O cache e as configurações ficam separados da versão anterior.")
             : scarlett
             ? T("As opções de imagem do ScarlettPort (as mesmas do launcher dele). Cada mudança já fica salva e vale quando você clicar em JOGAR.")
@@ -1210,6 +1219,7 @@ public partial class MainWindow : Window
         // maquete: "Voltar ao padrão" (de qual port fica na dica)
         ToolTip.SetTip(SettingsTitle, SettingsResetBtn.Content);
         SettingsResetBtn.Content = T("Voltar ao padrão");
+        SettingsResetBtn.IsVisible = !IsDarnerNew; // Darner da base nova: nada do launcher para voltar ao padrão (é tudo do F1)
         SettingsSide.Text = SettingsTitle.Text;
         BindingsOpenBtn.Content = hound || vlike ? T("Janela do port") : T("Teclas e mouse");
         ToolTip.SetTip(BindingsOpenBtn, hound || vlike ? T("Abre a janela do próprio port: opções avançadas, teclas, consertar shaders, logs") : T("Escolher as teclas do mouse e teclado do Victory"));
@@ -1427,7 +1437,7 @@ public partial class MainWindow : Window
         var fgFix = IsVictory ? FrameGenCard.Apply(VictorySettings.FilePath, "VICTORY_", GpuInfo.Current)
             : IsSixmoon ? FrameGenCard.Apply(SixmoonSettings.FilePath, "SIXMOON_", GpuInfo.Current)
             : IsDonnie ? FrameGenCard.Apply(DonnieSettings.FilePath, "DONNIE_", GpuInfo.Current)
-            : IsDarner ? FrameGenCard.Apply(DarnerSettings.FilePath, "DARNER_", GpuInfo.Current)
+            : IsDarner && !IsDarnerNew ? FrameGenCard.Apply(DarnerSettings.FilePath, "DARNER_", GpuInfo.Current) // a base nova não lê o darner-settings.txt
             : IsSandBar ? FrameGenCard.Apply(SandBar.SettingsFilePath, "VICTORY_", GpuInfo.Current)
             // o Turing também (é o mesmo F1 do VIctory NVIDIA, com o mesmo MFG Unlocker)
             : IsTuring && !Turing.MfgUnlocker() ? FrameGenCard.Apply(Turing.SettingsFilePath, "VICTORY_", GpuInfo.Current)
@@ -1754,8 +1764,11 @@ public partial class MainWindow : Window
                        : T("Saves, configurações, logs e o cache de shaders. O cache passa de 10 GB: dá para mudar para outro disco."),
                 home, Actions: dataActions.ToArray()));
             list.Add(new(T("SAVES"), T("O progresso do jogo."), SaveSource ?? P(home, "data")));
-            list.Add(new(T("CONFIGURAÇÕES"), T("As mesmas opções do F1 (o launcher grava aqui também)."),
-                six ? SixmoonSettings.FilePath : don ? DonnieSettings.FilePath : dar ? DarnerSettings.FilePath : VictorySettings.FilePath, IsFile: true, Measure: false));
+            if (dar && IsDarnerNew) // a base nova: as opções do jogo, que só o F1 muda
+                list.Add(new(T("CONFIGURAÇÕES"), T("As opções do menu F1 do jogo (o launcher não grava nada aqui)."), Darner.TitleSettingsFile, IsFile: true, Measure: false));
+            else
+                list.Add(new(T("CONFIGURAÇÕES"), T("As mesmas opções do F1 (o launcher grava aqui também)."),
+                    six ? SixmoonSettings.FilePath : don ? DonnieSettings.FilePath : dar ? DarnerSettings.FilePath : VictorySettings.FilePath, IsFile: true, Measure: false));
             if (!six && !don) list.Add(new(T("TECLAS"), T("As teclas do mouse e teclado (TECLAS E MOUSE, nas configurações)."), dar ? System.IO.Path.Combine(Darner.Home, "bindings.ini") : Bindings.FilePath, IsFile: true, Measure: false));
             list.Add(new(T("LOGS"), T("Mande estes arquivos quando pedir ajuda com um erro."), P(home, "logs")));
             list.Add(CacheItem(P(home, "cache"), port));
@@ -2983,6 +2996,7 @@ public partial class MainWindow : Window
             if (IsWhiplash) return Whiplash.MainSettings(PortKey, _settings);
             if (IsXmem) return Xmem.MainSettings(_settings);
             if (IsLarpXmem) return LarpXmem.MainSettings(_settings);
+            if (IsDarnerNew) return Darner.MenuValues(); // base nova: as escolhas do F1 (o darner-settings.txt ficou para trás)
             var current = IsAmd ? Xen.Current(_settings) : IsSixmoon ? SixmoonSettings.Current() : IsDonnie ? DonnieSettings.Current() : IsDarner ? DarnerSettings.Current()
                 : IsCoolFox ? CoolFoxSettings.Current(_settings) : VictorySettings.Current();
             var copy = new Dictionary<string, string>(current);
@@ -3137,6 +3151,18 @@ public partial class MainWindow : Window
             var log = ErrorReports.NewestLog(dir);
             var fresh = log is not null && File.GetLastWriteTime(log) >= started.AddSeconds(-5) ? log : null; // é desta partida
             var crash = fresh is null ? null : ErrorReports.CrashLine(fresh);
+            // o port recusou a linha de comando logo no começo (o erro do clap: "error: unrecognized subcommand 'play'" e o
+            // "Usage: ..."): o jogo não abriu, não é uma partida "ok" de 0 minutos (report #109, 12/12: o Darner da base
+            // nova sem o "play"; o painel não via a falha)
+            if (played < TimeSpan.FromMinutes(1) && File.Exists(GameLogFile(port))
+                && File.GetLastWriteTime(GameLogFile(port)) >= started.AddSeconds(-5)
+                && ErrorReports.CommandLineError(Tail(GameLogFile(port))) is { } refused)
+            {
+                seen = false;
+                played = TimeSpan.Zero;
+                crash = refused;
+                fresh = GameLogFile(port);
+            }
             // o jaxe (VIctory AMD) grava a queda só no crashes.log dele, não no log da partida: lida dali, a queda conta
             // como no Donnie AMD (que escreve nos dois desde a 0.1.6) e nos outros ports. Antes entrava como "ok".
             if (seen && crash is null && jaxeRoot is not null && VictoryAmd.CrashSince(jaxeRoot, started) is { } jaxeCrash)
@@ -3940,16 +3966,63 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Abre o jogo pelo Darner: "darner.exe play &lt;game_scarlett_master.exe&gt;", sempre com a DARNER_HOME do launcher
-    /// (sem ela, a primeira abertura dele levaria a %LOCALAPPDATA%\victory do Victory NVIDIA embora: Darner.cs).
+    /// Abre o jogo pelo Darner, sempre com a DARNER_HOME do launcher (sem ela, a primeira abertura de uma versão antiga
+    /// levaria a %LOCALAPPDATA%\victory do Victory NVIDIA embora: Darner.cs). Base antiga: "darner.exe play
+    /// &lt;game_scarlett_master.exe&gt;"; base nova (v2026.12.10.01 em diante): "darner.exe run &lt;jogo&gt; --execute".
+    /// Com o "play", se o darner.exe sair logo dizendo que não conhece o "play" (a etiqueta não disse que era da base
+    /// nova), o launcher guarda isso e abre de novo com o "run", uma vez (WatchDarnerPlayAsync).
     /// </summary>
     private void StartDarner(string exe)
     {
         var game = _cfg.GameExeNames.Select(n => System.IO.Path.Combine(_settings.GamePath, n)).FirstOrDefault(File.Exists)
                    ?? throw new InvalidOperationException(T("Não achei o executável do jogo nesta pasta."));
-        var psi = Darner.PlayInfo(exe, game); // nada das VICTORY_* e dos outros ports, e a DARNER_HOME
-        ApplyExtraEnv(psi, Darner.Key); // as DARNER_* do AVANÇADO vão pelo --set (o play apaga as do ambiente)
-        TrackStarter(StartPort(psi, Darner.Key));
+        var newBase = IsDarnerNew;
+        var psi = Darner.PlayInfo(exe, game, newBase); // nada das VICTORY_* e dos outros ports, e a DARNER_HOME
+        ApplyExtraEnv(psi, Darner.Key); // as DARNER_* do AVANÇADO: no play vão pelo --set (ele apaga as do ambiente); no run, pelo ambiente
+        var started = DateTime.Now;
+        var p = StartPort(psi, Darner.Key);
+        TrackStarter(p);
+        if (!newBase) _ = WatchDarnerPlayAsync(p, exe, started);
+    }
+
+    /// <summary>
+    /// O "play" num darner.exe da base nova sai em menos de um segundo com "error: unrecognized subcommand 'play'"
+    /// (report #109). Saiu em até 15 s e foi isso (Darner.PlayRefused): guarda que este darner.exe abre com o "run" e abre
+    /// de novo, na mesma partida (o acompanhamento espera uns segundos o jogo voltar: RestartGrace).
+    /// </summary>
+    private async Task WatchDarnerPlayAsync(Process? p, string exe, DateTime started)
+    {
+        if (p is null) return;
+        int? code = null;
+        try
+        {
+            await p.WaitForExitAsync(_cts.Token).WaitAsync(TimeSpan.FromSeconds(15));
+            try { code = p.ExitCode; } catch { /* sem permissão para ler */ }
+        }
+        catch { return; } // ainda aberto (o jogo está rodando) ou o launcher fechando
+        await Task.Delay(300); // o arquivo do JOGAR termina de ser escrito
+        string? output = null;
+        try
+        {
+            var log = GameLogFile(Darner.Key);
+            if (_settings.HideConsoleWindows && File.Exists(log) && File.GetLastWriteTime(log) >= started.AddSeconds(-5)) output = Tail(log);
+        }
+        catch { /* sem o arquivo: fica o código de saída */ }
+        if (!Darner.PlayRefused(output, code)) return;
+        Darner.RememberRun(exe);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsDarner || _gameWatch is null) return; // trocou de port ou já desistiu
+            try
+            {
+                _gameExitCode = null; // o 2 do "play" recusado não é a saída do jogo
+                ModMenu.SetForNextLaunch(_gameWithMods, _gameModEngine, _settings.GamePath);
+                try { StartDarner(exe); } // agora com o "run" (RememberedRun)
+                finally { ModMenu.SetForNextLaunch(false); }
+                SetStatus(T("Darner: esta versão não tem mais o \"play\". Abrindo do jeito novo (\"run\")..."), Green);
+            }
+            catch (Exception ex) { Debug.WriteLine($"darner: abrir com o run falhou: {ex.Message}"); }
+        });
     }
 
     /// <summary>
@@ -3960,12 +4033,25 @@ public partial class MainWindow : Window
     private async Task EnsureDarnerSdksAsync()
     {
         if (PreviewMode || !OperatingSystem.IsWindows() || DarnerExe is not { } exe) return;
-        var current = DarnerSettings.Current();
         var jobs = new List<(string Command, string Text)>();
-        if (!Darner.HasDlss && Darner.NeedsDlss(current))
-            jobs.Add(("get-dlss", T("Baixando os arquivos do DLSS da NVIDIA para o Darner (uns 70 MB, uma vez só)...")));
-        if (!Darner.HasFsr && Darner.NeedsFsr(current, GpuName()))
-            jobs.Add(("get-fsr", T("Baixando o FSR 3 da AMD para a geração de quadros do Darner (uns 30 MB, uma vez só)...")));
+        if (IsDarnerNew)
+        {
+            // base nova: as escolhas do F1 (menu_style.ini) e a mesma conta do sdk_offer.rs dela; sem terminal ela também
+            // só diz que faltam os arquivos, sem baixar
+            var menu = Darner.MenuValues();
+            if (!Darner.HasDlss && Darner.NeedsDlssNew(menu, GpuName()))
+                jobs.Add(("get-dlss", T("Baixando os arquivos do DLSS da NVIDIA para o Darner (uns 70 MB, uma vez só)...")));
+            if (!Darner.HasFsrNew && Darner.NeedsFsrNew(menu, GpuName()))
+                jobs.Add(("get-fsr", T("Baixando o FSR da AMD para o Darner (uns 85 MB, uma vez só)...")));
+        }
+        else
+        {
+            var current = DarnerSettings.Current();
+            if (!Darner.HasDlss && Darner.NeedsDlss(current))
+                jobs.Add(("get-dlss", T("Baixando os arquivos do DLSS da NVIDIA para o Darner (uns 70 MB, uma vez só)...")));
+            if (!Darner.HasFsr && Darner.NeedsFsr(current, GpuName()))
+                jobs.Add(("get-fsr", T("Baixando o FSR 3 da AMD para a geração de quadros do Darner (uns 30 MB, uma vez só)...")));
+        }
         foreach (var (command, text) in jobs)
         {
             SetBusy(text, indeterminate: true);
@@ -4987,7 +5073,7 @@ public partial class MainWindow : Window
 
     /// <summary>As opções do que está escolhido: F1 do Victory (NVIDIA) ou as do launcher do XEN (AMD).</summary>
     private VictoryOption[] CurrentOptions =>
-        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.Options : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsLarpXmem ? LarpXmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.Options : VictorySettings.Options;
+        IsWhiplashV2 ? WhiplashV2.Options(PortKey) : IsAmd ? Xen.Options : IsSixmoon ? SixmoonSettings.Options : IsDonnie ? DonnieSettings.Options : IsDarner ? DarnerSettings.OptionsFor(IsDarnerNew) : IsCoolFox ? CoolFoxSettings.Options : IsMandy ? Mandy.Options : IsJaxeNv ? JaxeNvidia.Options : IsScarlett ? Scarlett.Options : IsReVictory ? ReVictory.Options : IsOldWolf ? OldWolf.Options : IsBelobug ? Belobug.Options : IsBogdy ? Bogdy.Options : IsLarpAny ? CurLarp.Options : IsSandBar ? SandBar.Options : IsMiniVi ? MiniVi.Options : IsTuring ? Turing.Options : IsLeila ? Leila.Options : IsWhipNv ? Whiplash.NvidiaOptions : IsWhiplash ? Whiplash.AmdOptions : IsXmem ? Xmem.Options : IsLarpXmem ? LarpXmem.Options : IsFoxhound ? FoxhoundSettings.Options : IsVamdLike ? VamdSettings.Options : VictorySettings.Options;
 
     private void BuildSettingsPanel()
     {
@@ -4998,7 +5084,7 @@ public partial class MainWindow : Window
         _settingsPanels.Clear();
         _settingsCombos.Clear();
         _presetButtons.Clear();
-        if (BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
+        if (!IsDarnerNew && BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
         // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
         StackPanel? panel = null;
@@ -5042,6 +5128,13 @@ public partial class MainWindow : Window
             _settingsRows.Add(line);
             panel.Children.Add(line);
         }
+        // Darner da base nova: nenhuma opção aqui (ela não lê o darner-settings.txt); diz onde elas estão agora
+        if (IsDarnerNew)
+            Section(T("Opções")).Children.Add(new TextBlock
+            {
+                Text = T("Nas versões novas do Darner (v2026.12.10 em diante), as opções ficam no menu F1, dentro do jogo: imagem, DLSS e FSR, geração de quadros, console (Series X ou Series S), controles e o resto. O que você muda lá fica salvo para as próximas partidas. As escolhas feitas aqui no launcher para as versões antigas não passam para lá."),
+                FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 8),
+            });
         if (BuildExtraEnvRow() is { } extra) Section(T("Avançado")).Children.Add(extra); // variáveis extras do port
         SettingsTabs.IsVisible = _settingsPanels.Count > 1;
         SelectSettingsTab(0);
@@ -5157,7 +5250,7 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ presets (NVIDIA)
 
     private (string Name, string Detail, Dictionary<string, string> Values)[] Presets =>
-        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsLarpXmem ? [] : IsVamdLike ? VamdPresets : IsFoxhound ? FoxhoundPresets
+        IsWhiplashV2 ? [] : IsAmd ? XenPresets : IsSixmoon ? SixmoonPresets : IsDonnie ? DonniePresets : IsDarnerNew ? [] : IsDarner ? DarnerPresets : IsMandy ? MandyPresets : IsJaxeNv ? JaxeNvPresets : IsScarlett ? ScarlettPresets : IsReVictory ? ReVictoryPresets : IsOldWolf ? OldWolfPresets : IsBelobug ? BelobugPresets : IsBogdy ? BogdyPresets : IsLarpAny ? LarpPresets : IsSandBar ? SandBarPresets : IsMiniVi ? MiniViPresets : IsTuring ? TuringPresets : IsLeila ? LeilaPresets : IsWhipNv ? WhipNvPresets : IsWhiplash ? WhipAmdPresets : IsXmem ? XmemPresets : IsLarpXmem ? [] : IsVamdLike ? VamdPresets : IsFoxhound ? FoxhoundPresets
         : IsCoolFox ? [] : VictoryPresets;
 
     /// <summary>VIctory xmem: o run.sh dele (1440p, ray tracing ligado e Series X são o padrão).</summary>
@@ -5735,7 +5828,7 @@ public partial class MainWindow : Window
             if (IsAmd) Xen.Reset(_settings, XenDir);
             else if (IsSixmoon) SixmoonSettings.Reset();
             else if (IsDonnie) DonnieSettings.Reset();
-            else if (IsDarner) DarnerSettings.Reset();
+            else if (IsDarner) { if (!IsDarnerNew) DarnerSettings.Reset(); } // a base nova: as opções são as do F1, no jogo
             else if (IsCoolFox) { _settings.CoolFoxProfile = "auto"; _settings.CoolFoxOptions.Clear(); _settings.Save(); }
             else if (IsMandy) { _settings.MandyOptions.Clear(); _settings.Save(); }
             else if (IsJaxeNv) { _settings.JaxeNvOptions.Clear(); _settings.Save(); }
@@ -6394,7 +6487,9 @@ public partial class MainWindow : Window
                 if (IsDarner)
                 {
                     var dexe = DarnerExe ?? throw new InvalidOperationException(F("Instale o {0} primeiro (o botão principal).", EngineName));
-                    steps = Darner.PreloadSteps(dexe, _settings.GamePath);
+                    var gameExe = _cfg.GameExeNames.Select(n => System.IO.Path.Combine(_settings.GamePath, n)).FirstOrDefault(File.Exists);
+                    if (IsDarnerNew && gameExe is null) throw new InvalidOperationException(T("Não achei o executável do jogo nesta pasta."));
+                    steps = Darner.PreloadSteps(dexe, _settings.GamePath, gameExe, IsDarnerNew); // a base nova quer o .exe do jogo
                 }
                 else if (IsVamdLike)
                 {
@@ -8187,7 +8282,7 @@ public partial class MainWindow : Window
         BindingsNote.Text = "";
         BindingsMnkOff.IsVisible = IsScarlett ? _settings.ScarlettOptions.GetValueOrDefault("SCARLETT_MNK") == "0"
             : IsLeila ? _settings.LeilaOptions.GetValueOrDefault("LEILA_MNK") == "0"
-            : IsDarner ? DarnerSettings.Current().GetValueOrDefault("DARNER_MNK") != "1"
+            : IsDarner ? !IsDarnerNew && DarnerSettings.Current().GetValueOrDefault("DARNER_MNK") != "1"
             : IsDonnie ? DonnieSettings.Current().GetValueOrDefault("DONNIE_MNK") != "1" : !MnkWanted;
         BuildBindingsList();
         BindingsOverlay.IsVisible = true;
@@ -8411,7 +8506,7 @@ public partial class MainWindow : Window
         try
         {
             if (IsScarlett) { _settings.ScarlettOptions.Remove("SCARLETT_MNK"); _settings.Save(); } // volta ao Automático
-            else if (IsDarner) DarnerSettings.Save(new Dictionary<string, string> { ["DARNER_MNK"] = "1" });
+            else if (IsDarner) { if (!IsDarnerNew) DarnerSettings.Save(new Dictionary<string, string> { ["DARNER_MNK"] = "1" }); }
             else if (IsDonnie) DonnieSettings.Save(new Dictionary<string, string> { ["DONNIE_MNK"] = "1" });
             else VictorySettings.Save(new Dictionary<string, string> { ["VICTORY_MNK"] = "1" });
             BindingsMnkOff.IsVisible = false;
@@ -8580,6 +8675,9 @@ public partial class MainWindow : Window
     {
         _demoWhiplashV2 = state.StartsWith("whipamdv2", StringComparison.Ordinal) || state.StartsWith("whipnvv2", StringComparison.Ordinal);
         if (_demoWhiplashV2) state = state.Replace("whipamdv2", "whipamd", StringComparison.Ordinal).Replace("whipnvv2", "whipnv", StringComparison.Ordinal);
+        // "darnernovo", "darnernovosettings": o Darner da base nova (abre com o "run"; as opções ficam no F1 do jogo)
+        _demoDarnerNew = state.StartsWith("darnernovo", StringComparison.Ordinal);
+        if (_demoDarnerNew) state = "darner" + state[10..];
         ShowPortView();
         _settings.GamePath = "";
         // "alpha", "alphasettings", "alphaamd"...: as mesmas telas com o Donnie Alpha (NVIDIA ou AMD) escolhido

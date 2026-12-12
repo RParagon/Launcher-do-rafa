@@ -13,6 +13,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Novo "Desinstalar e apagar tudo…" no ⋯ de cada port: tira o programa, os mods, o cache, as configurações, os logs, os downloads pela metade e os saves dele, sem sobrar nenhum mega. O jogo fica, e antes sai um backup dos saves em Documentos\Launcher do Rafa.
 - Novo "Recomeçar do zero" em Configurações > Pastas e espaço: apaga tudo de todos os ports, os caches do Windows e da placa e os logs do launcher, e reabre como na primeira vez (com o backup dos saves antes). No fim, o launcher mede de novo e mostra quanto sobrou e o que estava em uso.
 - Port instalado e parado há 14 dias: um aviso no canto oferece desinstalar (com backup dos saves) para liberar espaço. Dá para responder Manter (não pergunta mais) ou Agora não (pergunta em 7 dias).
+- Darner: o JOGAR voltou a funcionar com as versões novas (v2026.12.10 em diante), que mudaram o jeito de abrir o jogo.
+- Darner: nas versões novas, as opções (imagem, DLSS, geração de quadros, console, controles) ficam no menu F1, dentro do jogo. O CONFIGURAR do launcher avisa isso, e as escolhas feitas nele para as versões antigas não passam para lá.
+- Quando um port recusa o comando de abrir o jogo, o launcher agora mostra "o jogo não abriu" com o motivo, em vez de contar como uma partida normal de 0 minutos.
 
 ## v4.0.1 · 12/12/2026
 
