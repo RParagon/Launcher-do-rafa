@@ -18,6 +18,7 @@ public partial class MainWindow
     {
         InitModalBlur();
         InitPlayStates();
+        SettingsSearch.Watermark = FoldersSearch.Watermark = T("Buscar");
         InitSettingsSearch();
         InitFoldersNav();
         void Click(Button target)

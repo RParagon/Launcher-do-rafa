@@ -226,7 +226,7 @@ public partial class MainWindow
     {
         var onNow = have.Where(h => !h.Value.Off).Select(h => h.Key).OrderBy(x => x, StringComparer.Ordinal).ToList();
         bool Same(IEnumerable<string> ids) => ids.Where(have.ContainsKey).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(onNow);
-        var profiles = PreviewMode ? [new ModProfile { Name = "História", On = ["kerosene"] }, new ModProfile { Name = "Zoeira", On = ["vise"] }]
+        var profiles = PreviewMode ? [new ModProfile { Name = T("História"), On = ["kerosene"] }, new ModProfile { Name = T("Zoeira"), On = ["vise"] }]
             : _settings.ModProfiles.GetValueOrDefault(port) ?? [];
         Button Tab(string label, bool selected, Action click)
         {
@@ -515,7 +515,7 @@ public partial class MainWindow
         var soft = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
         var onNow = have.Where(h => !h.Value.Off).Select(h => h.Key).OrderBy(x => x, StringComparer.Ordinal).ToList();
         bool Same(IEnumerable<string> ids) => ids.Where(have.ContainsKey).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(onNow);
-        var profiles = PreviewMode ? [new ModProfile { Name = "História", On = ["kerosene"] }, new ModProfile { Name = "Zoeira", On = ["vise"] }]
+        var profiles = PreviewMode ? [new ModProfile { Name = T("História"), On = ["kerosene"] }, new ModProfile { Name = T("Zoeira"), On = ["vise"] }]
             : _settings.ModProfiles.GetValueOrDefault(port) ?? [];
 
         var box = new StackPanel { Spacing = 8 };
