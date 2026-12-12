@@ -5151,9 +5151,9 @@ public partial class MainWindow : Window
     /// <summary>ReVIctory: as escolhas do launcher dele (30 fps e o upscaler do jogo são o padrão).</summary>
     private static readonly (string Name, string Detail, Dictionary<string, string> Values)[] ReVictoryPresets =
     [
-        ("Qualidade", "FSR 4 Qualidade · 30 FPS", new() { ["REV_FSR"] = "quality", ["REV_FRAMEGEN"] = "", ["REV_SERIES_S"] = "", ["REV_CAP"] = "" }),
+        ("Qualidade", "Upscaler Qualidade · 30 FPS", new() { ["REV_FSR"] = "quality", ["REV_FRAMEGEN"] = "", ["REV_SERIES_S"] = "", ["REV_CAP"] = "" }),
         ("Equilíbrio", "o padrão dele · 30 FPS", new() { ["REV_FSR"] = "", ["REV_FRAMEGEN"] = "", ["REV_SERIES_S"] = "", ["REV_CAP"] = "" }),
-        ("Desempenho", "FSR 4 Desempenho + geração de quadros", new() { ["REV_FSR"] = "performance", ["REV_FRAMEGEN"] = "1", ["REV_SERIES_S"] = "", ["REV_CAP"] = "" }),
+        ("Desempenho", "Upscaler Desempenho + geração de quadros", new() { ["REV_FSR"] = "performance", ["REV_FRAMEGEN"] = "1", ["REV_SERIES_S"] = "", ["REV_CAP"] = "" }),
     ];
 
     /// <summary>Old Wolf: o Quality da janela deles (Balanced, o padrão, e Performance, a janela menor) e o jogo inteiro.</summary>
