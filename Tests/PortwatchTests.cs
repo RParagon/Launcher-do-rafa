@@ -376,6 +376,34 @@ static class PortwatchTests
         // o Donnie Alpha e o 4 Players Co-op ficam como estavam
         check(!Larp.AlphaPort.PlayInfo(vexe, game, all).Environment.Keys.Any(k => k is "LARP_RESOLUTION" or "LARP_UPSCALER" or "LARP_CONTROLS")
               && Larp.Coop4Port.PlayInfo(vexe, game, all).Environment["LARP_CONTROLS"] == "pad" && !Larp.AlphaPort.Options.Any(o => o.Var is "LP_RES" or "LP_UPSCALER"), "Alpha and 4 Players Co-op: unchanged");
+
+        // ScarlettPort: como o launcher deles, as escolhas daqui são as que valem (SCARLETT_LAUNCHER_SETTINGS=1)
+        var sc0 = string.Join(' ', Scarlett.PlayArgs(game, new Dictionary<string, string>(), pads: 1).Skip(2));
+        check(sc0 == "--series-s --res 1440 --dlss off --fps 1000 --fg-type auto --set SCARLETT_LAUNCHER_SETTINGS=1", "ScarlettPort: the defaults, owned by the launcher: " + sc0);
+        var sc1 = string.Join(' ', Scarlett.PlayArgs(game, new Dictionary<string, string>
+        {
+            ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_DLSS"] = "ultraperformance", ["SCARLETT_FRAMEGEN"] = "6", ["SCARLETT_DLSS_PRESET"] = "k", ["SCARLETT_CONTROLS"] = "dualsense",
+            ["SCARLETT_FULLSCREEN"] = "1", ["SCARLETT_DUALSENSE"] = "1", ["SCARLETT_SENS"] = "1.5", ["SCARLETT_MNK"] = "0",
+        }, pads: 0).Skip(2));
+        check(sc1 == "--res 1440 --dlss ultraperformance --fps 1000 --framegen 6 --fg-type auto --set SCARLETT_LAUNCHER_SETTINGS=1 --set SCARLETT_DLSS_PRESET=k --set SCARLETT_CONTROLS=dualsense"
+              + " --set SCARLETT_FULLSCREEN=1 --set SCARLETT_DUALSENSE=1 --set SCARLETT_MOUSE_SENS=0.09", "ScarlettPort: the launcher's own rows: " + sc1);
+        var sc2 = Scarlett.PlayArgs(game, new Dictionary<string, string> { ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_FRAMEGEN"] = "4", ["SCARLETT_FGTYPE"] = "fsr4" }, pads: 1);
+        var sc3 = Scarlett.PlayArgs(game, new Dictionary<string, string> { ["SCARLETT_CONSOLE"] = "X", ["SCARLETT_FRAMEGEN"] = "3", ["SCARLETT_FGTYPE"] = "fsr", ["SCARLETT_DLSS"] = "dlaa" }, pads: 1);
+        check(string.Join(' ', sc2).Contains("--dlss off --fps 1000 --framegen 2 --fg-type fsr4") && string.Join(' ', sc3).Contains("--dlss quality --fps 1000 --framegen 2 --fg-type fsr")
+              && Scarlett.Options.Select(o => o.Var).Distinct().Count() == Scarlett.Options.Length, "ScarlettPort: FSR frame generation is 2x; FSR 3 runs on DLSS, FSR 4 by itself");
+
+        // foxhound: os valores mais novos que o launcher v0.8.2 dele vão na chave ".v2", como o Store do Launcher.cs
+        var fini = new Dictionary<string, string> { ["dlss"] = "balanced" };
+        Foxhound.Put(fini, "resolution", "3440");
+        Foxhound.Put(fini, "fps", "none");
+        Foxhound.Put(fini, "rt", "software");
+        check(fini["resolution"] == "1440" && fini["resolution.v2"] == "3440;1440" && Foxhound.Get(fini, "resolution") == "3440" && Foxhound.Get(fini, "fps") == "none" && fini["rt"] == "software"
+              && Foxhound.Get(fini, "dlss") == "balanced" && Foxhound.Get(fini, "nada") is null, "foxhound: newer values under .v2");
+        fini["resolution"] = "1080"; // a v0.8.2 mexeu depois: a chave ganha
+        Foxhound.Put(fini, "fps", "40");
+        check(Foxhound.Get(fini, "resolution") == "1080" && fini["fps"] == "40" && !fini.ContainsKey("fps.v2")
+              && FoxhoundSettings.Options.All(o => FoxhoundSettings.Defaults.ContainsKey(o.Var) && o.Values.Any(v => v.Value == FoxhoundSettings.Defaults[o.Var]))
+              && FoxhoundSettings.Options.Select(o => o.Var).Distinct().Count() == FoxhoundSettings.Options.Length, "foxhound: the key wins when it changed; every row has its default");
         check(vp.ArgumentList[0] == "run" && vp.ArgumentList[2] == "--execute" && !vp.ArgumentList.Contains("series-s") && vp.Environment["LARP_FRAME_RATE"] == "40"
               && vp.Environment["LARP_DLSS_PATH"] == Path.Combine(game, "vodka", "dlss") && !vp.Environment.ContainsKey("LARP_DS_TRIGGERS") && !vp.Environment.ContainsKey("LARP_MFG_UNLOCKER"),
               "VODKA: arguments and environment: " + string.Join(' ', vp.ArgumentList));

@@ -89,36 +89,55 @@ public static class FoxhoundSettings
     {
         ["resolution"] = "1440", ["dlss"] = "balanced", ["framegen"] = "0", ["display"] = "fullscreen", ["vram"] = "auto",
         ["textures"] = "auto", ["water"] = "light", ["ambient"] = "0.8", ["fps"] = "title", ["profile"] = "1",
+        ["fsr"] = "off", ["fsr_mode"] = "quality", ["fg_min"] = "on", ["rt"] = "off", ["pc_memory"] = "normal", ["priority"] = "normal", ["pads"] = "direct",
+        ["fps_counter"] = "off", ["stats"] = "off", ["log"] = "full",
     };
 
     public static readonly VictoryOption[] Options =
     [
         new("resolution", "Resolução", "O perfil do console e o tamanho da imagem. 1440p no perfil Series X é o testado; para placas com menos de 12 GB, o Series S.",
-            [("1080", "1080p (perfil Series S, mais leve)"), ("1440", "1440p (perfil Series X, testado)"), ("4k", "4K (perfil Series X)")], Section: "IMAGEM"),
+            [("1080", "1080p (perfil Series S, mais leve)"), ("1440", "1440p (perfil Series X, testado)"), ("3440", "3440x1440 ultrawide (perfil Series X)"), ("4k", "4K (perfil Series X)")], Section: "IMAGEM"),
         new("dlss", "DLSS", "Placas NVIDIA RTX. Precisa do Streamline da NVIDIA (o launcher oferece baixar). Cena menor = menos trabalho para a placa.",
-            [("off", "Desligado (o do jogo)"), ("dlaa", "DLAA (cena inteira)"), ("quality", "Qualidade (67%)"), ("balanced", "Equilibrado (58%)"), ("performance", "Desempenho (50%)")]),
+            [("off", "Desligado (o do jogo)"), ("dlaa", "DLAA (cena inteira)"), ("quality", "Qualidade (67%)"), ("balanced", "Equilibrado (58%)"), ("performance", "Desempenho (50%)"), ("ultraperformance", "Ultra desempenho (33%)")]),
+        new("fsr", "FSR (upscaling)", "O FSR da AMD faz a imagem a partir de uma cena menor, em qualquer placa, quando o DLSS está desligado. FSR 4 só nas Radeon RX 9000 com driver atual; nas outras roda o FSR 3.1. Precisa do foxhound 0.8.3 ou mais novo.",
+            [("off", "Desligado"), ("auto", "FSR (4 onde tem, senão 3.1)"), ("3", "FSR 3.1")]),
+        new("fsr_mode", "Qualidade do FSR", "O tamanho da cena de onde o FSR parte. Menor é mais rápido e menos nítido.",
+            [("quality", "Qualidade (67%)"), ("balanced", "Equilibrado (58%)"), ("performance", "Desempenho (50%)"), ("ultraperformance", "Ultra desempenho (33%)")]),
         new("framegen", "Geração de quadros", "DLSS Frame Generation: RTX 40 ou mais nova, com o DLSS ligado, o agendamento de GPU do Windows e tela cheia. 3x e 4x só nas RTX 50 (sem teste). FSR 3: qualquer placa.",
-            [("0", "Desligada"), ("1", "Ligada (2x, precisa do DLSS)"), ("3", "3x (só RTX 50, sem teste)"), ("4", "4x (só RTX 50, sem teste)"), ("fsr", "AMD FSR 3 (2x)"), ("lossless", "Lossless Scaling (você abre)")]),
+            [("0", "Desligada"), ("1", "Ligada (2x, precisa do DLSS)"), ("3", "3x (só RTX 50, sem teste)"), ("4", "4x (só RTX 50, sem teste)"), ("5", "5x (só RTX 50, sem teste)"), ("6", "6x (só RTX 50, sem teste)"), ("fsr", "AMD FSR 3 (2x)"), ("lossless", "Lossless Scaling (você abre)")]),
+        new("fg_min", "Geração de quadros abaixo de 30 fps", "No padrão ela roda sempre que está ligada. Na outra escolha, fica parada enquanto o jogo roda abaixo de 30 fps firmes (um quadro gerado entre dois lentos aparece atrasado).",
+            [("on", "Manter ligada"), ("30", "Desligar enquanto estiver abaixo de 30 fps")]),
         new("fps", "Limite de FPS", "30 é o do jogo. 40 e 60 deixam mais suave, mas 60 ainda não é alcançado e já fez o jogo parar no primeiro carregamento com DLSS.",
-            [("title", "30 (do jogo)"), ("40", "40 (experimental)"), ("60", "60 (irregular nas cenas pesadas)")]),
+            [("title", "30 (do jogo)"), ("40", "40 (experimental)"), ("60", "60 (irregular nas cenas pesadas)"), ("none", "Sem limite (experimental)")]),
         new("display", "Tela", "Como a janela do jogo aparece.",
             [("fullscreen", "Tela cheia (sem borda)"), ("borderless", "Janela sem borda"), ("windowed", "Janela com barra de título")], Section: "TELA"),
         new("vram", "Limite de VRAM", "O máximo da memória da placa que ele usa. Automático: o que o Windows dá. Menos deixa memória para outros programas.",
             [("auto", "Automático"), ("6", "6 GB"), ("8", "8 GB"), ("10", "10 GB"), ("12", "12 GB"), ("16", "16 GB"), ("20", "20 GB"), ("24", "24 GB")], Section: "MEMÓRIA"),
         new("textures", "Texturas", "Tudo carregado: mais nítido. Sob demanda: menos memória, mas numa placa cheia as texturas ficam borradas ou somem.",
             [("auto", "Automático (tudo)"), ("sharp", "Tudo carregado (nítido)"), ("ondemand", "Sob demanda (menos VRAM)")]),
+        new("pc_memory", "Memória do PC", "Para PCs com 16 GB de RAM: o foxhound usa menos memória do PC. Em teste.",
+            [("normal", "Normal"), ("save", "Economizar (PCs de 16 GB, em teste)")]),
+        new("priority", "Prioridade do processo", "A prioridade que o Windows dá ao jogo. Mais alta pode firmar os quadros quando outros programas estão ocupados.",
+            [("normal", "Normal"), ("above", "Acima do normal"), ("high", "Alta")]),
         new("water", "Água", "Com a luz da água podem aparecer manchas escuras perto de barcos e pessoas. Sem as manchas: água mais escura e mais rápida.",
             [("light", "Com a luz (pode ter manchas)"), ("nopatches", "Sem manchas (mais escura, mais rápida)")], Section: "LUZ"),
         new("ambient", "Áreas escuras", "Sem ray tracing, uma estimativa faz a luz indireta. Mais alto clareia salas e sombras.",
             [("0.6", "Mais escuras (0,6)"), ("0.8", "Como testado (0,8)"), ("1.0", "Mais claras (1,0)"), ("1.3", "Claras (1,3)"), ("1.6", "Bem claras (1,6)")]),
+        new("rt", "Ray tracing", "Em teste, desligado no padrão. Por software: a luz do próprio jogo com ray tracing (custa fps e até 4 GB a mais da placa). Por hardware: usa o ray tracing da placa (só placas com DXR 1.1; nas outras fica desligado).",
+            [("off", "Desligado"), ("software", "Por software (em teste)"), ("hardware", "Por hardware (em teste)")]),
         new("profile", "Perfil", "Jogadores separados no mesmo PC: cada perfil tem os seus saves e as suas opções do jogo.",
             [("1", "Perfil 1 (os saves até agora)"), ("2", "Perfil 2"), ("3", "Perfil 3"), ("4", "Perfil 4")], Section: "OUTROS"),
+        new("pads", "Controles de PlayStation", "O DualSense e o DualShock 4 são lidos direto, por cabo ou Bluetooth. Escolha \"Só pelo Windows\" quando o Steam Input ou o DS4Windows já transformam o controle num de Xbox.",
+            [("direct", "Ler direto (USB e Bluetooth)"), ("windows", "Só pelo Windows (Steam Input, DS4Windows)")]),
+        new("fps_counter", "Contador de fps", "Um número pequeno com o fps num canto da tela.", [("off", "Desligado"), ("on", "Ligado")]),
+        new("stats", "Estatísticas na tela", "Uma caixa no canto com o fps, o quadro mais longo e a memória em uso. F3 esconde e mostra durante o jogo.", [("off", "Desligado"), ("on", "Ligado")]),
+        new("log", "Log", "O que cada partida grava no arquivo de log (cerca de 50 MB por hora no completo).", [("full", "Completo (para relatar erros)"), ("warn", "Só avisos")]),
     ];
 
     public static Dictionary<string, string> Current()
     {
         var ini = Foxhound.ReadIni();
-        return Options.ToDictionary(o => o.Var, o => ini.TryGetValue(o.Var, out var v) && o.Values.Any(x => x.Value == v) ? v : Defaults[o.Var]);
+        return Options.ToDictionary(o => o.Var, o => Foxhound.Get(ini, o.Var) is { } v && o.Values.Any(x => x.Value == v) ? v : Defaults[o.Var]);
     }
 
     public static void Save(IReadOnlyDictionary<string, string> changed) => Foxhound.SetValues(changed);
@@ -126,7 +145,7 @@ public static class FoxhoundSettings
     public static void Reset() => Foxhound.SetValues(Defaults);
 
     /// <summary>A geração de quadros do DLSS (1, 3x, 4x): só roda com o DLSS ligado (Launcher.cs do foxhound).</summary>
-    public static bool DlssFrameGen(string fg) => fg is "1" or "3" or "4";
+    public static bool DlssFrameGen(string fg) => fg is "1" or "3" or "4" or "5" or "6";
 
     /// <summary>
     /// O que precisa mudar junto para a escolha valer (como a janela do foxhound faz): a geração de quadros do DLSS
