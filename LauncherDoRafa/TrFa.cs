@@ -2967,6 +2967,8 @@ public static partial class Tr
         ["As teclas ficam no truekeys.ini, que aparece na pasta do jogo depois do primeiro JOGAR com ele."] = "کلیدها در truekeys.ini هستند که بعد از اولین اجرا با آن در پوشه بازی ساخته می‌شود.",
         ["✓ truekeys ligado: entra no próximo JOGAR."] = "✓ truekeys روشن شد: در اجرای بعدی بازی فعال می‌شود.",
         ["✓ truekeys desligado. As suas teclas ficam guardadas."] = "✓ truekeys خاموش شد. کلیدهای شما نگه داشته می‌شوند.",
+        ["Atualizando o {0} para a {1}..."] = "در حال به‌روزرسانی {0} به {1}...",
+        ["Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo. Para usar o teclado do próprio {0}, desligue o truekeys na página MODS."] = "کیبورد و ماوس با truekeys: در منوی F10 ‏{0} کلیدهای خودش \"(off)\" نشان داده می‌شوند و این عادی است. برای استفاده از کیبورد خود {0}، truekeys را در صفحه‌ی MODS خاموش کنید.",
         ["Controle conectado: o truekeys ficou de fora desta vez."] = "دسته وصل است: این بار بازی بدون truekeys باز شد.",
         ["O truekeys não entrou nesta partida: {0}"] = "truekeys این بار اجرا نشد: {0}",
         ["Faltam arquivos do truekeys (o antivírus pode ter tirado). Desligue e ligue de novo na página MODS."] = "فایل‌های truekeys نیستند (شاید آنتی‌ویروس حذف کرده). در صفحه مودها خاموش و دوباره روشنش کنید.",

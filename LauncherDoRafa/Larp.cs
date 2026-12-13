@@ -942,7 +942,8 @@ public static class Larp
         new("LP_FPS", "Limite de fps", "Quantos quadros por segundo o jogo busca (o do próprio jogo é 30). O DLSS, o FSR, a geração de quadros e o Reflex ficam no menu do jogo (F10).",
             [("", "60 (padrão)"), ("40", "40"), ("30", "30")], Section: "DESEMPENHO"),
         new("LP_BUDGET", "Memória para texturas", "Quanto da memória da placa o jogo usa para texturas e geometria. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber.",
-            [("", "A do jogo (padrão)"), ("3000", "3000 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")]),
+            // degraus mais finos (report #149, 13/12: na 3070 Ti, 3000 travava e 2000 tirava detalhe à toa; 2700 era o certo)
+            [("", "A do jogo (padrão)"), ("3500", "3500 MB"), ("3000", "3000 MB"), ("2800", "2800 MB"), ("2500", "2500 MB"), ("2200", "2200 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")]),
         new("LP_FG_MODS", "Geração de quadros com o mod menu", "A geração de quadros (ligada no F10) ocupa 1,5 a 2 GB da placa, e o mod menu e o co-op carregam muito de uma vez (carros, amigos, teleporte). Juntos, nas placas de até 10 GB, a memória acaba e o jogo fecha. No automático, com o mod menu ligado nessas placas, ela fica desligada só naquela partida; sem o mod menu, vale a do F10.",
             [("", "Automático (desligar nas placas de até 10 GB)"), ("keep", "Deixar como está no F10")]),
         new("LP_INTRO", "Vídeo de abertura", "Mostra o vídeo de abertura do jogo em vez de pular direto para o menu.",

@@ -101,6 +101,16 @@ static class TrueKeysTests
               && TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).All(p => TrueKeys.Env(p).Contains(("LARP_MNK", "0")) && TrueKeys.Env(p).Contains(("LARP_MOUSE_RAW_THREAD", "0")))
               && TrueKeys.Ports.All(p => !TrueKeys.Env(p).Contains(("LARP_MNK", "1")) && (TrueKeys.Env(p).Length > 0 || Whiplash.IsWhiplash(p) || p == Revive.Key)),
               "Every VODKA-engine port runs with VODKA's own keyboard mode off under truekeys, and no port forces LARP_MNK=1 with it");
+        // 13/12 (report #145, Discord): com um truekeys antigo (0.2.2, baixado dias antes) e o LARP_MNK=0, o VODKA ficava sem teclado
+        check(TrueKeys.Env(Larp.VodkaKey, "v0.4.4").Contains(("LARP_MNK", "0")) && TrueKeys.Env(Larp.SherexKey, "v0.4.2").Contains(("LARP_MNK", "0"))
+              && TrueKeys.Env(Larp.VodkaKey, "v0.2.2").All(e => e.Name != "LARP_MNK") && TrueKeys.Env(Larp.SherexKey, "v0.4.1").All(e => e.Name != "LARP_MNK")
+              && TrueKeys.Env(Larp.VodkaKey, "").All(e => e.Name != "LARP_MNK") && TrueKeys.Env(Larp.VodkaKey, "v0.2.2").Contains(("LARP_MOUSE_RAW_THREAD", "0"))
+              && TrueKeys.Env(Larp.Key, "v0.2.2").SequenceEqual(TrueKeys.Env(Larp.Key)),
+              "VODKA's own keyboard mode goes off only with a truekeys that knows VODKA (0.4.2+); an older or unknown one leaves it to VODKA");
+        check(TrueKeys.IsNewer("v0.4.4", "v0.2.2") && TrueKeys.IsNewer("v0.10.0", "v0.9.9") && !TrueKeys.IsNewer("v0.4.4", "v0.4.4")
+              && !TrueKeys.IsNewer("v0.4.3", "v0.4.4") && !TrueKeys.IsNewer(null, "v0.4.4") && TrueKeys.IsNewer("v0.4.4", "")
+              && TrueKeys.KnowsVodka("v0.4.2") && TrueKeys.KnowsVodka("0.5") && !TrueKeys.KnowsVodka("v0.4.1-rc.1") && !TrueKeys.KnowsVodka("x"),
+              "truekeys versions compare as numbers (the PLAY update only moves forward)");
         var novo = new Settings();
         var first = novo.ApplyTrueKeysDefault();
         novo.TrueKeys = "";

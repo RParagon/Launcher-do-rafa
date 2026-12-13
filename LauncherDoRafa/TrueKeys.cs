@@ -55,8 +55,13 @@ public static class TrueKeys
     /// <summary>O Whiplash só na v2 (a que o autor testou).</summary>
     public static bool Supported(string port, bool whiplashV2) => Ports.Contains(port) && (!Whiplash.IsWhiplash(port) || whiplashV2);
 
-    /// <summary>O que cada port precisa para o mouse chegar ao truekeys e, onde dá, para não desenhar as teclas dele por cima.</summary>
-    public static (string Name, string Value)[] Env(string port) => UsesVodkaEngine(port) ? VodkaEnv : port switch
+    /// <summary>
+    /// O que cada port precisa para o mouse chegar ao truekeys e, onde dá, para não desenhar as teclas dele por cima.
+    /// <paramref name="tag"/>: a versão do truekeys posta no jogo. No motor do VODKA, o modo de teclado dele só sai com um
+    /// truekeys que entende o VODKA (veja <see cref="KnowsVodka"/>); sem a versão, vale a regra de agora.
+    /// </summary>
+    public static (string Name, string Value)[] Env(string port, string? tag = null) =>
+        UsesVodkaEngine(port) ? (tag is null || KnowsVodka(tag) ? VodkaEnv : VodkaOldEnv) : port switch
     {
         Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.AlphaKey or Larp.AlphaAmdKey or MiniVi.Key or Larp.GellhornKey or Larp.ClancyKey => [("LARP_CONTROLS", "mnk"), ("LARP_PROMPTS", "xbox")],
         Larp.Sixmoon3Key => [("SIXMOON_CONTROLS", "mnk"), ("SIXMOON_PROMPTS", "xbox")], // as do larp, com o nome do sixmoon
@@ -90,6 +95,32 @@ public static class TrueKeys
     /// </summary>
     public static readonly (string Name, string Value)[] VodkaEnv =
         [("LARP_CONTROLS", "mnk"), ("LARP_MNK", "0"), ("LARP_PROMPTS", "xbox"), ("LARP_MOUSE_RAW_THREAD", "0")];
+
+    /// <summary>
+    /// O motor do VODKA com um truekeys antigo (antes da 0.4.2): sem o LARP_MNK=0. Esses ainda não sabiam fazer tudo
+    /// sozinhos no VODKA (o teclado solto pelo jogo só volta na 0.4.4, o cursor some na 0.4.3), e com o modo do VODKA
+    /// desligado a pessoa ficava sem teclado nenhum: WASD sem andar, o F10 com tudo "(off)" (Discord e report #145,
+    /// 13/12, todos com o truekeys baixado dias antes). Assim o VODKA decide pelo bindings.ini dele, como antes da v4.5.3.
+    /// </summary>
+    public static readonly (string Name, string Value)[] VodkaOldEnv =
+        [("LARP_CONTROLS", "mnk"), ("LARP_PROMPTS", "xbox"), ("LARP_MOUSE_RAW_THREAD", "0")];
+
+    /// <summary>A primeira versão do truekeys que conta com o modo do VODKA desligado (a opção do VODKA, a leitura do LARP_MNK=0).</summary>
+    public static readonly Version FirstForVodka = new(0, 4, 2);
+
+    /// <summary>Esta versão do truekeys (ex.: "v0.4.4") já entende o VODKA? Sem dar para ler, não.</summary>
+    public static bool KnowsVodka(string tag) => ParseTag(tag) is { } v && v >= FirstForVodka;
+
+    /// <summary>"v0.4.4" -> 0.4.4 (o que vem depois de um "-", como "-rc.1", fica de fora).</summary>
+    public static Version? ParseTag(string? tag)
+    {
+        var t = (tag ?? "").Trim().TrimStart('v', 'V').Split('-', '+')[0];
+        return Version.TryParse(t.Contains('.') ? t : t + ".0", out var v) ? v : null;
+    }
+
+    /// <summary>A versão <paramref name="latest"/> é mais nova que a <paramref name="current"/>? (Sem dar para ler, só se forem diferentes.)</summary>
+    public static bool IsNewer(string? latest, string? current) =>
+        latest is { Length: > 0 } && (ParseTag(latest) is { } l && ParseTag(current) is { } c ? l > c : latest != current);
 
     // ------------------------------------------------------------------ a pasta do jogo
 

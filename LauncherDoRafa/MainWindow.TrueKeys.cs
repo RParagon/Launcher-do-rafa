@@ -37,6 +37,7 @@ public partial class MainWindow
                     SetStatus(F("Baixando o {0}...", "truekeys"), Yellow);
                     _settings.TrueKeysTag = _trueKeysLatest = await TrueKeys.DownloadAsync(_cts.Token);
                 }
+                else await UpdateTrueKeysAsync();
                 _settings.TrueKeysGame = game; // antes de mexer: se parar no meio, o launcher sabe que pode desfazer
                 _settings.Save();
                 await Task.Run(() => TrueKeys.PutAsync(game));
@@ -48,7 +49,10 @@ public partial class MainWindow
                 _trueKeysPad = false;
                 try { await Task.Run(() => TrueKeysKeys.HostPadToGame(game, keep: false)); }
                 catch (Exception ex) { Debug.WriteLine($"truekeys: host_pad não voltou para ignore: {ex.Message}"); }
-                return null;
+                // o F10 do VODKA mostra as teclas dele "(off)" com o truekeys: é assim mesmo, e o jeito de voltar fica dito
+                return TrueKeys.UsesVodkaEngine(PortKey) && TrueKeys.KnowsVodka(_settings.TrueKeysTag)
+                    ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo. Para usar o teclado do próprio {0}, desligue o truekeys na página MODS.", PortName(PortKey))
+                    : null;
             }
             if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));
             return pad ? T("Controle conectado: o truekeys ficou de fora desta vez.") : null;
@@ -95,7 +99,34 @@ public partial class MainWindow
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
-    private IEnumerable<(string Name, string Value)> TrueKeysEnv(string port) => _trueKeysActive ? TrueKeys.Env(port) : [];
+    private IEnumerable<(string Name, string Value)> TrueKeysEnv(string port) => _trueKeysActive ? TrueKeys.Env(port, _settings.TrueKeysTag) : [];
+
+    /// <summary>
+    /// No JOGAR, com o truekeys ligado: saiu uma versão nova no GitHub do autor? Baixa antes de pôr no jogo (o instalador
+    /// dele atualiza o truekeys.ini sem perder as teclas). Antes só o botão ATUALIZAR da página MODS fazia isso, e quase
+    /// ninguém apertava: no 13/12 havia gente no VODKA com a 0.2.2 de dias antes, sem as correções de teclado e mouse dele
+    /// (report #145). Sem internet ou com o GitHub fora, joga com a que já tem, sem atrasar o JOGAR mais que uns segundos.
+    /// </summary>
+    private async Task UpdateTrueKeysAsync()
+    {
+        try
+        {
+            if (_trueKeysLatest is null)
+            {
+                using var quick = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                quick.CancelAfter(TimeSpan.FromSeconds(8));
+                _trueKeysLatest = (await TrueKeys.LatestAsync(quick.Token))?.Tag;
+            }
+            if (!TrueKeys.IsNewer(_trueKeysLatest, _settings.TrueKeysTag)) return;
+            SetStatus(F("Atualizando o {0} para a {1}...", "truekeys", _trueKeysLatest!), Yellow);
+            _settings.TrueKeysTag = _trueKeysLatest = await TrueKeys.DownloadAsync(_cts.Token);
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !_cts.IsCancellationRequested)
+        {
+            Debug.WriteLine($"truekeys: não deu para atualizar, fica a {_settings.TrueKeysTag}: {ex.Message}");
+        }
+    }
 
     private async Task CheckTrueKeysAsync()
     {
