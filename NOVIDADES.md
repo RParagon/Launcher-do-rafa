@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.5 · 13/12/2026
+
 - CONFIGURAR: "Teclas e mouse" agora abre dentro do próprio CONFIGURAR, como as outras seções, com a lista de seções à esquerda. A aba TECLAS lá em cima continua abrindo as teclas na tela inteira.
 - BIBLIOTECA: no cartão do Sherex AMD instalado, o selo do Brasil não fica mais por baixo do INSTALADO: os dois dividem a faixa de cima do cartão.
 - Configurações > Pastas: a PASTA DO JOGO ganhou o botão ALTERAR, para quem escolheu a pasta errada sem querer.
