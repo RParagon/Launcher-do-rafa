@@ -24,11 +24,14 @@ LDR MENU (lrafa_menu.dll)
     cada um. No jogo: F4 > Co-op.
   - 1.5: destravar personagem (devolve também a câmera do jogo), invisível, ninguém te nota, vida em dobro, efeito
     do tiro (explosivo, fogo, teleporte, empurrão), tirar procurado e a fama com a polícia, reparo automático,
-    me levar até o marcador, entrar em carro trancado, revelar o mapa (teste), ir para onde a câmera olha. Um veículo
-    que fechou o jogo ao ser criado não é criado de novo (Configurações limpa a lista).
+    me levar até o marcador, nitro e gasolina infinitos, luzes de emergência sem sirene, entrar em carro trancado (e
+    carro criado já sem chave), revelar o mapa inteiro (dois cliques; fica no save), ir para onde a câmera olha. Um
+    veículo que fechou o jogo ao ser criado não é criado de novo (Configurações limpa a lista). "Sem ragdoll" (e o
+    Modo Deus) agora funciona: o SDK usava o comando errado (correção do fork Yasmani do Z-ROX, GPL-3.0).
     Ideias e dados: "worldsmith by worldsmithh" (WorldSmith Trainer VI, GPL-3.0-or-later: a sequência que limpa a
-    polícia, o destravar câmera e o diário de modelos), VISE (MIT: os hashes dos comandos), Kerosene (MIT),
-    Z-ROX by KLVS.
+    polícia, o destravar câmera e o diário de modelos), VISE (MIT: os hashes dos comandos), Kerosene (MIT: o mapa de
+    névoa 0x36548962, achado pelo Kyuhl, e o carro sem chave), Palmline (GPL-3.0: nitro e gasolina), vicenativeels
+    (MIT) e lightbar (GPL-3.0): luzes, Z-ROX by KLVS. Análise: docs/ldr-menu-analise-mods-2026-12-13.md.
   - Um erro numa opção aparece na tela.
   Fala português, inglês, espanhol e russo: segue o idioma escolhido no launcher (o launcher grava `idioma` no
   zrox.toml ao lado do .exe do port a cada jogo), e dá para trocar no próprio menu (Configurações > Idioma;
