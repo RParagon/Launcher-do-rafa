@@ -105,6 +105,9 @@ pub(crate) fn spawn(g: &Game<'_>, model: Model) -> Result<Option<zrox::ScriptHan
     LAST_SPAWN_MS.store(now, core::sync::atomic::Ordering::Relaxed);
     let h = car.handle()?;
     zrox::log!("lrafa: veiculo criado {:016x}", model.hash());
+    // sem chave e destrancado daqui a 1 s e 4 s (novos.rs). Não na hora: o VISE viu o jogo cair com comandos num veículo
+    // recém-criado, antes de o objeto de script dele existir.
+    crate::novos::unlock_later(g, h);
     forget_old_cars(g, h);
     seat_when_ready(g, h);
     Ok(Some(h))

@@ -23,6 +23,9 @@ pub(crate) const PLAYER_SHOTS: usize = 26;
 pub(crate) const PLAYER_HEAT: usize = 27;
 pub(crate) const VEHICLE_AUTO_REPAIR: usize = 17;
 pub(crate) const VEHICLE_AUTOPILOT: usize = 18;
+pub(crate) const VEHICLE_NITRO: usize = 19;
+pub(crate) const VEHICLE_FUEL: usize = 20;
+pub(crate) const VEHICLE_LIGHTS: usize = 21;
 pub(crate) const WORLD_REVEAL_MAP: usize = 25;
 
 /// A página dos efeitos de tiro.
@@ -30,9 +33,33 @@ pub(crate) const SHOTS: u32 = 40;
 
 /// Comandos do jogo que o SDK não tem.
 const SET_VEHICLE_DOORS_LOCKED: u64 = 0xF8A2_AA26_6908_7595;
+/// As duas travas de ignição (bits 13 e 12 do motor): FALSE as tira (Kerosene, MIT, src/nokey.cpp; VISE e gta6master).
 const SET_VEHICLE_NEEDS_KEYS: u64 = 0xE0EF_4FFB_6A7C_23C7;
-const SET_MINIMAP_HIDE_FOW: u64 = 0x1B95_E258_670B_3C14;
+const SET_VEHICLE_IMMOBILIZED: u64 = 0xEF71_85CF_3B34_C7C6;
+/// O mapa sem névoa: o jogo tem um só mapa de névoa, 0x36548962, achado no jogo rodando pelo Kyuhl para o Kerosene
+/// (MIT, src/world.cpp, 0.10.1); o comando de revelar não faz nada com outro. O SET_MINIMAP_HIDE_FOW não faz nada
+/// (o SunBurn o tirou por isso).
+const SET_MINIMAP_FOW_REVEAL_COORDINATE: u64 = 0xA991_3491_8CCB_7BFD;
+const SET_MINIMAP_FOW_SHOULD_UPDATE: u64 = 0x0815_AC2C_9CD5_5EF4;
+const FOG_MAP: u32 = 0x3654_8962;
+const FOW_STEP: f32 = 25.0;
+const MAP_X: (f32, f32) = (-10_500.0, 3_800.0);
+const MAP_Y: (f32, f32) = (-8_700.0, 9_600.0);
+/// Quanto tempo por quadro o revelar usa (para não travar a imagem), e o prazo do segundo clique.
+const FOW_BUDGET_MS: u64 = 4;
+const CONFIRM_MS: u64 = 4_000;
 const IS_PED_SHOOTING: u64 = 0x32F8_0E5E_CB9E_97D7;
+/// Nitro e gasolina (do Palmline, Raxu14/palmline, GPL-3.0; "worldsmith by worldsmithh": toggles.rs). O "pôr nitro" é
+/// o comando de pôr peça (ADD_VEHICLE_CUSTOM_ITEM) com a peça do kit de nitro.
+const HAS_NITROUS: u64 = 0xCAC4_3A3D_F623_52DD;
+const FIT_CUSTOM_ITEM: u64 = 0xF8D9_720A_B963_3C40;
+const NITROUS_KIT: u32 = 0x587B_20F4;
+const SET_NITROUS_LEVEL: u64 = 0xF860_8BD9_6BB7_A1E7;
+const SET_PETROL_LEVEL_FRACTION: u64 = 0x27AF_2B2C_B362_AC7B;
+/// Luzes de emergência sem a sirene (do vicenativeels, MIT, e do lightbar, GPL-3.0).
+const SET_VEHICLE_HAS_MUTED_SIRENS: u64 = 0xA8F2_1F3C_1960_BF50;
+const SET_VEHICLE_SPECIAL_LIGHTS: u64 = 0x1B91_07B9_A2DD_FF65;
+const KEEP_MS: u64 = 1_000;
 /// Portas destrancadas (o 1 do SET_VEHICLE_DOORS_LOCKED).
 const DOORS_UNLOCKED: i32 = 1;
 
@@ -90,7 +117,13 @@ pub(crate) struct Novos {
     shot_task: Option<TaskId>,
     repair: Option<TaskId>,
     autopilot: Option<TaskId>,
-    reveal: bool,
+    /// Quando o "Revelar o mapa" foi apertado a primeira vez (pede confirmação) e se está revelando agora.
+    reveal_asked: u64,
+    nitro: bool,
+    fuel: bool,
+    lights: bool,
+    keep: Option<TaskId>,
+    revealing: bool,
 }
 
 pub(crate) fn unload(g: &Game<'_>, sh: &SharedRef) {
@@ -99,6 +132,9 @@ pub(crate) fn unload(g: &Game<'_>, sh: &SharedRef) {
     stop_autopilot(g, sh, false);
     let mut s = sh.borrow_mut();
     if let Some(id) = s.novos.repair.take() {
+        g.cancel(id);
+    }
+    if let Some(id) = s.novos.keep.take() {
         g.cancel(id);
     }
     if core::mem::take(&mut s.novos.unnoticed) {
@@ -110,9 +146,6 @@ pub(crate) fn unload(g: &Game<'_>, sh: &SharedRef) {
         if let Ok(me) = g.player() {
             let _ = me.set_max_health(max);
         }
-    }
-    if core::mem::take(&mut s.novos.reveal) {
-        reveal_map(g, false);
     }
 }
 
@@ -138,12 +171,16 @@ pub(crate) fn vehicle_rows(sh: &SharedRef) -> Vec<Row> {
         Row::toggle(t("Auto-repair"), s.novos.repair.is_some()).description(t("The vehicle you're in fixes itself as soon as it gets damaged.")),
         Row::toggle(t("Drive me to the waypoint"), s.novos.autopilot.is_some())
             .description(t("Your character drives to the waypoint on their own. Turn it off to take the wheel back.")),
+        Row::toggle(t("Unlimited nitro"), s.novos.nitro).description(t("Fits nitro to the vehicle you're in and keeps it full.")),
+        Row::toggle(t("Never runs out of fuel"), s.novos.fuel).description(t("The tank of the vehicle you're in stays full.")),
+        Row::action(t("Emergency lights")).description(t("Police, ambulance or fire truck: turns the lights on or off without the siren.")),
     ]
 }
 
 pub(crate) fn world_rows(sh: &SharedRef) -> Vec<Row> {
-    alloc::vec![Row::toggle(t("Reveal the map"), sh.borrow().novos.reveal)
-        .description(t("Shows the parts of the map you haven't visited yet (test: it may not work in every port)."))]
+    let _ = sh;
+    alloc::vec![Row::action(t("Reveal the map"))
+        .description(t("Clears the fog from the whole pause map in a few seconds. Press twice: it's saved with your game and can't be undone."))]
 }
 
 fn shots_page(sh: &SharedRef) -> Page {
@@ -169,13 +206,128 @@ pub(crate) fn unlock(g: &Game<'_>, v: &Vehicle<'_>) {
     a.handle(h).bool(false);
     // SAFETY: _SET_VEHICLE_NEEDS_KEYS recebe (Vehicle, bool) e não devolve nada.
     let _ = unsafe { g.call_by_hash(SET_VEHICLE_NEEDS_KEYS, &a, 0) };
+    // SAFETY: o mesmo (Vehicle, bool), sem resultado.
+    let _ = unsafe { g.call_by_hash(SET_VEHICLE_IMMOBILIZED, &a, 0) };
 }
 
-fn reveal_map(g: &Game<'_>, on: bool) -> bool {
+/// Destranca de novo 1 s e 4 s depois: o jogo pode trancar o veículo nos primeiros quadros (como o Kerosene faz).
+pub(crate) fn unlock_later(g: &Game<'_>, h: zrox::ScriptHandle) {
+    // um handle ainda todo em uns é de um veículo que o jogo não terminou de criar (VISE, trainer.hpp:660)
+    if h.0.iter().all(|&x| x == u64::MAX) {
+        return;
+    }
+    for ms in [1_000, 4_000] {
+        g.after(ms, move |g| {
+            if let Some(v) = g.vehicle_from_handle(h) {
+                unlock(g, &v);
+            }
+            Ok(())
+        });
+    }
+}
+
+/// Revela o mapa inteiro: um ponto a cada 25 m, alguns milissegundos por quadro.
+fn reveal_map(g: &Game<'_>, sh: &SharedRef) {
+    let now = g.now_ms();
+    {
+        let mut s = sh.borrow_mut();
+        if s.novos.revealing {
+            say(g, t("Already revealing the map: a few seconds"));
+            return;
+        }
+        if s.novos.reveal_asked == 0 || now > s.novos.reveal_asked + CONFIRM_MS {
+            s.novos.reveal_asked = now;
+            drop(s);
+            say(g, t("Press Reveal the map again to clear the fog from the whole map. It can't be undone"));
+            return;
+        }
+        s.novos.reveal_asked = 0;
+        s.novos.revealing = true;
+    }
+    zrox::log!("lrafa: revelar mapa");
+    say(g, t("Revealing the map..."));
+    let shared = sh.clone();
+    let mut y = MAP_Y.0;
+    let mut x = MAP_X.0;
+    let mut sent = 0u32;
+    g.every(1, move |g| {
+        g.want_frequent_steps(1_000);
+        let until = g.now_ms() + FOW_BUDGET_MS;
+        let mut n = 0u32;
+        while y <= MAP_Y.1 {
+            let mut a = Args::new();
+            a.vec3(Vec3::new(x, y, 0.0)).u32(FOG_MAP);
+            // SAFETY: SET_MINIMAP_FOW_REVEAL_COORDINATE recebe (Vector3, u32) e não devolve nada.
+            let _ = unsafe { g.call_by_hash(SET_MINIMAP_FOW_REVEAL_COORDINATE, &a, 0) };
+            sent += 1;
+            n += 1;
+            x += FOW_STEP;
+            if x > MAP_X.1 {
+                x = MAP_X.0;
+                y += FOW_STEP;
+            }
+            if n % 64 == 0 && g.now_ms() >= until {
+                return Ok(Flow::Continue);
+            }
+        }
+        let mut a = Args::new();
+        a.bool(true).u32(FOG_MAP);
+        // SAFETY: _SET_MINIMAP_FOW_SHOULD_UPDATE recebe (bool, u32) e não devolve nada.
+        let _ = unsafe { g.call_by_hash(SET_MINIMAP_FOW_SHOULD_UPDATE, &a, 0) };
+        shared.borrow_mut().novos.revealing = false;
+        zrox::log!("lrafa: mapa revelado ({sent} pontos)");
+        say(g, t("Map revealed: open the pause map"));
+        Ok(Flow::Stop)
+    });
+}
+
+/// Um comando que recebe (veículo, valor).
+fn on_vehicle(g: &Game<'_>, hash: u64, v: &Vehicle<'_>, f: impl FnOnce(&mut Args)) -> Option<zrox::commands::Results> {
+    let h = v.entity().handle().ok()?;
     let mut a = Args::new();
-    a.bool(on);
-    // SAFETY: SET_MINIMAP_HIDE_FOW recebe (bool) e não devolve nada.
-    unsafe { g.call_by_hash(SET_MINIMAP_HIDE_FOW, &a, 0) }.is_some()
+    a.handle(h);
+    f(&mut a);
+    // SAFETY: os comandos de veículo daqui recebem (Vehicle, um valor) como no Palmline e no vicenativeels.
+    unsafe { g.call_by_hash(hash, &a, 1) }
+}
+
+/// Nitro cheio e tanque cheio no veículo do jogador, de segundo em segundo, enquanto um dos dois estiver ligado.
+fn keep_step(g: &Game<'_>, nitro: bool, fuel: bool) {
+    let Ok(me) = g.player() else { return };
+    let Ok(Some(v)) = me.vehicle() else { return };
+    if !v.is_ready() {
+        return;
+    }
+    if nitro {
+        let has = on_vehicle(g, HAS_NITROUS, &v, |_| {}).is_some_and(|r| r.bool());
+        if !has {
+            on_vehicle(g, FIT_CUSTOM_ITEM, &v, |a| {
+                a.u32(NITROUS_KIT);
+            });
+        }
+        on_vehicle(g, SET_NITROUS_LEVEL, &v, |a| {
+            a.f32(1.0);
+        });
+    }
+    if fuel {
+        on_vehicle(g, SET_PETROL_LEVEL_FRACTION, &v, |a| {
+            a.f32(1.0);
+        });
+    }
+}
+
+fn restart_keep(g: &Game<'_>, sh: &SharedRef) {
+    let mut s = sh.borrow_mut();
+    if let Some(id) = s.novos.keep.take() {
+        g.cancel(id);
+    }
+    let (nitro, fuel) = (s.novos.nitro, s.novos.fuel);
+    if nitro || fuel {
+        s.novos.keep = Some(g.every(KEEP_MS, move |g| {
+            keep_step(g, nitro, fuel);
+            Ok(Flow::Continue)
+        }));
+    }
 }
 
 fn is_shooting(g: &Game<'_>, p: &Ped<'_>) -> bool {
@@ -447,13 +599,34 @@ impl LRafaMenu {
                 }
                 say(g, &alloc::format!("{}: {}", t("Drive me to the waypoint"), on_off(on)));
             }
-            Event::Toggled { page: WORLD, row: WORLD_REVEAL_MAP, on } => {
-                if !reveal_map(g, on) {
-                    return Err(Error::Refused("this game has no such command"));
-                }
-                sh.borrow_mut().novos.reveal = on;
-                zrox::log!("lrafa: revelar mapa {on}");
-                say(g, &alloc::format!("{}: {}", t("Reveal the map"), on_off(on)));
+            Event::Selected { page: WORLD, row: WORLD_REVEAL_MAP } => reveal_map(g, &sh),
+            Event::Toggled { page: VEHICLE, row: VEHICLE_NITRO, on } => {
+                sh.borrow_mut().novos.nitro = on;
+                restart_keep(g, &sh);
+                keep_step(g, on, false);
+                say(g, &alloc::format!("{}: {}", t("Unlimited nitro"), on_off(on)));
+            }
+            Event::Toggled { page: VEHICLE, row: VEHICLE_FUEL, on } => {
+                sh.borrow_mut().novos.fuel = on;
+                restart_keep(g, &sh);
+                say(g, &alloc::format!("{}: {}", t("Never runs out of fuel"), on_off(on)));
+            }
+            Event::Selected { page: VEHICLE, row: VEHICLE_LIGHTS } => {
+                let me = g.player()?;
+                let Some(v) = me.vehicle()? else {
+                    say(g, t("Get in a vehicle first"));
+                    return Ok(true);
+                };
+                let on = !sh.borrow().novos.lights;
+                on_vehicle(g, SET_VEHICLE_HAS_MUTED_SIRENS, &v, |a| {
+                    a.bool(true);
+                });
+                on_vehicle(g, SET_VEHICLE_SPECIAL_LIGHTS, &v, |a| {
+                    a.bool(on);
+                });
+                sh.borrow_mut().novos.lights = on;
+                zrox::log!("lrafa: luzes de emergencia {on}");
+                say(g, &alloc::format!("{}: {}", t("Emergency lights"), on_off(on)));
             }
             _ => return Ok(false),
         }

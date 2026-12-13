@@ -2,6 +2,17 @@
 # `python3 traducoes.py` gera src/i18n_table.rs e confere se toda frase do código (t("...") e tf("...")) tem
 # tradução aqui, e se os {} batem. Rode depois de mudar um texto do menu.
 T = {
+"Already revealing the map: a few seconds": ("Já revelando o mapa: alguns segundos", "Ya se está revelando el mapa: unos segundos", "Карта уже открывается: пара секунд"),
+"Clears the fog from the whole pause map in a few seconds. Press twice: it's saved with your game and can't be undone.": ("Tira a névoa do mapa inteiro do menu de pausa em alguns segundos. Aperte duas vezes: fica salvo no seu jogo e não dá para desfazer.", "Quita la niebla de todo el mapa de pausa en unos segundos. Pulsa dos veces: se guarda en tu partida y no se puede deshacer.", "Убирает туман со всей карты паузы за пару секунд. Нажмите дважды: это сохранится в игре и не отменяется."),
+"Emergency lights": ("Luzes de emergência", "Luces de emergencia", "Мигалки"),
+"Fits nitro to the vehicle you're in and keeps it full.": ("Põe nitro no veículo em que você está e mantém cheio.", "Pone nitro al vehículo en el que vas y lo mantiene lleno.", "Ставит нитро на ваш транспорт и держит его полным."),
+"Map revealed: open the pause map": ("Mapa revelado: abra o mapa no menu de pausa", "Mapa revelado: abre el mapa de pausa", "Карта открыта: откройте карту в меню паузы"),
+"Never runs out of fuel": ("Gasolina infinita", "Gasolina infinita", "Бесконечное топливо"),
+"Police, ambulance or fire truck: turns the lights on or off without the siren.": ("Polícia, ambulância ou bombeiros: liga ou desliga as luzes sem a sirene.", "Policía, ambulancia o bomberos: enciende o apaga las luces sin la sirena.", "Полиция, скорая или пожарные: включает и выключает мигалки без сирены."),
+"Press Reveal the map again to clear the fog from the whole map. It can't be undone": ("Aperte Revelar o mapa de novo para tirar a névoa do mapa inteiro. Não dá para desfazer", "Pulsa Revelar el mapa otra vez para quitar la niebla de todo el mapa. No se puede deshacer", "Нажмите «Открыть карту» ещё раз, чтобы убрать туман со всей карты. Это не отменяется"),
+"Revealing the map...": ("Revelando o mapa...", "Revelando el mapa...", "Открываем карту..."),
+"The tank of the vehicle you're in stays full.": ("O tanque do veículo em que você está fica sempre cheio.", "El depósito del vehículo en el que vas se mantiene lleno.", "Бак вашего транспорта всегда полон."),
+"Unlimited nitro": ("Nitro infinito", "Nitro infinito", "Бесконечное нитро"),
 "A vehicle the game closed while creating is not created again. Select to clear the list and allow them again.": ("Um veículo que fechou o jogo ao ser criado não é criado de novo. Escolha para limpar a lista e liberar todos.", "Un vehículo que cerró el juego al crearse no se vuelve a crear. Elige para vaciar la lista y permitirlos de nuevo.", "Транспорт, при создании которого игра вылетела, больше не создаётся. Выберите, чтобы очистить список."),
 "Auto-repair": ("Reparo automático", "Reparación automática", "Авторемонт"),
 "Clear wanted and heat": ("Tirar procurado e a fama com a polícia", "Quitar búsqueda y la fama con la policía", "Снять розыск и «след» у полиции"),
@@ -19,7 +30,6 @@ T = {
 "People and gangs ignore you: no fights, no running away, no calling the police.": ("Pessoas e gangues te ignoram: ninguém briga, foge ou chama a polícia.", "La gente y las bandas te ignoran: nadie pelea, huye ni llama a la policía.", "Люди и банды вас игнорируют: не дерутся, не убегают, не зовут полицию."),
 "Reveal the map": ("Revelar o mapa", "Revelar el mapa", "Открыть карту"),
 "Shot effect": ("Efeito do tiro", "Efecto del disparo", "Эффект выстрела"),
-"Shows the parts of the map you haven't visited yet (test: it may not work in every port).": ("Mostra as partes do mapa que você ainda não visitou (teste: pode não funcionar em todo port).", "Muestra las partes del mapa que aún no visitaste (prueba: puede no funcionar en todos los ports).", "Показывает ещё не посещённые части карты (тест: может работать не во всех портах)."),
 "Stops whatever your character is stuck doing and gives back the game's camera (frozen, no collision, a camera left by a mod).": ("Para o que o personagem ficou preso fazendo e devolve a câmera do jogo (congelado, sem colisão, câmera deixada por um mod).", "Detiene lo que tu personaje quedó haciendo y devuelve la cámara del juego (congelado, sin colisión, una cámara que dejó un mod).", "Прерывает то, на чём застрял персонаж, и возвращает игровую камеру (заморозка, нет столкновений, камера от мода)."),
 "Takes the stars and also what the police still remember: crimes on record, witnesses and calls.": ("Tira as estrelas e também o que a polícia ainda lembra: crimes anotados, testemunhas e chamados.", "Quita las estrellas y también lo que la policía aún recuerda: crímenes registrados, testigos y llamadas.", "Снимает звёзды и то, что полиция ещё помнит: записанные преступления, свидетелей и вызовы."),
 "Takes you (and your vehicle) to the spot the camera is pointing at, up to 400 m.": ("Leva você (e o seu veículo) para o ponto onde a câmera aponta, até 400 m.", "Te lleva (con tu vehículo) al punto al que apunta la cámara, hasta 400 m.", "Переносит вас (и транспорт) туда, куда смотрит камера, до 400 м."),
@@ -33,7 +43,6 @@ T = {
 "You need to be the driver": ("Você precisa estar dirigindo", "Tienes que ir conduciendo", "Нужно быть за рулём"),
 "You've arrived": ("Você chegou", "Has llegado", "Вы прибыли"),
 "Your character drives to the waypoint on their own. Turn it off to take the wheel back.": ("O personagem dirige sozinho até o marcador. Desligue para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo para retomar el volante.", "Персонаж сам едет к метке. Выключите, чтобы снова вести самому."),
-"this game has no such command": ("este jogo não tem esse comando", "este juego no tiene ese comando", "в этой игре нет такой команды"),
 "{} vehicles allowed again": ("{} veículos liberados de novo", "{} vehículos permitidos de nuevo", "Снова разрешено транспорта: {}"),
 "Explosive": ("Explosivo", "Explosivo", "Взрывной"),
 "Fire": ("Fogo", "Fuego", "Огонь"),

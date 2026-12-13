@@ -1418,6 +1418,14 @@ site!(
     /// +[`RAGDOLL_BLOCK_FLAGS`] bit [`RAGDOLL_BLOCKED`] is set while the ped can't ragdoll.
     RAGDOLL_COMPONENT, 0x0531_DDB0, [0x48 0x83 0xec 0x28 0xe8 0x87 0x1c 0xa8 0xff 0x48 0x85 0xc0 0x74 0x56 0x0f 0xb6 0x0d 0xeb 0x5c 0x86 0x05 0x01 0xc9 0x48]);
 pub const RAGDOLL_BLOCK_FLAGS: usize = 0x5AC;
+site!(
+    /// `Comp* (u32 entityId)`: the ped component `SET_PED_CAN_RAGDOLL` (0xA95AB1D54ED7C88F, inner
+    /// routine 0x04BE1B40) reads and writes; null if the ped has none. The low 4 bits at
+    /// [`PED_RAGDOLL_STATE`] are the ragdoll state: 0 blocked, 2 allowed (higher while ragdolling).
+    /// LDR Menu 1.5: from the Yasmani fork of Z-ROX (kaazyxx/yasmani-menu abe2c1f, GPL-3.0).
+    PED_RAGDOLL_STATE_COMPONENT, 0x050F_21C0, [0x89 0xc8 0x25 0x00 0x00 0x3e 0x00 0x3d 0x00 0x00 0x06 0x00 0x75 0x3a 0x81 0xe1 0xff 0xff 0x01 0x00]);
+pub const PED_RAGDOLL_STATE: usize = 0x4AC;
+pub const PED_RAGDOLL_STATE_MASK: u32 = 0xF;
 pub const RAGDOLL_BLOCKED: u32 = 1 << 1;
 /// In the shader parameters ([`ENTITY_SHADER_PARAMS`]) of a vehicle: the `f32` r, g, b (0..1) that
 /// [`SET_VEHICLE_TINT_RGB`] writes.
@@ -2680,8 +2688,11 @@ command!(
     /// `(u8 player, Handle ped, bool, bool, bool keep_old) -> bool`: makes `ped` the player's ped (the game moves the player's camera, controls, wanted level and inventory link over; the old ped stays in the world as a ped). Player 0 is the local player. The two middle flags tune the hand-over of tasks and damage state; pass `false`. `keep_old` keeps extra state on the old ped; pass `false`. Returns whether the switch happened.
     CHANGE_PLAYER_PED, 0x0AB768C90340657C, 0x044FCEA0, [0x56 0x57 0x48 0x83 0xec 0x48 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x5b 0x48], 0x044FCF0D, [0x48 0xb9 0x7c 0x65 0x40 0x03 0xc9 0x68 0xb7 0x0a]);
 command!(
-    /// `(Handle ped, bool can)`: lets the ped ragdoll (fall limp from hits, falls, impacts) or blocks it (bit 1 of the ragdoll component's block flags).
-    SET_PED_CAN_RAGDOLL, 0xEC4B37BE93C4B292, 0x04BD7EF0, [0x56 0x48 0x83 0xec 0x30 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x54 0x48 0x8d], 0x04BD7F55, [0x48 0xb9 0x92 0xb2 0xc4 0x93 0xbe 0x37 0x4b 0xec]);
+    /// `(Handle ped, bool can)`: lets the ped ragdoll (fall limp from hits, falls, impacts) or blocks it:
+    /// sets the ragdoll state at [`PED_RAGDOLL_STATE`] in [`PED_RAGDOLL_STATE_COMPONENT`] to 2 (allowed)
+    /// or 0 (blocked). LDR Menu 1.5, from the Yasmani fork (kaazyxx/yasmani-menu abe2c1f, GPL-3.0): the
+    /// hash used before, 0xEC4B37BE93C4B292, is `SET_PED_CAN_ARM_IK` in the ScriptHook VI native DB.
+    SET_PED_CAN_RAGDOLL, 0xA95AB1D54ED7C88F, 0x04BD83B0, [0x56 0x48 0x83 0xec 0x30 0x83 0x79 0x10 0x00 0x48 0x89 0xce 0x78 0x54 0x48 0x8d], 0x04BD8415, [0x48 0xb9 0x8f 0xc8 0xd7 0x4e 0xd5 0xb1 0x5a 0xa9]);
 
 command!(
     /// `(Handle vehicle, f32 percent)`: top speed and pull change by `percent` (clamped -99..100; 100 doubles them). The game keeps it.
