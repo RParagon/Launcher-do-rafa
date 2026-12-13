@@ -87,9 +87,25 @@ public sealed class LarpPort
     /// Series S em 1920x1080, teclado e mouse e sem o "-- -skipToIIS" (a abertura sai pela LARP_SKIP_INTRO).
     /// </summary>
     public bool Gellhorn { get; init; }
+    /// <summary>
+    /// O Whiskey (github.com/nerofrizzy/Whiskey, GPL-3.0): o VODKA (base v0.7.0) com shaders e ajustes para 4K nativo nas
+    /// NVIDIA RTX, renomeado: o programa é o whiskey.exe, na raiz do pacote (whiskey-win64.zip, com a shader-replace e o
+    /// scripts\get-runtimes.ps1 do VODKA). Tudo o mais é o VODKA (Vodka = true): as mesmas LARP_*, o mesmo "nvprofile",
+    /// as mesmas opções. O código só sai no whiskey-source.zip de cada release (o repositório tem só o README): o
+    /// backup-whiskey.yml guarda esse zip junto.
+    /// </summary>
+    public bool Whiskey { get; init; }
+    /// <summary>
+    /// O VODKA RDNA (github.com/VGLALALA/vodka-rdna, GPL-3.0-or-later): o VODKA feito para rodar nas Radeon (no VODKA elas
+    /// caem montando os shaders). O mesmo vodka.exe e as mesmas LARP_* (Vodka = true, Nvidia = false): sem o nvprofile e
+    /// sem DLSS, com o ray tracing em hardware (LARP_RT=hardware), como o launcher deles. O zip deles (vodka-rdna-win64.zip)
+    /// não traz os shaders nem os runtimes: o backup-vodkardna.yml roda o get-runtimes.ps1 do pacote (os shaders do VODKA
+    /// v0.6.1, D3D12, FSR, SDL3), como o play.ps1 deles faz na primeira vez.
+    /// </summary>
+    public bool VodkaRdna => Vodka && !Nvidia;
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -120,10 +136,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? Larp.VodkaOptions : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? s.VodkaOptions : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -228,7 +244,7 @@ public sealed class LarpPort
         // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
         else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         // o Clancy (e o Gellhorn, só de AMD) só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
-        if (!(Clancy || Gellhorn) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        if (!(Clancy || Gellhorn || VodkaRdna) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
         if (!Sixmoon3) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
         if (!Ice)
         {
@@ -256,6 +272,8 @@ public sealed class LarpPort
         // o .cmd e o preset deles)
         else if (!Sherex && !Gellhorn) psi.Environment["LARP_TRAINER"] = "1";
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
+        // o VODKA RDNA: o ray tracing em hardware, como o launcher deles abre sempre (process.rs: LARP_RT=hardware)
+        if (VodkaRdna) psi.Environment["LARP_RT"] = "hardware";
         if (Vodka || Sherex)
         {
             // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
@@ -885,6 +903,7 @@ public static class Larp
     /// <summary>O VODKA (skuza-oss/vodka), guardado pelo backup-vodka.yml com os runtimes.</summary>
     public const string VodkaKey = "vodka";
     public const string VodkaExeName = "vodka.exe";
+    public const string WhiskeyExeName = "whiskey.exe";
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
@@ -893,6 +912,8 @@ public static class Larp
     public const string Coop4ExeName = "larp-coop.exe";
     /// <summary>O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD), guardado pelo backup-sherex.yml. O programa é o vodka.exe dele.</summary>
     public const string SherexKey = "sherex";
+    public const string WhiskeyKey = "whiskey";
+    public const string VodkaRdnaKey = "vodkardna";
     /// <summary>O Port Gellhorn (github.com/luannzin/port-gellhorn), guardado pelo backup-gellhorn.yml com o D3D12.</summary>
     public const string GellhornKey = "gellhorn";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
@@ -910,13 +931,15 @@ public static class Larp
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
     public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
+    public static readonly LarpPort WhiskeyPort = new() { Key = WhiskeyKey, Folder = "whiskey", Name = "Whiskey", Nvidia = true, Vodka = true, Whiskey = true };
+    public static readonly LarpPort VodkaRdnaPort = new() { Key = VodkaRdnaKey, Folder = "vodka-rdna", Name = "VODKA RDNA", Nvidia = false, Vodka = true };
     public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -925,6 +948,8 @@ public static class Larp
         VodkaKey => VodkaPort,
         ClancyKey => ClancyPort,
         SherexKey => SherexPort,
+        WhiskeyKey => WhiskeyPort,
+        VodkaRdnaKey => VodkaRdnaPort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1290,6 +1315,21 @@ public static class Larp
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+
+    /// <summary>
+    /// As do VODKA RDNA: as de abertura do VODKA e as linhas do F10 com variável, só com FSR (sem DLSS nem Reflex, que são
+    /// da NVIDIA), e a versão do FSR (o ffx.rs deles lê a LARP_FSR_VERSION). O console começa pela placa, como no larp.
+    /// </summary>
+    public static readonly VictoryOption[] VodkaRdnaOptions = Assemble(
+        [.. OpenPool(dlss: false), .. VodkaBase,
+         new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem (Radeon RX 9000). O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
+         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa. Se o driver reiniciar a placa (0x887A0006), deixe desligada.",
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")]), KeyboardMouseOption, VodkaOptions.First(o => o.Var == "LP_DSTRIG")],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
 
     /// <summary>
     /// As opções do Port Gellhorn: as que o launcher dele tem (o console, o tamanho no Series S, a janela, a versão do FSR,

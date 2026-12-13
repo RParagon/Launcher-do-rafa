@@ -97,7 +97,7 @@ static class TrueKeysTests
               && !TrueKeys.Supported(Larp.Coop4Key, false), "Sherex (VODKA engine), Gellhorn and Clancy get truekeys; the co-op (one controller per player) does not");
         // o modo de teclado do VODKA briga com o truekeys: em todo port do motor dele ele fica desligado, e em nenhum port o
         // launcher força um modo de teclado com LARP_MNK=1 junto do truekeys (Discord, 13/12: mirar e atirar não iam)
-        check(TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).OrderBy(p => p).SequenceEqual(new[] { Larp.SherexKey, Larp.VodkaKey }.OrderBy(p => p))
+        check(TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).OrderBy(p => p).SequenceEqual(new[] { Larp.SherexKey, Larp.VodkaKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey }.OrderBy(p => p))
               && TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).All(p => TrueKeys.Env(p).Contains(("LARP_MNK", "0")) && TrueKeys.Env(p).Contains(("LARP_MOUSE_RAW_THREAD", "0")))
               && TrueKeys.Ports.All(p => !TrueKeys.Env(p).Contains(("LARP_MNK", "1")) && (TrueKeys.Env(p).Length > 0 || Whiplash.IsWhiplash(p) || p == Revive.Key)),
               "Every VODKA-engine port runs with VODKA's own keyboard mode off under truekeys, and no port forces LARP_MNK=1 with it");

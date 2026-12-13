@@ -50,7 +50,7 @@ public static class TrueKeys
          // 13/12: os que chegaram depois do truekeys e ficaram sem (a tela TECLAS deles abria vazia). O Sherex é o motor do
          // VODKA; o Gellhorn, o larp AMD com um patch; o Clancy, o larp do iceboerg renomeado: as mesmas variáveis deles.
          // O 4 Players Co-op fica de fora: o truekeys ignora o controle, e o co-op precisa de um controle por jogador.
-         Larp.SherexKey, Larp.GellhornKey, Larp.ClancyKey];
+         Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.GellhornKey, Larp.ClancyKey];
 
     /// <summary>O Whiplash só na v2 (a que o autor testou).</summary>
     public static bool Supported(string port, bool whiplashV2) => Ports.Contains(port) && (!Whiplash.IsWhiplash(port) || whiplashV2);
@@ -80,7 +80,7 @@ public static class TrueKeys
     /// O port roda o motor do VODKA (o vodka.exe): o VODKA e o Sherex hoje, e qualquer port novo feito sobre ele. A regra
     /// vale pelo motor, não pelo nome: um port novo do VODKA já nasce com o modo de teclado dele desligado com o truekeys.
     /// </summary>
-    public static bool UsesVodkaEngine(string port) => Larp.Is(port) && Larp.Of(port).ExeFile == Larp.VodkaExeName;
+    public static bool UsesVodkaEngine(string port) => Larp.Is(port) && Larp.Of(port) is { Vodka: true } or { Sherex: true }; // o Whiskey é o VODKA com outro nome (whiskey.exe)
 
     /// <summary>
     /// As do motor do VODKA com o truekeys. O teclado e mouse próprio do VODKA (um controle de mentira a partir das
