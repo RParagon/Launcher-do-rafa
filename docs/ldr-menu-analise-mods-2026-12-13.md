@@ -36,6 +36,37 @@ tirou por isso. Foi trocado pelo método do Kerosene.
 
 Créditos: Configurações > Créditos no menu, e o `mods/zrox/LEIA-ME.txt`. A licença do WorldSmith pede crédito visível.
 
+## O que entrou no LDR Menu 1.6 (13/12, mesmo dia)
+
+Da lista abaixo, foram feitos (só compilado, nada testado no jogo):
+
+- **1. Guarda do SET_ENTITY_HEALTH:** `src/safety.rs`, copiado do plus5 sem mudar o código. Liga no começo e desfaz ao
+  desligar. O teste do plus5 que confere os endereços passou com o nosso `zrox-layout`.
+- **3. Teleporte a pé ao waypoint:** no nosso SDK (`zrox/src/game.rs`, `finish_teleport`). O personagem fica segurado na
+  altura de espera enquanto o chão carrega, até 12 s (antes eram 5 s, e ele caía no meio). Se não carregar, vai para a
+  altura do terreno. O do veículo continua igual.
+- **5. Busca:** do jeito do nosso menu, não o do plus5. Nova linha Buscar na página principal: acha a opção pelo nome
+  ou pela descrição em Jogador, Veículo, Mundo, Teleporte, Configurações e na página principal, e escolher um resultado
+  abre a página já na linha. O SDK ganhou `Page::select`.
+- **6. Fome e cansaço:** página em Jogador. Mostra o valor que o jogo tem (0 a 100) e põe em 0 ou em 100. Ainda não se
+  sabe qual ponta é "sem fome": a página mostra o valor lido de volta.
+- **7. Interiores:** Teleporte > Interiores (1.322 pontos, `src/interiores_table.rs`, gerado do open-all-interiors),
+  "Abrir portas trancadas" e "Abrir os lugares fechados da história" no Mundo. Os quatro lugares nunca são abertos, e
+  as portas a menos de 80 m deles ficam como estão.
+- **8. Trocar de personagem:** parceiro, pessoa mais perto e voltar, pelo `switch_player_to` do SDK. Recusa dentro do
+  carro, em cena e com o modelo trocado em Personagem.
+- **9. Armas em qualquer lugar:** o número do jogador vem do GET_PLAYER_INDEX (0x26A8372BB81C7A4F), como no Palmline.
+
+Não feitos:
+
+- **2. Medir o carro antes de criar:** o GET_MODEL_DIMENSIONS escreve os dois vetores pelo "vector fix-up" do contexto
+  de chamada (scripthook-vi, `native_context.h`). O contexto do nosso `call_by_hash` não tem essa área, então chamar
+  pode estragar a memória. O número do tipo de veículo (`vehicle_model_kind`) também não está confirmado para este jogo.
+- **4. Parar um comando depois de 3 falhas:** o ViceHook pega a falha com SEH. O nosso `call_by_hash` não tem SEH
+  (`no_std`), então não dá para saber que falhou.
+- **5. Teclas e botões para qualquer linha, e o controle não vazar para o jogo (`binds.rs`, `input_gate.rs`,
+  `navmerge.rs`):** mexem no `runtime.rs` do SDK do plus5, que é bem diferente do nosso. Ficam para outra rodada.
+
 ## Ficou para uma versão própria (precisa de teste no jogo)
 
 1. **Guarda contra o SET_ENTITY_HEALTH em NPC sendo apagado.**

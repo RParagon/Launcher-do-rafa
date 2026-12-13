@@ -32,6 +32,17 @@ LDR MENU (lrafa_menu.dll)
     polícia, o destravar câmera e o diário de modelos), VISE (MIT: os hashes dos comandos), Kerosene (MIT: o mapa de
     névoa 0x36548962, achado pelo Kyuhl, e o carro sem chave), Palmline (GPL-3.0: nitro e gasolina), vicenativeels
     (MIT) e lightbar (GPL-3.0): luzes, Z-ROX by KLVS. Análise: docs/ldr-menu-analise-mods-2026-12-13.md.
+  - 1.6: buscar em qualquer página do menu (Buscar, na página principal), Teleporte > Interiores (1.322 interiores
+    com nome, com busca: lojas, boates, casas, o aeroporto), abrir portas trancadas perto de você, abrir os lugares que
+    a história ainda deixa fechados (use outro save), armas em qualquer lugar, trocar para o parceiro, virar a pessoa
+    mais perto e voltar, fome e cansaço. Nunca abre a prisão, o Dept. of Corrections, a casa do Jason nem o esconderijo
+    de Watson Bay (com eles abertos, alguém jogou com a Lucia enquanto a história a tinha na cadeia). O teleporte a pé
+    para o waypoint segura o personagem no ar até o chão de lá carregar (até 12 s) e, se não carregar, põe na altura do
+    terreno (antes podia cair pelo mapa). Uma guarda contra a queda do jogo ao mudar a vida de um NPC que está sendo
+    apagado (do Z-ROX "plus5", recklessfish/Z-ROX--mod-menu-v2, GPL-3.0: Z-ROX by KLVS).
+    Ideias e dados: open-all-interiors (AvixWinner, GPL-3.0-or-later: a lista de interiores e lugares, do rage.tools
+    vi-data, e o jeito de abrir portas), Palmline ("worldsmith by worldsmithh", GPL-3.0: a troca de personagem e as
+    armas), larp-trainer (Yoshi-233, GPL-3.0: fome e cansaço), VISE (MIT: os hashes dos comandos).
   - Um erro numa opção aparece na tela.
   Fala português, inglês, espanhol e russo: segue o idioma escolhido no launcher (o launcher grava `idioma` no
   zrox.toml ao lado do .exe do port a cada jogo), e dá para trocar no próprio menu (Configurações > Idioma;

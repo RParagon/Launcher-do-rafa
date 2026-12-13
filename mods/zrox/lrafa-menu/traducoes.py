@@ -22,7 +22,7 @@ T = {
 "Explosive, fire, teleport or push shots.": ("Tiros explosivos, de fogo, de teleporte ou que empurram.", "Disparos explosivos, de fuego, de teletransporte o que empujan.", "Взрывные, огненные, телепорт- или толкающие выстрелы."),
 "Get in a vehicle first": ("Entre num veículo antes", "Súbete a un vehículo primero", "Сначала сядьте в транспорт"),
 "Get unstuck": ("Destravar personagem", "Desatascar personaje", "Освободить персонажа"),
-"Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 and the PortWatch list.": ("Ideias e dados do jogo de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 e a lista do PortWatch.", "Ideas y datos del juego de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 y la lista de PortWatch.", "Идеи и данные игры: Z-ROX (KLVS), VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 и список PortWatch."),
+"Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12, open-all-interiors, larp-trainer and the PortWatch list.": ("Ideias e dados do jogo de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12, open-all-interiors, larp-trainer e a lista do PortWatch.", "Ideas y datos del juego de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12, open-all-interiors, larp-trainer y la lista de PortWatch.", "Идеи и данные игры: Z-ROX (KLVS), VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12, open-all-interiors, larp-trainer и список PortWatch."),
 "Invisible": ("Invisível", "Invisible", "Невидимость"),
 "Look at the ground or a wall a little closer": ("Olhe para o chão ou uma parede um pouco mais perto", "Mira al suelo o a una pared un poco más cerca", "Посмотрите на землю или стену поближе"),
 "Nobody notices you": ("Ninguém te nota", "Nadie te nota", "Вас никто не замечает"),
@@ -593,6 +593,53 @@ T = {
 "this character has no bank account": ("este personagem não tem conta no banco", "este personaje no tiene cuenta en el banco", "у этого персонажа нет счёта в банке"),
 "the wallet limit isn't where this game version has it": ("não achei o limite da carteira nesta versão do jogo", "no encontré el límite de la cartera en esta versión del juego", "предел кошелька в этой версии игры не найден"),
 "the black bars' code is not where this game version has it": ("não achei as barras pretas nesta versão do jogo", "no encontré las barras negras en esta versión del juego", "чёрные полосы в этой версии игры не найдены"),
+"(nothing found)": ("(nada encontrado)", "(nada encontrado)", "(ничего не найдено)"),
+"(type to search)": ("(digite para buscar)", "(escribe para buscar)", "(введите для поиска)"),
+"Back to your own character, where you left them.": ("Volta para o seu personagem, onde você o deixou.", "Vuelves a tu personaje, donde lo dejaste.", "Вернуться к своему персонажу, туда, где вы его оставили."),
+"Become the nearest person": ("Virar a pessoa mais perto", "Ser la persona más cercana", "Стать ближайшим человеком"),
+"Done: {} now": ("Pronto: agora {}", "Listo: ahora {}", "Готово: теперь {}"),
+"Get out of the vehicle first": ("Saia do veículo antes", "Bájate del vehículo primero", "Сначала выйдите из транспорта"),
+"Go back to your character first (Player > Character)": ("Volte para o seu personagem antes (Jogador > Personagem)", "Vuelve a tu personaje primero (Jugador > Personaje)", "Сначала вернитесь к своему персонажу (Игрок > Персонаж)"),
+"Go back to yourself first": ("Volte para você antes", "Vuelve a ser tú primero", "Сначала вернитесь к себе"),
+"Goes inside one of {} named buildings: shops, clubs, houses, the airport.": ("Leva para dentro de um de {} lugares com nome: lojas, boates, casas, o aeroporto.", "Te lleva dentro de uno de {} edificios con nombre: tiendas, clubes, casas, el aeropuerto.", "Переносит внутрь одного из {} зданий: магазины, клубы, дома, аэропорт."),
+"Going inside: {}": ("Entrando: {}", "Entrando: {}", "Входим: {}"),
+"Hunger": ("Fome", "Hambre", "Голод"),
+"Hunger and tiredness": ("Fome e cansaço", "Hambre y cansancio", "Голод и усталость"),
+"Hunger to 0": ("Fome em 0", "Hambre a 0", "Голод на 0"),
+"Hunger to 100": ("Fome em 100", "Hambre a 100", "Голод на 100"),
+"Interiors": ("Interiores", "Interiores", "Интерьеры"),
+"Jason becomes Lucia or Lucia becomes Jason, where the story has them both. Your partner comes next to you first.": ("O Jason vira a Lucia ou a Lucia vira o Jason, onde a história tem os dois. O parceiro vem para o seu lado antes.", "Jason pasa a ser Lucia o Lucia pasa a ser Jason, donde la historia tiene a los dos. Tu pareja viene a tu lado primero.", "Джейсон становится Лусией или наоборот, где в сюжете есть оба. Партнёр сначала появляется рядом."),
+"Locked doors near you open as you walk around (not at the prison or the safe houses).": ("As portas trancadas perto de você abrem enquanto você anda (menos na prisão e nos esconderijos).", "Las puertas cerradas cerca de ti se abren mientras caminas (no en la cárcel ni en los pisos francos).", "Запертые двери рядом открываются, пока вы ходите (кроме тюрьмы и убежищ)."),
+"Nobody within 10 m": ("Ninguém a menos de 10 m", "Nadie a menos de 10 m", "Никого ближе 10 м"),
+"Not during a cutscene": ("Não durante uma cena", "No durante una escena", "Не во время катсцены"),
+"Only for Jason and Lucia": ("Só para o Jason e a Lucia", "Solo para Jason y Lucia", "Только для Джейсона и Лусии"),
+"Open locked doors": ("Abrir portas trancadas", "Abrir puertas cerradas", "Открывать запертые двери"),
+"Open the story's closed places": ("Abrir os lugares fechados da história", "Abrir los lugares cerrados de la historia", "Открыть закрытые по сюжету места"),
+"Places the story keeps closed for now open their doors (not the prison or the safe houses). Use another save: it changes what the story allows.": ("Os lugares que a história ainda deixa fechados abrem as portas (menos a prisão e os esconderijos). Use outro save: muda o que a história permite.", "Los lugares que la historia aún mantiene cerrados abren sus puertas (no la cárcel ni los pisos francos). Usa otra partida: cambia lo que la historia permite.", "Места, закрытые сюжетом, открываются (кроме тюрьмы и убежищ). Используйте другое сохранение: это меняет то, что разрешает сюжет."),
+"Search": ("Buscar", "Buscar", "Поиск"),
+"See and change the character's hunger and tiredness.": ("Ver e mudar a fome e o cansaço do personagem.", "Ver y cambiar el hambre y el cansancio del personaje.", "Посмотреть и изменить голод и усталость персонажа."),
+"Switch character": ("Trocar de personagem", "Cambiar de personaje", "Сменить персонажа"),
+"Switch to your partner": ("Trocar para o parceiro", "Cambiar a tu pareja", "Переключиться на партнёра"),
+"Switch to your partner, become the person next to you, and back.": ("Trocar para o parceiro, virar a pessoa ao lado e voltar.", "Cambiar a tu pareja, ser la persona de al lado y volver.", "Переключиться на партнёра, стать человеком рядом и вернуться."),
+"The game counts 0 to 100. Set it and look at your character: the row above shows what the game has now.": ("O jogo conta de 0 a 100. Mude e veja o personagem: a linha de cima mostra o que o jogo tem agora.", "El juego cuenta de 0 a 100. Cámbialo y mira a tu personaje: la fila de arriba muestra lo que tiene el juego ahora.", "Игра считает от 0 до 100. Измените и посмотрите на персонажа: строка выше показывает текущее значение."),
+"The game didn't take the change": ("O jogo não aceitou a mudança", "El juego no aceptó el cambio", "Игра не приняла изменение"),
+"Tiredness": ("Cansaço", "Cansancio", "Усталость"),
+"Tiredness to 0": ("Cansaço em 0", "Cansancio a 0", "Усталость на 0"),
+"Tiredness to 100": ("Cansaço em 100", "Cansancio a 100", "Усталость на 100"),
+"Try another word.": ("Tente outra palavra.", "Prueba otra palabra.", "Попробуйте другое слово."),
+"Type part of an option's name to find it in any page.": ("Digite parte do nome de uma opção para achá-la em qualquer página.", "Escribe parte del nombre de una opción para encontrarla en cualquier página.", "Введите часть названия, чтобы найти опцию на любой странице."),
+"Type part of the name, in English.": ("Digite parte do nome, em inglês.", "Escribe parte del nombre, en inglés.", "Введите часть названия по-английски."),
+"Weapons anywhere": ("Armas em qualquer lugar", "Armas en cualquier lugar", "Оружие где угодно"),
+"Weapons stay usable where the game takes them away: clubs, shops and safe places.": ("As armas continuam usáveis onde o jogo as tira: boates, lojas e lugares seguros.", "Las armas siguen usables donde el juego las quita: clubes, tiendas y lugares seguros.", "Оружие можно использовать там, где игра его убирает: клубы, магазины, безопасные места."),
+"What the game has now (select to read again).": ("O que o jogo tem agora (escolha para ler de novo).", "Lo que tiene el juego ahora (elige para leer de nuevo).", "Текущее значение в игре (выберите, чтобы обновить)."),
+"You play as the person closest to you (up to 10 m). Back to my character returns.": ("Você joga com a pessoa mais perto (até 10 m). Voltar para o meu personagem desfaz.", "Juegas como la persona más cercana (hasta 10 m). Volver a mi personaje lo deshace.", "Вы играете за ближайшего человека (до 10 м). «Вернуться к своему персонажу» отменяет."),
+"You're already yourself": ("Você já é você", "Ya eres tú", "Вы и так играете за себя"),
+"You're at the place, but the game didn't open its inside here": ("Você está no lugar, mas o jogo não abriu o interior dele aqui", "Estás en el lugar, pero el juego no abrió su interior aquí", "Вы на месте, но игра не открыла здесь интерьер"),
+"You're them now: Back to my character returns": ("Agora você é essa pessoa: Voltar para o meu personagem desfaz", "Ahora eres esa persona: Volver a mi personaje lo deshace", "Теперь вы — этот человек: «Вернуться к своему персонажу» отменяет"),
+"Your own character is gone (the game removed them)": ("O seu personagem sumiu (o jogo o tirou)", "Tu personaje ya no está (el juego lo quitó)", "Вашего персонажа больше нет (игра его убрала)"),
+"Your partner isn't available here": ("O parceiro não está disponível aqui", "Tu pareja no está disponible aquí", "Партнёр здесь недоступен"),
+"someone else": ("outra pessoa", "otra persona", "кто-то другой"),
+"Back to my character": ("Voltar para o meu personagem", "Volver a mi personaje", "Вернуться к своему персонажу"),
 }
 
 # Em inglês, as mensagens do SDK que não ficam boas como estão.
@@ -609,7 +656,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def code_keys():
     keys = set()
-    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs", "places.rs", "fun.rs", "novos.rs"):
+    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs", "places.rs", "fun.rs", "novos.rs", "ldr16.rs"):
         s = open(os.path.join(here, "src", f), encoding="utf-8").read()
         # as listas de escolhas do Mundo em extras.rs: ("Nome", valor)
         for m in re.finditer(r'\("((?:[^"\\]|\\.)*)", (?:Some\(|None\)|zrox::world::|1000\))', s):

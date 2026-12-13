@@ -117,6 +117,8 @@ struct Teleport {
 
 /// How long a teleport waits for the ground to load before leaving the player where they are.
 const TELEPORT_WAIT_MS: u64 = 5000;
+/// LDR: how long a teleport on foot holds the player in the air for the ground there to load.
+const PED_TELEPORT_WAIT_MS: u64 = 12_000;
 
 struct VehicleTeleport {
     ptr: usize,
@@ -535,9 +537,23 @@ impl State {
             unsafe { engine::set_ped_position(t.ped, Vec3::new(t.x, t.y, z + 1.0), true) };
             crate::log!("teleport: on the ground at ({:.1}, {:.1}, {:.1})", t.x, t.y, z + 1.0);
             self.teleport = None;
-        } else if now.saturating_sub(t.since) > TELEPORT_WAIT_MS {
-            crate::log!("teleport: the ground didn't load in time; staying at height {:.1}", t.high);
+        } else if now.saturating_sub(t.since) > PED_TELEPORT_WAIT_MS {
+            // LDR: instead of leaving the player in the air (they fell through the unloaded ground), put
+            // them on the terrain height, which the game knows without the collision.
+            match engine::terrain_height(t.x, t.y) {
+                Some(z) => {
+                    // SAFETY: the slot check above proved the ped is live.
+                    unsafe { engine::set_ped_position(t.ped, Vec3::new(t.x, t.y, z + 1.0), true) };
+                    crate::log!("teleport: the ground didn't load in time; put on the terrain height {:.1}", z + 1.0);
+                }
+                None => crate::log!("teleport: the ground didn't load in time; staying at height {:.1}", t.high),
+            }
             self.teleport = None;
+        } else {
+            // LDR (the ViceHook way): held where it waits, so the player doesn't fall while the ground
+            // there loads.
+            // SAFETY: the slot check above proved the ped is live.
+            unsafe { engine::set_ped_position(t.ped, Vec3::new(t.x, t.y, t.high), true) };
         }
     }
 

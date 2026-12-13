@@ -169,6 +169,12 @@ impl Page {
     pub fn selected(&self) -> usize {
         self.selected
     }
+
+    /// LDR: highlights row `i` (kept in range) and scrolls to it, as a search result that jumps to its row.
+    pub fn select(&mut self, i: usize) {
+        self.selected = i.min(self.rows.len().saturating_sub(1));
+        self.fit();
+    }
 }
 
 /// What the player chose.

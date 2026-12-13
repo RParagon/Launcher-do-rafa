@@ -40,11 +40,14 @@ mod coop_extra;
 mod coop_proto;
 mod extras;
 mod i18n;
+mod interiores_table;
+mod ldr16;
 mod more;
 mod fun;
 mod novos;
 mod places;
 mod places_table;
+mod safety;
 mod util;
 
 use alloc::string::{String, ToString};
@@ -156,6 +159,8 @@ fn register(m: &mut Mod) {
         more::unload(g, &sh);
         fun::unload(g, &sh);
         novos::unload(g, &sh);
+        ldr16::unload(g, &sh);
+        safety::unload(g);
         let _ = g.set_traffic_density(None);
         let _ = g.set_parked_vehicle_density(None);
         if g.player_model_changed() {
@@ -183,6 +188,8 @@ fn register(m: &mut Mod) {
         coop::start(g, &coop_start);
         more::start(g, &sh_start);
         novos::check_last_crash(g);
+        // a guarda contra a queda da vida em NPC sendo apagado (safety.rs, do Z-ROX "plus5")
+        safety::install(g);
         let _ = learn_outfits(g);
         g.every(5000, |g| {
             let _ = learn_outfits(g);
@@ -375,8 +382,9 @@ const MAIN_VEHICLE: usize = 4;
 const MAIN_WEAPONS: usize = 5;
 const MAIN_WORLD: usize = 6;
 pub(crate) const MAIN_COOP: usize = 7;
-const MAIN_SETTINGS: usize = 8;
-const MAIN_UNLOAD: usize = 9;
+const MAIN_SEARCH: usize = 8;
+const MAIN_SETTINGS: usize = 9;
+const MAIN_UNLOAD: usize = 10;
 
 /// Whether noclip is on (for the unload hook, which can't reach the menu's state).
 static NOCLIP_ON: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
@@ -446,7 +454,8 @@ const TP_SAVE: usize = 4;
 const TP_DELETE: usize = 5;
 const TP_MARK: usize = 6;
 const TP_LOOK: usize = 7;
-const TP_FIRST_SAVED: usize = 8;
+const TP_INTERIORS: usize = 8;
+const TP_FIRST_SAVED: usize = 9;
 
 /// Os lugares prontos de Teleporte > Lugares prontos: (nome, grupo, posição onde se fica em pé). Do menu de
 /// teleporte do WelcomeToVice (github.com/oliedevofc/WelcomeToVice, crates/victory-gpu/src/host/travel.rs,
@@ -773,6 +782,7 @@ impl LRafaMenu {
                 Row::submenu(t("Co-op"))
                     .detail(self.coop.borrow().summary())
                     .description(t("Play with friends: the room is created in the Launcher do Rafa.")),
+                ldr16::search_row(),
                 Row::submenu(t("Settings")).detail(i18n::name()).description(t("Menu language (follows the Launcher do Rafa).")),
                 Row::action(t("Turn off LDR Menu"))
                     .description(t("Switches everything off and stops the menu until the game is opened again.")),
@@ -868,6 +878,7 @@ impl LRafaMenu {
             .chain(player_rows(g, &self.shared))
             .chain(fun::player_rows(&self.shared))
             .chain(novos::player_rows(&self.shared))
+            .chain(ldr16::player_rows(&self.shared))
             .collect(),
         ))
     }
@@ -979,6 +990,7 @@ impl LRafaMenu {
         rows.extend(world_rows(g, &self.world, &self.shared));
         rows.extend(more::world_rows(&self.shared));
         rows.extend(novos::world_rows(&self.shared));
+        rows.extend(ldr16::world_rows(&self.shared));
         page(WORLD, "World", rows)
     }
 
@@ -995,6 +1007,7 @@ impl LRafaMenu {
             Row::submenu(t("Delete a saved place")).description(t("Pick one of the saved places to delete it.")),
             Row::submenu(t("Mark on the map")).description(t("Marks a ready-made or saved place on your map, with the route, to go there on your own.")),
             Row::action(t("Where I'm looking")).description(t("Takes you (and your vehicle) to the spot the camera is pointing at, up to 400 m.")),
+            ldr16::interiors_row(),
         ];
         let places = saved_places(g);
         if places.is_empty() {
@@ -1086,7 +1099,7 @@ impl LRafaMenu {
                     "A vehicle the game closed while creating is not created again. Select to clear the list and allow them again."
                 )),
                 Row::action(t("Credits")).description(t(
-                    "Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 and the PortWatch list."
+                    "Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12, open-all-interiors, larp-trainer and the PortWatch list."
                 )),
             ],
         )
@@ -1181,7 +1194,7 @@ impl MenuHandler for LRafaMenu {
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
         // as linhas e páginas do LDR Menu 1.1 (extras.rs)
-        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.fun_event(g, menu, &event)? || self.novos_event(g, menu, &event)? || self.extra(g, menu, &event)? {
+        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.fun_event(g, menu, &event)? || self.novos_event(g, menu, &event)? || self.ldr16_event(g, menu, &event)? || self.extra(g, menu, &event)? {
             return Ok(());
         }
         match event {

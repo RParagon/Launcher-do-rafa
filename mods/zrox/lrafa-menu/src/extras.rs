@@ -46,6 +46,8 @@ pub(crate) struct Shared {
     pub fun: crate::fun::Fun,
     /// O que é de novos.rs (1.5).
     pub novos: crate::novos::Novos,
+    /// O que é do ldr16.rs (1.6).
+    pub l16: crate::ldr16::Ldr16,
 }
 
 pub(crate) type SharedRef = Rc<RefCell<Shared>>;
