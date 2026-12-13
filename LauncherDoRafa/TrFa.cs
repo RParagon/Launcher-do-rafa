@@ -65,6 +65,7 @@ public static partial class Tr
         ["MAIS RECENTE"] = "آخرین",
         ["PASTA DO JOGO"] = "پوشه‌ی بازی",
         ["Nenhuma pasta selecionada"] = "هیچ پوشه‌ای انتخاب نشده",
+        ["Escolher outra pasta do jogo"] = "انتخاب پوشه‌ی دیگری برای بازی",
         ["ALTERAR"] = "تغییر",
         ["⚠ Não achei o game_scarlett_master.exe nesta pasta. Escolha a pasta do seu build."] = "⚠ فایل game_scarlett_master.exe در این پوشه نیست. پوشه‌ی نسخه‌ی خودتان را انتخاب کنید.",
         ["Iniciando..."] = "در حال اجرا...",

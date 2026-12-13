@@ -177,6 +177,7 @@ public static partial class Tr
         ["MAIS RECENTE"] = ("LATEST", "MÁS RECIENTE", "ПОСЛЕДНЯЯ"),
         ["PASTA DO JOGO"] = ("GAME FOLDER", "CARPETA DEL JUEGO", "ПАПКА ИГРЫ"),
         ["Nenhuma pasta selecionada"] = ("No folder selected", "Ninguna carpeta seleccionada", "Папка не выбрана"),
+        ["Escolher outra pasta do jogo"] = ("Pick another game folder", "Elegir otra carpeta del juego", "Выбрать другую папку игры"),
         ["ALTERAR"] = ("CHANGE", "CAMBIAR", "ИЗМЕНИТЬ"),
         ["⚠ Não achei o game_scarlett_master.exe nesta pasta. Escolha a pasta do seu build."] =
             ("⚠ game_scarlett_master.exe isn't in this folder. Pick your build's folder.",

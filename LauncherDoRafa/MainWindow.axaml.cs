@@ -1831,7 +1831,9 @@ public partial class MainWindow : Window
             list.Add(new(T("PORT INSTALADO"), six ? "sixmoon" : don ? "Donnie" : dar ? "Darner" : "Victory NVIDIA",
                 game is null ? null : six ? P(game, "sixmoon") : don ? P(game, Donnie.Folder) : dar ? P(game, Darner.Folder) : ResolveLaunchExe() ?? P(game, "victory.exe"), IsFile: !six && !don && !dar, Measure: six || don || dar));
         }
-        list.Add(new(T("PASTA DO JOGO"), T("O seu dump (a pasta com o game_scarlett_master.exe)."), game, Measure: false));
+        // ALTERAR: quem escolheu a pasta errada sem querer troca por aqui também, não só no card do JOGAR
+        list.Add(new(T("PASTA DO JOGO"), T("O seu dump (a pasta com o game_scarlett_master.exe)."), game, Measure: false,
+            Actions: [(T("ALTERAR"), T("Escolher outra pasta do jogo"), ChangeGameFolderFromFoldersAsync)]));
         list.Add(new(T("BACKUPS DOS SAVES"), T("Os zips do botão de backup dos saves."), SaveDest));
         var installed = _settings.InstallDir is { Length: > 0 } inst && Directory.Exists(inst) ? inst : null;
         list.Add(new(T("LAUNCHER DO RAFA"),
@@ -1841,6 +1843,15 @@ public partial class MainWindow : Window
             Actions: [(installed is not null ? T("MUDAR") : T("INSTALAR"), T("Escolher onde fica o Launcher do Rafa"), () => { CloseFolders(); OpenInstall(firstTime: false); return Task.CompletedTask; })]));
         list.Add(new(T("PREFERÊNCIAS DO LAUNCHER"), T("As preferências do launcher (pasta do jogo, idioma, o que já foi baixado)."), Settings.Dir));
         return list;
+    }
+
+    /// <summary>O ALTERAR da PASTA DO JOGO na tela de pastas: o mesmo seletor do card do JOGAR. Com o jogo aberto ou algo
+    /// rodando, espera; escolhida a pasta, a tela fecha para mostrar a instalação do port nela.</summary>
+    private async Task ChangeGameFolderFromFoldersAsync()
+    {
+        if (_foldersBusy) return;
+        if (FoldersBlockedReason() is { } why) { FoldersNote.Foreground = Yellow; FoldersNote.Text = why; return; }
+        await PickFolderAsync(CloseFolders);
     }
 
     /// <summary>MUDAR (e PADRÃO, depois de mudar) da pasta de dados de um port da família do larp ou do MiniXS.</summary>
@@ -4229,7 +4240,8 @@ public partial class MainWindow : Window
         return File.Exists(full) ? full : null;
     }
 
-    private async Task PickFolderAsync()
+    /// <param name="picked">Roda com a pasta já escolhida, antes de instalar nela (a tela de pastas fecha).</param>
+    private async Task PickFolderAsync(Action? picked = null)
     {
         IStorageFolder? start = null;
         if (HasFolder) start = await StorageProvider.TryGetFolderFromPathAsync(_settings.GamePath);
@@ -4248,6 +4260,7 @@ public partial class MainWindow : Window
         // Escolheu a pasta de cima (ex.: F:\)? Procura o build logo abaixo.
         var below = await Task.Run(() => GameLocator.FindBelow(_cfg, path));
         if (below != null) path = below;
+        picked?.Invoke();
         await UseGameFolderAsync(path);
     }
 
@@ -5207,7 +5220,7 @@ public partial class MainWindow : Window
             : T("Selecione a pasta onde o Victory deve ficar para começar."), Yellow);
         Progress.IsVisible = false;
         ChangeFolderBtn.IsEnabled = true;
-        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
+        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, () => PickFolderAsync());
     }
 
     private static bool IsDownloadFailure(Exception ex) =>
@@ -5232,12 +5245,12 @@ public partial class MainWindow : Window
             else
             {
                 SetStatus("⚠ " + GameLocator.WrongFolderAdvice(wrong), Yellow);
-                SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
+                SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, () => PickFolderAsync());
             }
             return;
         }
         SetStatus(F("{0} pronto. Falta só apontar a pasta com o seu dump do jogo.", EngineName), Yellow);
-        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, PickFolderAsync);
+        SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, () => PickFolderAsync());
     }
 
     // ------------------------------------------------------------------ configurações (as do F1)

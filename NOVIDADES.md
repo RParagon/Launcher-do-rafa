@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Configurações > Pastas: a PASTA DO JOGO ganhou o botão ALTERAR, para quem escolheu a pasta errada sem querer.
 - Sherex AMD e VODKA: nova opção em CONFIGURAR > CONTROLES, "Teclado e mouse". No padrão continua o truekeys (as suas teclas da tela TECLAS); "Do próprio jogo" usa o teclado e mouse do motor do VODKA, com as teclas no F10 > Controles, o mesmo do launcher do Sherex. Para quem o mouse não virava a câmera com o truekeys.
 - Reportar problema: o log do truekeys vai junto, para dar para ver por que o mouse ou as teclas não funcionaram.
 - Sherex AMD: o launcher não desliga mais à força o teclado e o mouse do próprio Sherex. Isso só acontece quando um truekeys novo entra na partida; sem o truekeys, ou com um antigo, o teclado e o mouse voltam a funcionar.
