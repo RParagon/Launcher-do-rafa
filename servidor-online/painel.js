@@ -28,6 +28,8 @@ const PORTS = [
   { key: "clancy", name: "Clancy", color: "var(--p-clancy)" },
   { key: "gellhorn", name: "Port Gellhorn", color: "var(--p-gellhorn)" },
   { key: "sherex", name: "Sherex AMD", color: "var(--p-sherex)" },
+  { key: "whiskey", name: "Whiskey", color: "var(--p-whiskey)" },
+  { key: "vodkardna", name: "VODKA RDNA", color: "var(--p-vodkardna)" },
   { key: "coop4", name: "4 Players Co-op", color: "var(--p-coop4)" },
   { key: "sixmoon3", name: "sixmoon 3", color: "var(--p-sixmoon3)" },
   { key: "donniealpha", name: "Donnie Alpha", color: "var(--p-donniealpha)" },

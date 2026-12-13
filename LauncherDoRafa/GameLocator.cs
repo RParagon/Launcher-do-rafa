@@ -86,7 +86,7 @@ public static class GameLocator
         JaxeNvidia.Folder, OldWolf.Folder, Belobug.Folder, Revive.Folder, Bogdy.Folder, SandBar.Folder, MiniVi.Folder, Turing.Folder, ReVictory.Folder,
         Leila.Folder, Scarlett.Folder, Mandy.Folder, Donnie.Folder, Donnie.AmdFolder, Darner.Folder, LarpXmem.Folder,
         Whiplash.AmdFolder, Whiplash.NvidiaFolder, Larp.NvidiaPort.Folder, Larp.AmdPort.Folder, Larp.IcePort.Folder,
-        Larp.DilihPort.Folder, Larp.VodkaPort.Folder, Larp.Sixmoon3Port.Folder, Larp.ClancyPort.Folder, Larp.SherexPort.Folder,
+        Larp.DilihPort.Folder, Larp.VodkaPort.Folder, Larp.Sixmoon3Port.Folder, Larp.ClancyPort.Folder, Larp.SherexPort.Folder, Larp.WhiskeyPort.Folder, Larp.VodkaRdnaPort.Folder,
         Larp.GellhornPort.Folder, Larp.Coop4Port.Folder, Larp.AlphaPort.Folder, Larp.AlphaAmdPort.Folder,
     ];
 
@@ -143,7 +143,7 @@ public static class GameLocator
     /// </summary>
     private static readonly HashSet<string> PortStems = new(
         PortFolderNames.Concat([
-            "larp", "larpamd", "vodka", "sherex", "sherexamd", "gellhorn", "portgellhorn", "clancy", "clancylarp", "dropitlikeitshot",
+            "larp", "larpamd", "vodka", "vodkardna", "whiskey", "sherex", "sherexamd", "gellhorn", "portgellhorn", "clancy", "clancylarp", "dropitlikeitshot",
             "larpdilih", "darner", "donnie", "donnieamd", "victory", "victoryamd", "victoryxmem", "xmem", "oldwolf", "whiplash", "minixs",
             "jaxe", "4playerscoop", "coop4", "larpxmem", "xen", "razda4axen", "coolfox", "leila", "turing", "sandbar", "belobug", "revive", "victoryx", "bogdy",
             "victorybogdy", "mandy", "foxhound", "sixmoon", "sixmoon3", "scarlettport", "revictory", "launcherdorafa",

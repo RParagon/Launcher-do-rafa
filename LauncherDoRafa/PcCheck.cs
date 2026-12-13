@@ -82,6 +82,10 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Placa abaixo do mínimo do port"), Tr.T("O mínimo do sixmoon 3 é uma placa com 10 GB de vídeo. Com menos, o jogo abre, mas costuma travar ou fechar. Um port para placas de 8 GB, como o MiniXS, deve rodar melhor."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.VodkaKey && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA é feito e testado só em placas NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        else if (port == Larp.WhiskeyKey && !nvCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Whiskey é o VODKA para NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        else if (port == Larp.VodkaRdnaKey && nvCard && !amdCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA RDNA é feito para placas AMD (Radeon). Numa NVIDIA, o VODKA original é o mesmo motor, com DLSS."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Larp.SherexKey && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Sherex AMD é feito para placas AMD (Radeon RX 6000 ou mais nova). Numa NVIDIA, o VODKA original é o mesmo motor, com DLSS."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Larp.GellhornKey && nvCard && !amdCard)

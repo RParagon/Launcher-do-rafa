@@ -154,6 +154,39 @@
   "aka": "VODKA AMD"
  },
  {
+  "key": "whiskey",
+  "name": "Whiskey",
+  "by": "nerofrizzy",
+  "url": "https://github.com/nerofrizzy/Whiskey",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "4K",
+   "DLSS",
+   "Ray tracing"
+  ],
+  "desc": "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.",
+  "color": "#D9A441",
+  "status": "novo",
+  "group": "main"
+ },
+ {
+  "key": "vodkardna",
+  "name": "VODKA RDNA",
+  "by": "VGLALALA",
+  "url": "https://github.com/VGLALALA/vodka-rdna",
+  "vendor": "amd",
+  "tags": [
+   "AMD Radeon",
+   "FSR",
+   "Ray tracing"
+  ],
+  "desc": "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.",
+  "color": "#E0457B",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
   "name": "ReVIve",
   "by": "VictoryX-dev",
