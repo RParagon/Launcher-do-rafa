@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- SERVIDORES: quem entra num servidor pelo F8 no jogo, ou volta sozinho ao último servidor, agora também conta como "do launcher" nesse servidor (antes só contava quem clicava ENTRAR com o jogo já aberto).
+
 ## v4.5.5 · 13/12/2026
 
 - CONFIGURAR: "Teclas e mouse" agora abre dentro do próprio CONFIGURAR, como as outras seções, com a lista de seções à esquerda. A aba TECLAS lá em cima continua abrindo as teclas na tela inteira.

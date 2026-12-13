@@ -516,6 +516,19 @@ public partial class MainWindow
     /// <summary>O servidor do sixm em que a pessoa pediu para entrar pelo ENTRAR (o certificado), enquanto o jogo está aberto.</summary>
     private string? _sixmJoined;
 
+    /// <summary>
+    /// O servidor do sixm em que a pessoa está, para o painel: o que o sixm gravou ao entrar com este jogo aberto (pelo
+    /// ENTRAR, pelo F8 ou voltando sozinho ao último), senão o pedido pelo ENTRAR.
+    /// </summary>
+    private string? SixmServerNow()
+    {
+        if (PreviewMode || !Sixm.Runs(PortKey)) return _sixmJoined;
+        var since = _gameSeenAt == default ? DateTime.Now : _gameSeenAt;
+        string? home = null;
+        try { home = PortDataDir(); } catch { }
+        return Sixm.JoinedSince(since, home, _sixmServers) ?? _sixmJoined;
+    }
+
     /// <summary>Quantos do launcher estão nesse servidor agora (a conta do servidor do launcher).</summary>
     private int LauncherIn(SixmServer s) =>
         (_lastOnline?.Servers is { Count: > 0 } live ? live : _demoLauncherServers) is { } map && map.TryGetValue(s.Fingerprint, out var n) ? n : 0;

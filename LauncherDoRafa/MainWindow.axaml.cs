@@ -2963,7 +2963,7 @@ public partial class MainWindow : Window
         {
             var playing = _gameWatch is not null ? _gameSeen : GameRunningCheap();
             if (!playing) _sixmJoined = null; // o jogo fechou: saiu do servidor do sixm
-            var counts = await Online.PingAsync(_cfg, _settings.InstallId, PortKey, playing, _cts.Token, _sixmJoined);
+            var counts = await Online.PingAsync(_cfg, _settings.InstallId, PortKey, playing, _cts.Token, playing ? SixmServerNow() : null);
             ShowOnline(counts);
         }
         finally { _onlinePinging = false; }
