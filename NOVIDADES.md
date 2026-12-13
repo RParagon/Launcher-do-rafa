@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.6 · 13/12/2026
+
 - SERVIDORES: quem entra num servidor pelo F8 no jogo, ou volta sozinho ao último servidor, agora também conta como "do launcher" nesse servidor (antes só contava quem clicava ENTRAR com o jogo já aberto).
 - BIBLIOTECA: com a barra lateral recolhida, o selo do Brasil da Sherex AMD não fica mais por baixo do INSTALADO (num cartão estreito aparece só a bandeirinha).
 - BIBLIOTECA: o banner do "continuar jogando" fica bem maior quando você abre a biblioteca (embaixo aparece uma fileira de ports) e volta ao tamanho de antes, numa transição suave, quando rola para baixo (cresce de novo ao voltar ao topo).
