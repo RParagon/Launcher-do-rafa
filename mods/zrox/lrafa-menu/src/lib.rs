@@ -42,6 +42,7 @@ mod extras;
 mod i18n;
 mod more;
 mod fun;
+mod novos;
 mod places;
 mod places_table;
 mod util;
@@ -154,6 +155,7 @@ fn register(m: &mut Mod) {
         extras::unload(g, &sh);
         more::unload(g, &sh);
         fun::unload(g, &sh);
+        novos::unload(g, &sh);
         let _ = g.set_traffic_density(None);
         let _ = g.set_parked_vehicle_density(None);
         if g.player_model_changed() {
@@ -180,6 +182,7 @@ fn register(m: &mut Mod) {
         zrox::log!("lrafa: LRafa Menu {VERSION} rodando (idioma {}, launcher {})", i18n::code(), i18n::launcher_code());
         coop::start(g, &coop_start);
         more::start(g, &sh_start);
+        novos::check_last_crash(g);
         let _ = learn_outfits(g);
         g.every(5000, |g| {
             let _ = learn_outfits(g);
@@ -442,7 +445,8 @@ const TP_UP: usize = 3;
 const TP_SAVE: usize = 4;
 const TP_DELETE: usize = 5;
 const TP_MARK: usize = 6;
-const TP_FIRST_SAVED: usize = 7;
+const TP_LOOK: usize = 7;
+const TP_FIRST_SAVED: usize = 8;
 
 /// Os lugares prontos de Teleporte > Lugares prontos: (nome, grupo, posição onde se fica em pé). Do menu de
 /// teleporte do WelcomeToVice (github.com/oliedevofc/WelcomeToVice, crates/victory-gpu/src/host/travel.rs,
@@ -511,6 +515,7 @@ const WEAPONS_FIRST: usize = 4;
 
 // Configurações.
 const SETTINGS_LANGUAGE: usize = 0;
+const SETTINGS_BAD_MODELS: usize = 2;
 /// As linhas da página de idioma: Automático e os quatro idiomas.
 const LANGUAGES: [(&str, &str); 4] = [("pt", "Português"), ("en", "English"), ("es", "Español"), ("ru", "Русский")];
 
@@ -862,6 +867,7 @@ impl LRafaMenu {
             .into_iter()
             .chain(player_rows(g, &self.shared))
             .chain(fun::player_rows(&self.shared))
+            .chain(novos::player_rows(&self.shared))
             .collect(),
         ))
     }
@@ -906,6 +912,7 @@ impl LRafaMenu {
             .chain(vehicle_rows(g, sh))
             .chain(more::vehicle_rows(g, sh))
             .chain(fun::vehicle_rows(sh))
+            .chain(novos::vehicle_rows(sh))
             .collect(),
         )
     }
@@ -971,6 +978,7 @@ impl LRafaMenu {
         rows.push(Row::action(t("Lightning")).description(t("A lightning flash in the sky.")));
         rows.extend(world_rows(g, &self.world, &self.shared));
         rows.extend(more::world_rows(&self.shared));
+        rows.extend(novos::world_rows(&self.shared));
         page(WORLD, "World", rows)
     }
 
@@ -986,6 +994,7 @@ impl LRafaMenu {
             Row::action(t("Save this place")).description(t("Saves where you are now, with a name, to come back any time.")),
             Row::submenu(t("Delete a saved place")).description(t("Pick one of the saved places to delete it.")),
             Row::submenu(t("Mark on the map")).description(t("Marks a ready-made or saved place on your map, with the route, to go there on your own.")),
+            Row::action(t("Where I'm looking")).description(t("Takes you (and your vehicle) to the spot the camera is pointing at, up to 400 m.")),
         ];
         let places = saved_places(g);
         if places.is_empty() {
@@ -1060,7 +1069,7 @@ impl LRafaMenu {
     }
 
     /// Configurações.
-    fn settings_page() -> Page {
+    fn settings_page(g: &Game<'_>) -> Page {
         page(
             SETTINGS,
             "Settings",
@@ -1073,6 +1082,12 @@ impl LRafaMenu {
                 Row::action(alloc::format!("LDR Menu {VERSION}"))
                     .detail("Launcher do Rafa")
                     .description(t("Made on the Z-ROX SDK (GPL-3.0). F4 opens and closes the menu.")),
+                Row::action(t("Vehicles that crashed the game")).detail(alloc::format!("{}", novos::bad_model_count(g))).description(t(
+                    "A vehicle the game closed while creating is not created again. Select to clear the list and allow them again."
+                )),
+                Row::action(t("Credits")).description(t(
+                    "Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 and the PortWatch list."
+                )),
             ],
         )
     }
@@ -1166,7 +1181,7 @@ impl MenuHandler for LRafaMenu {
 impl LRafaMenu {
     fn handle(&mut self, g: &Game<'_>, menu: &mut Menu, event: Event) -> Result<()> {
         // as linhas e páginas do LDR Menu 1.1 (extras.rs)
-        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.fun_event(g, menu, &event)? || self.extra(g, menu, &event)? {
+        if self.coop_event(g, menu, &event)? || self.places_event(g, menu, &event)? || self.more_event(g, menu, &event)? || self.fun_event(g, menu, &event)? || self.novos_event(g, menu, &event)? || self.extra(g, menu, &event)? {
             return Ok(());
         }
         match event {
@@ -1210,7 +1225,7 @@ impl LRafaMenu {
                 menu.push(page(WEAPONS, "Weapons", rows).with_search());
             }
             Event::Selected { page: MAIN, row: MAIN_WORLD } => menu.push(self.world_page(g)),
-            Event::Selected { page: MAIN, row: MAIN_SETTINGS } => menu.push(Self::settings_page()),
+            Event::Selected { page: MAIN, row: MAIN_SETTINGS } => menu.push(Self::settings_page(g)),
             Event::Selected { page: MAIN, row: MAIN_UNLOAD } => {
                 say(g, t("LDR Menu turned off: it comes back the next time you open the game"));
                 g.unload_mod();
@@ -1218,6 +1233,13 @@ impl LRafaMenu {
 
             // ---- configurações e idioma
             Event::Selected { page: SETTINGS, row: SETTINGS_LANGUAGE } => menu.push(Self::language_page()),
+            Event::Selected { page: SETTINGS, row: SETTINGS_BAD_MODELS } => {
+                let n = novos::forget_bad_models(g);
+                if let Some(p) = menu.page_mut() {
+                    p.set_rows(Self::settings_page(g).rows);
+                }
+                say(g, &tf("{} vehicles allowed again", &[&n]));
+            }
             Event::Selected { page: LANGUAGE, row } => {
                 let code = if row == 0 { None } else { LANGUAGES.get(row - 1).map(|(c, _)| *c) };
                 match code {
@@ -1234,7 +1256,7 @@ impl LRafaMenu {
                 // refaz as páginas abertas no idioma novo: principal > configurações > idioma
                 menu.close();
                 menu.open(self.main_page());
-                menu.push(Self::settings_page());
+                menu.push(Self::settings_page(g));
                 menu.push(Self::language_page());
                 say(g, &tf("Language: {}", &[&i18n::name()]));
             }
@@ -1298,6 +1320,7 @@ impl LRafaMenu {
                     say(g, &tf("Teleported to {}", &[&t(name)]));
                 }
             }
+            Event::Selected { page: TELEPORT, row: TP_LOOK } => novos::go_where_looking(g, &self.shared)?,
             Event::Selected { page: TELEPORT, row } if row >= TP_FIRST_SAVED => {
                 let places = saved_places(g);
                 if let Some((name, pos, h)) = places.get(row - TP_FIRST_SAVED).cloned() {

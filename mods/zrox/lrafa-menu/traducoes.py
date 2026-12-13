@@ -2,6 +2,47 @@
 # `python3 traducoes.py` gera src/i18n_table.rs e confere se toda frase do código (t("...") e tf("...")) tem
 # tradução aqui, e se os {} batem. Rode depois de mudar um texto do menu.
 T = {
+"A vehicle the game closed while creating is not created again. Select to clear the list and allow them again.": ("Um veículo que fechou o jogo ao ser criado não é criado de novo. Escolha para limpar a lista e liberar todos.", "Un vehículo que cerró el juego al crearse no se vuelve a crear. Elige para vaciar la lista y permitirlos de nuevo.", "Транспорт, при создании которого игра вылетела, больше не создаётся. Выберите, чтобы очистить список."),
+"Auto-repair": ("Reparo automático", "Reparación automática", "Авторемонт"),
+"Clear wanted and heat": ("Tirar procurado e a fama com a polícia", "Quitar búsqueda y la fama con la policía", "Снять розыск и «след» у полиции"),
+"Credits": ("Créditos", "Créditos", "Авторы"),
+"Double health": ("Vida em dobro", "Doble de vida", "Двойное здоровье"),
+"Drive me to the waypoint": ("Me levar até o marcador", "Llévame al marcador", "Отвезти к метке"),
+"Explosive, fire, teleport or push shots.": ("Tiros explosivos, de fogo, de teleporte ou que empurram.", "Disparos explosivos, de fuego, de teletransporte o que empujan.", "Взрывные, огненные, телепорт- или толкающие выстрелы."),
+"Get in a vehicle first": ("Entre num veículo antes", "Súbete a un vehículo primero", "Сначала сядьте в транспорт"),
+"Get unstuck": ("Destravar personagem", "Desatascar personaje", "Освободить персонажа"),
+"Ideas and game data from: Z-ROX by KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 and the PortWatch list.": ("Ideias e dados do jogo de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 e a lista do PortWatch.", "Ideas y datos del juego de: Z-ROX por KLVS, VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 y la lista de PortWatch.", "Идеи и данные игры: Z-ROX (KLVS), VISE, Kerosene, WelcomeToVice, worldsmith by worldsmithh, Menyoo DX12 и список PortWatch."),
+"Invisible": ("Invisível", "Invisible", "Невидимость"),
+"Look at the ground or a wall a little closer": ("Olhe para o chão ou uma parede um pouco mais perto", "Mira al suelo o a una pared un poco más cerca", "Посмотрите на землю или стену поближе"),
+"Nobody notices you": ("Ninguém te nota", "Nadie te nota", "Вас никто не замечает"),
+"Nobody sees your character, you included. People can still bump into you.": ("Ninguém vê o seu personagem, nem você. As pessoas ainda podem esbarrar em você.", "Nadie ve a tu personaje, ni tú. La gente aún puede chocar contigo.", "Персонажа никто не видит, даже вы. Но на вас всё ещё можно наткнуться."),
+"People and gangs ignore you: no fights, no running away, no calling the police.": ("Pessoas e gangues te ignoram: ninguém briga, foge ou chama a polícia.", "La gente y las bandas te ignoran: nadie pelea, huye ni llama a la policía.", "Люди и банды вас игнорируют: не дерутся, не убегают, не зовут полицию."),
+"Reveal the map": ("Revelar o mapa", "Revelar el mapa", "Открыть карту"),
+"Shot effect": ("Efeito do tiro", "Efecto del disparo", "Эффект выстрела"),
+"Shows the parts of the map you haven't visited yet (test: it may not work in every port).": ("Mostra as partes do mapa que você ainda não visitou (teste: pode não funcionar em todo port).", "Muestra las partes del mapa que aún no visitaste (prueba: puede no funcionar en todos los ports).", "Показывает ещё не посещённые части карты (тест: может работать не во всех портах)."),
+"Stops whatever your character is stuck doing and gives back the game's camera (frozen, no collision, a camera left by a mod).": ("Para o que o personagem ficou preso fazendo e devolve a câmera do jogo (congelado, sem colisão, câmera deixada por um mod).", "Detiene lo que tu personaje quedó haciendo y devuelve la cámara del juego (congelado, sin colisión, una cámara que dejó un mod).", "Прерывает то, на чём застрял персонаж, и возвращает игровую камеру (заморозка, нет столкновений, камера от мода)."),
+"Takes the stars and also what the police still remember: crimes on record, witnesses and calls.": ("Tira as estrelas e também o que a polícia ainda lembra: crimes anotados, testemunhas e chamados.", "Quita las estrellas y también lo que la policía aún recuerda: crímenes registrados, testigos y llamadas.", "Снимает звёзды и то, что полиция ещё помнит: записанные преступления, свидетелей и вызовы."),
+"Takes you (and your vehicle) to the spot the camera is pointing at, up to 400 m.": ("Leva você (e o seu veículo) para o ponto onde a câmera aponta, até 400 m.", "Te lleva (con tu vehículo) al punto al que apunta la cámara, hasta 400 m.", "Переносит вас (и транспорт) туда, куда смотрит камера, до 400 м."),
+"The vehicle you're in fixes itself as soon as it gets damaged.": ("O veículo em que você está se conserta assim que sofre dano.", "El vehículo en el que vas se repara en cuanto sufre daño.", "Транспорт, в котором вы едете, сам чинится при повреждении."),
+"This vehicle crashed the game last time: it's blocked (Settings to allow it again)": ("Este veículo fechou o jogo da última vez: está bloqueado (Configurações para liberar)", "Este vehículo cerró el juego la última vez: está bloqueado (Ajustes para permitirlo)", "Этот транспорт в прошлый раз уронил игру: он заблокирован (разрешить в Настройках)"),
+"Twice the health, and full.": ("O dobro de vida, e cheia.", "El doble de vida, y llena.", "Вдвое больше здоровья, и полное."),
+"Unstuck": ("Destravado", "Desatascado", "Освобождён"),
+"Vehicles that crashed the game": ("Veículos que fecharam o jogo", "Vehículos que cerraron el juego", "Транспорт, ронявший игру"),
+"Wanted level and police heat cleared": ("Procurado e fama com a polícia limpos", "Búsqueda y fama con la policía borradas", "Розыск и «след» у полиции сняты"),
+"Where I'm looking": ("Para onde estou olhando", "A donde estoy mirando", "Куда я смотрю"),
+"You need to be the driver": ("Você precisa estar dirigindo", "Tienes que ir conduciendo", "Нужно быть за рулём"),
+"You've arrived": ("Você chegou", "Has llegado", "Вы прибыли"),
+"Your character drives to the waypoint on their own. Turn it off (or steer hard) to take the wheel back.": ("O personagem dirige sozinho até o marcador. Desligue (ou vire o volante com força) para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo (o gira fuerte) para retomar el volante.", "Персонаж сам едет к метке. Выключите (или резко рулите), чтобы снова вести самому."),
+"this game has no such command": ("este jogo não tem esse comando", "este juego no tiene ese comando", "в этой игре нет такой команды"),
+"{} vehicles allowed again": ("{} veículos liberados de novo", "{} vehículos permitidos de nuevo", "Снова разрешено транспорта: {}"),
+"Explosive": ("Explosivo", "Explosivo", "Взрывной"),
+"Fire": ("Fogo", "Fuego", "Огонь"),
+"Push": ("Empurrão", "Empujón", "Толчок"),
+"Shots do what they always do.": ("Os tiros fazem o de sempre.", "Los disparos hacen lo de siempre.", "Выстрелы работают как обычно."),
+"Where the shot hits, it explodes. Careful up close.": ("Onde o tiro bate, explode. Cuidado de perto.", "Donde da el disparo, explota. Cuidado de cerca.", "Где попадёт выстрел, там взрыв. Осторожно вблизи."),
+"Where the shot hits, it catches fire.": ("Onde o tiro bate, pega fogo.", "Donde da el disparo, se prende fuego.", "Где попадёт выстрел, там пожар."),
+"You go where the shot hits.": ("Você vai para onde o tiro bate.", "Vas a donde da el disparo.", "Вы переноситесь туда, куда попал выстрел."),
+"Whatever the shot hits is thrown away.": ("O que o tiro acertar é jogado longe.", "Lo que alcance el disparo sale volando.", "То, во что попал выстрел, отбрасывает."),
 "Super jump": ("Super pulo", "Súper salto", "Суперпрыжок"),
 "Jump about ten metres high. Falls don't hurt you while it's on.": ("Pula uns dez metros de altura. Enquanto está ligado, quedas não machucam.", "Salta unos diez metros de alto. Mientras está activado, las caídas no hacen daño.", "Прыжок метров на десять. Пока включено, падения не ранят."),
 "Instant brake": ("Freio instantâneo", "Freno instantáneo", "Мгновенный тормоз"),
@@ -559,7 +600,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def code_keys():
     keys = set()
-    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs", "places.rs"):
+    for f in ("lib.rs", "util.rs", "extras.rs", "more.rs", "coop.rs", "coop_extra.rs", "places.rs", "fun.rs", "novos.rs"):
         s = open(os.path.join(here, "src", f), encoding="utf-8").read()
         # as listas de escolhas do Mundo em extras.rs: ("Nome", valor)
         for m in re.finditer(r'\("((?:[^"\\]|\\.)*)", (?:Some\(|None\)|zrox::world::|1000\))', s):

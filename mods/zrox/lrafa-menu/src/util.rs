@@ -90,7 +90,16 @@ pub(crate) fn spawn(g: &Game<'_>, model: Model) -> Result<Option<zrox::ScriptHan
     };
     // o chão de onde o carro vai nascer precisa estar carregado, senão ele cai pelo mapa
     let _ = g.request_collision_at(at);
-    let car = g.spawn_vehicle(model, at, me.heading()?)?;
+    // um modelo que já derrubou o jogo ao ser criado não é criado de novo (novos.rs)
+    if crate::novos::is_bad_model(g, model) {
+        zrox::log!("lrafa: veiculo recusado: derrubou o jogo antes {:016x}", model.hash());
+        say(g, t("This vehicle crashed the game last time: it's blocked (Settings to allow it again)"));
+        return Ok(None);
+    }
+    crate::novos::trying_model(g, model);
+    let car = g.spawn_vehicle(model, at, me.heading()?);
+    crate::novos::tried_model(g, model, car.is_ok());
+    let car = car?;
     // Só conta depois de criado: com o modelo ainda carregando, o spawn_vehicle volta ModelStreaming e o Z-ROX chama
     // de novo daqui a pouco; marcado antes, essa nova chamada caía no "pedido repetido" e o carro não saía.
     LAST_SPAWN_MS.store(now, core::sync::atomic::Ordering::Relaxed);

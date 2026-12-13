@@ -44,9 +44,17 @@ pub(crate) struct Shared {
     pub more: more::More,
     /// O que é de fun.rs.
     pub fun: crate::fun::Fun,
+    /// O que é de novos.rs (1.5).
+    pub novos: crate::novos::Novos,
 }
 
 pub(crate) type SharedRef = Rc<RefCell<Shared>>;
+
+/// Desliga a câmera livre e a primeira pessoa, se estiverem ligadas ("Destravar personagem").
+pub(crate) fn stop_cameras(g: &Game<'_>, sh: &SharedRef) {
+    let _ = stop_freecam(g, sh, false);
+    more::stop_first_person(g, sh);
+}
 
 /// Desfaz o que só existe enquanto o menu roda (Desligar o LDR Menu).
 pub(crate) fn unload(g: &Game<'_>, sh: &SharedRef) {
@@ -902,6 +910,8 @@ impl LRafaMenu {
                     return Ok(true);
                 }
                 let v = g.closest_vehicle(ENTER_RADIUS_M).map_err(|_| Error::Refused("no vehicle within 40 m"))?;
+                // trancado ou "precisa da chave": o personagem ficava puxando a maçaneta (ideia do VISE, 1.5)
+                crate::novos::unlock(g, &v);
                 // moto ou bicicleta: monta pela animação do jogo (sentar direto deixava o personagem preso em pé).
                 // Um veículo que o jogo ainda não terminou de montar no mundo (física desligada, longe ou recém-carregado)
                 // também: sentar direto nele travava o jogo, como no Criar veículo antes da 1.2.1.

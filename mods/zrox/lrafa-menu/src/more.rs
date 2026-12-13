@@ -151,7 +151,7 @@ pub(crate) fn toggle_first_person(g: &Game<'_>, sh: &SharedRef) -> Result<bool> 
     Ok(true)
 }
 
-fn stop_first_person(g: &Game<'_>, sh: &SharedRef) {
+pub(crate) fn stop_first_person(g: &Game<'_>, sh: &SharedRef) {
     let Some(mut fp) = sh.borrow_mut().more.first.take() else { return };
     g.cancel(fp.task);
     fp.release(g);
