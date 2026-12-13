@@ -9,6 +9,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- MODS: três mods novos, todos instalados com um clique. GTA VI Spotify Radio põe o seu Spotify como uma estação na roda de rádios do carro. Local Achievements mostra conquistas com aviso e lista. Modmee Character Editor muda corpo, rosto, altura e cabelo, e precisa do VISE.
+- MOD MENU: o LDR Menu 1.5 traz destravar personagem, invisível, ninguém te nota, vida em dobro, efeito do tiro (explosivo, fogo, teleporte, empurrão) e tirar o procurado junto com a fama com a polícia.
+- MOD MENU: no veículo, reparo automático, me levar até o marcador, nitro e gasolina infinitos, luzes de emergência sem sirene e entrar em carro trancado. No mundo, revelar o mapa inteiro e ir para onde a câmera olha.
+- MOD MENU: "Sem ragdoll" (e o Modo Deus) agora funciona de verdade.
+
 ## v4.5.1 · 13/12/2026
 
 - Port novo: ReVIve (Project ReVIve, antes VictoryX), da família do VIctory, feito numa RX 9070 XT, com FSR 4, geração de quadros e ray tracing. Abre pelo launcher dele (as opções ficam lá, no botão ABRIR O LAUNCHER DO REVIVE em CONFIGURAR), e a primeira partida compila tudo antes de jogar (6 a 15 minutos). Já vem com o MOD MENU (LDR Menu, co-op) e com a página MODS (VImenu, ViceCam, ViceMon, VISE, Menyoo e outros).
