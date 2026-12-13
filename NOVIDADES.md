@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- larp e VODKA numa NVIDIA RTX 20 ou 30: a geração de quadros "DLSS" (que só existe nas RTX 40 e 50 e nessas placas não ligava) agora usa a do FSR, e numa RTX 40 o 3x e o 4x do DLSS viram 2x. A IA do launcher também não sugere mais a do DLSS numa placa que não a tem.
+
 ## v4.5.6 · 13/12/2026
 
 - SERVIDORES: quem entra num servidor pelo F8 no jogo, ou volta sozinho ao último servidor, agora também conta como "do launcher" nesse servidor (antes só contava quem clicava ENTRAR com o jogo já aberto).

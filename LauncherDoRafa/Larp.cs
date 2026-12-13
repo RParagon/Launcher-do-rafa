@@ -377,7 +377,11 @@ public sealed class LarpPort
         if (V("LP_FSRVER") == "3.1") e["LARP_FSR_VERSION"] = "3";
         else if (V("LP_FSRVER") == "4") e["LARP_FSR_VERSION"] = "4"; // só o Gellhorn tem (o preset dele abre no 3)
         if (V("LP_SHARP") is "off" or "0.2" or "0.4" or "0.6" or "0.8" or "1") e["LARP_SHARPENING"] = V("LP_SHARP");
-        switch (V("LP_FRAMEGEN").Split(' ', 2))
+        // a do DLSS só nas RTX 40 e 50 (FrameGenCard.LarpFrameGen): noutra placa, a do FSR, se este port tiver
+        var fg = V("LP_FRAMEGEN");
+        if (FrameGenCard.LarpFrameGen(fg, GpuInfo.Current) is var fgOk && fgOk != fg
+            && Options.FirstOrDefault(x => x.Var == "LP_FRAMEGEN") is { } fgOpt && fgOpt.Values.Any(x => x.Value == fgOk)) fg = fgOk;
+        switch (fg.Split(' ', 2))
         {
             case ["off"]: e["LARP_FRAME_GENERATION"] = "off"; break;
             case [("dlss" or "fsr" or "mvfg") and var gen, ("2x" or "3x" or "4x") and var times] when gen != "fsr" || times == "2x":
@@ -392,7 +396,7 @@ public sealed class LarpPort
                 e["LARP_FRAME_GENERATION"] = "off";
                 break;
         }
-        if (V("LP_FGBACKEND") == "streamline" && V("LP_FRAMEGEN").StartsWith("dlss ", StringComparison.Ordinal)
+        if (V("LP_FGBACKEND") == "streamline" && fg.StartsWith("dlss ", StringComparison.Ordinal)
             && (File.Exists(Path.Combine(bin, "streamline", "sl.interposer.dll")) || !Clancy && File.Exists(Path.Combine(bin, "dlss", "sl.interposer.dll")))) e["LARP_FG_BACKEND"] = "streamline";
         if (V("LP_TEXDETAIL") is "full" or "1 level down" or "2 levels down") e["LARP_TEXTURE_DETAIL"] = V("LP_TEXDETAIL");
         if (V("LP_OMM") == "off") e["LARP_RT_OMM"] = "0";

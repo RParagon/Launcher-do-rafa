@@ -188,6 +188,20 @@ static class IaTests
         check(IaTools.SafeLink("https://openrouter.ai/keys") && IaTools.SafeLink("https://github.com/RParagon/Launcher-do-rafa/issues"), "link: provider keys page and the launcher's GitHub");
         check(!IaTools.SafeLink("http://www.nvidia.com") && !IaTools.SafeLink("https://github.com/alguem/malware") && !IaTools.SafeLink("https://user@nvidia.com/") && !IaTools.SafeLink("https://nvidia.com.evil.example/") && !IaTools.SafeLink("javascript:alert(1)") && !IaTools.SafeLink(null),
             "link: http, other GitHub repos, user info, look-alike hosts and scripts are refused");
+        // a geração de quadros do DLSS só nas RTX 40 e 50 (report #161: "DLSS 2×" sugerido numa RTX 2080 Ti)
+        var gpuBefore = IaTools.Gpu;
+        IaTools.Gpu = () => "NVIDIA GeForce RTX 2080 Ti 32.0.16.2140";
+        check(V("""{"tipo":"mudar_opcao","port":"larp","chave":"LP_FRAMEGEN","valor":"dlss 2x","motivo":"x"}""", out e) is null && e.Contains("fsr 2x"), "action: DLSS frame generation refused on an RTX 20, FSR offered");
+        check(V("""{"tipo":"mudar_opcao","port":"larp","chave":"LP_FRAMEGEN","valor":"mvfg 2x","motivo":"x"}""", out _) is not null, "action: MVFG frame generation is fine on an RTX 20");
+        IaTools.Gpu = () => "NVIDIA GeForce RTX 4070";
+        check(V("""{"tipo":"mudar_opcao","port":"larp","chave":"LP_FRAMEGEN","valor":"dlss 2x","motivo":"x"}""", out _) is not null, "action: DLSS 2x is fine on an RTX 40");
+        check(V("""{"tipo":"mudar_opcao","port":"larp","chave":"LP_FRAMEGEN","valor":"dlss 4x","motivo":"x"}""", out _) is null, "action: DLSS 4x refused on an RTX 40");
+        IaTools.Gpu = () => "NVIDIA GeForce RTX 5080";
+        check(V("""{"tipo":"mudar_opcao","port":"larp","chave":"LP_FRAMEGEN","valor":"dlss 4x","motivo":"x"}""", out _) is not null, "action: DLSS 4x is fine on an RTX 50");
+        IaTools.Gpu = gpuBefore;
+        check(FrameGenCard.LarpFrameGen("dlss 3x", "AMD Radeon RX 7600") == "fsr 2x" && FrameGenCard.LarpFrameGen("dlss 3x", "NVIDIA GeForce RTX 4060 Laptop GPU") == "dlss 2x"
+              && FrameGenCard.LarpFrameGen("dlss 2x", "") == "dlss 2x" && FrameGenCard.LarpFrameGen("mvfg 4x", "NVIDIA GeForce GTX 1660") == "mvfg 4x" && FrameGenCard.LarpFrameGen("", "x") == "",
+            "larp frame generation: DLSS on a card without it becomes FSR 2x, 3x on an RTX 40 becomes 2x, unknown card and other kinds untouched");
         var longMotivo = V("{\"tipo\":\"abrir_conferir_pc\",\"motivo\":\"" + new string('a', 500) + "\"}", out _);
         check(longMotivo!.Motivo.Length <= 240, "action: a long reason is cut");
 
