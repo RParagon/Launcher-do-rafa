@@ -47,7 +47,7 @@ public partial class MainWindow
         BindingsIntro.Text = T("Teclas do LDR Menu, o mod menu do launcher, no teclado do jogo. Clique num atalho (no teclado ou na lista) e aperte a tecla nova, com Ctrl, Shift ou Alt junto se quiser; clique numa tecla livre para pôr um atalho nela. Vale no próximo JOGAR COM MOD MENU.");
         // o teclado desenhado pede a janela larga, como a do truekeys
         BindingsCard.Width = double.NaN;
-        BindingsCard.MaxWidth = 980;
+        BindingsCard.MaxWidth = _bindsInSettings ? double.PositiveInfinity : 980; // no CONFIGURAR, a largura das opções
         BindingsCard.Margin = new Thickness(16, 4, 16, 14); // redesign: a página fica abaixo da barra de cima
         BindingsMnkOff.IsVisible = false;
         BindingsPortBtn.IsVisible = false;

@@ -437,9 +437,10 @@ public partial class MainWindow : Window
         PreloadCloseBtn.Click += (_, _) => PreloadOverlay.IsVisible = false;
         PreloadStartBtn.Click += async (_, _) => await StartOrStopPreloadAsync();
         PreloadBeforePlayCheck.IsCheckedChanged += (_, _) => { _settings.PreloadBeforePlayOn = PreloadBeforePlayCheck.IsChecked == true; _settings.Save(); };
-        BindingsOpenBtn.Click += (_, _) => { if (IsRevive && !TrueKeysKeysHere) OpenReviveWindow(); else if ((IsFoxhound || IsVamdLike) && !TrueKeysKeysHere) OpenPortWindow(); else OpenBindings(); };
+        BindingsOpenBtn.Click += (_, _) => { if (IsRevive && !TrueKeysKeysHere) OpenReviveWindow(); else if ((IsFoxhound || IsVamdLike) && !TrueKeysKeysHere) OpenPortWindow(); else OpenBindingsInSettings(); };
         BindingsFileBtn.Click += (_, _) => OpenTrueKeysIni();
-        ControlsKeysBtn.Click += (_, _) => OpenBindings();
+        // a aba TECLAS de cima: a página inteira das teclas (de dentro do CONFIGURAR, sai dele)
+        ControlsKeysBtn.Click += (_, _) => { if (SettingsOverlay.IsVisible) CloseSettings(); OpenBindings(); };
         BindingsPortBtn.Click += (_, _) => OpenFoxhoundWindow("");
         BindingsCloseBtn.Click += (_, _) => CloseBindings();
         BindingsDoneBtn.Click += (_, _) => CloseBindings();
@@ -5346,6 +5347,8 @@ public partial class MainWindow : Window
 
     private void SelectSettingsTab(int index)
     {
+        _settingsTabIndex = index;
+        if (_bindsInSettings) { CloseBindings(); return; } // estava nas teclas: o CloseBindings volta para esta seção
         for (var k = 0; k < _settingsPanels.Count; k++)
         {
             _settingsPanels[k].IsVisible = k == index;
@@ -5853,6 +5856,7 @@ public partial class MainWindow : Window
     /// <summary>Tudo já está salvo a cada mudança: fechar (X, Esc, PRONTO) só esconde a tela.</summary>
     private void CloseSettings()
     {
+        if (_bindsInSettings) CloseBindings();
         SettingsOverlay.IsVisible = false;
         _ = RunPcCheckAsync(); // mudou o Frame Generation, por exemplo: confere de novo
     }
@@ -8651,6 +8655,46 @@ public partial class MainWindow : Window
         _ldrCapture = null;
         _ldrMode = false;
         BindingsOverlay.IsVisible = false;
+        // aberta como seção do CONFIGURAR: volta para a seção que estava antes (o Pronto, outra seção ou fechar)
+        var inSettings = _bindsInSettings;
+        LeaveBindingsInSettings();
+        if (inSettings && SettingsOverlay.IsVisible) SelectSettingsTab(_settingsTabIndex);
+    }
+
+    /// <summary>
+    /// As teclas como uma seção do CONFIGURAR (o "Teclas e mouse" da lista à esquerda): a lista de seções fica, e o
+    /// teclado ocupa o lugar das opções e do "vale no próximo JOGAR". Antes abria a página TECLAS inteira por cima e a
+    /// lista sumia: era a única seção fora do layout (pedido do Rafa, 13/12).
+    /// </summary>
+    private bool _bindsInSettings;
+    private int _settingsTabIndex;
+
+    private void OpenBindingsInSettings()
+    {
+        _bindsInSettings = true;
+        SettingsMainCard.IsVisible = SettingsSideCard.IsVisible = false;
+        foreach (var c in SettingsTabs.Children) if (c is Button b) b.Classes.Set("selected", false);
+        BindingsOpenBtn.Classes.Set("selected", true);
+        PlaceBindings();
+        OpenBindings();
+        BindingsCard.MaxWidth = double.PositiveInfinity; // ocupa as duas colunas, como as opções
+    }
+
+    private void LeaveBindingsInSettings()
+    {
+        if (!_bindsInSettings) return;
+        _bindsInSettings = false;
+        SettingsMainCard.IsVisible = SettingsSideCard.IsVisible = true;
+        BindingsOpenBtn.Classes.Set("selected", false);
+        PlaceBindings();
+    }
+
+    /// <summary>A página das teclas: inteira, ou (dentro do CONFIGURAR) à direita da lista de seções, alinhada com as opções.</summary>
+    private void PlaceBindings()
+    {
+        var left = _pagesLeft ?? ShellGrid.ColumnDefinitions[0].Width.Value;
+        // a lista de seções do CONFIGURAR: 16 de margem + 150 + 12 de vão, menos os 16 de margem do próprio cartão
+        BindingsOverlay.Margin = new Thickness(left + (_bindsInSettings ? 162 : 0), 50, 0, 0);
     }
 
     private void BuildBindingsList()
@@ -9680,6 +9724,16 @@ public partial class MainWindow : Window
                 _starTimer?.Stop();
                 SetStarsAt(1.4, hover: false); // as 6 acesas
                 StarsCount.Text = "73"; StarsCount.IsVisible = true;
+                break;
+            case "settingskeys" or "settingskeysvolta": // CONFIGURAR com a seção Teclas e mouse aberta (as teclas dentro do layout, com a lista à esquerda); "volta": depois clica em Avançado
+                VersionInstalled.Text = _latest!.Tag;
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                _settings.TrueKeys = TrueKeys.Auto;
+                OpenSettings();
+                OpenBindingsInSettings();
+                if (state == "settingskeysvolta") SelectSettingsTab(_settingsPanels.Count - 1);
                 break;
             case "truekeysbindings" or "truekeysbindingslivre" or "truekeysbindingswait" or "truekeysair" or "truekeysmenu" or "truekeyscards": // a tela de teclas do truekeys (uma tecla trocada; esperando a nova; outras abas)
                 VersionInstalled.Text = _latest!.Tag;
