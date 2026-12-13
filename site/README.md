@@ -28,3 +28,17 @@ Sem precisar publicar de novo:
 - `data/ports.json`: a lista de ports (nome, autor, tags, texto, cor). Ao entrar ou sair um port do launcher, atualizar aqui (a chave tem que ser a mesma do launcher e do servidor). `group`: `donnie` (o cartão do Donnie), `main` ou `old` (os que começam recolhidos).
 - `assets/img/telas/`: capturas do Preview do launcher em 1470x870, convertidas para WebP:
   `dotnet run --project Preview -- <pasta> 1470 870` com `LAUNCHERDORAFA_STATES=library,ready,larpsettings,pccheck,saves,coop,videos,install,pickports`.
+
+## Idiomas
+
+O site abre na língua do navegador (pt, en, es, ru, fa; fa da direita para a esquerda) e tem o seletor no menu. O HTML continua em português: `assets/js/i18n.js` troca cada bloco de texto pelo que está em `i18n/<lingua>.json` (a chave é o texto em português, com as tags). O que não tiver tradução fica em português.
+
+Ao mudar um texto do site (HTML, `t("...")` do `site.js`, `data/ports.json` ou `data/mods.json`):
+
+1. `node tools/site-i18n/extrair.js` (com o Playwright): lista os textos em `tools/site-i18n/strings.json`.
+2. Traduza os novos em cada `i18n/<lingua>.json`.
+3. `python3 tools/site-i18n/conferir.py`: aponta o que falta e tags ou `{0}` trocados.
+
+## Contagem de visitas
+
+O `site.js` manda para `/site/evento` do servidor a visita (origem, idioma, navegador, sistema), as seções vistas e os cliques (baixar, Discord, GitHub, doar). Sem cookie e sem IP guardado: só um número aleatório no `localStorage` para contar pessoas; Do Not Track desliga. Aparece no painel em **Site**, com os downloads de cada versão lidos do GitHub.

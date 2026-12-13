@@ -1,9 +1,12 @@
 /* Launcher do Rafa · site
    Tudo que é número vem ao vivo: o servidor do launcher (o mesmo que o launcher usa, com CORS aberto) e a API do GitHub.
    Sem resposta, fica o texto que já está no HTML. */
-(() => {
+// espera a língua (i18n.js): o texto da página já trocado antes de o site mexer nele
+(window.I18N ? window.I18N.ready : Promise.resolve()).then(() => {
   "use strict";
 
+  const I18N = window.I18N || { lang: "pt", locale: "pt-BR", t: (s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => a[i] ?? m), set() {}, langs: {} };
+  const t = I18N.t;
   const SERVER = "https://automate-online.hr91bv.easypanel.host";
   const REPO = "RParagon/Launcher-do-rafa";
   const RAW_NEWS = `https://raw.githubusercontent.com/${REPO}/main/NOVIDADES.md`;
@@ -11,7 +14,7 @@
 
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const nf = new Intl.NumberFormat("pt-BR");
+  const nf = new Intl.NumberFormat(I18N.locale);
   const brl = (v) => "R$ " + nf.format(Math.round(v));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -28,6 +31,63 @@
   }
   // POST sem "preflight" do CORS: o servidor lê o JSON pelo corpo, seja qual for o Content-Type
   const postJSON = (path, body) => getJSON(SERVER + path, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) }, 20000);
+
+  // contagem de visitas para o painel: sem cookie e sem nada pessoal, só um número aleatório guardado no navegador
+  // (para contar pessoas, não visitas). Quem liga o "Do Not Track" ou é robô não conta.
+  const stats = (() => {
+    const off = navigator.webdriver || navigator.doNotTrack === "1" || window.doNotTrack === "1" || location.protocol === "file:";
+    const send = body => {
+      if (off) return;
+      const data = JSON.stringify(body);
+      try { if (navigator.sendBeacon && navigator.sendBeacon(SERVER + "/site/evento", new Blob([data], { type: "text/plain;charset=UTF-8" }))) return; } catch {}
+      fetch(SERVER + "/site/evento", { method: "POST", body: data, keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" } }).catch(() => {});
+    };
+    let v = "";
+    try {
+      v = localStorage.getItem("ldr.v") || "";
+      if (!/^[0-9a-f]{32}$/.test(v)) {
+        v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem("ldr.v", v);
+      }
+    } catch { v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); }
+    const ua = navigator.userAgent;
+    const os = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Windows/i.test(ua) ? "windows" : /Mac OS X|Macintosh/i.test(ua) ? "mac" : /Linux|X11|CrOS/i.test(ua) ? "linux" : "outro";
+    const nav = /SamsungBrowser/i.test(ua) ? "samsung" : /YaBrowser/i.test(ua) ? "yandex" : /OPR\/|Opera/i.test(ua) ? "opera" : /Edg\//i.test(ua) ? "edge"
+      : /Firefox|FxiOS/i.test(ua) ? "firefox" : /Chrome|CriOS|Chromium/i.test(ua) ? "chrome" : /Safari/i.test(ua) ? "safari" : "outro";
+    let ref = "";
+    try { const r = new URL(document.referrer); if (r.hostname !== location.hostname) ref = r.hostname; } catch {}
+    const q = new URLSearchParams(location.search);
+    const utm = (q.get("utm_source") || q.get("ref") || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 48);
+    const mob = /Mobi|Android|iPhone|iPad/i.test(ua) || matchMedia("(pointer: coarse)").matches;
+    send({ t: "visita", v, ref, utm, lang: I18N.lang, nav, os, mob });
+    const seen = new Set();
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting || seen.has(e.target.id)) return;
+        seen.add(e.target.id); io.unobserve(e.target);
+        send({ t: "secao", v, s: e.target.id.toLowerCase() });
+      }), { threshold: 0.35 });
+      document.querySelectorAll("section[id]").forEach(s => io.observe(s));
+    }
+    const click = c => send({ t: "clique", v, c });
+    // os cliques que importam, pelo destino do link
+    document.addEventListener("click", ev => {
+      const a = ev.target.closest("a, button");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (/\/releases\/latest\/download\/LauncherDoRafa-linux/.test(href)) click("baixar-linux");
+      else if (/\/releases\/latest\/download\//.test(href)) click("baixar-windows");
+      else if (/\/releases\/?$/.test(href)) click("versoes");
+      else if (/discord\.gg|discord\.com/.test(href)) click("discord");
+      else if (/github\.com\/RParagon\/Donnie/i.test(href)) click("github-donnie");
+      else if (/github\.com\/RParagon\/Launcher-do-rafa\/?$/i.test(href)) click("github");
+      else if (href === "#apoiar") click("apoiar");
+      else if (a.matches("[data-share]")) click("compartilhar");
+      else if (a.matches("[data-method]")) click("doar-" + a.dataset.method);
+      else if (a.matches("[data-pix-copy]")) click("pix-copiar");
+    }, true);
+    return { click };
+  })();
 
   let toastTimer;
   function toast(msg) {
@@ -60,6 +120,26 @@
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle("is-active", a.hash === "#" + e.target.id));
   }, { rootMargin: "-45% 0px -50% 0px" });
+
+  /* ------------------------------------------------------------------ língua do site */
+  const langBtn = $("[data-lang-btn]"), langMenu = $("[data-lang-menu]");
+  const langButtons = () => Object.entries(I18N.langs).map(([k, v]) =>
+    `<button type="button" role="menuitem" data-set-lang="${k}" lang="${v.locale}"${k === I18N.lang ? ' aria-current="true"' : ""}>${esc(v.name)}<small>${v.short}</small></button>`).join("");
+  if (langBtn && I18N.langs[I18N.lang]) {
+    $("[data-lang-short]").textContent = I18N.langs[I18N.lang].short;
+    langMenu.innerHTML = langButtons();
+    $("[data-lang-list]").innerHTML = langButtons();
+    langBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = langMenu.hidden;
+      langMenu.hidden = !open; langBtn.setAttribute("aria-expanded", open);
+    });
+    document.addEventListener("click", () => { langMenu.hidden = true; langBtn.setAttribute("aria-expanded", "false"); });
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-set-lang]");
+      if (b) { stats.click("lingua-" + b.dataset.setLang); I18N.set(b.dataset.setLang); }
+    });
+  }
   // o topo (#baixar) também: lá nenhum item do menu fica marcado (antes ficava o último por onde a pessoa passou)
   ["baixar", "em-alta", "instalar", "placa", "ports", "multiplayer", "assistente", "mods", "novidades", "faq"].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
 
@@ -82,29 +162,29 @@
   const isMac = !isMobile && /Mac OS X|Macintosh/.test(ua);
   if (isLinux) {
     $$("[data-download-main]").forEach((a) => (a.href = DL + "LauncherDoRafa-linux-x64"));
-    $$("[data-dl-label]").forEach((s) => (s.textContent = "Baixar para Linux"));
-    $("[data-dl-meta]").textContent = "Placa AMD · grátis";
+    $$("[data-dl-label]").forEach((s) => (s.textContent = t("Baixar para Linux")));
+    $("[data-dl-meta]").textContent = t("Placa AMD · grátis");
     $("[data-download-main] use").setAttribute("href", "#i-linux");
     const alt = $("[data-download-alt]");
-    alt.href = DL + "LauncherDoRafa.exe"; alt.innerHTML = icon("i-windows") + "<span>Windows 10 e 11</span>";
+    alt.href = DL + "LauncherDoRafa.exe"; alt.innerHTML = icon("i-windows") + `<span>${t("Windows 10 e 11")}</span>`;
   }
   if (isMac) {
-    $("[data-dl-meta]").textContent = "O launcher ainda não tem versão para Mac";
+    $("[data-dl-meta]").textContent = t("O launcher ainda não tem versão para Mac");
   }
   if (isMobile) {
     $(".cta__mobile").hidden = false;
   }
   $$("[data-download]").forEach((a) => a.addEventListener("click", (e) => {
     // o botão do topo leva ao download de verdade no PC; no celular, à seção
-    if (!isMobile) { e.preventDefault(); location.href = $("[data-download-main]").href; toast("Baixando… abra o arquivo quando terminar."); }
+    if (!isMobile) { e.preventDefault(); location.href = $("[data-download-main]").href; toast(t("Baixando… abra o arquivo quando terminar.")); }
   }));
-  $$("[data-download-main]").forEach((a) => a.addEventListener("click", () => { if (!isMobile) toast("Baixando… abra o arquivo quando terminar."); }));
+  $$("[data-download-main]").forEach((a) => a.addEventListener("click", () => { if (!isMobile) toast(t("Baixando… abra o arquivo quando terminar.")); }));
 
   $$("[data-share]").forEach((b) => b.addEventListener("click", async (e) => {
     e.preventDefault();
-    const data = { title: "Launcher do Rafa", text: "Todos os ports num launcher só:", url: location.origin + "/" };
+    const data = { title: "Launcher do Rafa", text: t("Todos os ports num launcher só:"), url: location.origin + "/" };
     if (navigator.share) { try { await navigator.share(data); } catch {} }
-    else if (await copy(data.url)) toast("Link copiado!");
+    else if (await copy(data.url)) toast(t("Link copiado!"));
   }));
 
   /* ------------------------------------------------------------------ números ao vivo */
@@ -116,7 +196,7 @@
       if (d.servers && typeof d.servers === "object") { mpOurs = d.servers; paintMp(); }
       const playing = d.playing ?? 0, online = d.online ?? 0;
       if (online > 0) {
-        $("[data-live-text]").textContent = `${nf.format(playing)} jogando agora · ${nf.format(online)} online`;
+        $("[data-live-text]").textContent = t("{0} jogando agora · {1} online", nf.format(playing), nf.format(online));
       }
       paintLive();
     } catch {}
@@ -150,15 +230,15 @@
     box.hidden = false;
     const playing = mpServers.reduce((n, s) => n + s.players, 0);
     const ours = mpServers.reduce((n, s) => n + (mpOurs[s.fp] || 0), 0);
-    $("[data-mp-sum]").textContent = `${nf.format(mpServers.length)} servidores · ${nf.format(playing)} jogando` + (ours ? ` · ${nf.format(ours)} do launcher` : "");
+    $("[data-mp-sum]").textContent = t("{0} servidores · {1} jogando", nf.format(mpServers.length), nf.format(playing)) + (ours ? " · " + t("{0} do launcher", nf.format(ours)) : "");
     $("[data-mp-list]").innerHTML = mpServers.slice(0, 8).map((s) => {
-      const badge = hasTag(s, "official") ? '<span class="mp-srv__badge mp-srv__badge--off">Oficial</span>'
+      const badge = hasTag(s, "official") ? `<span class="mp-srv__badge mp-srv__badge--off">${t("Oficial")}</span>`
         : hasTag(s, "rp", "roleplay", "role-play", "role_play") ? '<span class="mp-srv__badge">RP</span>' : "";
-      const kind = hasTag(s, "story") ? "História" : "Modo livre";
+      const kind = hasTag(s, "story") ? t("História") : t("Modo livre");
       const tags = [kind, ...s.tags.filter((t) => !["official", "story", "freeroam", "rp", "roleplay"].includes(t.toLowerCase()))].join(" · ");
       const n = mpOurs[s.fp] || 0;
       return `<li class="mp-srv"><p class="mp-srv__name">${esc(s.name)}${badge}</p><span class="mp-srv__tags">${esc(tags)}</span>
-        <div class="mp-srv__count${s.players ? "" : " mp-srv__count--empty"}"><strong>${nf.format(s.players)}${s.max ? "/" + nf.format(s.max) : ""}</strong><span>jogando</span>${n ? `<span class="mp-srv__ours">${nf.format(n)} do launcher</span>` : ""}</div></li>`;
+        <div class="mp-srv__count${s.players ? "" : " mp-srv__count--empty"}"><strong>${nf.format(s.players)}${s.max ? "/" + nf.format(s.max) : ""}</strong><span>${t("jogando")}</span>${n ? `<span class="mp-srv__ours">${t("{0} do launcher", nf.format(n))}</span>` : ""}</div></li>`;
     }).join("");
   }
 
@@ -178,7 +258,7 @@
       paintSprint(d.sprint && { ...d.sprint, total: d.arrecadado, doacoesTotal: d.doacoes });
       if (d.ativo === false) {
         $("[data-pay-go]").disabled = true;
-        $("[data-pay-note]").textContent = "A caixinha está fechada agora. Volte daqui a pouco!";
+        $("[data-pay-note]").textContent = t("A caixinha está fechada agora. Volte daqui a pouco!");
       }
     } catch {}
   }
@@ -188,7 +268,7 @@
   let sprintData = null;
   function left(ms) {
     const h = Math.max(0, Math.floor(ms / 3600000)), d = Math.floor(h / 24);
-    return d > 0 ? `faltam ${d}d ${h % 24}h` : h > 0 ? `faltam ${h}h ${Math.floor(ms / 60000) % 60}min` : `faltam ${Math.max(1, Math.ceil(ms / 60000))}min`;
+    return d > 0 ? t("faltam {0}d {1}h", d, h % 24) : h > 0 ? t("faltam {0}h {1}min", h, Math.floor(ms / 60000) % 60) : t("faltam {0}min", Math.max(1, Math.ceil(ms / 60000)));
   }
   function paintSprint(s) {
     sprintData = s || null;
@@ -200,19 +280,19 @@
     bar.hidden = card.hidden = !show;
     if (!show) return;
     const pct = Math.max(2, Math.min(100, (s.arrecadado / s.meta) * 100));
-    const leftTxt = s.batida ? "meta batida!" : s.encerrada ? "encerrada" : left(end - now);
+    const leftTxt = s.batida ? t("meta batida!") : s.encerrada ? t("encerrada") : left(end - now);
     const text = s.batida
-      ? `Meta batida! Obrigado a cada um. Na terça tem novidade grande.`
-      : `Vem algo grande na terça! Faltam ${brl(Math.max(0, s.meta - s.arrecadado))} para ${brl(s.meta)}: quem puder ajudar, cada real conta.`;
+      ? t("Meta batida! Obrigado a cada um. Na terça tem novidade grande.")
+      : t("Vem algo grande na terça! Faltam {0} para {1}: quem puder ajudar, cada real conta.", brl(Math.max(0, s.meta - s.arrecadado)), brl(s.meta));
     bar.classList.toggle("sprint--done", s.batida);
     card.classList.toggle("goal--done", s.batida);
     $("[data-sprint-text]").textContent = text;
     $("[data-sprint-bar]").style.width = pct + "%";
-    $("[data-sprint-nums]").textContent = `${brl(s.arrecadado)} de ${brl(s.meta)} · ${leftTxt}`;
+    $("[data-sprint-nums]").textContent = t("{0} de {1}", brl(s.arrecadado), brl(s.meta)) + ` · ${leftTxt}`;
     $("[data-sprint-raised]").textContent = brl(s.arrecadado);
     $("[data-sprint-target]").textContent = brl(s.meta);
     $("[data-sprint-left]").textContent = leftTxt;
-    $("[data-sprint-goaltext]").textContent = `${text} ${nf.format(s.doacoes)} ${s.doacoes === 1 ? "doação" : "doações"} no total.`;
+    $("[data-sprint-goaltext]").textContent = `${text} ` + (s.doacoes === 1 ? t("1 doação no total.") : t("{0} doações no total.", nf.format(s.doacoes)));
     const gb = $("[data-sprint-goalbar]");
     gb.setAttribute("aria-valuenow", Math.round(pct));
     gb.firstElementChild.style.width = pct + "%";
@@ -229,14 +309,16 @@
       const exe = (rel.assets || []).find((a) => a.name === (isLinux ? "LauncherDoRafa-linux-x64" : "LauncherDoRafa.exe"));
       if (v && !isMac) {
         const mb = exe ? ` · ${Math.round(exe.size / 1048576)} MB` : "";
-        $("[data-dl-meta]").textContent = `${v}${mb} · ${isLinux ? "placa AMD" : "Windows 10 e 11"} · grátis`;
+        $("[data-dl-meta]").textContent = `${v}${mb} · ${isLinux ? t("placa AMD") : t("Windows 10 e 11")} · ${t("grátis")}`;
       }
     } catch {}
   }
 
   /* ------------------------------------------------------------------ ports */
   const VENDOR = { nvidia: "NVIDIA", amd: "AMD", both: "NVIDIA · AMD", linux: "Linux · AMD" };
-  const STATUS = { beta: "Beta", alpha: "Alpha", novo: "Novo", teste: "Em teste" };
+  const STATUS = { beta: "Beta", alpha: "Alpha", novo: t("Novo"), teste: t("Em teste") };
+  const MODS1 = () => `<span class="is-mod">${t("Mods em 1 clique")}</span>`;
+  const playingNow = (n) => n ? t("{0} jogando agora", nf.format(n)) : t("Ninguém jogando agora");
   let PORTS = [], filter = "all", sortBy = "live";
   const played = {}; // "7" e "30": por port, { pcs, horas } (do /ports/jogados)
   const playedOf = (k) => (played[sortBy] && played[sortBy][k]) || null;
@@ -246,15 +328,15 @@
     const n = liveOf(p.key);
     return `<article class="port" style="--c:${esc(p.color)}" data-key="${esc(p.key)}">
       <div class="port__top">
-        <div><div class="port__vendor">${VENDOR[p.vendor] || ""}</div><h3 class="port__name">${esc(p.name)}</h3><div class="port__by">por ${esc(p.by)}</div></div>
+        <div><div class="port__vendor">${VENDOR[p.vendor] || ""}</div><h3 class="port__name">${esc(p.name)}</h3><div class="port__by">${t("por {0}", esc(p.by))}</div></div>
         ${p.status ? `<span class="port__status port__status--${p.status}">${STATUS[p.status]}</span>` : ""}
       </div>
-      <p class="port__desc">${esc(p.desc)}</p>
-      <div class="port__tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}${p.mods ? '<span class="is-mod">Mods em 1 clique</span>' : ""}</div>
-      ${sortBy !== "live" ? `<p class="port__played">${playedOf(p.key) ? `<strong>${nf.format(playedOf(p.key).pcs)} PCs</strong> · ${nf.format(Math.round(playedOf(p.key).horas))} h jogadas em ${sortBy} dias` : `Pouca gente jogou nos últimos ${sortBy} dias`}</p>` : ""}
+      <p class="port__desc">${esc(t(p.desc))}</p>
+      <div class="port__tags">${p.tags.map((x) => `<span>${esc(t(x))}</span>`).join("")}${p.mods ? MODS1() : ""}</div>
+      ${sortBy !== "live" ? `<p class="port__played">${playedOf(p.key) ? `<strong>${t("{0} PCs", nf.format(playedOf(p.key).pcs))}</strong> · ${t("{0} h jogadas em {1} dias", nf.format(Math.round(playedOf(p.key).horas)), sortBy)}` : t("Pouca gente jogou nos últimos {0} dias", sortBy)}</p>` : ""}
       <div class="port__foot">
-        <span class="port__live ${n ? "is-on" : ""}" data-live="${esc(p.key)}"><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : "Ninguém jogando agora"}</span>
-        <a class="port__link" href="${esc(p.url)}" rel="noopener">Código ${icon("i-external")}</a>
+        <span class="port__live ${n ? "is-on" : ""}" data-live="${esc(p.key)}"><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${playingNow(n)}</span>
+        <a class="port__link" href="${esc(p.url)}" rel="noopener">${t("Código")} ${icon("i-external")}</a>
       </div>
     </article>`;
   }
@@ -271,7 +353,7 @@
     const pcs = (k) => (playedOf(k) || {}).pcs || 0, hrs = (k) => (playedOf(k) || {}).horas || 0;
     list.sort((a, b) => (a.vendor === "linux") - (b.vendor === "linux")
       || (sortBy === "live" ? liveOf(b.key) - liveOf(a.key) : pcs(b.key) - pcs(a.key) || hrs(b.key) - hrs(a.key) || liveOf(b.key) - liveOf(a.key)));
-    $("[data-ports]").innerHTML = list.length ? list.map(portCard).join("") : `<p class="muted">Nenhum port neste filtro agora.</p>`;
+    $("[data-ports]").innerHTML = list.length ? list.map(portCard).join("") : `<p class="muted">${t("Nenhum port neste filtro agora.")}</p>`;
     $("[data-ports-old]").innerHTML = old.map(portCard).join("");
     $("[data-old-count]").textContent = `(${old.length})`;
   }
@@ -279,7 +361,7 @@
     const fam = PORTS.filter((p) => p.group === "donnie");
     $("[data-donnie-list]").innerHTML = fam.map((p) => {
       const n = liveOf(p.key);
-      return `<li><strong>${esc(p.name)}</strong><span><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : (VENDOR[p.vendor] + " · " + STATUS[p.status])}</span></li>`;
+      return `<li><strong>${esc(p.name)}</strong><span><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? playingNow(n) : (VENDOR[p.vendor] + " · " + STATUS[p.status])}</span></li>`;
     }).join("");
   }
   function paintLive() {
@@ -288,7 +370,7 @@
     $$("[data-live]").forEach((el) => {
       const n = liveOf(el.dataset.live);
       el.classList.toggle("is-on", n > 0);
-      el.innerHTML = `<span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : "Ninguém jogando agora"}`;
+      el.innerHTML = `<span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${playingNow(n)}`;
     });
     if (filter === "live") renderPorts();
     renderHot();
@@ -319,7 +401,7 @@
       $$('[data-stat="ports"]').forEach((el) => (el.textContent = windows));
       $("[data-more-ports]").textContent = windows - 5;
       renderPorts(); renderDonnie(); renderHot();
-    } catch { $("[data-ports]").innerHTML = `<p class="muted">Não deu para carregar a lista agora.</p>`; }
+    } catch { $("[data-ports]").innerHTML = `<p class="muted">${t("Não deu para carregar a lista agora.")}</p>`; }
   }
 
   /* ------------------------------------------------------------------ em alta (ao vivo) + PortWatch */
@@ -334,10 +416,10 @@
     const b = pwOf(p);
     if (!b || !b.testers) return "";
     const cells = [];
-    if (typeof b.worksShare === "number" && b.worksShare > 0) cells.push(`<div><strong>${pct(b.worksShare)}</strong><span>dizem que funciona</span></div>`);
-    if (Array.isArray(b.fpsRange)) cells.push(`<div><strong>~${Math.round((b.fpsRange[0] + b.fpsRange[1]) / 2)}</strong><span>FPS nos relatos</span></div>`);
-    cells.push(`<div><strong>${nf.format(b.testers)}</strong><span>testers</span></div>`);
-    return `<div class="pwstats">${cells.join("")}<span class="pwstats__src">No PortWatch${b.burst ? " · <strong style='color:#fff'>em alta lá também</strong>" : ""}</span></div>`;
+    if (typeof b.worksShare === "number" && b.worksShare > 0) cells.push(`<div><strong>${pct(b.worksShare)}</strong><span>${t("dizem que funciona")}</span></div>`);
+    if (Array.isArray(b.fpsRange)) cells.push(`<div><strong>~${Math.round((b.fpsRange[0] + b.fpsRange[1]) / 2)}</strong><span>${t("FPS nos relatos")}</span></div>`);
+    cells.push(`<div><strong>${nf.format(b.testers)}</strong><span>${t("testers")}</span></div>`);
+    return `<div class="pwstats">${cells.join("")}<span class="pwstats__src">${t("No PortWatch")}${b.burst ? ` · <strong style='color:#fff'>${t("em alta lá também")}</strong>` : ""}</span></div>`;
   }
   function hotList() {
     const pool = PORTS.filter((p) => p.vendor !== "linux" && p.group !== "old");
@@ -354,22 +436,22 @@
       const n = liveOf(p.key);
       const share = total ? Math.max(3, Math.round((n / total) * 100)) : 0;
       return `<article class="hot-card" style="--c:${esc(p.color)}" data-rank="${i + 1}">
-        <div class="hot-card__top">${i === 0 ? '<span class="hot-card__badge">Nº 1 agora</span>' : ""}<span class="hot-card__vendor">${VENDOR[p.vendor] || ""}</span></div>
+        <div class="hot-card__top">${i === 0 ? `<span class="hot-card__badge">${t("Nº 1 agora")}</span>` : ""}<span class="hot-card__vendor">${VENDOR[p.vendor] || ""}</span></div>
         <div><h3 class="hot-card__name">${esc(p.name.split(" · ")[0])}</h3></div>
-        ${p.aka ? `<div class="hot-card__aka">Também conhecido como <strong>${esc(p.aka)}</strong> · por ${esc(p.by)}</div>` : `<div class="hot-card__aka">por ${esc(p.by)}</div>`}
-        ${n ? `<div class="hot-card__live"><strong>${nf.format(n)}</strong><span>jogando agora pelo launcher${share ? ` · ${share}% de todos` : ""}</span></div><div class="hot-card__bar"><span style="width:${share}%"></span></div>` : ""}
-        <p class="hot-card__desc">${esc(p.desc)}</p>
+        ${p.aka ? `<div class="hot-card__aka">${t("Também conhecido como {0}", `<strong>${esc(p.aka)}</strong>`)} · ${t("por {0}", esc(p.by))}</div>` : `<div class="hot-card__aka">${t("por {0}", esc(p.by))}</div>`}
+        ${n ? `<div class="hot-card__live"><strong>${nf.format(n)}</strong><span>${t("jogando agora pelo launcher")}${share ? " · " + t("{0}% de todos", share) : ""}</span></div><div class="hot-card__bar"><span style="width:${share}%"></span></div>` : ""}
+        <p class="hot-card__desc">${esc(t(p.desc))}</p>
         ${pwBox(p)}
-        <div class="hot-card__chips">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}${p.mods ? '<span class="is-mod">Mods em 1 clique</span>' : ""}</div>
+        <div class="hot-card__chips">${p.tags.map((x) => `<span>${esc(t(x))}</span>`).join("")}${p.mods ? MODS1() : ""}</div>
         <div class="hot-card__actions">
-          <a class="btn btn--primary btn--sm" href="${esc(dl)}">${icon("i-download")}Jogar pelo launcher</a>
-          <a class="btn btn--ghost btn--sm" href="${esc(p.url)}" rel="noopener">Código ${icon("i-external")}</a>
+          <a class="btn btn--primary btn--sm" href="${esc(dl)}">${icon("i-download")}${t("Jogar pelo launcher")}</a>
+          <a class="btn btn--ghost btn--sm" href="${esc(p.url)}" rel="noopener">${t("Código")} ${icon("i-external")}</a>
         </div>
       </article>`;
     }).join("");
     $("[data-hot-more]").innerHTML = list.slice(3, 7).map((p, i) => {
       const n = liveOf(p.key);
-      return `<div class="hot-mini" style="--c:${esc(p.color)}"><span class="hot-mini__pos">${i + 4}</span><div><strong>${esc(p.name.split(" · ")[0])}</strong><span><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? nf.format(n) + " jogando agora" : (VENDOR[p.vendor] || "")}</span></div></div>`;
+      return `<div class="hot-mini" style="--c:${esc(p.color)}"><span class="hot-mini__pos">${i + 4}</span><div><strong>${esc(p.name.split(" · ")[0])}</strong><span><span class="dot ${n ? "dot--ok" : "dot--none"}"></span>${n ? playingNow(n) : (VENDOR[p.vendor] || "")}</span></div></div>`;
     }).join("");
   }
   async function loadPortWatch() {
@@ -384,19 +466,19 @@
       $("[data-mod-count]").textContent = mods.length;
       const box = $("[data-mods]");
       box.innerHTML = mods.map((m) => `<article class="mod">
-        <span class="mod__kind">${esc(m.kind)}</span>
+        <span class="mod__kind">${esc(t(m.kind))}</span>
         <h4 class="mod__name">${esc(m.name)}</h4>
-        <span class="mod__by">por ${esc(m.by)}</span>
-        <p>${esc(m.desc)}</p>
-        ${m.needs.length ? `<span class="mod__needs">Precisa do ${m.needs.map(esc).join(" e ")} (o launcher instala junto)</span>` : ""}
-        <div class="mod__foot"><span>${esc(m.where)}</span><a href="https://github.com/${esc(m.repo)}" rel="noopener">Página ${icon("i-external")}</a></div>
+        <span class="mod__by">${t("por {0}", esc(m.by))}</span>
+        <p>${esc(t(m.desc))}</p>
+        ${m.needs.length ? `<span class="mod__needs">${t("Precisa do {0} (o launcher instala junto)", m.needs.map(esc).join(" + "))}</span>` : ""}
+        <div class="mod__foot"><span>${esc(t(m.where))}</span><a href="https://github.com/${esc(m.repo)}" rel="noopener">${t("Página")} ${icon("i-external")}</a></div>
       </article>`).join("");
       if (matchMedia("(max-width: 640px)").matches) {
         box.classList.add("is-short");
         const more = document.createElement("button");
         more.className = "btn btn--ghost";
         more.style.cssText = "display:flex;margin:16px auto 0";
-        more.textContent = "Ver todos os mods";
+        more.textContent = t("Ver todos os mods");
         more.addEventListener("click", () => { box.classList.toggle("is-short", false); more.hidden = true; });
         box.after(more);
       }
@@ -435,7 +517,7 @@
   async function lookupGPU(gpu) {
     const out = $("[data-gpu-out]");
     const req = ++gpuReq;
-    out.innerHTML = `<div class="gpu__empty"><span class="spinner" aria-hidden="true"></span><p>Procurando quem joga com <strong>${esc(gpu)}</strong>…</p></div>`;
+    out.innerHTML = `<div class="gpu__empty"><span class="spinner" aria-hidden="true"></span><p>${t("Procurando quem joga com {0}…", `<strong>${esc(gpu)}</strong>`)}</p></div>`;
     try {
       const d = await getJSON(`${SERVER}/compat?gpu=${encodeURIComponent(gpu)}`);
       if (req !== gpuReq) return;
@@ -455,26 +537,26 @@
         .sort((a, b) => b.score - a.score || b.s.pcs_ok - a.s.pcs_ok)
         .slice(0, 5);
       if (!rows.length) {
-        out.innerHTML = `<div class="gpu__empty">${icon("i-gpu", "i i--xl")}<p>Ainda tem pouca gente com <strong>${esc(gpu)}</strong> no launcher para comparar. Baixe e deixe o launcher sugerir pela sua placa: ele também confere a memória e a RAM do seu PC.</p></div>`;
+        out.innerHTML = `<div class="gpu__empty">${icon("i-gpu", "i i--xl")}<p>${t("Ainda tem pouca gente com {0} no launcher para comparar. Baixe e deixe o launcher sugerir pela sua placa: ele também confere a memória e a RAM do seu PC.", `<strong>${esc(gpu)}</strong>`)}</p></div>`;
         return;
       }
       const total = Object.values(d.ports || {}).reduce((s, x) => s + (x.pcs_ok || 0), 0);
-      out.innerHTML = `<p class="gpu__title">Com <strong>${esc(gpu)}</strong>, nos últimos 60 dias:</p>` + rows.map((r, i) => `
+      out.innerHTML = `<p class="gpu__title">${t("Com {0}, nos últimos 60 dias:", `<strong>${esc(gpu)}</strong>`)}</p>` + rows.map((r, i) => `
         <div class="rec ${i === 0 ? "rec--top" : ""}">
           <div class="rec__pos">${i + 1}</div>
           <div>
-            <div class="rec__name" style="color:#fff">${esc(r.p.name)}${i === 0 ? '<span class="rec__badge">MAIS INDICADO</span>' : ""}</div>
+            <div class="rec__name" style="color:#fff">${esc(r.p.name)}${i === 0 ? `<span class="rec__badge">${t("MAIS INDICADO")}</span>` : ""}</div>
             <div class="rec__meta">
-              <span>${icon("i-gpu")}${nf.format(r.s.pcs_ok)} PCs jogaram</span>
-              ${r.s.fps ? `<span>${icon("i-chart")}~${Math.round(r.s.fps)} FPS em média</span>` : ""}
-              ${r.s.hours >= 1 ? `<span>${nf.format(Math.round(r.s.hours))} h jogadas</span>` : ""}
+              <span>${icon("i-gpu")}${t("{0} PCs jogaram", nf.format(r.s.pcs_ok))}</span>
+              ${r.s.fps ? `<span>${icon("i-chart")}${t("~{0} FPS em média", Math.round(r.s.fps))}</span>` : ""}
+              ${r.s.hours >= 1 ? `<span>${t("{0} h jogadas", nf.format(Math.round(r.s.hours)))}</span>` : ""}
             </div>
           </div>
-          <div class="rec__stab"><strong style="color:${r.stab >= .85 ? "var(--green)" : r.stab >= .7 ? "var(--yellow)" : "var(--pink-2)"}">${pct(r.stab)}</strong><span>das partidas sem cair</span></div>
+          <div class="rec__stab"><strong style="color:${r.stab >= .85 ? "var(--green)" : r.stab >= .7 ? "var(--yellow)" : "var(--pink-2)"}">${pct(r.stab)}</strong><span>${t("das partidas sem cair")}</span></div>
         </div>`).join("") +
-        `<p class="gpu__foot">${nf.format(total)} PCs com essa placa no total. A ordem leva em conta as partidas sem cair, os PCs em que o port abriu e quanta gente já testou. O FPS muda muito com a RAM, o preset e o lugar do mapa.</p>`;
+        `<p class="gpu__foot">${t("{0} PCs com essa placa no total. A ordem leva em conta as partidas sem cair, os PCs em que o port abriu e quanta gente já testou. O FPS muda muito com a RAM, o preset e o lugar do mapa.", nf.format(total))}</p>`;
     } catch {
-      if (req === gpuReq) out.innerHTML = `<div class="gpu__empty">${icon("i-gpu", "i i--xl")}<p>Não deu para falar com o servidor agora. Tente de novo daqui a pouco.</p></div>`;
+      if (req === gpuReq) out.innerHTML = `<div class="gpu__empty">${icon("i-gpu", "i i--xl")}<p>${t("Não deu para falar com o servidor agora. Tente de novo daqui a pouco.")}</p></div>`;
     }
   }
   $("[data-gpu-form]").addEventListener("submit", (e) => {
@@ -485,7 +567,7 @@
   const detected = isMobile ? "" : detectGPU();
   if (detected) {
     $("#gpu-input").value = detected;
-    $("[data-gpu-hint]").innerHTML = `Pelo navegador, a sua placa parece ser a <strong>${esc(detected)}</strong>. Se não for, troque ali em cima.`;
+    $("[data-gpu-hint]").innerHTML = t("Pelo navegador, a sua placa parece ser a {0}. Se não for, troque ali em cima.", `<strong>${esc(detected)}</strong>`);
   }
 
   /* ------------------------------------------------------------------ telas do launcher */
@@ -495,7 +577,7 @@
     const img = $("[data-tour-img]");
     img.classList.add("is-loading");
     const next = new Image();
-    next.onload = () => { img.src = next.src; img.alt = b.dataset.alt; img.classList.remove("is-loading"); };
+    next.onload = () => { img.src = next.src; img.alt = t(b.dataset.alt); img.classList.remove("is-loading"); };
     next.src = `/assets/img/telas/${b.dataset.shot}.webp`;
   });
   // deixa as próximas telas já no cache depois que a página carregou
@@ -505,7 +587,7 @@
   let method = "pix", amount = 10, payId = null, payReq = 0, pollTimer = null, paypalCurrency = "USD";
   const sym = () => method === "pix" ? "R$" : (paypalCurrency === "USD" ? "US$" : paypalCurrency);
   function payLabel() {
-    $("[data-pay-label]").textContent = method === "pix" ? `Gerar Pix de R$ ${amount}` : `Doar ${sym()} ${amount} com PayPal`;
+    $("[data-pay-label]").textContent = method === "pix" ? t("Gerar Pix de R$ {0}", amount) : t("Doar {0} {1} com PayPal", sym(), amount);
     $$("[data-amounts] [data-v]").forEach((b) => (b.textContent = `${sym()} ${b.dataset.v}`));
   }
   function resetPay() {
@@ -537,7 +619,7 @@
 
   function renderQR(text) {
     const box = $("[data-pix-qr]");
-    if (typeof window.qrcode !== "function") { box.textContent = "QR indisponível: use o copia e cola."; return; }
+    if (typeof window.qrcode !== "function") { box.textContent = t("QR indisponível: use o copia e cola."); return; }
     const qr = window.qrcode(0, "M"); qr.addData(text); qr.make();
     box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
   }
@@ -549,7 +631,7 @@
         if (req !== payReq) return;
         if (st.status === "approved") return paid();
         if (["rejected", "cancelled", "expired"].includes(st.status)) {
-          $("[data-pix-status]").innerHTML = "O pagamento não foi concluído. Nada foi cobrado.";
+          $("[data-pix-status]").innerHTML = t("O pagamento não foi concluído. Nada foi cobrado.");
           return;
         }
       } catch {}
@@ -560,14 +642,14 @@
     $("[data-pix]").hidden = true;
     $("[data-thanks]").hidden = false;
     loadMeta(); loadMural();
-    toast("Recebido! Valeu demais ❤");
+    toast(t("Recebido! Valeu demais ❤"));
   }
   $("[data-pay-go]").addEventListener("click", async () => {
     const btn = $("[data-pay-go]");
     const req = ++payReq; clearTimeout(pollTimer);
     btn.disabled = true;
     const label = $("[data-pay-label]").textContent;
-    $("[data-pay-label]").textContent = method === "pix" ? "Gerando o Pix…" : "Abrindo o PayPal…";
+    $("[data-pay-label]").textContent = method === "pix" ? t("Gerando o Pix…") : t("Abrindo o PayPal…");
     // a aba do PayPal abre já no clique (sem esperar a resposta), senão o navegador bloqueia
     const win = method === "paypal" ? window.open("about:blank", "_blank") : null;
     try {
@@ -577,9 +659,9 @@
         payId = r.id;
         renderQR(r.pix);
         $("[data-pix-value]").textContent = brl(r.valor);
-        $("[data-pix-copy]").onclick = async () => { if (await copy(r.pix)) toast("Pix copiado! Cole no app do banco."); };
+        $("[data-pix-copy]").onclick = async () => { if (await copy(r.pix)) toast(t("Pix copiado! Cole no app do banco.")); };
         $("[data-pix-status]").className = "pix__status";
-        $("[data-pix-status]").innerHTML = '<span class="spinner" aria-hidden="true"></span>Esperando o pagamento… a tela muda sozinha quando cair.';
+        $("[data-pix-status]").innerHTML = `<span class="spinner" aria-hidden="true"></span>${t("Esperando o pagamento… a tela muda sozinha quando cair.")}`;
         $("[data-pix]").hidden = false; btn.hidden = true; $("[data-pay-note]").hidden = true;
         poll(r.id, req);
       } else {
@@ -587,12 +669,12 @@
         if (req !== payReq) return;
         payId = r.id;
         if (win) win.location = r.url; else window.open(r.url, "_blank", "noopener");
-        $("[data-pay-note]").textContent = "Termine o pagamento na aba do PayPal. Esta página avisa quando cair.";
+        $("[data-pay-note]").textContent = t("Termine o pagamento na aba do PayPal. Esta página avisa quando cair.");
         poll(r.id, req);
       }
     } catch (err) {
       if (win) win.close();
-      $("[data-pay-note]").textContent = (err && err.data && err.data.erro) ? `Não deu agora: ${err.data.erro}.` : "Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.";
+      $("[data-pay-note]").textContent = (err && err.data && err.data.erro) ? t("Não deu agora: {0}.", err.data.erro) : t("Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.");
     } finally {
       btn.disabled = false;
       if (req === payReq) $("[data-pay-label]").textContent = label;
@@ -602,14 +684,14 @@
     e.preventDefault();
     const f = e.target, note = $("[data-thanks-note]");
     const mensagem = f.mensagem.value.trim();
-    if (mensagem.length < 2) { note.textContent = "Escreva uma mensagem."; return; }
+    if (mensagem.length < 2) { note.textContent = t("Escreva uma mensagem."); return; }
     try {
       await postJSON("/doar/mensagem", { id: payId, apelido: f.apelido.value.trim(), mensagem });
-      note.textContent = "✓ No mural! Valeu demais.";
+      note.textContent = t("✓ No mural! Valeu demais.");
       f.querySelector("button").disabled = true;
       loadMural();
     } catch (err) {
-      note.textContent = (err && err.data && err.data.erro) ? err.data.erro : "Não deu para mandar agora.";
+      note.textContent = (err && err.data && err.data.erro) ? err.data.erro : t("Não deu para mandar agora.");
     }
   });
   (async () => {
@@ -624,23 +706,23 @@
   /* ------------------------------------------------------------------ mural */
   function ago(ts) {
     const s = Date.now() / 1000 - ts;
-    if (s < 3600) return `há ${Math.max(1, Math.round(s / 60))} min`;
-    if (s < 86400) return `há ${Math.round(s / 3600)} h`;
-    if (s < 172800) return "ontem";
-    return `há ${Math.round(s / 86400)} dias`;
+    if (s < 3600) return t("há {0} min", Math.max(1, Math.round(s / 60)));
+    if (s < 86400) return t("há {0} h", Math.round(s / 3600));
+    if (s < 172800) return t("ontem");
+    return t("há {0} dias", Math.round(s / 86400));
   }
   async function loadMural() {
     const list = $("[data-mural]");
     try {
       const d = await getJSON(SERVER + "/doar/mural");
       const msgs = (d.mensagens || []).slice(0, 30);
-      if (!msgs.length) { list.innerHTML = `<li><p class="mural__msg">Ainda vazio. Que tal ser o primeiro?</p></li>`; return; }
+      if (!msgs.length) { list.innerHTML = `<li><p class="mural__msg">${t("Ainda vazio. Que tal ser o primeiro?")}</p></li>`; return; }
       list.innerHTML = msgs.map((m) => {
         const reacts = Object.entries(m.reacoes || {}).filter(([, n]) => n > 0).map(([e, n]) => `<span>${esc(e)} ${n}</span>`).join("");
-        return `<li><div class="mural__who"><strong>${esc(m.nick || "Anônimo")}</strong><time>${ago(m.ts)}</time></div><p class="mural__msg">${esc(m.msg)}</p>${reacts ? `<div class="mural__react">${reacts}</div>` : ""}</li>`;
+        return `<li><div class="mural__who"><strong>${esc(m.nick || t("Anônimo"))}</strong><time>${ago(m.ts)}</time></div><p class="mural__msg">${esc(m.msg)}</p>${reacts ? `<div class="mural__react">${reacts}</div>` : ""}</li>`;
       }).join("");
     } catch {
-      list.innerHTML = `<li><p class="mural__msg muted">O mural não carregou agora.</p></li>`;
+      list.innerHTML = `<li><p class="mural__msg muted">${t("O mural não carregou agora.")}</p></li>`;
     }
   }
 
@@ -669,17 +751,18 @@
           return `<li><span class="em" aria-hidden="true">${m ? m[1] : "•"}</span><span>${inline(m ? m[2] : t)}</span></li>`;
         }).join("");
         return `<article class="release ${i === 0 ? "release--latest" : ""}">
-          <div class="release__head"><span class="release__v">${esc(ver)}${i === 0 ? '<span class="release__tag">NOVA</span>' : ""}</span><span class="release__date">${esc(date || "")}</span></div>
+          <div class="release__head"><span class="release__v">${esc(ver)}${i === 0 ? `<span class="release__tag">${t("NOVA")}</span>` : ""}</span><span class="release__date">${esc(date || "")}</span></div>
           <ul>${li}</ul>
-          ${items.length > shown.length ? `<p class="more">+ ${items.length - shown.length} mudanças nesta versão</p>` : ""}
+          ${items.length > shown.length ? `<p class="more">${t("+ {0} mudanças nesta versão", items.length - shown.length)}</p>` : ""}
         </article>`;
       }).join("");
       if (!html) throw 0;
-      box.innerHTML = html;
+      // as novidades são escritas em português: nas outras línguas, um aviso
+      box.innerHTML = (I18N.lang === "pt" ? "" : `<p class="news__note muted">${t("As novidades são escritas em português.")}</p>`) + html;
       const v = parts[0].split("\n")[0].split("·")[0].trim();
-      $("[data-latest-version]").textContent = "da " + v;
+      $("[data-latest-version]").textContent = t("da {0}", v);
     } catch {
-      box.innerHTML = `<p class="muted">Não deu para carregar agora. Veja o <a href="https://github.com/${REPO}/blob/main/NOVIDADES.md" rel="noopener">histórico no GitHub</a>.</p>`;
+      box.innerHTML = `<p class="muted">${t("Não deu para carregar agora. Veja o {0}.", `<a href="https://github.com/${REPO}/blob/main/NOVIDADES.md" rel="noopener">${t("histórico no GitHub")}</a>`)}</p>`;
     }
   }
 
@@ -703,4 +786,4 @@
   mpIO.observe($("#multiplayer"));
   setInterval(() => { if (!document.hidden) loadOnline(); }, 60000);
   setInterval(() => { if (!document.hidden) loadMural(); }, 120000);
-})();
+});

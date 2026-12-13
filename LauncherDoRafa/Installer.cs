@@ -22,8 +22,20 @@ public static class Installer
     /// <summary>Passado para o launcher novo, com o caminho do antigo: ele apaga o antigo depois que este fechar.</summary>
     public const string InstalledFromArg = "--installed-from";
 
+    /// <summary>Só para as prévias (Preview): discos de mentira no lugar dos do PC que gera as imagens.</summary>
+    public static List<DriveChoice>? DemoDrives { get; set; }
+
+    /// <summary>A raiz de um caminho ("D:\"), também a dos discos de mentira das prévias, rodando fora do Windows.</summary>
+    public static string RootOf(string path) =>
+        DemoDrives is not null && path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] == '\\' ? path[..3] : Path.GetPathRoot(path) ?? "";
+
+    /// <summary>A pasta "Launcher do Rafa" na raiz de um disco.</summary>
+    public static string UnderRoot(string root) =>
+        root.EndsWith('\\') || root.EndsWith('/') ? root + FolderName : Path.Combine(root, FolderName);
+
     public static List<DriveChoice> Drives()
     {
+        if (DemoDrives is { } demo) return demo;
         var system = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "";
         var list = new List<DriveChoice>();
         foreach (var d in DriveInfo.GetDrives())
@@ -45,7 +57,7 @@ public static class Installer
         var drives = Drives();
         var best = drives.Where(d => !d.IsSystem && d.Free > (30L << 30)).OrderByDescending(d => d.Free).FirstOrDefault()
                    ?? drives.OrderByDescending(d => d.Free).FirstOrDefault();
-        return Path.Combine(best?.Root ?? Path.GetPathRoot(AppContext.BaseDirectory) ?? "C:\\", FolderName);
+        return UnderRoot(best?.Root ?? Path.GetPathRoot(AppContext.BaseDirectory) ?? "C:\\");
     }
 
     /// <summary>Uma pasta "Launcher do Rafa" dentro da escolhida, a não ser que já seja ela.</summary>

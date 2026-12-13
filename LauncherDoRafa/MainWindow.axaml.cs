@@ -1996,7 +1996,7 @@ public partial class MainWindow : Window
     private void RefreshInstall()
     {
         InstallDrives.Children.Clear();
-        var chosenRoot = System.IO.Path.GetPathRoot(_installBase) ?? "";
+        var chosenRoot = Installer.RootOf(_installBase);
         static bool Syncs(DriveChoice d) => d.Label.Contains("Google Drive", StringComparison.OrdinalIgnoreCase) || d.Label.Contains("OneDrive", StringComparison.OrdinalIgnoreCase)
                                             || d.Label.Contains("Dropbox", StringComparison.OrdinalIgnoreCase);
         var drives = Installer.Drives();
@@ -2040,7 +2040,7 @@ public partial class MainWindow : Window
             card.Click += (_, _) =>
             {
                 if (_installing) return;
-                _installBase = System.IO.Path.Combine(root, Installer.FolderName);
+                _installBase = Installer.UnderRoot(root);
                 RefreshInstall();
             };
             InstallDrives.Children.Add(card);
@@ -2056,8 +2056,8 @@ public partial class MainWindow : Window
         InstallWhat.Text = what;
         ToolTip.SetTip(InstallWhatRow, what);
         // a pasta só aparece quando não é a de sempre (a raiz do disco + "Launcher do Rafa")
-        var root0 = System.IO.Path.GetPathRoot(_installBase) ?? "";
-        var standard = _installBase.Equals(System.IO.Path.Combine(root0, Installer.FolderName), StringComparison.OrdinalIgnoreCase);
+        var root0 = Installer.RootOf(_installBase);
+        var standard = _installBase.Equals(Installer.UnderRoot(root0), StringComparison.OrdinalIgnoreCase);
         InstallPathText.Text = F("Pasta: {0}", _installBase);
         InstallPathText.IsVisible = !standard;
         InstallBtn.Content = here && _settings.InstallDir.Length > 0 ? Cap(T("PRONTO"))
@@ -9415,6 +9415,13 @@ public partial class MainWindow : Window
                 OpenPickPorts();
                 break;
             case "install":
+                // discos de um PC comum, não os do computador que gera a prévia
+                Installer.DemoDrives = new()
+                {
+                    new("C:\\", "", 61L << 30, 476L << 30, true),
+                    new("D:\\", "Jogos", 742L << 30, 931L << 30, false),
+                    new("E:\\", "Google Drive", 15L << 30, 15L << 30, false),
+                };
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);

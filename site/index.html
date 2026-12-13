@@ -24,7 +24,7 @@
   <link rel="preload" href="/assets/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/img/art/hero.webp" as="image">
-  <link rel="stylesheet" href="/assets/css/site.css">
+  <link rel="stylesheet" href="/assets/css/site.css?v=__V__">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Launcher do Rafa","operatingSystem":"Windows 10, Windows 11, Linux","applicationCategory":"GameApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"license":"https://github.com/RParagon/Launcher-do-rafa/blob/main/LICENSE","downloadUrl":"https://github.com/RParagon/Launcher-do-rafa/releases/latest","image":"__SITE_URL__/assets/img/og.jpg"}
   </script>
@@ -39,9 +39,6 @@
         <img src="/assets/img/logo-horizontal.png" alt="Launcher do Rafa" width="182" height="42">
       </a>
       <nav class="nav__links" aria-label="Seções">
-        <a href="#em-alta">Em alta</a>
-        <a href="#instalar">Como instalar</a>
-        <a href="#placa">Sua placa</a>
         <a href="#ports">Ports</a>
         <a href="#multiplayer">Multiplayer</a>
         <a href="#assistente">Assistente</a>
@@ -50,6 +47,10 @@
         <a href="#faq">Dúvidas</a>
       </nav>
       <div class="nav__actions">
+        <div class="lang" data-lang>
+          <button class="lang__btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Idioma do site" data-lang-btn><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><b data-lang-short data-i18n-skip>PT</b></button>
+          <div class="lang__menu" role="menu" hidden data-lang-menu data-i18n-skip></div>
+        </div>
         <a class="btn btn--ghost btn--sm nav__donate" href="#apoiar"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span>Apoiar</span></a>
         <a class="btn btn--primary btn--sm" href="#baixar" data-download><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Baixar</span></a>
         <button class="nav__menu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span></button>
@@ -67,6 +68,7 @@
       <a href="#apoiar">Apoiar o projeto</a>
       <a href="#novidades">Novidades</a>
       <a href="#faq">Dúvidas</a>
+      <div class="nav__langs" data-lang-list data-i18n-skip></div>
     </div>
   </header>
 
@@ -572,6 +574,10 @@
           <p>Dá. Em <strong>MULTIPLAYER &gt; SERVIDORES</strong> você entra nos servidores abertos do <a href="https://github.com/traidy2222/sixm" rel="noopener">sixm</a> (estilo RP, modo livre ou história) com um clique, nos ports da família do larp. E em <strong>MULTIPLAYER &gt; CO-OP</strong> joga a história com os amigos, pelo LDR Menu. <a href="#multiplayer">Veja como funciona</a>.</p>
         </details>
         <details>
+          <summary>O site guarda algo sobre mim?</summary>
+          <p>Não usa cookies nem guarda o seu IP. Ele só conta as visitas, as seções vistas e os cliques em baixar, com um número aleatório guardado no seu navegador para não contar a mesma pessoa duas vezes. Com o <strong>Do Not Track</strong> ligado, nem isso.</p>
+        </details>
+        <details>
           <summary>O launcher tem ajuda com IA?</summary>
           <p>Tem. Na aba <strong>AJUDA</strong>, conte o que aconteceu: o assistente lê os logs do port, a pasta do jogo e o seu PC, explica a causa e sugere a correção como um botão (nada muda sem o seu clique). É grátis, e dá para usar a sua própria chave ou uma IA no seu PC. <a href="#assistente">Veja como funciona</a>.</p>
         </details>
@@ -667,6 +673,7 @@
   </svg>
 
   <script src="/assets/js/qrcode.js" defer></script>
-  <script src="/assets/js/site.js" defer></script>
+  <script src="/assets/js/i18n.js?v=__V__" defer></script>
+  <script src="/assets/js/site.js?v=__V__" defer></script>
 </body>
 </html>

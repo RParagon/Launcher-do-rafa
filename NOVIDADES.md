@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.1 · 13/12/2026
+
 - Port novo: ReVIve (Project ReVIve, antes VictoryX), da família do VIctory, feito numa RX 9070 XT, com FSR 4, geração de quadros e ray tracing. Abre pelo launcher dele (as opções ficam lá, no botão ABRIR O LAUNCHER DO REVIVE em CONFIGURAR), e a primeira partida compila tudo antes de jogar (6 a 15 minutos). Já vem com o MOD MENU (LDR Menu, co-op) e com a página MODS (VImenu, ViceCam, ViceMon, VISE, Menyoo e outros).
 
 ## v4.5.0 · 13/12/2026

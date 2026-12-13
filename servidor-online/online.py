@@ -84,6 +84,7 @@ import reportes
 import videos
 import whiplash
 import relatorios
+import sitestats
 import testes
 
 WINDOW = 75             # segundos sem "estou aqui" até sair da conta (o launcher novo manda a cada 25, o antigo a cada 60)
@@ -102,7 +103,7 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 # (resumo, reports com prints e logs, logs de erro). Não responde, não apaga, não publica nem dispara nada. Serve para
 # um assistente (ou outra ferramenta) ler os reports sem a senha do painel. Vazio = desligada.
 READ_KEY = os.environ.get("PAINEL_LEITURA_KEY", "")
-READ_ONLY_PATHS = {"/api/resumo", "/api/ia", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/opcoes", "/api/mapa"}  # opcional: com ele, 5000 consultas por hora em vez de 60
+READ_ONLY_PATHS = {"/api/resumo", "/api/ia", "/api/site", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/opcoes", "/api/mapa"}  # opcional: com ele, 5000 consultas por hora em vez de 60
 STARS_EVERY = 120
 
 lock = threading.Lock()
@@ -263,6 +264,7 @@ def _gh(url, method="GET", body=None):
 
 
 whiplash.configure(_gh, GITHUB_TOKEN, GITHUB_REPO)
+sitestats.configure(GITHUB_TOKEN, GITHUB_REPO)  # a aba SITE: os downloads do launcher no GitHub
 espelho.configure(GITHUB_TOKEN, os.environ.get("GITHUB_ESPELHO_EXTRA", ""))  # GET /github/...: a API do GitHub com cache, para todos  # a aba WHIPLASH do painel dispara a compilação pelo mesmo token
 
 
@@ -536,7 +538,7 @@ class Handler(BaseHTTPRequestHandler):
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
                           "/api/reportes/apagar", "/api/reportes/bloquear", "/api/reportes/liberar", "/api/whiplash",
-                          "/api/testes", "/api/testes/lista", "/api/ia", "/api/ranking", "/api/ranking/ocultar"):
+                          "/api/testes", "/api/testes/lista", "/api/ia", "/api/site", "/api/ranking", "/api/ranking/ocultar"):
             self.admin(url.path, parse_qs(url.query))
         else:
             self.reply(404, {"erro": "não existe"})
@@ -734,6 +736,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(*jogadores.admin_hide(q.get("id", [""])[0], q.get("oculto", ["1"])[0] == "1"))
         elif path == "/api/whiplash":
             self.reply(200, whiplash.state())
+        elif path == "/api/site":
+            try:
+                dias = int(q.get("dias", ["30"])[0])
+            except ValueError:
+                dias = 30
+            self.reply(200, sitestats.resumo(dias))
         elif path == "/api/ia":
             self.reply(200, ia.painel())  # o assistente do launcher: só contas, nada das conversas
         elif path == "/api/reportes/liberar":
@@ -829,6 +837,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/painel/entrar":
             self.login()
+            return
+        if path == "/site/evento":
+            # o movimento do site (aba SITE do painel): sem cookie e sem guardar o IP
+            data = self.read_json(2048)
+            code, obj = sitestats.evento(data, self.client_ip(), self.headers.get("User-Agent", ""))
+            self.reply(code, obj)
             return
         if path == "/api/ia/chat":
             self.ia_chat()
@@ -1087,7 +1101,8 @@ def main():
     threading.Thread(target=cleaner, daemon=True, name="cleaner").start()
     threading.Thread(target=boletim.loop, daemon=True, name="boletim").start()
     threading.Thread(target=watch_loop, daemon=True, name="vigia").start()  # backups e versões novas de todos os ports
-    threading.Thread(target=geo.loop, daemon=True, name="geo").start()  # a base de localização do mapa ao vivo
+    threading.Thread(target=geo.loop, daemon=True, name="geo").start()
+    threading.Thread(target=sitestats.downloads_loop, daemon=True, name="downloads").start()  # aba SITE do painel  # a base de localização do mapa ao vivo
     try:
         relatorios.fix_first_chance()  # quedas contadas por engano (first-chance) voltam a ser partidas que deram certo
     except Exception as e:

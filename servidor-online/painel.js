@@ -67,6 +67,7 @@ const TABS = {
   mural: { title: "Mural da caixinha", group: "COMUNIDADE" },
   ranking: { title: "Ranking de jogadores", group: "COMUNIDADE" },
   videos: { title: "Vídeos dos ports", group: "COMUNIDADE" },
+  site: { title: "Site e downloads", group: "COMUNIDADE" },
   extras: { title: "Extras", group: "FERRAMENTAS" },
   whiplash: { title: "Whiplash", group: "FERRAMENTAS" },
   ia: { title: "Assistente IA", group: "FERRAMENTAS" },
@@ -226,7 +227,8 @@ function live() {
 let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
 // as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
 const SOZINHAS = { mapa: () => viewMapa(), mural: () => [viewReceipts(), viewMural()], ranking: () => viewRanking(), videos: () => viewVideos(),
-                   extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA() };
+                   extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
+                   site: () => viewSite() };
 
 function render() {
   const d = state.data;
@@ -488,6 +490,60 @@ function viewIA() {
         el("thead", {}, el("tr", {}, ["Dia", "Pedidos", "Respondidos", "Falhas", "Barrados", "Inválidos", "PCs", "Sem ferramentas"].map((t, i) => el("th", { class: i ? "n" : null, text: t })))),
         el("tbody", {}, dias.map(x => el("tr", {}, el("td", { text: x.dia }),
           ...[x.pedidos, x.ok, x.erros, x.limitados, x.invalidos, x.pcs, x.sem_ferramentas].map(v => el("td", { class: "n", text: fmt(v) }))))))));
+  }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar." })));
+  return card;
+}
+
+/** O site (launcherdorafa.netlify.app): visitas, de onde vêm, o que clicam, e os downloads do launcher no GitHub. */
+const SITE_TOP = [["origem", "DE ONDE VÊM"], ["pais", "PAÍS"], ["lingua", "IDIOMA DO SITE"], ["campanha", "CAMPANHA (utm / ref)"],
+  ["sistema", "SISTEMA"], ["navegador", "NAVEGADOR"], ["aparelho", "APARELHO"], ["secao", "SEÇÕES VISTAS"], ["clique", "CLIQUES"]];
+function viewSite() {
+  const card = el("section", { class: "card" }, el("h2", { text: "SITE E DOWNLOADS" }),
+    el("p", { class: "small muted", text: "Quem abre o site, sem cookies e sem guardar IP (só um número aleatório que o navegador guarda, para contar pessoas). Robôs e quem liga o Do Not Track ficam de fora. Os downloads são os contadores do GitHub de cada versão do launcher, lidos de hora em hora." }));
+  const body = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
+  card.append(body);
+  fetch(`/api/site?dias=${Math.max(state.days, 1)}`, { credentials: "same-origin", cache: "no-store" }).then(r => r.json()).then(d => {
+    const T = d.totais || {}, D = d.downloads || {}, dias = d.dias || [];
+    const hoje = dias[dias.length - 1] || {};
+    document.getElementById("c-site").textContent = hoje.visitas || "";
+    const kpi = (label, value, sub, tone) => el("div", { class: "card kpi t-" + (tone || "plain") },
+      el("div", { class: "l", text: label }), el("div", { class: "v", text: value }), sub ? el("div", { class: "d muted", text: sub }) : null);
+    const baixouNoPeriodo = (D.por_dia || []).reduce((a, x) => a + x.windows + x.linux, 0);
+    const kpis = el("div", { class: "grid kpis", style: "margin-bottom:14px" },
+      kpi("VISITAS", fmt(T.visitas), `${fmt(hoje.visitas)} hoje`, "brand"),
+      kpi("PESSOAS", fmt(T.unicos), "navegadores diferentes no período"),
+      kpi("CLICARAM EM BAIXAR", fmt(T.baixar), T.visitas ? `${Math.round(100 * T.baixar / T.visitas)}% das visitas` : null, "good"),
+      kpi("DOWNLOADS NO GITHUB", fmt(D.total), `${fmt(D.windows)} Windows · ${fmt(D.linux)} Linux · ${fmt(baixouNoPeriodo)} no período`));
+    const label = dia => dia.slice(8, 10) + "/" + dia.slice(5, 7);
+    const chart = barChart(dias.map(x => ({ value: x.visitas, label: label(x.dia), tip: () => [
+      el("div", {}, el("b", { text: fmt(x.visitas) }), " visitas"),
+      el("div", { class: "muted", text: `${fmt(x.unicos)} pessoas · ${fmt(x.baixar)} cliques em baixar` }), el("div", { class: "muted small", text: label(x.dia) })] })),
+      "Visitas ao site por dia", "Sem visitas no período.");
+    const dlChart = barChart((D.por_dia || []).map(x => ({ value: x.windows + x.linux, label: label(x.dia), tip: () => [
+      el("div", {}, el("b", { text: fmt(x.windows + x.linux) }), " downloads"),
+      el("div", { class: "muted", text: `${fmt(x.windows)} Windows · ${fmt(x.linux)} Linux` }), el("div", { class: "muted small", text: label(x.dia) })] })),
+      "Downloads do launcher por dia", "Os downloads por dia aparecem a partir do segundo dia de leitura do GitHub.");
+    const table = (head, rows) => el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
+      el("thead", {}, el("tr", {}, head.map((t, i) => el("th", { class: i ? "n" : null, text: t })))),
+      el("tbody", {}, rows.map(r => el("tr", {}, r.map((v, i) => el("td", { class: i ? "n" : null, text: i ? fmt(v) : v })))))));
+    const tops = SITE_TOP.map(([k, title]) => {
+      const rows = (d.top || {})[k] || [];
+      const total = rows.reduce((a, r) => a + r[1], 0);
+      return el("div", { class: "card" }, el("h2", { text: title }), rows.length
+        ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" }, el("tbody", {}, rows.slice(0, 12).map(([v, n]) =>
+          el("tr", {}, el("td", { text: v }), el("td", { class: "n", text: fmt(n) }), el("td", { class: "n muted", text: total ? Math.round(100 * n / total) + "%" : "" }))))))
+        : el("p", { class: "small muted", text: "Nada no período." }));
+    });
+    const atual = D.atualizado ? new Date(D.atualizado * 1000).toLocaleString("pt-BR") : "ainda não";
+    body.replaceChildren(kpis,
+      el("div", { class: "grid two" },
+        el("div", { class: "card" }, el("h2", { text: "VISITAS POR DIA" }), chart),
+        el("div", { class: "card" }, el("h2", { text: "DOWNLOADS POR DIA (GITHUB)" }), dlChart)),
+      el("div", { class: "grid two", style: "margin-top:14px" }, ...tops),
+      el("h2", { text: "DOWNLOADS POR VERSÃO", style: "margin-top:16px" }),
+      el("p", { class: "small muted", text: `Total de cada versão desde que saiu. Lido do GitHub: ${atual}${D.erro ? " · última leitura falhou: " + D.erro : ""}` }),
+      (D.versoes || []).length ? table(["Versão", "Windows", "Linux", "Total"], D.versoes.map(v => [v.tag, v.windows, v.linux, v.windows + v.linux]))
+        : el("p", { class: "small muted", text: "Sem leitura do GitHub ainda." }));
   }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar." })));
   return card;
 }
