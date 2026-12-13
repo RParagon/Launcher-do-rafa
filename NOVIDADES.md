@@ -11,6 +11,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 - VODKA e Sherex com o truekeys: o teclado volta a funcionar para quem tinha um truekeys antigo (WASD sem andar e tudo "(off)" no F10). O launcher agora atualiza o truekeys sozinho ao clicar em JOGAR, e só desliga o teclado próprio do VODKA quando o truekeys instalado já sabe assumir sozinho.
 - VODKA e Sherex: ao abrir com o truekeys, o launcher avisa que as teclas "(off)" no F10 são normais e como voltar para o teclado do próprio VODKA (desligar o truekeys em MODS).
+- CONFIGURAR: a memória para texturas do larp (e dos ports feitos sobre ele) ganhou mais degraus: 3500, 3000, 2800, 2500, 2200, 2000 e 1500 MB, para achar o ponto certo da sua placa.
 
 ## v4.5.3 · 13/12/2026
 
