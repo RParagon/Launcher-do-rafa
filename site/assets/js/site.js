@@ -393,7 +393,7 @@
     renderPorts();
   });
   // a opção só aparece com o servidor já tendo o /ports/jogados
-  loadPlayed("7").then((ok) => { if (ok) $("[data-sortby]").hidden = false; });
+  loadPlayed("7").then((ok) => { if (ok) { $("[data-sortby]").hidden = false; renderHot(); } });
   async function loadPorts() {
     try {
       PORTS = await getJSON("/data/ports.json");
@@ -412,9 +412,31 @@
     if (!PW || !p.pw) return null;
     return Object.values(PW.builds || {}).find((b) => b.repo === p.pw || b.name === p.pw) || null;
   };
+  // port que o PortWatch não acompanha (Sherex AMD): os números vêm de quem joga pelo launcher
+  const health = {};
+  function loadHealth(key) {
+    if (key in health) return;
+    health[key] = null;
+    getJSON(`${SERVER}/recomenda?gpu=&port=${encodeURIComponent(key)}`).then((d) => {
+      let sessions = 0, failed = 0;
+      for (const v of d.versions || []) { sessions += v.sessions || 0; failed += v.failed || 0; }
+      health[key] = { sessions, failed };
+      renderHot();
+    }).catch(() => {});
+  }
+  function launcherBox(p) {
+    loadHealth(p.key);
+    const h = health[p.key], w = played["7"] && played["7"][p.key];
+    const cells = [];
+    if (h && h.sessions >= 20) cells.push(`<div><strong>${pct(1 - h.failed / h.sessions)}</strong><span>${t("partidas sem cair")}</span></div>`);
+    if (w && w.pcs) cells.push(`<div><strong>${nf.format(w.pcs)}</strong><span>${t("PCs em {0} dias", 7)}</span></div>`);
+    if (w && w.horas) cells.push(`<div><strong>${nf.format(Math.round(w.horas))}</strong><span>${t("horas em {0} dias", 7)}</span></div>`);
+    if (!cells.length) return "";
+    return `<div class="pwstats">${cells.join("")}<span class="pwstats__src">${t("No launcher")}</span></div>`;
+  }
   function pwBox(p) {
     const b = pwOf(p);
-    if (!b || !b.testers) return "";
+    if (!b || !b.testers) return p.pw ? "" : launcherBox(p);
     const cells = [];
     if (typeof b.worksShare === "number" && b.worksShare > 0) cells.push(`<div><strong>${pct(b.worksShare)}</strong><span>${t("dizem que funciona")}</span></div>`);
     if (Array.isArray(b.fpsRange)) cells.push(`<div><strong>~${Math.round((b.fpsRange[0] + b.fpsRange[1]) / 2)}</strong><span>${t("FPS nos relatos")}</span></div>`);
