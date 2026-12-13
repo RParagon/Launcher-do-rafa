@@ -27,7 +27,9 @@ public partial class MainWindow
         if (PreviewMode || !OperatingSystem.IsWindows() || !HasFolder) return null;
         try
         {
-            var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere;
+            // no VODKA e no Sherex a pessoa pode escolher o teclado e mouse do próprio motor (CONFIGURAR > CONTROLES)
+            var own = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && OwnKeyboardMouse;
+            var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && !own;
             var pad = on && _settings.TrueKeys != TrueKeys.Always && Controllers.Scan().Any;
             if (on && !pad)
             {
@@ -51,10 +53,11 @@ public partial class MainWindow
                 catch (Exception ex) { Debug.WriteLine($"truekeys: host_pad não voltou para ignore: {ex.Message}"); }
                 // o F10 do VODKA mostra as teclas dele "(off)" com o truekeys: é assim mesmo, e o jeito de voltar fica dito
                 return TrueKeys.UsesVodkaEngine(PortKey) && TrueKeys.KnowsVodka(_settings.TrueKeysTag)
-                    ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo. Para usar o teclado do próprio {0}, desligue o truekeys na página MODS.", PortName(PortKey))
+                    ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo. Se o mouse não virar a câmera, escolha em CONFIGURAR > CONTROLES o teclado e mouse do próprio jogo.", PortName(PortKey))
                     : null;
             }
             if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));
+            if (own) return F("Teclado e mouse do próprio {0} (CONFIGURAR > CONTROLES): o truekeys ficou de fora, e as teclas mudam no F10 > Controles.", PortName(PortKey));
             return pad ? T("Controle conectado: o truekeys ficou de fora desta vez.") : null;
         }
         catch (Exception ex)
@@ -62,6 +65,13 @@ public partial class MainWindow
             return F("O truekeys não entrou nesta partida: {0}", ex.Message);
         }
     }
+
+    /// <summary>
+    /// VODKA ou Sherex com "Teclado e mouse: do próprio jogo" no CONFIGURAR (LP_KBM = own): o motor cuida do teclado e do
+    /// mouse (LARP_MNK=1, OpenEnvironment) e o truekeys não entra na partida.
+    /// </summary>
+    private bool OwnKeyboardMouse =>
+        TrueKeys.UsesVodkaEngine(PortKey) && CurLarp.Options.Any(o => o.Var == "LP_KBM") && CurLarp.Store(_settings).GetValueOrDefault("LP_KBM", "") == "own";
 
     private static bool SameFolder(string a, string b) =>
         a.Length > 0 && b.Length > 0

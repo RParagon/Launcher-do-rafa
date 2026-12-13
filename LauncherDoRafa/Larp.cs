@@ -388,6 +388,8 @@ public sealed class LarpPort
         if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
+        // o modo de teclado e mouse do próprio motor do VODKA (o truekeys fica de fora: OwnKeyboardMouse); ganha do LARP_MNK=0 do Sherex
+        if ((Vodka || Sherex) && V("LP_KBM") == "own") e["LARP_MNK"] = "1";
         if (!Vodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
         if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
         if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
@@ -1225,6 +1227,16 @@ public static class Larp
         ("JOGO", ["LP_INTRO", "LP_OVERLAY", "LP_WEATHER"])]);
 
     /// <summary>
+    /// Teclado e mouse no motor do VODKA (VODKA e Sherex AMD): pelo truekeys (padrão, as teclas da tela TECLAS) ou pelo modo
+    /// do próprio motor (LARP_MNK=1, as teclas no F10 > Controles, como a opção "teclado e mouse" do launcher do Sherex).
+    /// Discord, 13/12: no Sherex com o truekeys o mouse não virava a câmera, e no launcher do Sherex (o modo próprio)
+    /// funcionava. Com o modo próprio o truekeys fica de fora da partida; o truekeys.ini (as teclas trocadas) fica guardado.
+    /// </summary>
+    public static readonly VictoryOption KeyboardMouseOption =
+        new("LP_KBM", "Teclado e mouse", "Quem cuida do teclado e do mouse no jogo. truekeys: as teclas da tela TECLAS. Do próprio jogo: o modo de teclado e mouse do motor do VODKA, com as teclas no F10 > Controles (o mesmo do launcher do Sherex). Se o mouse não virar a câmera ou o clique não atirar com o truekeys, use o do próprio jogo. Com um controle conectado, o controle vale nos dois.",
+            [("", "truekeys (padrão)"), ("own", "Do próprio jogo (F10 > Controles)")]);
+
+    /// <summary>
     /// As do VODKA: as que o launcher dele passa só na abertura (resolução, V-Sync, idioma do jogo, faixa dos pipelines,
     /// painel; report 104) e as linhas do F10 que também têm variável (janela, upscaling, geração de quadros, Reflex...).
     /// O shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile.
@@ -1234,11 +1246,11 @@ public static class Larp
          new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
              [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
-             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")])],
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
-        ("CONTROLES", ["LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
 
     /// <summary>
@@ -1272,11 +1284,11 @@ public static class Larp
          },
          new("LP_FSRVER", "Versão do FSR", "O Sherex usa o FSR 4. O FSR 3.1 é para quando o 4 dá problema (ou numa placa sem ele, como as RX 6000 e mais antigas).", [("", "FSR 4 (padrão do Sherex)"), ("3.1", "FSR 3.1")]),
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa.",
-             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")])],
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")]), KeyboardMouseOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
-        ("CONTROLES", ["LP_PROMPTS", "LP_FP"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
 
     /// <summary>
