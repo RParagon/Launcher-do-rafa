@@ -297,8 +297,12 @@ public partial class MainWindow
     private bool FeaturedUp => AllPorts.Contains(FeaturedPort) && _libFilter is "all" or "amd"
         && (SuggestedGpu() is not { } mine || VendorOf(FeaturedPort) == mine || VendorOf(FeaturedPort) == "both");
 
-    /// <summary>O selo do canto: a bandeirinha do Brasil desenhada (a do emoji não aparece no Windows) e DESTAQUE BR.</summary>
-    private static Border FeaturedPill()
+    /// <summary>
+    /// O selo do canto: a bandeirinha do Brasil desenhada (a do emoji não aparece no Windows) e DESTAQUE BR. Curto (só
+    /// BR) quando o cartão tem também o INSTALADO: os dois juntos não cabem num cartão de 220 px e ficavam um por cima
+    /// do outro (print do Rafa, 13/12). O "Destaque do launcher" continua na dica do cartão.
+    /// </summary>
+    private static Border FeaturedPill(bool compact = false)
     {
         var flag = new Grid { Width = 15, Height = 10.5, VerticalAlignment = VerticalAlignment.Center };
         flag.Children.Add(new Border { Background = new SolidColorBrush(Color.Parse("#009C3B")), CornerRadius = new CornerRadius(2) });
@@ -318,7 +322,7 @@ public partial class MainWindow
             Child = new StackPanel
             {
                 Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
-                Children = { flag, new TextBlock { Text = T("DESTAQUE BR"), FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.6, Foreground = new SolidColorBrush(Color.Parse("#FFDF00")), VerticalAlignment = VerticalAlignment.Center } },
+                Children = { flag, new TextBlock { Text = compact ? "BR" : T("DESTAQUE BR"), TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.6, Foreground = new SolidColorBrush(Color.Parse("#FFDF00")), VerticalAlignment = VerticalAlignment.Center } },
             },
         };
     }
@@ -469,10 +473,13 @@ public partial class MainWindow
         more.Width = 22; more.Height = 16; more.CornerRadius = new CornerRadius(6);
         more.Background = new SolidColorBrush(Color.Parse("#990B0912"));
         more.VerticalAlignment = VerticalAlignment.Center;
-        var corner = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 7, 7, 0) };
+        var corner = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var featured = port == FeaturedPort;
+        // a faixa de cima: o selo do destaque à esquerda e o INSTALADO + ⋯ à direita, cada um na sua coluna (antes os dois
+        // ficavam soltos no mesmo canto e o selo passava por baixo do INSTALADO)
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 7, 7, 0) };
         if (featured)
-            layers.Children.Add(new Border { Child = FeaturedPill(), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 7, 0, 0) });
+            top.Children.Add(new Border { Child = FeaturedPill(compact: installed), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 6, 0), ClipToBounds = true });
         if (installed)
             corner.Children.Add(new Border
             {
@@ -480,7 +487,9 @@ public partial class MainWindow
                 Child = new TextBlock { Text = T("INSTALADO"), FontSize = 9, FontWeight = FontWeight.ExtraBold, Foreground = new SolidColorBrush(Color.Parse("#0B2A1C")) },
             });
         corner.Children.Add(more);
-        layers.Children.Add(corner);
+        Grid.SetColumn(corner, 1);
+        top.Children.Add(corner);
+        layers.Children.Add(top);
         cover.Child = layers;
         _libCovers[port] = cover;
 
