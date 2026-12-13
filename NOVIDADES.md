@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- CONFIGURAR: "Teclas e mouse" agora abre dentro do próprio CONFIGURAR, como as outras seções, com a lista de seções à esquerda. A aba TECLAS lá em cima continua abrindo as teclas na tela inteira.
 - BIBLIOTECA: no cartão do Sherex AMD instalado, o selo do Brasil não fica mais por baixo do INSTALADO: os dois dividem a faixa de cima do cartão.
 - Configurações > Pastas: a PASTA DO JOGO ganhou o botão ALTERAR, para quem escolheu a pasta errada sem querer.
 - Sherex AMD e VODKA: nova opção em CONFIGURAR > CONTROLES, "Teclado e mouse". No padrão continua o truekeys (as suas teclas da tela TECLAS); "Do próprio jogo" usa o teclado e mouse do motor do VODKA, com as teclas no F10 > Controles, o mesmo do launcher do Sherex. Para quem o mouse não virava a câmera com o truekeys.

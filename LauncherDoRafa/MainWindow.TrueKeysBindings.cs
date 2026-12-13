@@ -41,7 +41,7 @@ public partial class MainWindow
         BindingsIntro.Text = T("Teclas do truekeys, o mouse e teclado padrão do launcher. Escolha a situação, clique numa tecla e aperte a nova: vale na hora, até com o jogo aberto.");
         // o teclado desenhado pede a janela de teclas mais larga
         BindingsCard.Width = double.NaN;
-        BindingsCard.MaxWidth = 980;
+        BindingsCard.MaxWidth = _bindsInSettings ? double.PositiveInfinity : 980; // no CONFIGURAR, a largura das opções
         BindingsCard.Margin = new Thickness(16, 4, 16, 14); // redesign: a página fica abaixo da barra de cima
         BindingsMnkOff.IsVisible = false;
         BindingsPortBtn.IsVisible = false;

@@ -183,7 +183,8 @@ public partial class MainWindow
         var top = 50 + (UpdateBanner.IsVisible ? UpdateBanner.Bounds.Height + 8 : 0) + (SprintBanner.IsVisible ? SprintBanner.Bounds.Height + 8 : 0);
         foreach (var (page, _) in Pages) page.Margin = new Thickness(left, top, 0, 0);
         // o Configurar e as Teclas acompanham a barra lateral aberta ou fechada
-        SettingsOverlay.Margin = BindingsOverlay.Margin = new Thickness(left, 50, 0, 0);
+        SettingsOverlay.Margin = new Thickness(left, 50, 0, 0);
+        PlaceBindings();
     }
 
     /// <summary>Abre uma página do menu (fecha a que estiver aberta e as configurações).</summary>
@@ -204,7 +205,8 @@ public partial class MainWindow
     private void CloseAllPanels(Control? except = null)
     {
         foreach (var (p, _) in Pages) if (p != except) p.IsVisible = false;
-        if (except != SettingsOverlay && SettingsOverlay.IsVisible) CloseSettings();
+        // as teclas abertas como seção do CONFIGURAR ficam junto com ele (é a mesma tela)
+        if (except != SettingsOverlay && SettingsOverlay.IsVisible && !(except == BindingsOverlay && _bindsInSettings)) CloseSettings();
         if (except != BindingsOverlay && BindingsOverlay.IsVisible) CloseBindings();
     }
 

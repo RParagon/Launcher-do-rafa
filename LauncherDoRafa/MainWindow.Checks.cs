@@ -522,6 +522,7 @@ public partial class MainWindow
         {
             if (IsLeila && file is not null) try { File.Delete(file); } catch { /* fica o do launcher */ }
             ResetSettings();
+            if (_bindsInSettings) CloseBindings();
             SettingsOverlay.IsVisible = false;
         }
         SetStatus(changed ? T("Pronto: a imagem do Series S voltou para 720p. Pode jogar.") : F("Pronto: as configurações do {0} voltaram ao padrão. Pode jogar.", EngineName), Green);
