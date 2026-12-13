@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VODKA e Sherex com o truekeys: o teclado volta a funcionar para quem tinha um truekeys antigo (WASD sem andar e tudo "(off)" no F10). O launcher agora atualiza o truekeys sozinho ao clicar em JOGAR, e só desliga o teclado próprio do VODKA quando o truekeys instalado já sabe assumir sozinho.
+- VODKA e Sherex: ao abrir com o truekeys, o launcher avisa que as teclas "(off)" no F10 são normais e como voltar para o teclado do próprio VODKA (desligar o truekeys em MODS).
+
 ## v4.5.3 · 13/12/2026
 
 - MOD MENU: o LDR Menu 1.6 traz Buscar, na página principal, que acha qualquer opção do menu pelo nome.
