@@ -238,6 +238,14 @@ public partial class MainWindow
             }
             else if (dir == PadButton.Right && inSide)
             {
+                // na mesma linha da barra lateral ainda tem algo à direita (a engrenagem → a versão → o recolher): vai nele
+                var sameRow = targets.Where(t => t != current && InSidebar(t) && Center(t, layer) is { } p && Math.Abs(p.Y - from.Y) < 14 && p.X > from.X + 4)
+                                     .OrderBy(t => Center(t, layer)!.Value.X).FirstOrDefault();
+                if (sameRow is not null)
+                {
+                    PadFocus(sameRow);
+                    return;
+                }
                 var main = LibraryShown ? (Control)ContinuePlayBtn : PrimaryBtn;
                 if (main.IsEffectivelyVisible && main.IsEffectivelyEnabled && targets.Contains(main))
                 {
@@ -254,13 +262,16 @@ public partial class MainWindow
         var inList = list is null ? null : Nearest(list);
         var anywhere = Nearest(null);
         var best = inList is not null && (anywhere is null || !InView(inList, list!)) ? inList : anywhere ?? inList;
+        // nada bem naquela direção (para cima ou para baixo): a linha mais perto dela, mesmo que de lado (a sensibilidade do
+        // mouse, à direita e acima das abas do truekeys, ficava de fora)
+        if (best is null && dir is PadButton.Up or PadButton.Down) best = Nearest(null, wide: true);
         if (best is null && layer == DesignRoot && dir == PadButton.Left && !InSidebar(current))
             best = SelectedPortButton(); // não tem mais nada à esquerda: entra na lista dos ports, no escolhido
         else if (best is not null && layer == DesignRoot && dir == PadButton.Left && !InSidebar(current) && InSidebar(best))
             best = SelectedPortButton() ?? best; // entra sempre pelo port escolhido
         if (best is not null) PadFocus(best);
 
-        Control? Nearest(ScrollViewer? only)
+        Control? Nearest(ScrollViewer? only, bool wide = false)
         {
             Control? found = null;
             var bestScore = double.MaxValue;
@@ -274,8 +285,10 @@ public partial class MainWindow
                 double dx = to.X - from.X, dy = to.Y - from.Y;
                 var ahead = dir switch { PadButton.Down => dy, PadButton.Up => -dy, PadButton.Right => dx, _ => -dx };
                 var side = dir is PadButton.Up or PadButton.Down ? Math.Abs(dx) : Math.Abs(dy);
-                if (ahead <= 4 || side > ahead * 3 + 60) continue; // só o que está mesmo naquela direção
-                var score = ahead + side * 2.2;
+                if (ahead <= 4 || (!wide && side > ahead * 3 + 60)) continue; // só o que está mesmo naquela direção
+                // para os lados, ficar na mesma linha pesa mais (no rodapé das teclas, o ← ia para uma tecla do desenho
+                // em vez da sensibilidade do mouse, logo ao lado)
+                var score = wide ? ahead * 4 + side : ahead + side * (dir is PadButton.Left or PadButton.Right ? 4 : 2.2);
                 if (score < bestScore) { bestScore = score; found = t; }
             }
             return found;
@@ -461,6 +474,8 @@ public partial class MainWindow
         if (PadTargets(layer).Count == 0) return (0, [], texts, true);
         if (PadFocused(layer) is null) PadMove(layer, PadButton.Down);
         Settle();
+        if (Environment.GetEnvironmentVariable("LAUNCHERDORAFA_PADDEBUG") == "1")
+            foreach (var t in PadTargets(layer)) Console.WriteLine($"  alvo {PadName(t)} {Center(t, layer)} {t.FindAncestorOfType<ScrollViewer>()?.Name}");
         var seen = new HashSet<Control>();
         var queue = new Queue<Control>();
         if (PadFocused(layer) is { } first) { seen.Add(first); queue.Enqueue(first); }

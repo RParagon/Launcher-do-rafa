@@ -70,7 +70,7 @@ public partial class MainWindow
             else if (LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height > 1) SetContinueBig(true);
         };
         ContinueCard.Transitions = [new Avalonia.Animation.DoubleTransition { Property = HeightProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() }];
-        LibraryView.SizeChanged += (_, _) => { if (_continueBig) ContinueCard.Height = ContinueBigHeight(); };
+
         LibrarySearch.Watermark = T("Buscar port ou autor");
         LibrarySearch.PropertyChanged += (_, e) =>
         {
@@ -89,6 +89,7 @@ public partial class MainWindow
         };
         MirrorStatus();
         InitRedesign();
+        InitTopBarFit();
     }
 
     private bool LibraryShown => LibraryView.IsVisible;
@@ -536,9 +537,9 @@ public partial class MainWindow
     private const double ContinueSmall = 150;
     private bool _continueBig = true;
 
-    /// <summary>No topo: um terço da biblioteca, entre 150 e 240 (numa janela pequena quase não muda).</summary>
-    private double ContinueBigHeight() =>
-        LibraryView.Bounds.Height > 0 ? Math.Clamp(Math.Round(LibraryView.Bounds.Height * 0.32), ContinueSmall, 240) : 210;
+    /// <summary>No topo: o banner cresce até sobrar uma fileira de ports embaixo (pedido do Rafa, 14/12).</summary>
+    private double _continueBigH = 260;
+    private double ContinueBigHeight() => Math.Max(ContinueSmall, _continueBigH);
 
     private void SetContinueBig(bool big)
     {
@@ -574,6 +575,16 @@ public partial class MainWindow
             if (fitH >= width * 0.58 && fitH <= width * 0.9) height = fitH;
         }
         _libRowH = height + 10;
+        // o banner grande: a grade (com o banner pequeno, viewH) menos uma fileira inteira
+        if (viewH > 40)
+        {
+            var big = Math.Floor(ContinueSmall + viewH - (height + 2));
+            if (Math.Abs(big - _continueBigH) > 1)
+            {
+                _continueBigH = big;
+                if (_continueBig) Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_continueBig) ContinueCard.Height = ContinueBigHeight(); });
+            }
+        }
         foreach (var c in _libCovers.Values)
         {
             c.Height = height;
@@ -605,6 +616,13 @@ public partial class MainWindow
     /// <summary>Para as prévias: a biblioteca (com a barra lateral recolhida ou não).</summary>
     /// <summary>Só na prévia: ports que aparecem como instalados na biblioteca.</summary>
     private readonly HashSet<string> _demoInstalled = [];
+
+    /// <summary>Para a prévia (LAUNCHERDORAFA_SIDEBAR=1): qualquer tela com a barra lateral aberta.</summary>
+    public void DemoSidebarOpen()
+    {
+        _settings.SidebarOpen = true;
+        ApplySidebar();
+    }
 
     internal void DemoLibrary(bool collapsed)
     {

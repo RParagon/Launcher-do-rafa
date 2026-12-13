@@ -104,7 +104,7 @@ public partial class MainWindow
         var n = new[] { QaBtn1, QaBtn2, QaBtn3, QaBtn4 }.Count(b => b.IsVisible);
         if (n == 0 || ContentGrid.Bounds.Width <= 0) return;
         var room = ContentGrid.Bounds.Width - PlayCard.Bounds.Width - 6 - 6 - 18;
-        var w = Math.Clamp(Math.Floor((room - 10 * (n - 1)) / n), 112, 150);
+        var w = Math.Clamp(Math.Floor((room - 10 * (n - 1)) / n), 92, 150); // 92: os quatro cabem até com a barra lateral aberta na janela pequena (antes o quarto ia para baixo do JOGAR)
         foreach (var b in new[] { QaBtn1, QaBtn2, QaBtn3, QaBtn4 }) b.Width = w;
     }
 

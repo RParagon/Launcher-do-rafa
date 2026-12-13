@@ -466,6 +466,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
             // SERVIDORES e AJUDA também não fechavam com Esc (nem com o B do controle)
+            else if (e.Key == Key.Escape && CrashOverlay.IsVisible) CrashOverlay.IsVisible = false; // o "depois de uma queda" (o clique fora já fechava)
             else if (e.Key == Key.Escape && ServersOverlay.IsVisible) ServersOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && IaOverlay.IsVisible) IaOverlay.IsVisible = false;
             // Ranking, Histórico e Mural não fechavam com Esc (nem com o B do controle, que manda Esc)
@@ -2991,8 +2992,11 @@ public partial class MainWindow : Window
         }
         if (StarsNagOverlay.IsVisible) UpdateStarsNag(); // os números chegaram com a tela aberta
         // redesign: a barra de cima tem as abas do port; o número curto (o "online" inteiro fica na dica)
-        OnlineText.Text = c.Playing > 0 ? F("{0} jogando agora", c.Playing.ToString("N0", Tr.Culture))
-                                        : F("{0} online", c.Online.ToString("N0", Tr.Culture));
+        _onlineLong = c.Playing > 0 ? F("{0} jogando agora", c.Playing.ToString("N0", Tr.Culture))
+                                    : F("{0} online", c.Online.ToString("N0", Tr.Culture));
+        _onlineShort = (c.Playing > 0 ? c.Playing : c.Online).ToString("N0", Tr.Culture); // sem espaço na barra: só o número
+        OnlineText.Text = _topBarLevel >= 1 ? _onlineShort : _onlineLong;
+        Avalonia.Threading.Dispatcher.UIThread.Post(FitTopBar);
         string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
                      .Select(p => F("{0}: {1} online, {2} jogando", Name(p.Key), p.Value.Online, p.Value.Playing));
@@ -9714,11 +9718,13 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoIa(state);
                 break;
-            case "servidores" or "servidoreslista" or "servidoresdireto": // SERVIDORES (o sixm), com o Donnie Alpha escolhido
+            case "servidores" or "servidoreslista" or "servidoresdireto" or "servidoresrolada": // SERVIDORES (o sixm), com o Donnie Alpha escolhido
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoServers(state);
+                DemoServers(state == "servidoresrolada" ? "servidoreslista" : state);
+                // servidoresrolada: a lista rolada um pouco (o banner encolhido e a sombra em cima)
+                if (state == "servidoresrolada") Avalonia.Threading.Dispatcher.UIThread.Post(() => ServersScroll.Offset = new Vector(0, 140), Avalonia.Threading.DispatcherPriority.Background);
                 break;
             case "mural" or "muralmeta":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

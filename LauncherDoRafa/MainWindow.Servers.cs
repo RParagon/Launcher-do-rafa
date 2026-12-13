@@ -48,9 +48,68 @@ public partial class MainWindow
         {
             if (e.Property != IsVisibleProperty) return;
             if (ServersOverlay.IsVisible) _serversTimer.Start();
-            else { _serversTimer.Stop(); ServersPanel.Children.Clear(); _serverRows = null; _serversSearchBox = null; _sixmIntroThisVisit = false; } // RAM: a lista sai ao fechar
+            else { _serversTimer.Stop(); ServersPanel.Children.Clear(); ServersTop.Children.Clear(); _serverRows = null; _serversCount = null; _serversSearchBox = null; _sixmIntroThisVisit = false; } // RAM: a lista sai ao fechar
         };
+        // o banner grande ao abrir; rolando a lista para baixo ele encolhe (a lista ganha a tela), no topo volta a crescer
+        ServersHero.Transitions = [new Avalonia.Animation.DoubleTransition { Property = HeightProperty, Duration = TimeSpan.FromMilliseconds(260), Easing = new Avalonia.Animation.Easings.CubicEaseOut() }];
+        ServersScroll.ScrollChanged += (_, _) =>
+        {
+            UpdateServersFades();
+            if (ServersScroll.Offset.Y > 1) SetServersHeroBig(false);
+            else if (ServersScroll.Extent.Height - ServersScroll.Viewport.Height > 1) SetServersHeroBig(true);
+        };
+        ServersScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            // a primeira rodada para baixo com o banner grande só encolhe o banner (a lista aparece inteira sem pular servidor)
+            if (e.Delta.Y < 0 && _serversHeroBig && ServersScroll.Offset.Y <= 1) { SetServersHeroBig(false); e.Handled = true; }
+            else if (e.Delta.Y > 0 && ServersScroll.Offset.Y <= 1) SetServersHeroBig(true);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        ServersOverlay.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };
+        ServersTop.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };
+        if (ServersHero.Parent is Control heroDock) heroDock.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };
         ApplyServersGate();
+    }
+
+    private bool _serversHeroBig = true;
+    private TextBlock? _serversCount;
+
+    /// <summary>
+    /// O banner grande: tão alto que embaixo, na lista, aparecem só uns dois servidores (o resto aparece ao rolar). O
+    /// pequeno é o tamanho do título e da frase.
+    /// </summary>
+    private double ServersHeroSmall()
+    {
+        ServersHeroContent.Measure(new Size(ServersHero.Bounds.Width > 0 ? ServersHero.Bounds.Width : 900, double.PositiveInfinity));
+        return Math.Ceiling(ServersHeroContent.DesiredSize.Height);
+    }
+
+    private void SizeServersHero()
+    {
+        var small = ServersHeroSmall();
+        if (!_serversHeroBig) { ServersHero.Height = small; return; }
+        // o que sobra da página sem o banner: as abas em cima, a parte fixa da caixa (filtros) e uns dois servidores
+        var dock = ServersHero.Parent as Control;
+        var total = dock?.Bounds.Height ?? 0;
+        if (total <= 0) { ServersHero.Height = small; return; }
+        var tabs = dock is Panel p ? p.Children.OfType<Control>().TakeWhile(c => c != ServersHero).Sum(c => c.Bounds.Height + c.Margin.Top + c.Margin.Bottom) : 0;
+        var top = ServersTop.Bounds.Height + ServersTop.Margin.Top + ServersTop.Margin.Bottom;
+        const double rows = 160; // uns dois servidores (um e meio com descrição)
+        ServersHero.Height = Math.Max(small, Math.Floor(total - tabs - top - rows - 2));
+    }
+
+    private void SetServersHeroBig(bool big)
+    {
+        if (_serversHeroBig == big && !double.IsNaN(ServersHero.Height)) return;
+        _serversHeroBig = big;
+        SizeServersHero();
+    }
+
+    /// <summary>As sombras da lista: em cima com servidor escondido para cima, embaixo com servidor escondido para baixo.</summary>
+    private void UpdateServersFades()
+    {
+        var max = ServersScroll.Extent.Height - ServersScroll.Viewport.Height;
+        ServersFadeTop.Opacity = Math.Clamp(ServersScroll.Offset.Y / 30, 0, 1);
+        ServersFadeBottom.Opacity = max > 1 ? Math.Clamp((max - ServersScroll.Offset.Y) / 40, 0, 1) : 0;
     }
 
     /// <summary>O selo EM BREVE no menu (some com o lançamento) e a página aberta refeita.</summary>
@@ -68,8 +127,11 @@ public partial class MainWindow
     private void OpenServers()
     {
         _serversNote = "";
+        _serversHeroBig = true;
+        ServersScroll.Offset = default;
         ServersOverlay.IsVisible = true;
         RenderServers();
+        Dispatcher.UIThread.Post(SizeServersHero, DispatcherPriority.Loaded);
         _ = LoadServersAsync(force: false);
     }
 
@@ -96,8 +158,9 @@ public partial class MainWindow
     {
         var panel = ServersPanel;
         // a busca está sendo digitada: refazer a página tiraria o foco da caixa
-        if (_serversSearchBox is { IsFocused: true } && panel.Children.Count > 0) { RenderServerRows(); return; }
+        if (_serversSearchBox is { IsFocused: true } && ServersTop.Children.Count > 0) { RenderServerRows(); return; }
         panel.Children.Clear();
+        ServersTop.Children.Clear();
         var on = ServersUnlocked;
 
         // o título grande e a frase ficam em cima, sobre a arte (como no CO-OP); aqui só o que muda com o lançamento
@@ -119,7 +182,9 @@ public partial class MainWindow
             }
         }
 
-        panel.Children.Add(ServersToolbar(on));
+        // fixos em cima da lista: os filtros, a busca e quantos estão jogando
+        ServersTop.Children.Add(ServersToolbar(on));
+        ServersTop.Children.Add(_serversCount = new TextBlock { FontSize = 11, FontWeight = FontWeight.Bold, Foreground = IaMuted, Margin = new Thickness(2, 0, 0, 0), IsVisible = false });
         panel.Children.Add(_serverRows = new StackPanel { Spacing = 8 });
         RenderServerRows();
         panel.Children.Add(ServersCredits());
@@ -227,7 +292,7 @@ public partial class MainWindow
     /// <summary>Filtros, busca e o ATUALIZAR, com quantos servidores e jogadores há agora.</summary>
     private Control ServersToolbar(bool on)
     {
-        var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 4, 0, 0) };
+        var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 2, 0, 0) };
         var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         foreach (var (id, label) in new[] { ("todos", T("Todos")), ("rp", "RP"), ("livre", T("Modo livre")), ("historia", T("História")) })
         {
@@ -272,11 +337,12 @@ public partial class MainWindow
         }
         var total = _sixmServers.Sum(s => s.Players.Length);
         var fromLauncher = _sixmServers.Sum(LauncherIn);
-        rows.Children.Add(new TextBlock
+        if (_serversCount is { } count)
         {
-            Text = F("{0} servidores abertos agora · {1} jogando", _sixmServers.Count, total)
-                   + (fromLauncher > 0 ? " · " + (fromLauncher == 1 ? T("1 do launcher") : F("{0} do launcher", fromLauncher)) : ""), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = IaMuted, Margin = new Thickness(2, 0, 0, 0),
-        });
+            count.Text = F("{0} servidores abertos agora · {1} jogando", _sixmServers.Count, total)
+                         + (fromLauncher > 0 ? " · " + (fromLauncher == 1 ? T("1 do launcher") : F("{0} do launcher", fromLauncher)) : "");
+            count.IsVisible = true;
+        }
         var list = Sixm.Filter(_sixmServers, _serversFilter, _serversSearch).ToList();
         if (list.Count == 0)
         {

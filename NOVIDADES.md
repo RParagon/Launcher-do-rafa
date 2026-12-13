@@ -11,9 +11,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 - SERVIDORES: quem entra num servidor pelo F8 no jogo, ou volta sozinho ao último servidor, agora também conta como "do launcher" nesse servidor (antes só contava quem clicava ENTRAR com o jogo já aberto).
 - BIBLIOTECA: com a barra lateral recolhida, o selo do Brasil da Sherex AMD não fica mais por baixo do INSTALADO (num cartão estreito aparece só a bandeirinha).
-- BIBLIOTECA: o banner do "continuar jogando" fica maior quando você abre a biblioteca e volta ao tamanho de antes quando rola para baixo (cresce de novo ao voltar ao topo).
+- BIBLIOTECA: o banner do "continuar jogando" fica bem maior quando você abre a biblioteca (embaixo aparece uma fileira de ports) e volta ao tamanho de antes, numa transição suave, quando rola para baixo (cresce de novo ao voltar ao topo).
+- MULTIPLAYER: SERVIDORES virou a primeira aba (o CO-OP é a segunda) e o Multiplayer abre nela. O banner dos servidores fica em destaque e encolhe quando você rola a lista; os filtros, a busca e o ATUALIZAR ficam fixos, só os servidores rolam, com uma sombra em cima e embaixo para mostrar que tem mais.
+- Janela pequena com a barra lateral aberta: o X de fechar não some mais. A barra de cima se ajusta ao espaço (o online fica só com o número, as abas mais justas), os atalhos do "Acesso rápido" não ficam mais por baixo do JOGAR e o CONFIGURAR esconde a dica da direita para os nomes das opções caberem.
 - Controle: dá para chegar com o direcional nas abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima da tela do port, nas estrelas e na engrenagem de Configurações (antes só com o mouse).
-- Controle: o B agora fecha as páginas SERVIDORES e AJUDA (o Esc do teclado também).
+- Controle: o B agora fecha as páginas SERVIDORES e AJUDA e o aviso depois de uma queda (o Esc do teclado também). Também dá para chegar no recolher da barra lateral e na sensibilidade do mouse nas teclas do TrueKeys.
 - Controle: nas caixas de texto (buscas, apelido do ranking, pergunta da AJUDA), o A abre um teclado na tela para escrever com o controle (X apaga, Y dá espaço, Start termina).
 
 ## v4.5.5 · 13/12/2026
