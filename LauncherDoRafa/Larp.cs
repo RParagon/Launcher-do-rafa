@@ -379,7 +379,7 @@ public sealed class LarpPort
         if (V("LP_SHARP") is "off" or "0.2" or "0.4" or "0.6" or "0.8" or "1") e["LARP_SHARPENING"] = V("LP_SHARP");
         // a do DLSS só nas RTX 40 e 50 (FrameGenCard.LarpFrameGen): noutra placa, a do FSR, se este port tiver
         var fg = V("LP_FRAMEGEN");
-        if (FrameGenCard.LarpFrameGen(fg, GpuInfo.Current) is var fgOk && fgOk != fg
+        if (FrameGenCard.LarpFrameGen(fg, FrameGenCard.Gpu()) is var fgOk && fgOk != fg
             && Options.FirstOrDefault(x => x.Var == "LP_FRAMEGEN") is { } fgOpt && fgOpt.Values.Any(x => x.Value == fgOk)) fg = fgOk;
         switch (fg.Split(' ', 2))
         {

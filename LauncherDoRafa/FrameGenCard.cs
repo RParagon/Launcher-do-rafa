@@ -42,6 +42,9 @@ public static class FrameGenCard
         return changes;
     }
 
+    /// <summary>A placa do PC (GpuInfo.Current); nos testes, a que eles escolhem (a do CI no Windows não é uma RTX).</summary>
+    public static Func<string> Gpu = () => GpuInfo.Current;
+
     /// <summary>
     /// A geração de quadros dos ports do larp (LP_FRAMEGEN "dlss 2x", "mvfg 3x"...) com o mesmo cuidado: "dlss" numa placa
     /// que não é RTX 40 ou 50 vira "fsr 2x" (o FSR 3 roda em qualquer placa), e 3x ou 4x numa RTX 40 vira 2x. Report #161
