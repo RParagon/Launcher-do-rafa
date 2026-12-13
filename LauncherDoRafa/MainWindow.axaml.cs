@@ -454,7 +454,8 @@ public partial class MainWindow : Window
         AddHandler(PointerWheelChangedEvent, OnCaptureWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
+            if (e.Key == Key.Escape && PadKeyboardOpen) ClosePadKeyboard(); // o teclado na tela do controle, por cima de tudo
+            else if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
@@ -464,6 +465,10 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
+            // SERVIDORES e AJUDA também não fechavam com Esc (nem com o B do controle)
+            else if (e.Key == Key.Escape && CrashOverlay.IsVisible) CrashOverlay.IsVisible = false; // o "depois de uma queda" (o clique fora já fechava)
+            else if (e.Key == Key.Escape && ServersOverlay.IsVisible) ServersOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && IaOverlay.IsVisible) IaOverlay.IsVisible = false;
             // Ranking, Histórico e Mural não fechavam com Esc (nem com o B do controle, que manda Esc)
             else if (e.Key == Key.Escape && RankingOverlay.IsVisible) RankingOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && HistoryOverlay.IsVisible) HistoryOverlay.IsVisible = false;
@@ -2987,8 +2992,11 @@ public partial class MainWindow : Window
         }
         if (StarsNagOverlay.IsVisible) UpdateStarsNag(); // os números chegaram com a tela aberta
         // redesign: a barra de cima tem as abas do port; o número curto (o "online" inteiro fica na dica)
-        OnlineText.Text = c.Playing > 0 ? F("{0} jogando agora", c.Playing.ToString("N0", Tr.Culture))
-                                        : F("{0} online", c.Online.ToString("N0", Tr.Culture));
+        _onlineLong = c.Playing > 0 ? F("{0} jogando agora", c.Playing.ToString("N0", Tr.Culture))
+                                    : F("{0} online", c.Online.ToString("N0", Tr.Culture));
+        _onlineShort = (c.Playing > 0 ? c.Playing : c.Online).ToString("N0", Tr.Culture); // sem espaço na barra: só o número
+        OnlineText.Text = _topBarLevel >= 1 ? _onlineShort : _onlineLong;
+        Avalonia.Threading.Dispatcher.UIThread.Post(FitTopBar);
         string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
                      .Select(p => F("{0}: {1} online, {2} jogando", Name(p.Key), p.Value.Online, p.Value.Playing));
@@ -9592,14 +9600,20 @@ public partial class MainWindow : Window
             case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":
                 DemoWipe(state);
                 break;
-            case "library" or "librarymin" or "librarymeta":
+            case "library" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 _mural = [new MuralItem { Id = 1, Nick = "Juvitando", Msg = "Bora tropa! Launcher brabo demais", Ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 300 }];
                 if (state == "librarymeta") { _sprint = new DonationSprint(1500, 1173.49, 175, DateTimeOffset.Now.AddHours(20), false); _muralRaised = 1173.49; }
                 RenderLibNow();
+                // librarydestaque: o selo BR da Sherex com o INSTALADO num cartão estreito; libraryrolada: o banner já
+                // encolhido, depois de rolar uma fileira
+                if (state is "librarydestaque" or "libraryrolada") { _demoInstalled.Add(Larp.SherexKey); _demoInstalled.Add(Larp.VodkaKey); }
                 DemoLibrary(state != "librarymin"); // librarymin: a barra lateral aberta
+                if (state == "padteclado") DemoPadKeyboard(); // o teclado na tela do controle, na busca da biblioteca
+                if (state == "libraryrolada")
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => LibraryScroll.Offset = new Vector(0, _libRowH), Avalonia.Threading.DispatcherPriority.Background);
                 break;
             case "donate" or "donatepaypal":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
@@ -9704,11 +9718,13 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoIa(state);
                 break;
-            case "servidores" or "servidoreslista" or "servidoresdireto": // SERVIDORES (o sixm), com o Donnie Alpha escolhido
+            case "servidores" or "servidoreslista" or "servidoresdireto" or "servidoresrolada": // SERVIDORES (o sixm), com o Donnie Alpha escolhido
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoServers(state);
+                DemoServers(state == "servidoresrolada" ? "servidoreslista" : state);
+                // servidoresrolada: a lista rolada um pouco (o banner encolhido e a sombra em cima)
+                if (state == "servidoresrolada") Avalonia.Threading.Dispatcher.UIThread.Post(() => ServersScroll.Offset = new Vector(0, 140), Avalonia.Threading.DispatcherPriority.Background);
                 break;
             case "mural" or "muralmeta":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

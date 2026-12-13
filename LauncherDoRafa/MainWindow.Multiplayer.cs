@@ -31,10 +31,10 @@ public partial class MainWindow
         NavServersBtn.Click += (_, _) => OpenMultiplayer(_multiplayerLast);
     }
 
-    /// <summary>Abre o Multiplayer na aba pedida (sem pedir: a última usada; na primeira vez, o CO-OP).</summary>
+    /// <summary>Abre o Multiplayer na aba pedida (sem pedir: a última usada; na primeira vez, os SERVIDORES).</summary>
     private void OpenMultiplayer(Border? page = null)
     {
-        page ??= CoopOverlay;
+        page ??= ServersOverlay;
         if (page == CoopOverlay && !CoopAvailable) page = ServersOverlay;
         _multiplayerLast = page;
         if (page == CoopOverlay) OpenPage(CoopOverlay, OpenCoop);
@@ -53,8 +53,6 @@ public partial class MainWindow
             row.Children.Add(b);
             return b;
         }
-        var coop = Tab(new TextBlock { Text = T("Co-op").ToUpper(Tr.Culture) }, CoopOverlay);
-        ToolTip.SetTip(coop, T("Jogar com amigos: crie uma sala e mande o link"));
 
         var soon = new Border
         {
@@ -68,6 +66,9 @@ public partial class MainWindow
             Children = { new TextBlock { Text = T("Servidores").ToUpper(Tr.Culture), VerticalAlignment = VerticalAlignment.Center }, soon },
         }, ServersOverlay);
         ToolTip.SetTip(servers, T("Servidores: entre nos servidores de outros jogadores pelo sixm"));
+        // o CO-OP em segundo (pedido do Rafa, 14/12): os servidores são a aba principal do Multiplayer
+        var coop = Tab(new TextBlock { Text = T("Co-op").ToUpper(Tr.Culture) }, CoopOverlay);
+        ToolTip.SetTip(coop, T("Jogar com amigos: crie uma sala e mande o link"));
 
         var note = new TextBlock
         {
