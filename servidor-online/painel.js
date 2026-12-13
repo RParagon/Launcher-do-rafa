@@ -440,7 +440,7 @@ function viewSixm() {
     open = new Set([...live.querySelectorAll("details[open]")].map(x => x.closest("[data-fp]")?.dataset.fp));
     const ours = d.lista.filter(s => s.nossos.length);
     live.replaceChildren(...(ours.length ? ours.map(s => { const n = server(s); n.dataset.fp = s.fp; if (open.has(s.fp)) n.querySelector("details")?.setAttribute("open", ""); return n; })
-      : [el("p", { class: "small muted", text: "Ninguém do launcher num servidor do sixm agora. (Até a página SERVIDORES sair do EM BREVE, ninguém entra por ela.)" })]));
+      : [el("p", { class: "small muted", text: "Ninguém do launcher num servidor do sixm agora. (Conta quem está com o jogo aberto num port do larp com o sixm: até a versão 4.5.5, só quem clicou ENTRAR com o jogo já aberto; da próxima em diante, também quem entra pelo F8 no jogo ou volta sozinho ao último servidor.)" })]));
     const rest = d.lista.filter(s => !s.nossos.length);
     others.replaceChildren(rest.length ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
       el("thead", {}, el("tr", {}, el("th", { text: "SERVIDOR" }), el("th", { text: "ENDEREÇO" }), el("th", { class: "n", text: "JOGANDO" }))),

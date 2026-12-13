@@ -104,5 +104,20 @@ static class SixmTests
         ExtraMods.SetEnabled(Sixm.ModId, f, true);
         ExtraMods.Remove(mod, f);
         check(!File.Exists(Path.Combine(f.Mods, "sixm.dll")) && !File.Exists(Path.Combine(f.Mods, "sixm_host.dll")), "sixm: removing takes both DLLs out");
+
+        // ---- o servidor em que o sixm entrou (last-server.txt: "host:porta [certificado]"), para o painel
+        check(Sixm.ParseLastServer($"88.99.60.186:30120 {Fp1.ToUpperInvariant()}\n", null) == Fp1, "sixm last: the pin that came with it");
+        check(Sixm.ParseLastServer("162.35.35.85:30120", list) == Fp2, "sixm last: only the address, found in the list");
+        check(Sixm.ParseLastServer("9.9.9.9:30120", list) is null && Sixm.ParseLastServer("", list) is null
+              && Sixm.ParseLastServer("1.2.3.4:30120 abc", null) is null, "sixm last: unknown address or bad pin, none");
+        var home = Path.Combine(root, "last-home");
+        var last = Path.Combine(home, "mods-data", "sixm", "last-server.txt");
+        check(Sixm.LastServerFiles(home).Contains(last), "sixm last: the port's folder is looked at");
+        Directory.CreateDirectory(Path.GetDirectoryName(last)!);
+        File.WriteAllText(last, $"88.99.60.186:30120 {Fp1}");
+        File.SetLastWriteTime(last, DateTime.Now.AddMinutes(-10));
+        check(Sixm.JoinedSince(DateTime.Now.AddMinutes(-5), home, list) is null, "sixm last: joined before this game, not counted");
+        File.SetLastWriteTime(last, DateTime.Now);
+        check(Sixm.JoinedSince(DateTime.Now.AddMinutes(-5), home, list) == Fp1, "sixm last: joined with this game open, counted");
     }
 }

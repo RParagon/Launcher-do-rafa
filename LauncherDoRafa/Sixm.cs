@@ -131,6 +131,59 @@ public static class Sixm
     }
 
     /// <summary>
+    /// O arquivo em que o sixm guarda o servidor em que acabou de entrar ("host:porta [certificado]", net.rs keep_joined),
+    /// escrito a cada entrada aceita no modo livre, seja pelo ENTRAR do launcher, pelo F8 no jogo ou pela volta sozinha ao
+    /// último servidor. Fica na pasta de dados do mod: %LOCALAPPDATA%\larp\mods-data\sixm (a ponte sixm_host) e, por
+    /// garantia, na pasta do port (portHome\mods-data\sixm).
+    /// </summary>
+    public static IEnumerable<string> LastServerFiles(string? portHome)
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var a = Path.Combine(local, "larp", "mods-data", ModId, "last-server.txt");
+        yield return a;
+        if (portHome is { Length: > 0 })
+        {
+            var b = Path.Combine(portHome, "mods-data", ModId, "last-server.txt");
+            if (!string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase)) yield return b;
+        }
+    }
+
+    /// <summary>
+    /// O certificado do servidor numa linha do last-server.txt: o que veio junto (entrou pela lista) ou, só com o endereço,
+    /// o do servidor da lista com esse endereço. null = não deu para saber.
+    /// </summary>
+    public static string? ParseLastServer(string text, IEnumerable<SixmServer>? list)
+    {
+        var parts = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return null;
+        if (parts.Length > 1 && ValidFingerprint(parts[1])) return parts[1].ToLowerInvariant();
+        var addr = parts[0];
+        var hit = list?.FirstOrDefault(s => string.Equals(s.Join, addr, StringComparison.OrdinalIgnoreCase) && ValidFingerprint(s.Fingerprint));
+        return hit?.Fingerprint.ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// O servidor em que o sixm entrou desde que o jogo abriu (o last-server.txt escrito depois de since), ou null. Quem
+    /// sai do servidor sem fechar o jogo continua contado nele até fechar: o sixm não apaga o arquivo ao sair.
+    /// </summary>
+    public static string? JoinedSince(DateTime since, string? portHome, IEnumerable<SixmServer>? list)
+    {
+        string? best = null;
+        var bestAt = DateTime.MinValue;
+        foreach (var f in LastServerFiles(portHome))
+        {
+            try
+            {
+                var info = new FileInfo(f);
+                if (!info.Exists || info.Length > 4096 || info.LastWriteTime < since || info.LastWriteTime <= bestAt) continue;
+                if (ParseLastServer(File.ReadAllText(f), list) is { } fp) { best = fp; bestAt = info.LastWriteTime; }
+            }
+            catch { /* sem o arquivo, fica o do ENTRAR */ }
+        }
+        return best;
+    }
+
+    /// <summary>
     /// Ao abrir o jogo: o arquivo recomeça vazio, para não crescer para sempre (o sixm só lê o que chega depois de abrir,
     /// então nada de antes entraria de qualquer jeito).
     /// </summary>
