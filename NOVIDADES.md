@@ -10,6 +10,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - SERVIDORES: quem entra num servidor pelo F8 no jogo, ou volta sozinho ao último servidor, agora também conta como "do launcher" nesse servidor (antes só contava quem clicava ENTRAR com o jogo já aberto).
+- BIBLIOTECA: com a barra lateral recolhida, o selo do Brasil da Sherex AMD não fica mais por baixo do INSTALADO (num cartão estreito aparece só a bandeirinha).
+- BIBLIOTECA: o banner do "continuar jogando" fica maior quando você abre a biblioteca e volta ao tamanho de antes quando rola para baixo (cresce de novo ao voltar ao topo).
+- Controle: dá para chegar com o direcional nas abas JOGAR, CONFIGURAR, MODS, SAVES, TECLAS e VÍDEOS em cima da tela do port, nas estrelas e na engrenagem de Configurações (antes só com o mouse).
+- Controle: o B agora fecha as páginas SERVIDORES e AJUDA (o Esc do teclado também).
+- Controle: nas caixas de texto (buscas, apelido do ranking, pergunta da AJUDA), o A abre um teclado na tela para escrever com o controle (X apaga, Y dá espaço, Start termina).
 
 ## v4.5.5 · 13/12/2026
 

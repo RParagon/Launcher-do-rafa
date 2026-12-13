@@ -53,11 +53,24 @@ public partial class MainWindow
             if (_libRowH < 20 || e.Delta.Y == 0) return;
             var max = Math.Max(0, LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height);
             var row = Math.Round(LibraryScroll.Offset.Y / _libRowH) - Math.Sign(e.Delta.Y);
-            LibraryScroll.Offset = new Vector(0, Math.Clamp(row * _libRowH, 0, max));
+            var to = Math.Clamp(row * _libRowH, 0, max);
+            LibraryScroll.Offset = new Vector(0, to);
+            // o banner do "continuar jogando": volta a crescer ao chegar no topo com a roda para cima (também quando a
+            // grade inteira cabe na tela e a rolagem nem anda)
+            if (e.Delta.Y > 0 && to <= 1) SetContinueBig(true);
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         LibraryScroll.GetObservable(ScrollViewer.ViewportProperty).Subscribe(new Avalonia.Reactive.AnonymousObserver<Size>(_ => SizeLibraryCovers()));
-        LibraryScroll.ScrollChanged += (_, _) => UpdateLibraryFades();
+        LibraryScroll.ScrollChanged += (_, _) =>
+        {
+            UpdateLibraryFades();
+            // rolou para baixo: o banner encolhe para o tamanho de antes; voltou ao topo (roda, barra, controle): cresce.
+            // Só cresce se ainda tiver o que rolar, senão encolher e crescer ficariam se revezando
+            if (LibraryScroll.Offset.Y > 1) SetContinueBig(false);
+            else if (LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height > 1) SetContinueBig(true);
+        };
+        ContinueCard.Transitions = [new Avalonia.Animation.DoubleTransition { Property = HeightProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() }];
+        LibraryView.SizeChanged += (_, _) => { if (_continueBig) ContinueCard.Height = ContinueBigHeight(); };
         LibrarySearch.Watermark = T("Buscar port ou autor");
         LibrarySearch.PropertyChanged += (_, e) =>
         {
@@ -89,6 +102,7 @@ public partial class MainWindow
         LibraryView.IsVisible = true;
         PortScroll.IsVisible = false;
         LibraryScroll.Offset = new Vector(0, 0); // começa pelo último usado
+        SetContinueBig(true);
         NavHomeBtn.Classes.Set("selected", true);
         NavPortBtn.Classes.Set("selected", false);
         ApplySidebarVendor(); // um port aberto sem instalar sai da lista ao voltar para a biblioteca
@@ -322,7 +336,7 @@ public partial class MainWindow
             Child = new StackPanel
             {
                 Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5,
-                Children = { flag, new TextBlock { Text = compact ? "BR" : T("DESTAQUE BR"), TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.6, Foreground = new SolidColorBrush(Color.Parse("#FFDF00")), VerticalAlignment = VerticalAlignment.Center } },
+                Children = { flag, new TextBlock { Classes = { "brlabel" }, Text = compact ? "BR" : T("DESTAQUE BR"), TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.6, Foreground = new SolidColorBrush(Color.Parse("#FFDF00")), VerticalAlignment = VerticalAlignment.Center } },
             },
         };
     }
@@ -339,7 +353,7 @@ public partial class MainWindow
         var rest = new List<(string Port, bool Installed)>();
         foreach (var port in LibraryOrder())
         {
-            var installed = HasFolder && _settings.InstalledFor(_settings.GamePath, port) is not null;
+            var installed = HasFolder && _settings.InstalledFor(_settings.GamePath, port) is not null || _demoInstalled.Contains(port);
             var vendor = VendorOf(port);
             if (_libFilter == "installed" && !installed) continue;
             if (_libFilter is "nvidia" or "amd" && vendor != _libFilter && vendor != "both") continue;
@@ -517,6 +531,22 @@ public partial class MainWindow
     /// da arte do jogo (669 x 739, quase quadrada). Era uma fileira só, que mostrava 5 dos 29 ports e não tinha busca.
     /// </summary>
     private double _libRowH;
+
+    /// <summary>A altura do banner do "continuar jogando" depois de rolar (a de antes) e no topo da biblioteca (maior).</summary>
+    private const double ContinueSmall = 150;
+    private bool _continueBig = true;
+
+    /// <summary>No topo: um terço da biblioteca, entre 150 e 240 (numa janela pequena quase não muda).</summary>
+    private double ContinueBigHeight() =>
+        LibraryView.Bounds.Height > 0 ? Math.Clamp(Math.Round(LibraryView.Bounds.Height * 0.32), ContinueSmall, 240) : 210;
+
+    private void SetContinueBig(bool big)
+    {
+        if (_continueBig == big && ContinueCard.Height == (big ? ContinueBigHeight() : ContinueSmall)) return;
+        _continueBig = big;
+        ContinueCard.Height = big ? ContinueBigHeight() : ContinueSmall;
+    }
+
     private void SizeLibraryCovers()
     {
         const double gap = 12, bar = 10;
@@ -534,7 +564,9 @@ public partial class MainWindow
         var height = Math.Round(width * 0.72);
         // as fileiras enchem a altura certinho: a última que aparece termina na mesma linha do painel AGORA (antes um
         // cartão ficava cortado no meio, embaixo). A rolagem anda de fileira em fileira (InitLibrary), então continua assim
-        var viewH = LibraryScroll.Viewport.Height;
+        // as fileiras se ajustam à altura com o banner pequeno (o de depois de rolar): com ele grande, no topo, a última
+        // fileira fica um pouco para baixo, e os cartões não mudam de tamanho enquanto o banner encolhe ou cresce
+        var viewH = LibraryScroll.Viewport.Height - (ContinueCard.Bounds.Height > 0 ? ContinueSmall - ContinueCard.Bounds.Height : 0);
         if (viewH > 40)
         {
             var rows = Math.Max(1, Math.Round((viewH + 10) / (height + 10)));
@@ -546,6 +578,10 @@ public partial class MainWindow
         {
             c.Height = height;
             if (c.Parent is Button card) card.Width = width;
+            // o selo do destaque: com o INSTALADO e o ⋯ do lado, num cartão estreito (a barra lateral recolhida deixa os
+            // cartões com uns 150 px) só a bandeirinha cabe; antes o "BR" ficava cortado por baixo do INSTALADO
+            foreach (var label in c.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("brlabel")))
+                label.IsVisible = label.Text != "BR" || width >= 190;
         }
         // o cartão ANTIGOS, do tamanho de uma capa
         foreach (var tile in LibraryRow.Children.OfType<Button>().Where(b => !b.Classes.Contains("libcard")))
@@ -567,6 +603,9 @@ public partial class MainWindow
     public void DemoToggleSidebar() { _settings.SidebarOpen = !_settings.SidebarOpen; AnimateSidebar(); }
 
     /// <summary>Para as prévias: a biblioteca (com a barra lateral recolhida ou não).</summary>
+    /// <summary>Só na prévia: ports que aparecem como instalados na biblioteca.</summary>
+    private readonly HashSet<string> _demoInstalled = [];
+
     internal void DemoLibrary(bool collapsed)
     {
         _settings.SidebarOpen = !collapsed;

@@ -118,6 +118,8 @@ public partial class MainWindow
             return;
         }
         _padCombo = null;
+        // o teclado na tela aberto: X apaga, Y espaço, Start e B fecham (o resto anda e escolhe as teclas)
+        if (PadKeyboardButton(b)) { ShowPadHints(); return; }
 
         var layer = PadLayer();
         var main = layer == DesignRoot;
@@ -177,7 +179,7 @@ public partial class MainWindow
     /// <summary>O que dá para escolher na camada: botões, listas e caixas de marcar, visíveis e ligados.</summary>
     private static List<Control> PadTargets(Control layer) =>
         layer.GetVisualDescendants().OfType<Control>()
-            .Where(c => (c is Button or ComboBox or ToggleSwitch or Slider || PadActions.TryGetValue(c, out _))
+            .Where(c => (c is Button or ComboBox or ToggleSwitch or Slider or TextBox || PadActions.TryGetValue(c, out _))
                         && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable
                         && !(c.Name is { } n && PadSkip.Contains(n))
                         && c.FindAncestorOfType<ScrollBar>() is null
@@ -187,7 +189,7 @@ public partial class MainWindow
     private Control? PadFocused(Control layer)
     {
         var f = FocusManager?.GetFocusedElement() as Control;
-        while (f is not null && f is not (Button or ComboBox or ToggleSwitch or Slider) && !PadActions.TryGetValue(f, out _)) f = f.GetVisualParent() as Control;
+        while (f is not null && f is not (Button or ComboBox or ToggleSwitch or Slider or TextBox) && !PadActions.TryGetValue(f, out _)) f = f.GetVisualParent() as Control;
         return f is not null && f.GetVisualAncestors().Contains(layer) && f.IsEffectivelyVisible ? f : null;
     }
 
@@ -246,7 +248,12 @@ public partial class MainWindow
         }
         // dentro de uma lista com rolagem: fica nela enquanto houver o que escolher naquela direção (só sai no fim)
         var list = current.FindAncestorOfType<ScrollViewer>();
-        var best = (list is null ? null : Nearest(list)) ?? Nearest(null);
+        // ...quando o próximo dela está fora da tela (é preciso rolar até ele). Um que já aparece disputa com o resto da
+        // tela pela distância: antes o para cima da tela do port ia para um item da lista lá do outro lado e nunca chegava
+        // nas abas JOGAR/CONFIGURAR/MODS em cima
+        var inList = list is null ? null : Nearest(list);
+        var anywhere = Nearest(null);
+        var best = inList is not null && (anywhere is null || !InView(inList, list!)) ? inList : anywhere ?? inList;
         if (best is null && layer == DesignRoot && dir == PadButton.Left && !InSidebar(current))
             best = SelectedPortButton(); // não tem mais nada à esquerda: entra na lista dos ports, no escolhido
         else if (best is not null && layer == DesignRoot && dir == PadButton.Left && !InSidebar(current) && InSidebar(best))
@@ -259,7 +266,11 @@ public partial class MainWindow
             var bestScore = double.MaxValue;
             foreach (var t in targets)
             {
-                if (t == current || (only is not null && t.FindAncestorOfType<ScrollViewer>() != only) || Center(t, layer) is not { } to) continue;
+                var tList = t.FindAncestorOfType<ScrollViewer>();
+                if (t == current || (only is not null && tList != only) || Center(t, layer) is not { } to) continue;
+                // um item de outra lista, escondido fora da parte visível dela, não conta (descia do recolher para um port
+                // escondido da lista lateral, e não para a engrenagem logo abaixo)
+                if (tList is not null && tList != list && !PartlyInView(t, tList)) continue;
                 double dx = to.X - from.X, dy = to.Y - from.Y;
                 var ahead = dir switch { PadButton.Down => dy, PadButton.Up => -dy, PadButton.Right => dx, _ => -dx };
                 var side = dir is PadButton.Up or PadButton.Down ? Math.Abs(dx) : Math.Abs(dy);
@@ -270,6 +281,13 @@ public partial class MainWindow
             return found;
         }
     }
+
+    /// <summary>Se o item aparece inteiro na parte visível da lista (sem precisar rolar).</summary>
+    private static bool InView(Control c, ScrollViewer list) =>
+        c.TranslatePoint(default, list) is { } p && p.Y >= -1 && p.Y + c.Bounds.Height <= list.Viewport.Height + 1;
+
+    private static bool PartlyInView(Control c, ScrollViewer list) =>
+        c.TranslatePoint(default, list) is { } p && p.Y + c.Bounds.Height > 1 && p.Y < list.Viewport.Height - 1;
 
     private bool InSidebar(Control c) => c.GetVisualAncestors().Contains(Sidebar);
 
@@ -294,6 +312,10 @@ public partial class MainWindow
         if (!c.IsEffectivelyEnabled || !c.IsEffectivelyVisible) return;
         switch (c)
         {
+            case TextBox tb: // o controle não digita: abre o teclado na tela para esta caixa
+                tb.Focus(NavigationMethod.Directional);
+                OpenPadKeyboard(tb);
+                break;
             case ComboBox cb:
                 _padCombo = cb;
                 cb.IsDropDownOpen = true;
@@ -425,6 +447,61 @@ public partial class MainWindow
         return f is null ? "(nada)" : f.Name ?? (f as ContentControl)?.Content?.ToString() ?? f.GetType().Name;
     }
 
+    /// <summary>
+    /// Para a verificação da prévia (--check-pad): na tela aberta agora, anda com o direcional a partir do que o controle
+    /// escolhe primeiro, em todas as direções, e devolve o que dá para escolher na tela e mesmo assim nenhum caminho
+    /// alcança, mais as caixas de texto (o controle não digita). Também confere se o B fecha a janela de cima.
+    /// </summary>
+    public (int Total, List<string> Unreachable, List<string> TextBoxes, bool BackOk) PadAudit()
+    {
+        void Settle() { for (var i = 0; i < 3; i++) { Dispatcher.UIThread.RunJobs(); UpdateLayout(); } }
+        Settle();
+        var layer = PadLayer();
+        var texts = layer.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled && t.Bounds.Width > 0).Select(PadName).ToList();
+        if (PadTargets(layer).Count == 0) return (0, [], texts, true);
+        if (PadFocused(layer) is null) PadMove(layer, PadButton.Down);
+        Settle();
+        var seen = new HashSet<Control>();
+        var queue = new Queue<Control>();
+        if (PadFocused(layer) is { } first) { seen.Add(first); queue.Enqueue(first); }
+        while (queue.Count > 0 && seen.Count < 600)
+        {
+            var node = queue.Dequeue();
+            foreach (var dir in new[] { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right })
+            {
+                if (node is Slider && dir is PadButton.Left or PadButton.Right) continue; // muda o valor, não anda
+                if (!node.IsEffectivelyVisible || PadLayer() != layer) break;
+                // a rolagem volta ao topo e desce só até o item (quem chega nele vindo de cima)
+                foreach (var sv in layer.GetVisualDescendants().OfType<ScrollViewer>()) sv.Offset = default;
+                Settle();
+                PadFocus(node);
+                Settle();
+                PadMove(layer, dir);
+                Settle();
+                if (PadFocused(layer) is { } got && seen.Add(got)) queue.Enqueue(got);
+                if (Environment.GetEnvironmentVariable("LAUNCHERDORAFA_PADDEBUG") == "1") Console.WriteLine($"  {PadName(node)} {dir} -> {(PadFocused(layer) is { } g ? PadName(g) : "-")}");
+            }
+        }
+        var missing = PadTargets(layer).Where(t => !seen.Contains(t)).Select(PadName).ToList();
+        var total = PadTargets(layer).Count;
+        var backOk = true;
+        if (layer != DesignRoot)
+        {
+            PadBack();
+            Settle();
+            backOk = PadLayer() != layer;
+        }
+        return (total, missing, texts, backOk);
+    }
+
+    private static string PadName(Control c)
+    {
+        if (c.Name is { Length: > 0 } n) return n;
+        if (c is ContentControl { Content: string s }) return "\"" + s + "\"";
+        var text = c.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+        return c.GetType().Name + (text is null ? "" : " \"" + (text.Length > 40 ? text[..40] + "…" : text) + "\"");
+    }
+
     // ------------------------------------------------------------------ legenda dos botões
 
     private string _padHintsFor = "";
@@ -433,13 +510,14 @@ public partial class MainWindow
     private void ShowPadHints()
     {
         var layer = PadLayer();
-        var kind = _padCombo is { IsDropDownOpen: true } ? "combo" : layer == DesignRoot ? "main" : "overlay";
+        var kind = _padCombo is { IsDropDownOpen: true } ? "combo" : PadKeyboardOpen ? "keyboard" : layer == DesignRoot ? "main" : "overlay";
         if (kind != _padHintsFor)
         {
             _padHintsFor = kind;
             PadHintsList.Children.Clear();
             var hints = kind switch
             {
+                "keyboard" => new[] { ("A", T("Tecla"), "#5DC21E"), ("X", T("Apagar"), "#2F8FFF"), ("Y", T("Espaço"), "#F5C400"), ("☰", T("Pronto"), "#FFFFFF"), ("B", T("Fechar"), "#E63946") },
                 "combo" => new[] { ("✥", T("Escolher"), "#FFFFFF"), ("A", T("Confirmar"), "#5DC21E"), ("B", T("Fechar"), "#E63946") },
                 "main" => new[] { ("A", T("Escolher"), "#5DC21E"), ("☰", T("Jogar"), "#FFFFFF"), ("Y", T("Configurar"), "#F5C400"),
                                   ("X", T("Versões"), "#2F8FFF"), ("LT", T("Opções"), "#FFFFFF"), ("⧉", T("Pastas"), "#FFFFFF"), ("LB RB", T("Port"), "#FFFFFF") },
