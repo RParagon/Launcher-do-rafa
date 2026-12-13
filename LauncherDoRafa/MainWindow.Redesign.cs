@@ -111,7 +111,7 @@ public partial class MainWindow
     private void UpdateQuickAccess()
     {
         // três artes por port (as das telas, p37 em diante), trocando junto com o port
-        var k = Math.Max(0, Array.IndexOf(DefaultPortOrder, PortKey));
+        var k = Math.Max(0, StableArtIndex(PortKey));
         if (_qaArtFor != PortKey)
         {
             _qaArtFor = PortKey;

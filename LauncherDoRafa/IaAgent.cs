@@ -147,5 +147,12 @@ public sealed class IaAgent(IaClient client, IIaHost host, IaLimits? limits = nu
             await Delay(wait, ct);
             return await client.ChatAsync(ep, ctx, msgs, tools, ct);
         }
+        catch (IaError e) when (e.Code == "provedor" && ep.Provider.Proxy)
+        {
+            // o grátis do launcher falhou (provedor no limite ou fora): mais uma vez em instantes, já pelo próximo provedor
+            onEvent(new IaNoteEvent(Tr.T("A IA não respondeu: tentando de novo…")));
+            await Delay(TimeSpan.FromSeconds(3), ct);
+            return await client.ChatAsync(ep, ctx, msgs, tools, ct);
+        }
     }
 }

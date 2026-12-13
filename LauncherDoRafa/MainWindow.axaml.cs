@@ -9615,7 +9615,7 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoCoop(state == "coopsala");
                 break;
-            case "ia" or "iaconsentimento" or "iaconfig" or "iaacao" or "iaembreve": // a AJUDA (o assistente de IA), com o larp escolhido
+            case "ia" or "iaconsentimento" or "iaconfig" or "iaacao" or "iaembreve" or "iaerro": // a AJUDA (o assistente de IA), com o larp escolhido
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);

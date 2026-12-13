@@ -126,6 +126,7 @@ try
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
     ReviveTests.Run(Path.Combine(root, "revive"), Check);
+    ArtOrderTests.Run(Check);
     PlayersTests.Run(Path.Combine(root, "jogadores"), Check);
     SaveLayoutTests.Run(Path.Combine(root, "save-layout"), Check);
     DlssTests.Run(Path.Combine(root, "dlss"), Check);

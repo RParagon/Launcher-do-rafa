@@ -101,6 +101,9 @@ public sealed class IaError(string code, string message, TimeSpan? retryAfter = 
         // ainda não lançado (IA_LANCADO): o texto daqui, no idioma do launcher (o do servidor vem em português)
         if (proxy && code == "em_breve")
             return new IaError(code, Tr.T("O assistente de IA chega em breve."), retry, status);
+        // o servidor do launcher nem respondeu (o proxy da frente devolveu 502/503/504 sem o JSON dele)
+        if (proxy && code is null && status >= 500)
+            return new IaError("provedor", Tr.T("O assistente grátis não respondeu agora: muita gente usando ao mesmo tempo."), retry, status);
         if (proxy && code is { Length: > 0 })
             return new IaError(code, text.Length > 0 ? text : Tr.T("O assistente não respondeu agora. Tente de novo em instantes."), retry, status);
 

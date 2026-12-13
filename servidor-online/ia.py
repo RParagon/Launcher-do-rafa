@@ -36,6 +36,20 @@ URL_PADRAO = "https://openrouter.ai/api/v1"
 # Os gratuitos mudam sempre: confira lá e troque pela variável IA_MODELOS. O openrouter/free escolhe um gratuito sozinho.
 MODELOS_PADRAO = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free",
                   "openrouter/free"]
+# Outros provedores grátis (todos no formato da OpenAI): cada um com a sua chave no Easypanel. Com mais de um, o
+# servidor tenta na ordem e, quando um dá limite (429) ou cai, deixa ele de lado por um tempo e segue com o próximo.
+# Os modelos de cada um: IA_MODELOS_<ID> (ex.: IA_MODELOS_GROQ), separados por vírgula.
+PROVEDORES = {
+    "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1", ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]),
+    "cerebras": ("CEREBRAS_API_KEY", "https://api.cerebras.ai/v1", ["gpt-oss-120b", "llama-3.3-70b"]),
+    "gemini": ("GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai", ["gemini-2.5-flash", "gemini-2.5-flash-lite"]),
+    "openrouter": ("OPENROUTER_API_KEY", None, None),  # IA_BASE_URL e IA_MODELOS (os de antes)
+    "mistral": ("MISTRAL_API_KEY", "https://api.mistral.ai/v1", ["mistral-small-latest"]),
+}
+ORDEM_PADRAO = ["groq", "cerebras", "gemini", "openrouter", "mistral"]
+PAUSA_LIMITE = 60       # s fora depois de um 429 (o limite por minuto dos grátis)
+PAUSA_FALHA = 30        # s fora depois de todos os modelos dele falharem
+PAUSA_CHAVE = 3600      # s fora com a chave recusada (401/403)
 REFERER = "https://launcherdorafa.netlify.app"
 TITULO = "Launcher do Rafa"
 
@@ -46,8 +60,8 @@ MAX_SISTEMA = 16 * 1024
 MAX_FERRAMENTAS = 24
 MAX_TOKENS = 1200
 TEMPERATURA = 0.3
-TEMPO_MODELO = 60       # s por modelo
-PRAZO_TOTAL = 100       # s para o pedido inteiro (todos os modelos): o launcher não espera para sempre
+TEMPO_MODELO = 25       # s por modelo: um lento passa a vez para o próximo
+PRAZO_TOTAL = 55        # s para o pedido inteiro (todos os modelos): antes de o proxy da frente desistir (502)
 SIMULTANEOS = 8         # pedidos ao provedor ao mesmo tempo
 DIAS_GUARDADOS = 30     # o histórico de contas do painel
 
@@ -79,6 +93,7 @@ _lock = threading.Lock()
 _dados = {}             # o que vai para o arquivo (carregado na primeira vez)
 _carregado = [False]
 _vagas = threading.BoundedSemaphore(SIMULTANEOS)
+_pausa = {}             # provedor -> até quando fica de lado (limite ou queda)
 
 
 def _env_int(nome, padrao, minimo=0):
@@ -90,16 +105,28 @@ def _env_int(nome, padrao, minimo=0):
 
 def config():
     """As variáveis de agora (lidas a cada pedido: os testes e um restart mudam sem recarregar o módulo)."""
-    modelos = [m.strip() for m in os.environ.get("IA_MODELOS", "").split(",") if m.strip()] or list(MODELOS_PADRAO)
-    chave = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    def lista(nome, padrao):
+        return [m.strip() for m in os.environ.get(nome, "").split(",") if m.strip()][:8] or list(padrao)
+    ordem = [x.strip() for x in os.environ.get("IA_PROVEDORES", "").split(",") if x.strip() in PROVEDORES] or ORDEM_PADRAO
+    provedores = []
+    for pid in ordem:
+        env, base, modelos = PROVEDORES[pid]
+        chave = os.environ.get(env, "").strip()
+        if not chave:
+            continue
+        if pid == "openrouter":
+            base, modelos = (os.environ.get("IA_BASE_URL", "").strip() or URL_PADRAO), lista("IA_MODELOS", MODELOS_PADRAO)
+        else:
+            modelos = lista("IA_MODELOS_" + pid.upper(), modelos)
+        provedores.append({"id": pid, "base": base.rstrip("/"), "chave": chave, "modelos": modelos})
     desligado = os.environ.get("IA_DESLIGADO", "") == "1"
     return {
-        "chave": chave,
-        "ativo": bool(chave) and not desligado,
+        "chave": bool(provedores),
+        "provedores": provedores,
+        "ativo": bool(provedores) and not desligado,
         # o lançamento: até IA_LANCADO=1 o launcher mostra o "em breve" e o chat recusa (independente da chave)
         "lancado": os.environ.get("IA_LANCADO", "").strip() == "1",
-        "modelos": modelos[:8],
-        "base": (os.environ.get("IA_BASE_URL", "").strip() or URL_PADRAO).rstrip("/"),
+        "modelos": [m for p in provedores for m in p["modelos"]][:12] or lista("IA_MODELOS", MODELOS_PADRAO),
         "hora": _env_int("IA_LIMITE_HORA", 20, 1),
         "dia": _env_int("IA_LIMITE_DIA", 60, 1),
         # por internet (IP): uma casa com vários PCs passa; inventar códigos de PC para fugir do teto, não
@@ -135,7 +162,13 @@ def _fim_da_hora(agora):
 
 def _novo_dia():
     return {"pedidos": 0, "ok": 0, "erros": 0, "limitados": 0, "invalidos": 0, "sem_ferramentas": 0,
-            "ms": 0, "pcs": 0, "por_modelo": {}}
+            "ms": 0, "pcs": 0, "por_modelo": {}, "por_provedor": {}}
+
+
+def _conta_provedor(pid, campo):
+    """Chamar com o _lock na mão: ok, limite (429) ou erro de cada provedor no dia (o painel mostra)."""
+    d = _vira_o_dia(time.time()).setdefault("por_provedor", {}).setdefault(pid, {"ok": 0, "limite": 0, "erro": 0})
+    d[campo] = d.get(campo, 0) + 1
 
 
 def _carrega():
@@ -247,6 +280,8 @@ def painel():
         dias = [{"dia": d, **v} for d, v in sorted(_dados["dias"].items(), reverse=True)]
         return {"ativo": c["ativo"], "lancado": c["lancado"], "chave": bool(c["chave"]), "desligado": os.environ.get("IA_DESLIGADO", "") == "1",
                 "modelos": c["modelos"],
+                "provedores": [{"id": p["id"], "modelos": p["modelos"], "pausa": max(0, int(_pausa.get(p["id"], 0) - time.time()))}
+                               for p in c["provedores"]],
                 "limites": {"hora": c["hora"], "dia": c["dia"], "ip_hora": c["ip_hora"], "ip_dia": c["ip_dia"],
                             "global_dia": c["global"]},
                 "hoje": {"dia": _dados["dia"], **hoje, "global_usado": _dados["global"]},
@@ -419,59 +454,91 @@ def chat(data, ip):
         _vagas.release()
 
 
+def _pausa_provedor(pid, segundos):
+    with _lock:
+        _pausa[pid] = max(_pausa.get(pid, 0), time.time() + segundos)
+
+
 def _repassa(c, mensagens, tools, resta_hora, resta_dia, n_msgs):
-    url = c["base"] + "/chat/completions"
-    cab = {"Authorization": f"Bearer {c['chave']}", "Content-Type": "application/json", "HTTP-Referer": REFERER,
-           "X-Title": TITULO, "User-Agent": "LauncherDoRafaOnline/ia"}
     inicio = time.monotonic()
     tentativas = 0
     sem_ferramentas = False
-    for modelo in c["modelos"]:
-        com_tools = bool(tools)
-        while True:
-            resta = PRAZO_TOTAL - (time.monotonic() - inicio)
-            if resta < 3:
-                break
-            corpo = {"model": modelo, "messages": mensagens, "max_tokens": MAX_TOKENS, "temperature": TEMPERATURA}
-            if com_tools:
-                corpo["tools"] = tools
-                corpo["tool_choice"] = "auto"
-            tentativas += 1
-            t0 = time.monotonic()
-            try:
-                st, texto = http_post(url, cab, json.dumps(corpo, ensure_ascii=False).encode("utf-8"), min(TEMPO_MODELO, resta))
-            except (OSError, socket.timeout, ValueError) as e:
-                print(f"ia: {modelo} falhou ({type(e).__name__}) em {int((time.monotonic() - t0) * 1000)} ms", flush=True)
-                break
-            ms = int((time.monotonic() - t0) * 1000)
-            if st == 200:
+    # os que estão de pausa (limite ou queda há pouco) ficam por último: só se todos os outros falharem
+    agora = time.time()
+    fila = [p for p in c["provedores"] if _pausa.get(p["id"], 0) <= agora] + [p for p in c["provedores"] if _pausa.get(p["id"], 0) > agora]
+    for prov in fila:
+        url = prov["base"] + "/chat/completions"
+        cab = {"Authorization": f"Bearer {prov['chave']}", "Content-Type": "application/json", "User-Agent": "LauncherDoRafaOnline/ia"}
+        if prov["id"] == "openrouter":
+            cab.update({"HTTP-Referer": REFERER, "X-Title": TITULO})
+        proximo = False
+        for modelo in prov["modelos"]:
+            com_tools = bool(tools)
+            while True:
+                resta = PRAZO_TOTAL - (time.monotonic() - inicio)
+                if resta < 3:
+                    break
+                corpo = {"model": modelo, "messages": mensagens, "max_tokens": MAX_TOKENS, "temperature": TEMPERATURA}
+                if com_tools:
+                    corpo["tools"] = tools
+                    corpo["tool_choice"] = "auto"
+                tentativas += 1
+                t0 = time.monotonic()
                 try:
-                    saida = _recorta(json.loads(texto), modelo)
-                except ValueError:
-                    saida = None
-                if saida:
+                    st, texto = http_post(url, cab, json.dumps(corpo, ensure_ascii=False).encode("utf-8"), min(TEMPO_MODELO, resta))
+                except (OSError, socket.timeout, ValueError) as e:
+                    print(f"ia: {prov['id']}/{modelo} falhou ({type(e).__name__}) em {int((time.monotonic() - t0) * 1000)} ms", flush=True)
+                    break
+                ms = int((time.monotonic() - t0) * 1000)
+                if st == 200:
+                    try:
+                        saida = _recorta(json.loads(texto), modelo)
+                    except ValueError:
+                        saida = None
+                    if saida:
+                        with _lock:
+                            _carrega()
+                            dia = _vira_o_dia(time.time())
+                            dia["ok"] += 1
+                            dia["ms"] += int((time.monotonic() - inicio) * 1000)
+                            dia["sem_ferramentas"] += 1 if sem_ferramentas else 0
+                            dia["por_modelo"][saida["model"]] = dia["por_modelo"].get(saida["model"], 0) + 1
+                            _conta_provedor(prov["id"], "ok")
+                            _pausa.pop(prov["id"], None)
+                            _guarda()
+                        print(f"ia: ok provedor={prov['id']} modelo={saida['model']} ms={ms} total_ms={int((time.monotonic() - inicio) * 1000)} "
+                              f"mensagens={n_msgs} ferramentas={len(tools) if com_tools else 0} tentativas={tentativas}", flush=True)
+                        saida["restante_hora"], saida["restante_dia"] = resta_hora, resta_dia
+                        return 200, saida
+                    print(f"ia: {prov['id']}/{modelo} respondeu vazio em {ms} ms", flush=True)
+                    break
+                print(f"ia: {prov['id']}/{modelo} deu {st} em {ms} ms", flush=True)
+                if st in (401, 403):  # a chave deste provedor está errada: nenhum modelo dele vai aceitar
+                    _pausa_provedor(prov["id"], PAUSA_CHAVE)
+                    proximo = True
+                    break
+                if st == 429:
                     with _lock:
                         _carrega()
-                        dia = _vira_o_dia(time.time())
-                        dia["ok"] += 1
-                        dia["ms"] += int((time.monotonic() - inicio) * 1000)
-                        dia["sem_ferramentas"] += 1 if sem_ferramentas else 0
-                        dia["por_modelo"][saida["model"]] = dia["por_modelo"].get(saida["model"], 0) + 1
-                        _guarda()
-                    print(f"ia: ok modelo={saida['model']} ms={ms} total_ms={int((time.monotonic() - inicio) * 1000)} "
-                          f"mensagens={n_msgs} ferramentas={len(tools) if com_tools else 0} tentativas={tentativas}", flush=True)
-                    saida["restante_hora"], saida["restante_dia"] = resta_hora, resta_dia
-                    return 200, saida
-                print(f"ia: {modelo} respondeu vazio em {ms} ms", flush=True)
+                        _conta_provedor(prov["id"], "limite")
+                    # no OpenRouter o limite pode ser só daquele modelo grátis: tenta o próximo modelo dele
+                    if prov["id"] != "openrouter":
+                        _pausa_provedor(prov["id"], PAUSA_LIMITE)
+                        proximo = True
+                    break
+                if com_tools and st in (400, 404) and _fala_de_ferramentas(texto):
+                    com_tools = False  # este modelo não aceita ferramentas: mais uma vez sem elas
+                    sem_ferramentas = True
+                    continue
                 break
-            print(f"ia: {modelo} deu {st} em {ms} ms", flush=True)
-            if st == 401:  # a chave do servidor está errada: nenhum modelo vai aceitar
-                return _falhou(inicio, tentativas)
-            if com_tools and st in (400, 404) and _fala_de_ferramentas(texto):
-                com_tools = False  # este modelo não aceita ferramentas: mais uma vez sem elas
-                sem_ferramentas = True
-                continue
-            break
+            if proximo or PRAZO_TOTAL - (time.monotonic() - inicio) < 3:
+                break
+        else:
+            # nenhum modelo dele respondeu: de lado por um tempo
+            with _lock:
+                _carrega()
+                _conta_provedor(prov["id"], "erro")
+            _pausa_provedor(prov["id"], PAUSA_FALHA)
     return _falhou(inicio, tentativas)
 
 
@@ -489,3 +556,4 @@ def _reinicia():
     with _lock:
         _dados.clear()
         _carregado[0] = False
+        _pausa.clear()

@@ -567,12 +567,16 @@ public partial class MainWindow
                     FontSize = 11.5, Foreground = IaText2, TextWrapping = TextWrapping.Wrap,
                 });
             if (IaProviderNow.Proxy)
-            {
                 box.Children.Add(new TextBlock { Text = T("Para não esperar, use a sua própria chave grátis (OpenRouter, Groq ou Gemini) ou um modelo no PC: o limite fica só seu."), FontSize = 11.5, Foreground = IaMuted, TextWrapping = TextWrapping.Wrap });
-                var b = new Button { Classes = { "mklk" }, Content = T("Usar a minha chave grátis"), HorizontalAlignment = HorizontalAlignment.Left };
-                b.Click += (_, _) => OpenIaConfig(IaProviders.OpenRouterId);
-                box.Children.Add(b);
-            }
+        }
+        else if (e.Code == "rede" && IaEndpointFor(IaProviderNow).Local)
+        {
+            // o Ollama ou o LM Studio não respondeu: o passo a passo conferido, não só "confira se está aberto"
+            var guide = new Button { Classes = { "mk2", "sm" }, Content = T("Passo a passo da IA no PC"), HorizontalAlignment = HorizontalAlignment.Left };
+            guide.Click += (_, _) => AddIaLocalGuide();
+            var cfg = new Button { Classes = { "mklk" }, Content = T("Configurar provedores"), HorizontalAlignment = HorizontalAlignment.Left };
+            cfg.Click += (_, _) => OpenIaConfig();
+            box.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { guide, cfg } });
         }
         else if (e.Code is "chave" or "modelo" or "rede" && !IaProviderNow.Proxy)
         {
@@ -582,6 +586,9 @@ public partial class MainWindow
         }
         else if (e.Code == "sem_ferramentas")
             box.Children.Add(new TextBlock { Text = T("Este modelo não aceita ferramentas. Tente de novo: o launcher manda um diagnóstico pronto."), FontSize = 11, Foreground = IaMuted, TextWrapping = TextWrapping.Wrap });
+        // o grátis do launcher não respondeu: sempre um caminho (de novo, IA no PC, chave própria, Discord)
+        if (IaProviderNow.Proxy && e.Code is "provedor" or "rede" or "tempo" or "limite")
+            box.Children.Add(IaWhatNow(e));
         IaList.Children.Add(new Border
         {
             Background = new SolidColorBrush(Color.Parse("#1AFFD166")), BorderBrush = new SolidColorBrush(Color.Parse("#55FFD166")), BorderThickness = new Thickness(1),
@@ -622,6 +629,8 @@ public partial class MainWindow
         if (!IaConsented(p)) { _iaPending = text; ShowIaConsent(info: false); return; }
         if (IaMissingSetup(p) is { } missing) { AddIaNote(missing, link: true); return; }
         if (text.Length > 6000) text = text[..6000];
+        _iaLastText = text;
+        var historyBefore = _iaSession.History.Count;
         IaInput.Text = "";
         AddIaBubble(user: true, text);
         SetIaBusy(true);
@@ -661,7 +670,13 @@ public partial class MainWindow
             ApplyIaGate();
         }
         catch (OperationCanceledException) { SetIaBusy(false); AddIaNote(T("Cancelado.")); }
-        catch (IaError e) { SetIaBusy(false); AddIaError(e); }
+        catch (IaError e)
+        {
+            // a pergunta que não teve resposta sai da conversa: o TENTAR DE NOVO manda limpa, sem rodada pela metade
+            if (_iaSession.History.Count > historyBefore) _iaSession.History.RemoveRange(historyBefore, _iaSession.History.Count - historyBefore);
+            SetIaBusy(false);
+            AddIaError(e);
+        }
         catch (Exception ex) { SetIaBusy(false); AddIaError(new IaError("provedor", F("Deu um erro inesperado: {0}", IaPrivacy.StripSecrets(ex.Message)))); }
         finally
         {
@@ -884,6 +899,13 @@ public partial class MainWindow
                 p.Id == IaProviders.OpenRouterId ? T("Só os grátis (terminam em :free), os que usam ferramentas primeiro. Vazio = o primeiro da lista.")
                 : T("Vazio = o primeiro da lista do provedor. Dá para escrever outro."),
                 new StackPanel { Spacing = 6, Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { model, load } }, list } }));
+        }
+        if (p.Local)
+        {
+            var guide = new Button { Classes = { "mk2", "sm" }, Content = T("Passo a passo") };
+            guide.Click += (_, _) => { OpenIa(); AddIaLocalGuide(); };
+            IaConfigRows.Children.Add(Row(T("Instalar a IA no PC"),
+                T("O launcher confere se o Ollama está instalado e aberto e baixa o modelo certo para a sua placa."), guide));
         }
         var test = new Button { Classes = { "mk2", "sm" }, Content = T("Testar conexão") };
         _iaTestText = new TextBlock { FontSize = 11, Foreground = IaMuted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
@@ -1297,6 +1319,17 @@ public partial class MainWindow
         if (state != "iaconsentimento") _settings.IaConsent.Add(IaProviders.RafaId);
         OpenIa();
         if (state == "iaconsentimento") return;
+        if (state == "iaerro")
+        {
+            // o grátis não respondeu: o erro com o que fazer e o passo a passo da IA no PC
+            _iaLastText = T("Qual port é melhor para meu PC?");
+            AddIaBubble(true, _iaLastText);
+            AddIaToolRow(T("Olhou a placa, a memória e o Windows"), """{"placa":"NVIDIA GeForce RTX 3060","vram_gb":12}""");
+            AddIaError(new IaError("provedor", T("O assistente grátis não respondeu agora: muita gente usando ao mesmo tempo."), null, 502));
+            AddIaLocalGuide();
+            RefreshIaSide();
+            return;
+        }
         _iaSession.RestanteHora = 19; _iaSession.RestanteDia = 54; _iaSession.Model = "llama-3.3-70b";
         AddIaBubble(true, T("O jogo fecha ao abrir"));
         AddIaToolRow(T("Olhou as últimas partidas"), """{"partidas":[{"port":"larp","versao":"v1.2.6","minutos":0.4,"resultado":"caiu","erro_conhecido":"arquivos_jogo"}]}""");

@@ -447,6 +447,27 @@ static class IaTests
         catch (IaError x) { err = x; }
         check(err is { Code: "limite" } && err.RetryAfter == TimeSpan.FromSeconds(1380) && handler.Requests.Count == 1, "proxy: the hourly limit is shown, not retried");
 
+        // 5b) o grátis do launcher falhou (502 do servidor ou do proxy da frente, sem JSON): tenta mais uma vez sozinho
+        round = 0;
+        handler = new FakeHandler((_, _) => ++round == 1 ? (502, "<html>Bad Gateway</html>") : (200, Reply("Agora foi.")));
+        waited = TimeSpan.Zero;
+        var notes = new List<string>();
+        answer = await new IaAgent(new IaClient(handler), new FakeHost()) { Delay = (t, _) => { waited = t; return Task.CompletedTask; } }
+            .SendAsync(new IaSession(), rafa, Ctx, "oi", ev => { if (ev is IaNoteEvent n) notes.Add(n.Text); }, CancellationToken.None);
+        check(answer == "Agora foi." && waited == TimeSpan.FromSeconds(3) && handler.Requests.Count == 2 && notes.Count == 1, "proxy: a failed provider is retried once by itself");
+        err = null;
+        handler = new FakeHandler((_, _) => (502, "<html>Bad Gateway</html>"));
+        try { await new IaAgent(new IaClient(handler), new FakeHost()) { Delay = (_, _) => Task.CompletedTask }.SendAsync(new IaSession(), rafa, Ctx, "oi", _ => { }, CancellationToken.None); }
+        catch (IaError x) { err = x; }
+        check(err is { Code: "provedor" } && !err.Message.Contains("html", StringComparison.OrdinalIgnoreCase) && handler.Requests.Count == 2, "proxy: a gateway 502 shows a friendly message after the retry");
+
+        // 5c) a IA no PC: o modelo pela placa, o "já tem o modelo" e o progresso do download do Ollama
+        check(IaLocal.RecommendModel(8UL << 30) == "qwen3:8b" && IaLocal.RecommendModel(6UL << 30) == "qwen3:4b" && IaLocal.RecommendModel(0) == "qwen3:4b", "local AI: model picked by video memory");
+        check(IaLocal.HasModel(["qwen3:8b", "llama3.1:latest"], "llama3.1") && IaLocal.HasModel(["qwen3:8b"], "QWEN3:8b") && !IaLocal.HasModel(["qwen3:4b"], "qwen3:8b"), "local AI: installed model match");
+        check(IaLocal.ParseTags("""{"models":[{"name":"qwen3:8b","model":"qwen3:8b"},{"model":"x:1"}]}""").SequenceEqual(["qwen3:8b", "x:1"]) && IaLocal.ParseTags("lixo").Count == 0, "local AI: /api/tags read");
+        var pl = IaLocal.ParsePullLine("""{"status":"pulling abc","digest":"abc","total":200,"completed":50}""");
+        check(pl is { Fraction: 0.25, Error: null } && IaLocal.ParsePullLine("""{"error":"pull model manifest: file does not exist"}""") is { Error.Length: > 0 } && IaLocal.ParsePullLine("") is null, "local AI: pull progress and errors");
+
         // 6) o modelo que chama ferramentas sem parar: na 9ª rodada vai sem ferramentas e tem de responder
         round = 0;
         handler = new FakeHandler((_, body) =>

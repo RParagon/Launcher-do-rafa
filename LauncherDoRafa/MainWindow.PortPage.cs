@@ -172,7 +172,7 @@ public partial class MainWindow
     {
         // o Donnie com as artes dele (pedido do Rafa): o banner na página, na abertura e no "continuar jogando"
         if (key is Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) return "donnie-banner.jpg";
-        var order = DefaultPortOrder.Where(k => k is not (Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) && k != "nvidia").ToList();
+        var order = PortArtOrder.Where(k => k is not (Donnie.Key or Donnie.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) && k != "nvidia").ToList();
         var i = key == "nvidia" ? 0 : order.IndexOf(key) is var o and >= 0 ? o + 1 : -1;
         if (i < 0) { var h = 0; foreach (var c in key) h = (h * 31 + c) & 0x7FFFFFFF; i = 1 + h % (PortArtCount - 1); }
         return "art/" + PortArtFiles[i % PortArtCount] + ".jpg";
@@ -211,7 +211,7 @@ public partial class MainWindow
     /// <summary>A cor do port na lista (pela posição dele na ordem de sempre: vizinhos nunca repetem a cor).</summary>
     internal static string PortTileColor(string port)
     {
-        var i = Array.IndexOf(DefaultPortOrder, port);
+        var i = StableArtIndex(port);
         if (i < 0) i = port.Aggregate(0, (a, c) => a + c);
         return PortColors[i % PortColors.Length];
     }
@@ -451,6 +451,17 @@ public partial class MainWindow
     }
 
     /// <summary>A ordem de sempre (quando ainda não tem dados).</summary>
+    /// <summary>
+    /// A ordem que dá a arte, a cor e as imagens dos atalhos de cada port. NUNCA reordenar nem inserir no meio: port novo
+    /// entra só no FIM. Antes era a DefaultPortOrder, e cada port novo no meio dela empurrava a arte de todos os de depois
+    /// (na 4.5.1 o ReVIve deu ao VODKA a arte do larp DILIH). Até o xmem/LarpXmem é a ordem da 4.5.0, a das capas de sempre.
+    /// </summary>
+    public static readonly string[] PortArtOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key,
+        Revive.Key];
+    /// <summary>A posição fixa do port na PortArtOrder (-1 se não está nela).</summary>
+    public static int StableArtIndex(string port) => Array.IndexOf(PortArtOrder, port);
+    public static string PortArtFileFor(string key) => PortArtFile(key);
+
     private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", Revive.Key, OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
 
     /// <summary>

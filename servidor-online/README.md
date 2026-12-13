@@ -167,6 +167,23 @@ modelo, falhas do provedor, barrados pelo limite e os últimos dias.
 3. No Easypanel, app `online` → **Environment**: `OPENROUTER_API_KEY=sk-or-...` e `IA_LANCADO=1` → **Deploy**. A chave
    fica só no servidor (nunca no launcher nem no repositório).
 
+**Mais de um provedor (recomendado com muita gente online):** um só provedor grátis não aguenta centenas de pessoas
+(cada um tem limite por minuto e por dia). O servidor aceita várias chaves grátis e usa na ordem; quando um responde
+429 (limite) ou cai, fica de lado por um tempo (60 s / 30 s) e os pedidos seguem pelo próximo. Cada uma é só criar
+a conta e a chave, sem cartão:
+
+| Variável | Onde criar | Modelos padrão (troque com `IA_MODELOS_<ID>`) |
+|---|---|---|
+| `GROQ_API_KEY` | console.groq.com/keys | `llama-3.3-70b-versatile`, `openai/gpt-oss-120b` |
+| `CEREBRAS_API_KEY` | cloud.cerebras.ai (API Keys) | `gpt-oss-120b`, `llama-3.3-70b` |
+| `GEMINI_API_KEY` | aistudio.google.com/apikey | `gemini-2.5-flash`, `gemini-2.5-flash-lite` |
+| `OPENROUTER_API_KEY` | openrouter.ai/keys | `IA_MODELOS` (ver abaixo) |
+| `MISTRAL_API_KEY` | console.mistral.ai (plano grátis "Experiment") | `mistral-small-latest` |
+
+A ordem padrão é essa (`IA_PROVEDORES=groq,cerebras,gemini,openrouter,mistral` para trocar). Os nomes dos modelos e os
+limites grátis mudam: confira na página de cada um e veja no painel (aba Assistente IA → PROVEDORES) qual está
+respondendo, batendo no limite ou falhando. Com mais provedores, dá para subir o `IA_LIMITE_GLOBAL_DIA`.
+
 **Lançamento:** sem `IA_LANCADO=1` o assistente ainda não foi lançado: o launcher (4.0.4 em diante) mostra na página
 AJUDA o "Assistente de IA — em breve" (o que ele vai fazer) com o selo EM BREVE no menu, esconde a aba do assistente nas
 configurações e os botões "Perguntar à IA", e o `POST /api/ia/chat` responde 503 `em_breve` (nem launcher antigo nem

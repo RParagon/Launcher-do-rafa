@@ -652,7 +652,7 @@ public partial class MainWindow
         var sub = open ? T("Grave o port rodando no seu PC e mostre para a galera como fica na sua placa. MP4 até 300 MB.")
             : code == "pendente" ? T("Assim que for aprovado, ele aparece aqui para todo mundo.") : T("Valeu! Cada pessoa manda um por port.");
         var g = new Grid();
-        var art = new Image { Source = ArtThumbAt(PortArtCount + 9 + Math.Max(0, Array.IndexOf(DefaultPortOrder, PortKey)) % 30), Stretch = Stretch.UniformToFill, Opacity = 0.55 };
+        var art = new Image { Source = ArtThumbAt(PortArtCount + 9 + Math.Max(0, StableArtIndex(PortKey)) % 30), Stretch = Stretch.UniformToFill, Opacity = 0.55 };
         g.Children.Add(art);
         g.Children.Add(new Border
         {

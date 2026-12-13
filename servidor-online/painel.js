@@ -462,7 +462,7 @@ function viewWhiplash() {
 /** O assistente de IA do launcher (ia.py): só as contas do repasse gratuito, nada das conversas. */
 function viewIA() {
   const card = el("section", { class: "card" }, el("h2", { text: "ASSISTENTE IA" }),
-    el("p", { class: "small muted", text: "O repasse gratuito do assistente do launcher para o OpenRouter (a chave fica no servidor: OPENROUTER_API_KEY). Só contas: as conversas não são guardadas nem vão para o log. Pedidos = os que chegaram ao provedor (os que contam no limite)." }));
+    el("p", { class: "small muted", text: "O repasse gratuito do assistente do launcher para os provedores grátis (Groq, Cerebras, Gemini, OpenRouter, Mistral; as chaves ficam no servidor). Só contas: as conversas não são guardadas nem vão para o log. Pedidos = os que chegaram ao provedor (os que contam no limite)." }));
   const body = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
   card.append(body);
   fetch("/api/ia", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()).then(d => {
@@ -478,10 +478,21 @@ function viewIA() {
       kpi("FALHAS DO PROVEDOR", fmt(h.erros), "nenhum modelo respondeu"),
       kpi("BARRADOS", fmt(h.limitados), `limite: ${fmt(L.hora)}/hora e ${fmt(L.dia)}/dia por PC · ${fmt(h.invalidos)} pedidos inválidos`));
     const modelos = Object.entries(h.por_modelo || {}).sort((a, b) => b[1] - a[1]);
+    // cada provedor com chave: os de hoje e se está de pausa (limite ou queda há pouco)
+    const pp = h.por_provedor || {};
+    const provs = (d.provedores || []).map(p => ({ ...p, ...(pp[p.id] || { ok: 0, limite: 0, erro: 0 }) }));
     const dias = (d.dias || []).slice(0, 14);
     body.replaceChildren(
       el("p", { class: "small", text: `${estado} · modelos em ordem: ${(d.modelos || []).join(", ")}` }), kpis,
-      el("h2", { text: "HOJE POR MODELO", style: "margin-top:8px" }),
+      el("h2", { text: "PROVEDORES", style: "margin-top:8px" }),
+      provs.length ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
+        el("thead", {}, el("tr", {}, ["Provedor (em ordem)", "Respondeu hoje", "Limite (429)", "Falhou", "Agora"].map((t, i) => el("th", { class: i ? "n" : null, text: t })))),
+        el("tbody", {}, provs.map(p => el("tr", {}, el("td", { text: `${p.id} · ${p.modelos.join(", ")}` }),
+          ...[p.ok, p.limite, p.erro].map(v => el("td", { class: "n", text: fmt(v) })),
+          el("td", { class: "n", text: p.pausa ? `de lado por ${p.pausa} s` : "pronto" }))))))
+        : el("p", { class: "small muted", text: "Nenhuma chave: ponha GROQ_API_KEY, CEREBRAS_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY ou MISTRAL_API_KEY no Easypanel." }),
+      el("p", { class: "small muted", text: "Mais provedores = mais perguntas por dia de graça: quando um bate o limite, os pedidos seguem pelo próximo. A ordem: IA_PROVEDORES; os modelos: IA_MODELOS_GROQ, IA_MODELOS_GEMINI…" }),
+      el("h2", { text: "HOJE POR MODELO", style: "margin-top:16px" }),
       modelos.length ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" }, el("tbody", {},
         modelos.map(([m, n]) => el("tr", {}, el("td", { text: m }), el("td", { class: "n", text: fmt(n) }))))))
         : el("p", { class: "small muted", text: "Nenhuma resposta hoje." }),

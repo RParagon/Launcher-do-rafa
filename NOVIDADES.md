@@ -9,14 +9,20 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- MODS: três mods novos, todos instalados com um clique. GTA VI Spotify Radio põe o seu Spotify como uma estação na roda de rádios do carro. Local Achievements mostra conquistas com aviso e lista. Modmee Character Editor muda corpo, rosto, altura e cabelo, e precisa do VISE.
-- MOD MENU: o LDR Menu 1.6 traz destravar personagem, invisível, ninguém te nota, vida em dobro, efeito do tiro (explosivo, fogo, teleporte, empurrão) e tirar o procurado junto com a fama com a polícia.
-- MOD MENU: no veículo, reparo automático, me levar até o marcador, nitro e gasolina infinitos, luzes de emergência sem sirene e entrar em carro trancado. No mundo, revelar o mapa inteiro e ir para onde a câmera olha.
-- MOD MENU: "Sem ragdoll" (e o Modo Deus) agora funciona de verdade.
-- MOD MENU: Buscar, na página principal, acha qualquer opção do menu pelo nome.
+- MOD MENU: o LDR Menu 1.6 traz Buscar, na página principal, que acha qualquer opção do menu pelo nome.
 - MOD MENU: Teleporte > Interiores leva para dentro de 1.322 lugares com nome (lojas, boates, casas, o aeroporto). No mundo, abrir portas trancadas perto de você e abrir os lugares que a história ainda deixa fechados (menos a prisão e os esconderijos).
 - MOD MENU: no jogador, armas em qualquer lugar, trocar para o parceiro (Jason ou Lucia), virar a pessoa mais perto e mudar a fome e o cansaço.
 - MOD MENU: o teleporte a pé para o waypoint espera o chão de lá carregar, em vez de deixar o personagem cair pelo mapa, e uma guarda evita uma queda do jogo com NPCs sendo apagados.
+
+## v4.5.2 · 13/12/2026
+
+- MODS: três mods novos, todos instalados com um clique. GTA VI Spotify Radio põe o seu Spotify como uma estação na roda de rádios do carro. Local Achievements mostra conquistas com aviso e lista. Modmee Character Editor muda corpo, rosto, altura e cabelo, e precisa do VISE.
+- MOD MENU: o LDR Menu 1.5 traz destravar personagem, invisível, ninguém te nota, vida em dobro, efeito do tiro (explosivo, fogo, teleporte, empurrão) e tirar o procurado junto com a fama com a polícia.
+- MOD MENU: no veículo, reparo automático, me levar até o marcador, nitro e gasolina infinitos, luzes de emergência sem sirene e entrar em carro trancado. No mundo, revelar o mapa inteiro e ir para onde a câmera olha.
+- MOD MENU: "Sem ragdoll" (e o Modo Deus) agora funciona de verdade.
+- As capas dos ports voltaram a ser as de sempre (na 4.5.1, o port novo empurrou a imagem de todos: o VODKA estava com a do larp DILIH). Agora cada port tem a sua fixa, e port novo não muda mais as outras.
+- AJUDA: quando a IA grátis não responde, o launcher tenta de novo sozinho e, se não der, mostra o que fazer: TENTAR DE NOVO, usar a IA no seu PC, a sua chave grátis ou perguntar no Discord.
+- AJUDA: passo a passo da IA no seu PC (grátis, sem limite e nada sai do PC). O launcher confere se o Ollama está instalado e aberto e baixa o modelo certo para a sua placa, com o progresso.
 
 ## v4.5.1 · 13/12/2026
 

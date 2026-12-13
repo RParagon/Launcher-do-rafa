@@ -48,7 +48,8 @@ class Base(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="ia-teste-")
         self.env = patch.dict(os.environ, {"DATA_DIR": self.dir, "OPENROUTER_API_KEY": "sk-teste", "IA_MODELOS": "a,b,c",
                                            "IA_LIMITE_HORA": "20", "IA_LIMITE_DIA": "60", "IA_LIMITE_GLOBAL_DIA": "900",
-                                           "IA_DESLIGADO": "", "IA_LANCADO": "1", "IA_BASE_URL": "", "IA_LIMITE_IP_HORA": "", "IA_LIMITE_IP_DIA": ""})
+                                           "IA_DESLIGADO": "", "IA_LANCADO": "1", "IA_BASE_URL": "", "IA_LIMITE_IP_HORA": "", "IA_LIMITE_IP_DIA": "",
+                                           "GROQ_API_KEY": "", "CEREBRAS_API_KEY": "", "GEMINI_API_KEY": "", "MISTRAL_API_KEY": "", "IA_PROVEDORES": ""})
         self.env.start()
         ia._reinicia()
 
@@ -274,6 +275,46 @@ class Desligado(Base):
         self.assertEqual(ia.status()["modelos"], ia.MODELOS_PADRAO)
         self.assertEqual(ia.MODELOS_PADRAO[-1], "openrouter/free")
 
+
+class VariosProvedores(Base):
+    """Groq, Gemini e OpenRouter juntos: um no limite fica de lado um tempo e os pedidos seguem pelos outros."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ.update({"GROQ_API_KEY": "gsk-teste", "GEMINI_API_KEY": "g-teste", "IA_MODELOS_GROQ": "g1,g2", "IA_MODELOS_GEMINI": "m1"})
+
+    def test_ordem_e_config(self):
+        c = ia.config()
+        self.assertEqual([p["id"] for p in c["provedores"]], ["groq", "gemini", "openrouter"])
+        self.assertEqual(c["modelos"][:3], ["g1", "g2", "m1"])
+        os.environ["IA_PROVEDORES"] = "openrouter,groq"
+        self.assertEqual([p["id"] for p in ia.config()["provedores"]], ["openrouter", "groq"])
+
+    def test_limite_pula_o_provedor_e_pausa(self):
+        f = Falso({"g1": [(429, '{"error":"rate"}')], "m1": [resposta(modelo="m1")]})
+        st, obj = self.chat(f)
+        self.assertEqual((st, obj["model"]), (200, "m1"))
+        self.assertEqual([d["model"] for _, _, d, _ in f.pedidos], ["g1", "m1"])  # o g2 nem foi tentado (limite da conta)
+        self.assertTrue(f.pedidos[0][0].startswith("https://api.groq.com/openai/v1/"))
+        self.assertEqual(f.pedidos[0][1]["Authorization"], "Bearer gsk-teste")
+        # o próximo pedido já começa pelo Gemini (o Groq está de pausa)
+        f2 = Falso({"m1": [resposta(modelo="m1")], "g1": [resposta(modelo="g1")]})
+        self.assertEqual(self.chat(f2)[1]["model"], "m1")
+        self.assertEqual(f2.pedidos[0][2]["model"], "m1")
+        p = {x["id"]: x for x in ia.painel()["provedores"]}
+        self.assertTrue(p["groq"]["pausa"] > 0)
+        self.assertEqual(ia.painel()["hoje"]["por_provedor"]["groq"]["limite"], 1)
+
+    def test_todos_de_pausa_ainda_tenta(self):
+        for pid in ("groq", "gemini", "openrouter"):
+            ia._pausa_provedor(pid, 60)
+        f = Falso({"g1": [resposta(modelo="g1")]})
+        self.assertEqual(self.chat(f)[0], 200)
+
+    def test_chave_errada_de_um_passa_para_o_outro(self):
+        f = Falso({"g1": [(401, "")], "m1": [resposta(modelo="m1")]})
+        self.assertEqual(self.chat(f)[1]["model"], "m1")
+        self.assertEqual([d["model"] for _, _, d, _ in f.pedidos], ["g1", "m1"])
 
 class Http(Base):
     """Pelo servidor de verdade (online.Handler): os 413, o JSON quebrado, o chunked do .NET e o painel."""
