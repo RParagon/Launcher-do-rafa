@@ -137,7 +137,7 @@ pub(crate) fn vehicle_rows(sh: &SharedRef) -> Vec<Row> {
     alloc::vec![
         Row::toggle(t("Auto-repair"), s.novos.repair.is_some()).description(t("The vehicle you're in fixes itself as soon as it gets damaged.")),
         Row::toggle(t("Drive me to the waypoint"), s.novos.autopilot.is_some())
-            .description(t("Your character drives to the waypoint on their own. Turn it off (or steer hard) to take the wheel back.")),
+            .description(t("Your character drives to the waypoint on their own. Turn it off to take the wheel back.")),
     ]
 }
 

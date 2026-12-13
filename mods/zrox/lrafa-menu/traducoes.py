@@ -32,7 +32,7 @@ T = {
 "Where I'm looking": ("Para onde estou olhando", "A donde estoy mirando", "Куда я смотрю"),
 "You need to be the driver": ("Você precisa estar dirigindo", "Tienes que ir conduciendo", "Нужно быть за рулём"),
 "You've arrived": ("Você chegou", "Has llegado", "Вы прибыли"),
-"Your character drives to the waypoint on their own. Turn it off (or steer hard) to take the wheel back.": ("O personagem dirige sozinho até o marcador. Desligue (ou vire o volante com força) para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo (o gira fuerte) para retomar el volante.", "Персонаж сам едет к метке. Выключите (или резко рулите), чтобы снова вести самому."),
+"Your character drives to the waypoint on their own. Turn it off to take the wheel back.": ("O personagem dirige sozinho até o marcador. Desligue para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo para retomar el volante.", "Персонаж сам едет к метке. Выключите, чтобы снова вести самому."),
 "this game has no such command": ("este jogo não tem esse comando", "este juego no tiene ese comando", "в этой игре нет такой команды"),
 "{} vehicles allowed again": ("{} veículos liberados de novo", "{} vehículos permitidos de nuevo", "Снова разрешено транспорта: {}"),
 "Explosive": ("Explosivo", "Explosivo", "Взрывной"),

@@ -510,7 +510,7 @@ pub(crate) static TABLE: &[(&str, &str, &str, &str)] = &[
     ("You're not in a room", "Você não está numa sala", "No estás en una sala", "Вы не в комнате"),
     ("You've arrived", "Você chegou", "Has llegado", "Вы прибыли"),
     ("Your bodyguards go after the person closest to you.", "Seus guarda-costas vão para cima da pessoa mais perto de você.", "Tus guardaespaldas van a por la persona más cercana a ti.", "Телохранители нападают на ближайшего к вам человека."),
-    ("Your character drives to the waypoint on their own. Turn it off (or steer hard) to take the wheel back.", "O personagem dirige sozinho até o marcador. Desligue (ou vire o volante com força) para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo (o gira fuerte) para retomar el volante.", "Персонаж сам едет к метке. Выключите (или резко рулите), чтобы снова вести самому."),
+    ("Your character drives to the waypoint on their own. Turn it off to take the wheel back.", "O personagem dirige sozinho até o marcador. Desligue para voltar a dirigir.", "Tu personaje conduce solo hasta el marcador. Desactívalo para retomar el volante.", "Персонаж сам едет к метке. Выключите, чтобы снова вести самому."),
     ("Your friend has no place marked on the map", "O amigo não tem lugar marcado no mapa", "Tu amigo no tiene ningún lugar marcado en el mapa", "У друга нет метки на карте"),
     ("Your friend isn't driving", "O amigo não está dirigindo", "Tu amigo no está conduciendo", "Друг сейчас не за рулём"),
     ("Your friend isn't in the game yet", "O amigo ainda não está no jogo", "Tu amigo aún no está en el juego", "Друг ещё не в игре"),
