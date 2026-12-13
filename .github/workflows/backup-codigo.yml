@@ -63,6 +63,8 @@ jobs:
           - { port: port-gellhorn, url: 'https://github.com/luannzin/port-gellhorn' } # o larp AMD para PC fraco (port "gellhorn")
           - { port: revive, url: 'https://github.com/VictoryX-dev/Revive' } # o Project ReVIve, antes VictoryX (port "revive")
           - { port: sherex-amd, url: 'https://github.com/lyrio4148-code/Sherex-AMD' } # o motor do VODKA para Radeon (port "sherex")
+          - { port: vodka-rdna, url: 'https://github.com/VGLALALA/vodka-rdna' } # o VODKA para Radeon (port "vodkardna"; todos os branches e tags)
+          - { port: whiskey, url: 'https://github.com/nerofrizzy/Whiskey' } # o VODKA para 4K (port "whiskey"); o código de cada versão vai no whiskey-source.zip dos backups dele
           - { port: 4playerscoop, url: 'https://github.com/vyksav/4PlayersCoop' } # o co-op na mesma tela (port "coop4")
           - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy' }
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }

@@ -220,6 +220,20 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles 1.15.28 vira sherex-1.15.28).</summary>
     public string SherexMirrorTagPrefix { get; set; } = "sherex-";
 
+    // ---- Whiskey (nerofrizzy/Whiskey, o VODKA para 4K nativo nas NVIDIA RTX): o backup-whiskey.yml guarda aqui o pacote com os runtimes
+    public string WhiskeyOwner { get; set; } = "nerofrizzy";
+    public string WhiskeyRepo { get; set; } = "Whiskey";
+    public string WhiskeyAssetName { get; set; } = "whiskey-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v0.1.1 vira whiskey-v0.1.1).</summary>
+    public string WhiskeyMirrorTagPrefix { get; set; } = "whiskey-";
+
+    // ---- VODKA RDNA (VGLALALA/vodka-rdna, o VODKA para Radeon): o backup-vodkardna.yml guarda aqui o pacote com os shaders e os runtimes
+    public string VodkaRdnaOwner { get; set; } = "VGLALALA";
+    public string VodkaRdnaRepo { get; set; } = "vodka-rdna";
+    public string VodkaRdnaAssetName { get; set; } = "vodkardna-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v1.4.0 vira vodkardna-v1.4.0).</summary>
+    public string VodkaRdnaMirrorTagPrefix { get; set; } = "vodkardna-";
+
     // ---- Port Gellhorn (luannzin/port-gellhorn, o larp AMD para PC fraco): o backup-gellhorn.yml guarda aqui o motor
     // deles (engine-v<versão>) com o D3D12 da Microsoft, que o zip deles não traz (o launcher deles baixa do nuget.org)
     public string GellhornOwner { get; set; } = "luannzin";

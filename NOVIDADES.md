@@ -9,6 +9,12 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Sherex AMD e VODKA: nova opção em CONFIGURAR > CONTROLES, "Teclado e mouse". No padrão continua o truekeys (as suas teclas da tela TECLAS); "Do próprio jogo" usa o teclado e mouse do motor do VODKA, com as teclas no F10 > Controles, o mesmo do launcher do Sherex. Para quem o mouse não virava a câmera com o truekeys.
+- Reportar problema: o log do truekeys vai junto, para dar para ver por que o mouse ou as teclas não funcionaram.
+- Sherex AMD: o launcher não desliga mais à força o teclado e o mouse do próprio Sherex. Isso só acontece quando um truekeys novo entra na partida; sem o truekeys, ou com um antigo, o teclado e o mouse voltam a funcionar.
+- Port novo: Whiskey (nerofrizzy), para placas NVIDIA. É o motor do VODKA com outro nome: mesmas opções, truekeys, mods e saves separados na pasta whiskey.
+- Port novo: VODKA RDNA (VGLALALA), o VODKA feito para placas AMD Radeon (RDNA), com FSR e ray tracing por hardware. O launcher baixa os shaders e o que falta junto.
+
 ## v4.5.4 · 13/12/2026
 
 - VODKA e Sherex com o truekeys: o teclado volta a funcionar para quem tinha um truekeys antigo (WASD sem andar e tudo "(off)" no F10). O launcher agora atualiza o truekeys sozinho ao clicar em JOGAR, e só desliga o teclado próprio do VODKA quando o truekeys instalado já sabe assumir sozinho.

@@ -324,6 +324,8 @@ static class PortwatchTests
         Put(game, "vodka/larp.exe", "x"); // um larp.exe solto na pasta não conta
         check(vodka.Exe(game, null) == vexe && LarpPort.PackageDir(vexe) == Path.Combine(game, "vodka"), "VODKA: finds vodka.exe at the package root");
         var vp = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_FPS"] = "40" });
+        check(!vp.Environment.ContainsKey("LARP_MNK") && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" }).Environment["LARP_MNK"] == "1",
+              "VODKA: its bindings.ini decides by default; 'the game's own' forces its keyboard mode on");
         // report 104: a resolução, o V-Sync, o idioma, a faixa e o painel do launcher do VODKA (só na abertura do jogo)
         var vo = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720", ["LP_VSYNC"] = "1", ["LP_LANG"] = "pt-BR", ["LP_BANNER"] = "hide", ["LP_OVERLAY"] = "1" });
         check(vo.Environment["LARP_RESOLUTION"] == "1280x720" && vo.Environment["LARP_VSYNC"] == "1" && vo.Environment["LARP_GAME_LANGUAGE"] == "pt-BR"
@@ -535,11 +537,50 @@ static class PortwatchTests
         check(string.Join(' ', shp2.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 3000 --" && shp2.Environment["LARP_FSR_VERSION"] == "3"
               && shp2.Environment["LARP_RESOLUTION"] == "2560x1440" && shp2.Environment["LARP_GAME_LANGUAGE"] == "pt-BR" && !shp2.Environment.ContainsKey("LARP_LANGUAGE"),
               "Sherex: CONFIGURAR wins over the .cmd's defaults: " + string.Join(' ', shp2.ArgumentList));
+        // teclado e mouse (Discord, 13/12: o mouse não virava a câmera no Sherex): o LARP_MNK=0 do .cmd não é mais forçado
+        // (sem truekeys, ou com um antigo, o Sherex ficava sem teclado e mouse); ele só vem do truekeys novo (TrueKeys.Env),
+        // e "do próprio jogo" liga o modo do motor, como o launcher do Sherex
+        var shOwn = sh.PlayInfo(shexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" });
+        check(!shp.Environment.ContainsKey("LARP_MNK") && !Larp.SherexDefaults.Any(d => d.Name == "LARP_MNK") && shOwn.Environment["LARP_MNK"] == "1" && sh.Options.Any(o => o.Var == "LP_KBM")
+              && Larp.VodkaPort.Options.Any(o => o.Var == "LP_KBM") && !Larp.Of(Larp.GellhornKey).Options.Any(o => o.Var == "LP_KBM"),
+              "Sherex and VODKA: keyboard and mouse by truekeys (LARP_MNK=0) or the engine's own (LARP_MNK=1)");
         check(sh.HeapWanted(new Dictionary<string, string>()) is null && !sh.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS")
               && !sh.Options.Any(o => o.Values.Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal))), "Sherex: nothing of NVIDIA's");
         var shsrc = PortSource.Sherex(new Config());
         check(shsrc.MirrorOnly && shsrc.SubDir == "sherex-amd" && shsrc.ExeName == "vodka.exe" && shsrc.MirrorPrefix == "sherex-"
               && !shsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix, StringComparison.Ordinal), "Sherex: installs from its own backups");
+
+        // Whiskey (nerofrizzy/Whiskey): o VODKA renomeado, whiskey.exe na raiz, tudo o mais do VODKA
+        var wk = Larp.Of(Larp.WhiskeyKey);
+        check(Larp.Is(Larp.WhiskeyKey) && wk == Larp.WhiskeyPort && wk.Vodka && wk.Whiskey && wk.Nvidia && !wk.VodkaRdna && wk.ExeFile == "whiskey.exe"
+              && Path.GetFileName(wk.DefaultHome) == "whiskey" && wk.Options == Larp.VodkaOptions && TrueKeys.UsesVodkaEngine(Larp.WhiskeyKey),
+              "Whiskey: its own port on the VODKA engine, whiskey.exe, %LOCALAPPDATA%\\whiskey, VODKA's options");
+        var wkexe = Path.Combine(game, "whiskey", "whiskey.exe");
+        Put(game, "whiskey/whiskey.exe", "x");
+        check(wk.Exe(game, null) == wkexe, "Whiskey: finds whiskey\\whiskey.exe (not the VODKA beside it)");
+        var wkp = wk.PlayInfo(wkexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" });
+        check(wkp.ArgumentList[0] == "run" && wkp.Environment["LARP_DATA_DIR"] == wk.DataDir && wkp.Environment["LARP_MNK"] == "1"
+              && !wkp.Environment.ContainsKey("LARP_RT") && wkp.Environment["NO_COLOR"] == "1", "Whiskey: opens like the VODKA");
+        var wksrc = PortSource.Whiskey(new Config());
+        check(wksrc.MirrorOnly && wksrc.SubDir == "whiskey" && wksrc.ExeName == "whiskey.exe" && wksrc.MirrorPrefix == "whiskey-", "Whiskey: installs from its own backups");
+
+        // VODKA RDNA (VGLALALA/vodka-rdna): o VODKA para Radeon, vodka.exe, sem nada da NVIDIA, ray tracing em hardware
+        var rd = Larp.Of(Larp.VodkaRdnaKey);
+        check(Larp.Is(Larp.VodkaRdnaKey) && rd == Larp.VodkaRdnaPort && rd.Vodka && rd.VodkaRdna && !rd.Nvidia && !rd.Whiskey && rd.ExeFile == "vodka.exe"
+              && Path.GetFileName(rd.DefaultHome) == "vodka-rdna" && TrueKeys.UsesVodkaEngine(Larp.VodkaRdnaKey), "VODKA RDNA: its own port on the VODKA engine, vodka.exe, %LOCALAPPDATA%\\vodka-rdna");
+        check(rd.Options.Any(o => o.Var == "LP_FSRVER") && rd.Options.Any(o => o.Var == "LP_KBM") && !rd.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS")
+              && !rd.Options.Any(o => o.Values.Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal))) && rd.HeapWanted(new Dictionary<string, string>()) is null,
+              "VODKA RDNA: FSR options, nothing of NVIDIA's");
+        var rdexe = Path.Combine(game, "vodka-rdna", "vodka.exe");
+        Put(game, "vodka-rdna/vodka.exe", "x");
+        check(rd.Exe(game, null) == rdexe, "VODKA RDNA: finds vodka-rdna\\vodka.exe (not the VODKA's)");
+        var rdp = rd.PlayInfo(rdexe, game, new Dictionary<string, string> { ["LP_FSRVER"] = "3.1" });
+        check(rdp.Environment["LARP_RT"] == "hardware" && rdp.Environment["LARP_FSR_VERSION"] == "3" && !rdp.Environment.ContainsKey("LARP_DLSS_PATH")
+              && rdp.Environment["LARP_FSR_PATH"] == Path.Combine(game, "vodka-rdna", "fsr") && !rdp.Environment.ContainsKey("LARP_MNK"),
+              "VODKA RDNA: hardware ray tracing, FSR, no DLSS path when the package has none");
+        var rdsrc = PortSource.VodkaRdna(new Config());
+        check(rdsrc.MirrorOnly && rdsrc.SubDir == "vodka-rdna" && rdsrc.ExeName == "vodka.exe" && rdsrc.MirrorPrefix == "vodkardna-"
+              && !rdsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix + "v", StringComparison.Ordinal), "VODKA RDNA: installs from its own backups");
 
         // Port Gellhorn (luannzin/port-gellhorn): o larp.exe na raiz, com o preset do pacote, como o play.rs deles
         var gh = Larp.Of(Larp.GellhornKey);

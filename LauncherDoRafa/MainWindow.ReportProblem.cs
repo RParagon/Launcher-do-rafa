@@ -188,6 +188,13 @@ public partial class MainWindow
         // linhas do jogo vão para esse arquivo), e o report chegava sem o motivo da queda (reports #16 a #20, 03/12)
         if (PortPlayLog(port) is { } play)
             sb.Append($"\n\n===== log da partida ({Path.GetFileName(play)}) =====\n").Append(ErrorReports.Tail(play));
+        // o log do truekeys (ao lado do jogo): diz se o mouse chegou a ele (MOUSE ...) e o que achou do port. Sem ele não dava
+        // para ver por que a câmera não virava no Sherex (Discord, 13/12)
+        if (TrueKeysRunLog() is { } tk)
+        {
+            var tkText = ErrorReports.Tail(tk);
+            sb.Append($"\n\n===== truekeys ({Path.GetFileName(tk)}) =====\n").Append(tkText.Length > 60_000 ? tkText[^60_000..] : tkText);
+        }
         if (_settings.ModMenuOn)
             foreach (var file in ModLogs(port))
             {
@@ -196,6 +203,18 @@ public partial class MainWindow
             }
         var text = ErrorReports.Redact(sb.ToString());
         return text.Length > 400_000 ? text[^400_000..] : text;
+    }
+
+    /// <summary>O truekeys-run&lt;N&gt;.log mais novo da pasta do jogo, dos últimos 3 dias, com o truekeys ligado. null = não tem.</summary>
+    private string? TrueKeysRunLog()
+    {
+        if (!HasFolder || _settings.TrueKeys.Length == 0) return null;
+        try
+        {
+            return new DirectoryInfo(_settings.GamePath).EnumerateFiles("truekeys-run*.log")
+                .Where(f => f.LastWriteTime > DateTime.Now.AddDays(-3)).OrderByDescending(f => f.LastWriteTime).FirstOrDefault()?.FullName;
+        }
+        catch { return null; }
     }
 
     /// <summary>Os logs do mod menu escolhido que existem: o shvi.log (Menu do Rafa), ou o zrox_rafa.log / lrafa_menu.log e o

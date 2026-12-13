@@ -428,5 +428,8 @@
  "Deitar no chão e atirar deitado.": "روی زمین دراز کشیدن و تیراندازی در حالت درازکش.",
  "Combate": "مبارزه",
  "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.": "FPS، زمان هر فریم و حافظهٔ گرافیک در گوشهٔ صفحه، و تست‌های عملکرد.",
- "Desempenho": "عملکرد"
+ "Desempenho": "عملکرد",
+ "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.": "VODKA ساخته‌شده برای بازی در 4K بومی با ری‌تریسینگ روی کارت‌های NVIDIA RTX: شیدرهای خودش روی موتور VODKA v0.7.0، با DLSS و تولید فریم.",
+ "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.": "VODKA ساخته‌شده برای اجرا روی کارت‌های AMD Radeon، با FSR و ری‌تریسینگ سخت‌افزاری. هنوز در ابتدای راه: روی RX 7900 XTX آزمایش شده.",
+ "4K": "4K"
 }

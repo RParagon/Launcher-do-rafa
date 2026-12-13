@@ -428,5 +428,8 @@
  "Deitar no chão e atirar deitado.": "Go prone and shoot lying down.",
  "Combate": "Combat",
  "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.": "FPS, frame time and video memory in a corner of the screen, plus performance tests.",
- "Desempenho": "Performance"
+ "Desempenho": "Performance",
+ "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.": "VODKA made for native 4K with ray tracing on NVIDIA RTX cards: its own shaders on the VODKA v0.7.0 engine, with DLSS and frame generation.",
+ "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.": "VODKA made to run on AMD Radeon cards, with FSR and hardware ray tracing. Still early: tested on an RX 7900 XTX.",
+ "4K": "4K"
 }

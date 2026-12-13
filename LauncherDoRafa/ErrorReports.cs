@@ -401,9 +401,9 @@ public static class ErrorReports
     {
         if (crash is null) return known;
         var main = MainGpuOf(gpuFull);
-        if (port == Larp.VodkaKey && (main.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || main.Contains("AMD", StringComparison.OrdinalIgnoreCase))
+        if (port is Larp.VodkaKey or Larp.WhiskeyKey && (main.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || main.Contains("AMD", StringComparison.OrdinalIgnoreCase))
             && !main.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-            return new KnownProblem("vodka_placa_errada", Tr.T("O VODKA é feito só para placas NVIDIA, e a sua é AMD (Radeon): nela o driver cai ao montar os shaders. O Sherex AMD é o mesmo motor do VODKA, feito para Radeon: troque para ele."),
+            return new KnownProblem("vodka_placa_errada", port == Larp.WhiskeyKey ? Tr.T("O Whiskey é o VODKA feito só para placas NVIDIA, e a sua é AMD (Radeon): nela o driver cai ao montar os shaders. O Sherex AMD é o mesmo motor do VODKA, feito para Radeon: troque para ele.") : Tr.T("O VODKA é feito só para placas NVIDIA, e a sua é AMD (Radeon): nela o driver cai ao montar os shaders. O Sherex AMD é o mesmo motor do VODKA, feito para Radeon: troque para ele."),
                 FixAction.ChangePort, Tr.T("TROCAR PARA O SHEREX AMD")) { PortTarget = Larp.SherexKey };
         if (port == OldWolf.Key && known?.Code == "placa_sem_barreiras")
             return known with

@@ -767,6 +767,14 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Sherex(Config c) =>
         new(c.SherexOwner, c.SherexRepo, c.SherexAssetName, LauncherDoRafa.Larp.VodkaExeName, c.SherexMirrorTagPrefix, LauncherDoRafa.Larp.SherexPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Whiskey fica em &lt;pasta do jogo&gt;\whiskey (o zip traz o whiskey.exe na raiz, com os runtimes ao lado).</summary>
+    public static PortSource Whiskey(Config c) =>
+        new(c.WhiskeyOwner, c.WhiskeyRepo, c.WhiskeyAssetName, LauncherDoRafa.Larp.WhiskeyExeName, c.WhiskeyMirrorTagPrefix, LauncherDoRafa.Larp.WhiskeyPort.Folder) { MirrorOnly = true };
+
+    /// <summary>O VODKA RDNA fica em &lt;pasta do jogo&gt;\vodka-rdna (o zip traz o vodka.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
+    public static PortSource VodkaRdna(Config c) =>
+        new(c.VodkaRdnaOwner, c.VodkaRdnaRepo, c.VodkaRdnaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaRdnaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaRdnaPort.Folder) { MirrorOnly = true };
+
     /// <summary>O Port Gellhorn fica em &lt;pasta do jogo&gt;\port-gellhorn (o zip traz o larp.exe na raiz, com fsr, shader-replace, presets e D3D12 ao lado).</summary>
     public static PortSource Gellhorn(Config c) =>
         new(c.GellhornOwner, c.GellhornRepo, c.GellhornAssetName, LauncherDoRafa.Larp.ExeName, c.GellhornMirrorTagPrefix, LauncherDoRafa.Larp.GellhornPort.Folder) { MirrorOnly = true };
