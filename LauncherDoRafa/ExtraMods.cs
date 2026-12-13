@@ -116,6 +116,18 @@ public static class ExtraMods
     private static readonly Recipe Lightbar = new(@"^lightbar\.luau$", [new("lightbar.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/lightbar.luau")],
         "No jogo: o botão da sirene, num carro de polícia.");
 
+    // Os três da lista do PortWatch de 13/12/2026 (lidos no código e no README de cada um). O zip pode vir com uma pasta por
+    // fora ou não: os dois passos de cada um cobrem os dois jeitos (só um deles acha arquivos).
+    private static readonly Recipe ViRadio = InMods(@"^vi_radio\.zip$", "vi_radio.asi",
+        "No carro: a estação \"Spotify\" aparece na roda de rádios. O Spotify precisa estar aberto no PC.");
+    private static readonly Recipe Achievements = new(@"^local-achievements-.+\.zip$",
+        [new("mods/local_achievements.dll", Place.Mods), new("*/mods/local_achievements.dll", Place.Mods)],
+        [(Place.Mods, "local_achievements.dll")], "No jogo: F7 abre a lista (controle: botão Xbox).");
+    private static readonly Recipe Modmee = new(@"^ModmeeCharacterEditor-.+\.zip$",
+        [new("plugins/", Place.Bin, "plugins"), new("*/plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/modmee.asi"), (Place.Bin, "plugins/modmee_core/modmee_core.dll")],
+        "No jogo: F5 (controle: segure RB e aperte a seta para a direita).");
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -158,7 +170,7 @@ public static class ExtraMods
         new("spotify-radio", "Spotify Radio", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
             "A música do seu PC toca no rádio do carro, com a capa e o nome da faixa na tela.", "",
             InMods(@"^SpotifyRadio-.+\.zip$", "*/SpotifyRadio.asi", "No Kerosene: Addons > Spotify Radio > Enabled. Com o rádio do carro desligado, toca a sua música."),
-            null, [], ["kerosene"]),
+            null, ["vi-radio"], ["kerosene"]),
         new("flying-cars", "Flying Cars", "iMex6K", "iMex6K", "FlyingCarsGTAVI", "v",
             "Carros que voam como no truque do San Andreas.", "", FlyingCars, FlyingCars, [], ["vise"]),
         new("quicksilver", "QuicksilverVI", "ApolloVulpez", "ApolloVulpez", "QuicksilverVI", "v",
@@ -170,6 +182,16 @@ public static class ExtraMods
             "Use um save separado: ele muda o que a história permite.", OpenInteriors, OpenInteriors, [], ["vise"]),
         new("lightbar", "Lightbar", "keiranross", "keiranross", "lightbar", "v",
             "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, [], ["vise"]),
+        new("vi-radio", "GTA VI Spotify Radio", "c4k3ss", "c4k3ss", "GTA-VI-Spotify-Radio", "v",
+            "O seu Spotify vira uma estação de verdade na roda de rádios do carro, com o nome da música e a capa, no volume do jogo.",
+            "Ele se atualiza sozinho pelo GitHub do autor quando o jogo abre.",
+            ViRadio, ViRadio, ["spotify-radio"]),
+        new("local-achievements", "Local Achievements", "Kindeeer", "Kindeeer", "local-achievements", "v",
+            "Conquistas do jogo no PC: aviso com som quando você desbloqueia uma, e a lista com o progresso. Tudo fica no seu PC.", "",
+            Achievements, Achievements, []),
+        new("modmee", "Modmee Character Editor", "Modmee", "Modmee", "modmee-character-editor", "v",
+            "Editor de personagem: corpo, rosto, altura e cabelo do Jason, da Lucia ou de outra pessoa, com personagens salvos.", "",
+            Modmee, Modmee, [], ["vise"]),
         // o multiplayer do sixm (a página SERVIDORES, Sixm.cs): as duas DLLs do zip dele, soltas na "mods". O sixm_host.dll faz o
         // papel da API de mods que o larp comum não tem; só nos ports do larp (a ponte acha o jogo do jeito do larp: os do VIctory
         // e o Donnie ficam de fora até alguém conferir). Ele mesmo se atualiza pelas releases assinadas do autor (docs/UPDATES.md
