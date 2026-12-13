@@ -53,7 +53,7 @@ public partial class MainWindow
                 catch (Exception ex) { Debug.WriteLine($"truekeys: host_pad não voltou para ignore: {ex.Message}"); }
                 // o F10 do VODKA mostra as teclas dele "(off)" com o truekeys: é assim mesmo, e o jeito de voltar fica dito
                 return TrueKeys.UsesVodkaEngine(PortKey) && TrueKeys.KnowsVodka(_settings.TrueKeysTag)
-                    ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo. Se o mouse não virar a câmera, escolha em CONFIGURAR > CONTROLES o teclado e mouse do próprio jogo.", PortName(PortKey))
+                    ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo.", PortName(PortKey))
                     : null;
             }
             if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));

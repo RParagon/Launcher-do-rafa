@@ -537,10 +537,11 @@ static class PortwatchTests
         check(string.Join(' ', shp2.ArgumentList.Skip(2)) == "--execute --console series-x --stream-budget 3000 --" && shp2.Environment["LARP_FSR_VERSION"] == "3"
               && shp2.Environment["LARP_RESOLUTION"] == "2560x1440" && shp2.Environment["LARP_GAME_LANGUAGE"] == "pt-BR" && !shp2.Environment.ContainsKey("LARP_LANGUAGE"),
               "Sherex: CONFIGURAR wins over the .cmd's defaults: " + string.Join(' ', shp2.ArgumentList));
-        // teclado e mouse (Discord, 13/12: com o truekeys o mouse não virava a câmera no Sherex): no padrão fica o LARP_MNK=0
-        // do .cmd (o truekeys cuida); "do próprio jogo" liga o modo do motor, como o launcher do Sherex
+        // teclado e mouse (Discord, 13/12: o mouse não virava a câmera no Sherex): o LARP_MNK=0 do .cmd não é mais forçado
+        // (sem truekeys, ou com um antigo, o Sherex ficava sem teclado e mouse); ele só vem do truekeys novo (TrueKeys.Env),
+        // e "do próprio jogo" liga o modo do motor, como o launcher do Sherex
         var shOwn = sh.PlayInfo(shexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" });
-        check(shp.Environment["LARP_MNK"] == "0" && shOwn.Environment["LARP_MNK"] == "1" && sh.Options.Any(o => o.Var == "LP_KBM")
+        check(!shp.Environment.ContainsKey("LARP_MNK") && !Larp.SherexDefaults.Any(d => d.Name == "LARP_MNK") && shOwn.Environment["LARP_MNK"] == "1" && sh.Options.Any(o => o.Var == "LP_KBM")
               && Larp.VodkaPort.Options.Any(o => o.Var == "LP_KBM") && !Larp.Of(Larp.GellhornKey).Options.Any(o => o.Var == "LP_KBM"),
               "Sherex and VODKA: keyboard and mouse by truekeys (LARP_MNK=0) or the engine's own (LARP_MNK=1)");
         check(sh.HeapWanted(new Dictionary<string, string>()) is null && !sh.Options.Any(o => o.Var is "LP_HEAP" or "LP_REFLEX" or "LP_FG_MODS")

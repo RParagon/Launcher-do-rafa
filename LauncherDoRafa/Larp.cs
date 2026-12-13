@@ -1282,7 +1282,9 @@ public static class Larp
     /// As LARP_* fixas do JOGAR-sem-launcher.cmd do Sherex AMD (1.15.28), na ordem dele: o FSR 4, o ray tracing em
     /// hardware (sem ele a Radeon parava com 0x887A0006 uns 10 s depois de entrar no mundo), a fila de cópias e as
     /// esperas que ele acertou para AMD, e o jogo sem mods. As pastas (shaders, FSR, XeSS, DLSS, dados) o launcher põe à
-    /// parte. O LARP_MNK=0 também é dele: o teclado e o mouse ficam no modo do jogo, não no do VODKA.
+    /// parte. O LARP_MNK=0 do .cmd (feito para controle) ficou de fora: forçado sempre, o Sherex ficava sem teclado e
+    /// mouse nenhum quando o truekeys não entrava ou era antigo (Discord, 13/12). Ele vem do truekeys (TrueKeys.VodkaEnv),
+    /// só com um truekeys novo na partida, como no VODKA; sem ele, vale o bindings.ini do Sherex.
     /// </summary>
     public static readonly (string Name, string Value)[] SherexDefaults =
     [
@@ -1290,7 +1292,7 @@ public static class Larp
         ("LARP_KEPT_MIPS_MB", "256"), ("LARP_MEM_LOG", "1"), ("LARP_RT", "hardware"), ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_ULTRAWIDE", "0"), ("LARP_SUBRENDER_WORKERS", "8"), ("LARP_SEND_AS_PREPARED", "1"), ("LARP_SEND_AS_PREPARED_MIN_WEIGHT", "256"),
         ("LARP_RT_FAST_TRACE", "0"), ("LARP_ALIAS_DIRECT", "0"), ("LARP_PLACE_MOVE", "0"), ("LARP_ASYNC_COMPUTE", "0"),
-        ("LARP_DEFER_LISTS", "1"), ("LARP_RT_HOLD_FRAMES", "300"), ("LARP_RESIDENCY_ALIAS_POOL", "0"), ("LARP_ANTILAG", "1"), ("LARP_MNK", "0"),
+        ("LARP_DEFER_LISTS", "1"), ("LARP_RT_HOLD_FRAMES", "300"), ("LARP_RESIDENCY_ALIAS_POOL", "0"), ("LARP_ANTILAG", "1"),
     ];
 
     /// <summary>
