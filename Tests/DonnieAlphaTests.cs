@@ -1,6 +1,6 @@
 using LauncherDoRafa;
 
-/// <summary>Donnie Alpha: dois ports sobre o larp (NVIDIA e AMD), com pasta, exe, releases e opções só deles.</summary>
+/// <summary>Donnie Alpha: dois ports sobre o VODKA desde a 2.0 (NVIDIA e AMD), com pasta, exe, releases e opções só deles.</summary>
 static class DonnieAlphaTests
 {
     public static void Run(string root, Action<bool, string> check)
@@ -93,25 +93,32 @@ static class DonnieAlphaTests
         }
         finally { foreach (var v in names) Environment.SetEnvironmentVariable(v, null); }
 
-        // as opções: as do larp, guardadas à parte
+        // as opções: desde o Alpha 2.0 (base VODKA), as do VODKA, guardadas à parte
+        check(Larp.AlphaPort.OnVodka && Larp.AlphaAmdPort.OnVodka && Larp.VodkaPort.OnVodka && !Larp.NvidiaPort.OnVodka && !Larp.SherexPort.OnVodka, "Alpha: opened as VODKA");
         check(Larp.AlphaPort.Options == Larp.AlphaNvidiaOptions && Larp.AlphaAmdPort.Options == Larp.AlphaAmdOptions, "Alpha: its own option list");
-        string[] own = ["LP_ZERO", "LP_GUARD"];
-        check(Larp.AlphaPort.Options.Select(x => x.Var).SequenceEqual(Larp.NvidiaBaseOptions.Select(x => x.Var).Concat(own))
-            && Larp.AlphaAmdPort.Options.Select(x => x.Var).SequenceEqual(Larp.AmdBaseOptions.Select(x => x.Var).Concat(own)), "Alpha: larp's options and its two switches");
-        check(!Larp.NvidiaBaseOptions.Concat(Larp.AmdBaseOptions).Any(x => own.Contains(x.Var)), "Alpha: larp itself has no Alpha switch");
+        check(Larp.AlphaPort.Options.Select(x => x.Var).SequenceEqual(Larp.VodkaOptions.Select(x => x.Var)), "Alpha NVIDIA: VODKA's options");
+        check(!Larp.AlphaPort.Options.Concat(Larp.AlphaAmdPort.Options).Any(x => x.Var is "LP_ZERO" or "LP_GUARD"), "Alpha: the 1.1.0 switches are gone (VODKA does both)");
+        foreach (var v in new[] { "LP_RES", "LP_VSYNC", "LP_LANG", "LP_BANNER", "LP_OVERLAY", "LP_FRAMEGEN", "LP_UPSCALER" })
+            check(Larp.AlphaPort.Options.Any(x => x.Var == v) && Larp.AlphaAmdPort.Options.Any(x => x.Var == v), "Alpha: has VODKA's " + v);
+        check(Larp.AlphaPort.Options.Any(x => x.Var == "LP_REFLEX") && !Larp.AlphaAmdPort.Options.Any(x => x.Var == "LP_REFLEX"), "Alpha AMD: no Reflex");
+        check(!Larp.AlphaAmdPort.Options.Where(x => x.Var is "LP_FRAMEGEN" or "LP_UPSCALER").SelectMany(x => x.Values).Any(v => v.Value.StartsWith("dlss", StringComparison.Ordinal)), "Alpha AMD: no DLSS on offer");
         check(Larp.AlphaPort.Options.First(x => x.Var == "LP_BUDGET").Values.All(v => v.Value.Length == 0 || int.Parse(v.Value) >= 2000), "Alpha: no texture budget under 2000 MB on offer");
         {
-            // as chaves do Alpha 1.1.0 só saem ligadas quando pedidas, e só no Alpha; a memória de texturas abaixo de 2000 MB não é passada
+            // o que o launcher do VODKA passa na abertura chega ao Alpha com os nomes do VODKA; a memória de texturas abaixo de 2000 MB não é passada
             var exe = Path.Combine(Path.GetTempPath(), "ldr-alpha-opts", "bin", "donnie-alpha.exe");
             System.Diagnostics.ProcessStartInfo Play(LarpPort port, params (string K, string V)[] o) => port.PlayInfo(exe, @"D:\GTA", o.ToDictionary(x => x.K, x => x.V));
             var plain = Play(Larp.AlphaPort);
-            check(!plain.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS") && !plain.Environment.ContainsKey("DONNIE_ALPHA_COMPILE_GUARD") && !plain.ArgumentList.Contains("--stream-budget"), "Alpha: nothing asked, nothing passed");
-            var asked = Play(Larp.AlphaAmdPort, ("LP_ZERO", "1"), ("LP_GUARD", "1"), ("LP_BUDGET", "2500"));
-            check(asked.Environment["DONNIE_ALPHA_ZERO_LOOPS"] == "1" && asked.Environment["DONNIE_ALPHA_COMPILE_GUARD"] == "1", "Alpha: the two switches reach the port");
+            check(!plain.ArgumentList.Contains("--stream-budget") && !plain.Environment.ContainsKey("LARP_RESOLUTION") && !plain.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS"), "Alpha: nothing asked, nothing passed");
+            check(plain.Environment["NO_COLOR"] == "1" && !plain.Environment.ContainsKey("LARP_DS_TRIGGERS"), "Alpha: VODKA's log and DualSense defaults");
+            var asked = Play(Larp.AlphaAmdPort, ("LP_RES", "2560x1440"), ("LP_VSYNC", "1"), ("LP_LANG", "pt-BR"), ("LP_BANNER", "hide"), ("LP_OVERLAY", "1"), ("LP_FRAMEGEN", "fsr 2x"), ("LP_BUDGET", "2500"));
+            check(asked.Environment["LARP_RESOLUTION"] == "2560x1440" && asked.Environment["LARP_VSYNC"] == "1" && asked.Environment["LARP_GAME_LANGUAGE"] == "pt-BR", "Alpha: resolution, V-Sync and game language reach the port");
+            check(asked.Environment["LARP_HIDE_PIPELINE_BANNER"] == "1" && asked.Environment["LARP_PERF_OVERLAY"] == "1" && !asked.Environment.ContainsKey("LARP_LANGUAGE"), "Alpha: banner and overlay, and no larp menu language");
+            check(asked.Environment["LARP_FRAME_GENERATOR"] == "fsr" && asked.Environment["LARP_FRAME_GENERATION"] == "2x", "Alpha: frame generation from the launcher");
             check(asked.ArgumentList.Contains("--stream-budget") && asked.ArgumentList.Contains("2500"), "Alpha: a budget of 2000 MB or more is passed");
             check(!Play(Larp.AlphaPort, ("LP_BUDGET", "1500")).ArgumentList.Contains("--stream-budget"), "Alpha: a stored budget under 2000 MB is not passed");
-            var larp = Play(Larp.NvidiaPort, ("LP_ZERO", "1"), ("LP_GUARD", "1"), ("LP_BUDGET", "1500"));
-            check(!larp.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS") && !larp.Environment.ContainsKey("DONNIE_ALPHA_COMPILE_GUARD") && larp.ArgumentList.Contains("1500"), "Alpha: larp is started as before");
+            check(!Play(Larp.AlphaAmdPort, ("LP_FRAMEGEN", "dlss 2x")).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "Alpha AMD: a stored DLSS frame generation is not passed");
+            var larp = Play(Larp.NvidiaPort, ("LP_BUDGET", "1500"));
+            check(larp.Environment.ContainsKey("LARP_DS_TRIGGERS") && larp.ArgumentList.Contains("1500"), "Alpha: larp is started as before");
         }
         Larp.AlphaPort.Store(options)["LP_FPS"] = "40";
         check(options.LarpOptions.Count == 0 && options.DonnieAlphaAmdOptions.Count == 0 && options.DonnieAlphaOptions["LP_FPS"] == "40", "Alpha: options stored apart");

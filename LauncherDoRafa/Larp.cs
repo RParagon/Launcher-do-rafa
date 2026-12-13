@@ -28,9 +28,10 @@ public sealed class LarpPort
     /// <summary>O fork do iceboerg00 (larp-amd): os mesmos comandos, com os padrões do launch.ps1 dele.</summary>
     public bool Ice { get; init; }
     /// <summary>
-    /// O Donnie Alpha (github.com/RParagon/Donnie, pasta alpha/): o larp (v1.3.1-rc.4 desde o Alpha 1.1.0) com as correções do
-    /// painel, o melhor do Clancy e a marca do Donnie. Os mesmos comandos do larp e as opções dele mais as do Alpha
-    /// (Larp.AlphaNvidiaOptions); o programa é o donnie-alpha.exe, e só abre com LAUNCHERDORAFA_DONNIE=1.
+    /// O Donnie Alpha (github.com/RParagon/Donnie, pasta alpha/): desde a 2.0.0, o VODKA v0.7.0 com correções do larp, do
+    /// Clancy e do próprio Alpha e a marca do Donnie (até a 1.2.0 era o larp v1.3.1-rc.4). Abre como o VODKA (OnVodka: as
+    /// opções e as variáveis dele, o nvprofile no lugar do heap do larp); o programa é o donnie-alpha.exe, e só abre com
+    /// LAUNCHERDORAFA_DONNIE=1.
     /// </summary>
     public bool Alpha { get; init; }
     /// <summary>
@@ -46,6 +47,9 @@ public sealed class LarpPort
     /// o launcher deles faz a cada JOGAR. O MFG Unlocker (de terceiros) fica de fora.
     /// </summary>
     public bool Vodka { get; init; }
+
+    /// <summary>Feito sobre o motor do VODKA, e aberto como ele: o próprio VODKA e o Donnie Alpha 2.0 (o Sherex tem o caminho dele).</summary>
+    public bool OnVodka => Vodka || Alpha;
     /// <summary>
     /// O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon, vitrine em github.com/srmooon/sixmoon3): a terceira geração do sixmoon,
     /// refeita sobre o motor do larp, GPL-3.0-or-later. Os mesmos comandos, com SIXMOON_* no lugar das LARP_* e o "play"
@@ -212,9 +216,6 @@ public sealed class LarpPort
         if (Alpha)
         {
             psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
-            // as duas chaves do Alpha 1.1.0 que vêm desligadas (um Alpha mais antigo não lê nenhuma das duas)
-            if (V("LP_ZERO") == "1") psi.Environment["DONNIE_ALPHA_ZERO_LOOPS"] = "1";
-            if (V("LP_GUARD") == "1") psi.Environment["DONNIE_ALPHA_COMPILE_GUARD"] = "1";
         }
         if (Clancy)
         {
@@ -235,7 +236,7 @@ public sealed class LarpPort
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
             // (o Clancy também: sem a variável, só com um controle de PlayStation ligado)
-            if (!Vodka && !Clancy && !Sherex && !Gellhorn) psi.Environment["LARP_DS_TRIGGERS"] = "1";
+            if (!OnVodka && !Clancy && !Sherex && !Gellhorn) psi.Environment["LARP_DS_TRIGGERS"] = "1";
             // como o launcher do VODKA: o log sai sem as cores do terminal (com elas, o motivo de um erro chegava ao
             // painel cheio de códigos ESC e o arquivo do JOGAR ficava ilegível)
             else psi.Environment["NO_COLOR"] = "1";
@@ -256,7 +257,7 @@ public sealed class LarpPort
         // o .cmd e o preset deles)
         else if (!Sherex && !Gellhorn) psi.Environment["LARP_TRAINER"] = "1";
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
-        if (Vodka || Sherex)
+        if (OnVodka || Sherex)
         {
             // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
             if (Larp.VodkaResolutions.Contains(V("LP_RES"))) psi.Environment["LARP_RESOLUTION"] = V("LP_RES");
@@ -301,7 +302,7 @@ public sealed class LarpPort
             if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
         }
         if (Sixmoon3) ToSixmoonNames(psi);
-        if (!Alpha && !Coop4) OpenEnvironment(psi, o, exe); // o Donnie Alpha e o 4 Players Co-op ficam como estão
+        if (!Coop4) OpenEnvironment(psi, o, exe); // o 4 Players Co-op fica como está; o Donnie Alpha 2.0 abre como o VODKA
         if (Clancy) RenameLarpVars(psi, "CLANCY_");
         // o Sherex, o Gellhorn e o 4 Players Co-op abrem sem mods (o .cmd, o preset e o script deles), mas o carregador do
         // larp continua no .exe: com um mod da página MODS ligado neles, a pasta mods volta a valer (como o VICTORY_MODS=1
@@ -388,7 +389,7 @@ public sealed class LarpPort
         if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
-        if (!Vodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
+        if (!OnVodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
         if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
         if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
         if (V("LP_WEATHER") == "1") e["LARP_WEATHER_FIX"] = "1";
@@ -629,7 +630,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !OnVodka && !Sixmoon3 && !Clancy && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -708,7 +709,7 @@ public sealed class LarpPort
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
     public int? HeapWanted(IReadOnlyDictionary<string, string> o) =>
-        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !OnVodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O README do Clancy: 2048 MB em toda placa NVIDIA (o padrão do driver, 512, dá "Device Lost"). null = outra placa ou "não mexer".</summary>
     public static int? ClancyHeap(string choice)
@@ -962,26 +963,6 @@ public static class Larp
 
     public static readonly VictoryOption[] AmdBaseOptions = Common("Automático (pela placa)");
 
-    /// <summary>
-    /// As do larp, com a memória para texturas a partir de 2000 MB (abaixo disso o jogo para no carregamento) e as duas
-    /// chaves do Donnie Alpha 1.1.0 que vêm desligadas: ficam aqui para o painel medir quem liga contra quem não liga
-    /// (/api/opcoes) antes de virarem padrão. Um Alpha mais antigo não lê nenhuma das duas.
-    /// </summary>
-    private static VictoryOption[] AlphaOf(VictoryOption[] larp) =>
-    [
-        .. larp.Select(x => x.Var == "LP_BUDGET" ? x with
-        {
-            Help = "Quanto da memória da placa o jogo usa para texturas e geometria. No padrão, o Donnie Alpha escolhe pelo tamanho da placa. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber. Abaixo de 2000 MB o jogo para no carregamento, por isso não há valor menor.",
-            Values = [("", "Pela placa (padrão)"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB")],
-        } : x),
-        new("LP_ZERO", "Zerar memória sem engasgo (em teste)", "A partir do Donnie Alpha 1.1.0. Nos processadores Intel, o jogo usa uma instrução que só os AMD têm para zerar memória, e cada uso custa um tropeço (uns 30 mil por segundo no mundo aberto). Ligado, o Alpha troca isso por escritas comuns: o Clancy mediu 9% mais FPS num Intel. Num processador AMD não muda nada. Em teste: se o jogo passar a fechar, desligue.",
-            OffDefault, Section: "EM TESTE"),
-        new("LP_GUARD", "Segurar os shaders com pouca memória (em teste)", "A partir do Donnie Alpha 1.1.0. Enquanto o jogo faz os shaders parado no menu e a memória do Windows está acabando, só dois compiladores seguem e os outros esperam ela voltar. Para quem vê \"O Windows ficou sem memória\" ou o jogo fechar durante os shaders. Fazer os shaders pode demorar mais.",
-            OffDefault),
-    ];
-
-    public static readonly VictoryOption[] AlphaNvidiaOptions = AlphaOf(NvidiaBaseOptions);
-    public static readonly VictoryOption[] AlphaAmdOptions = AlphaOf(AmdBaseOptions);
 
     /// <summary>
     /// As do 4 Players Co-op: as do larp sem a câmera no mouse (cada jogador escolhe o aparelho no menu F8) e sem a da
@@ -1228,17 +1209,43 @@ public static class Larp
     /// painel; report 104) e as linhas do F10 que também têm variável (janela, upscaling, geração de quadros, Reflex...).
     /// O shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile.
     /// </summary>
-    public static readonly VictoryOption[] VodkaOptions = Assemble(
-        [.. OpenPool(dlss: true), .. VodkaBase,
+    public static readonly VictoryOption[] VodkaOptions = VodkaOf(dlss: true);
+
+    /// <summary>
+    /// As do VODKA para uma placa (dlss: false = a lista do Donnie Alpha AMD: sem DLSS, sem a geração de quadros da
+    /// NVIDIA e sem o Reflex).
+    /// </summary>
+    private static VictoryOption[] VodkaOf(bool dlss) => Assemble(
+        [.. OpenPool(dlss), .. VodkaBase,
          new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
              [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
-         new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
-             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")])],
+         dlss
+             ? new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
+                 [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")])
+             : new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa.",
+                 [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")])],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", .. dlss ? new[] { "LP_REFLEX" } : [], "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// As do Donnie Alpha 2.0 (base VODKA): as do VODKA, com a memória para texturas a partir de 2000 MB (abaixo disso o
+    /// jogo para no carregamento, e o launcher não passa o valor). As chaves do Alpha 1.1.0 (zerar memória, segurar os
+    /// shaders) saíram: o VODKA já faz as duas sozinho.
+    /// </summary>
+    private static VictoryOption[] AlphaOf(VictoryOption[] vodka) =>
+    [
+        .. vodka.Select(x => x.Var == "LP_BUDGET" ? x with
+        {
+            Help = "Quanto da memória da placa o jogo usa para texturas e geometria. No padrão, vale o do Donnie Alpha. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe: ele tira detalhe das texturas para caber. Abaixo de 2000 MB o jogo para no carregamento, por isso não há valor menor.",
+            Values = [("", "O do Donnie Alpha (padrão)"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB")],
+        } : x),
+    ];
+
+    public static readonly VictoryOption[] AlphaNvidiaOptions = AlphaOf(VodkaOf(dlss: true));
+    public static readonly VictoryOption[] AlphaAmdOptions = AlphaOf(VodkaOf(dlss: false));
 
     /// <summary>
     /// As LARP_* fixas do JOGAR-sem-launcher.cmd do Sherex AMD (1.15.28), na ordem dele: o FSR 4, o ray tracing em

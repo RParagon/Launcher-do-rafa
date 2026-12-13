@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- DONNIE ALPHA: a 2.0 é feita sobre o VODKA, e o launcher agora abre o Alpha como o VODKA. Em CONFIGURAR aparecem resolução, V-Sync, idioma do jogo, painel de desempenho, faixa "Compiling pipelines", upscaling e geração de quadros; o Alpha AMD mostra só as opções da Radeon (FSR). As duas chaves "em teste" da 1.1.0 saíram (o VODKA já faz as duas). Pede processador com AVX2.
 - MODS: três mods novos, todos instalados com um clique. GTA VI Spotify Radio põe o seu Spotify como uma estação na roda de rádios do carro. Local Achievements mostra conquistas com aviso e lista. Modmee Character Editor muda corpo, rosto, altura e cabelo, e precisa do VISE.
 - MOD MENU: o LDR Menu 1.5 traz destravar personagem, invisível, ninguém te nota, vida em dobro, efeito do tiro (explosivo, fogo, teleporte, empurrão) e tirar o procurado junto com a fama com a polícia.
 - MOD MENU: no veículo, reparo automático, me levar até o marcador, nitro e gasolina infinitos, luzes de emergência sem sirene e entrar em carro trancado. No mundo, revelar o mapa inteiro e ir para onde a câmera olha.

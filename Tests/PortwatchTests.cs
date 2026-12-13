@@ -374,9 +374,11 @@ static class PortwatchTests
         var li = Larp.IcePort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "fsr 2x", ["LP_MOUSE"] = "direct" }).Environment;
         check(li["LARP_RESOLUTION"] == "2560x1440" && li["LARP_FSR_VERSION"] == "3" && li["LARP_FRAME_GENERATOR"] == "fsr" && li["LARP_EVEN_PACING"] == "1" && li["LARP_LANGUAGE"] == "pt-BR" && li["LARP_MNK"] == "1"
               && !li.Keys.Any(k => k is "LARP_MOUSE_CAMERA" or "LARP_WEATHER_FIX" or "LARP_REFLEX" or "LARP_DS_TRIGGERS"), "larp iceboerg: the opening options its larp.exe reads");
-        // o Donnie Alpha e o 4 Players Co-op ficam como estavam
-        check(!Larp.AlphaPort.PlayInfo(vexe, game, all).Environment.Keys.Any(k => k is "LARP_RESOLUTION" or "LARP_UPSCALER" or "LARP_CONTROLS")
-              && Larp.Coop4Port.PlayInfo(vexe, game, all).Environment["LARP_CONTROLS"] == "pad" && !Larp.AlphaPort.Options.Any(o => o.Var is "LP_RES" or "LP_UPSCALER"), "Alpha and 4 Players Co-op: unchanged");
+        // o Donnie Alpha 2.0 é o motor do VODKA: abre com as mesmas variáveis (fora as pastas dele e a trava do launcher);
+        // o 4 Players Co-op fica como estava
+        IEnumerable<string> Same(IDictionary<string, string?> env) => env.Where(x => x.Key.StartsWith("LARP_", StringComparison.Ordinal) && x.Key is not ("LARP_DATA_DIR" or "LARP_CACHE_DIR")).Select(x => x.Key + "=" + x.Value).Order();
+        check(Same(Larp.AlphaPort.PlayInfo(vexe, game, all).Environment).SequenceEqual(Same(Larp.VodkaPort.PlayInfo(vexe, game, all).Environment))
+              && Larp.Coop4Port.PlayInfo(vexe, game, all).Environment["LARP_CONTROLS"] == "pad", "Alpha opens as VODKA; 4 Players Co-op unchanged");
 
         // ScarlettPort: como o launcher deles, as escolhas daqui são as que valem (SCARLETT_LAUNCHER_SETTINGS=1)
         var sc0 = string.Join(' ', Scarlett.PlayArgs(game, new Dictionary<string, string>(), pads: 1).Skip(2));

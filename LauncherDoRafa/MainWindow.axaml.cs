@@ -3740,7 +3740,8 @@ public partial class MainWindow : Window
         }
         // o VODKA grava o shader heap dele sozinho, como o launcher deles a cada JOGAR: "vodka.exe nvprofile" sem pedir
         // nada; só quando ele responde 2 (precisa de administrador) o Windows pede a permissão, uma vez
-        if (lp.Vodka && GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+        // (o Donnie Alpha 2.0 é o motor do VODKA: o mesmo nvprofile, para o donnie-alpha.exe)
+        if (lp.OnVodka && GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
         {
             try
             {
@@ -3770,21 +3771,21 @@ public partial class MainWindow : Window
                 SetBusy(F("Não deu para gravar o shader heap ({0}). O jogo abre do mesmo jeito.", ex.Message), true);
             }
         }
-        // o Donnie Alpha tem o mesmo tradutor de shaders do larp: a primeira partida aproveita o que o larp (NVIDIA
-        // ou AMD, o mesmo da base) já montou, em vez de montar tudo de novo (ver CacheSeed)
+        // o Donnie Alpha 2.0 vem do VODKA: a primeira partida aproveita o que o VODKA já montou neste PC (a lista de
+        // pipelines vale para os dois), em vez de montar tudo de novo (ver CacheSeed)
         if (lp.Alpha)
         {
-            var from = (lp.Nvidia ? Larp.NvidiaPort : Larp.AmdPort).CacheDir;
+            var from = Larp.VodkaPort.CacheDir;
             try
             {
                 if (await Task.Run(() => CacheSeed.Wanted(from, lp.CacheDir)))
                 {
-                    SetBusy(T("Aproveitando os shaders que o larp já montou neste PC (só na primeira vez)…"), true);
+                    SetBusy(T("Aproveitando os shaders que o VODKA já montou neste PC (só na primeira vez)…"), true);
                     var r = await Task.Run(() => CacheSeed.Seed(from, lp.CacheDir));
-                    Debug.WriteLine($"Donnie Alpha: cache do larp aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
+                    Debug.WriteLine($"Donnie Alpha: cache do VODKA aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
                 }
             }
-            catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do larp ficou de fora: {ex.Message}"); }
+            catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do VODKA ficou de fora: {ex.Message}"); }
         }
         var psi = lp.PlayInfo(exe, game, o);
         // mod menu (e o co-op, que é dele) com a geração de quadros numa placa de até 10 GB: os dois juntos enchem a memória
@@ -3873,7 +3874,7 @@ public partial class MainWindow : Window
             return known with
             {
                 Code = "alpha_placa_errada",
-                Advice = T("Este é o Donnie Alpha para placas NVIDIA, e a sua é AMD. Use o Donnie Alpha AMD, feito sobre a base AMD do larp."),
+                Advice = T("Este é o Donnie Alpha para placas NVIDIA, e a sua é AMD. Use o Donnie Alpha AMD, com as opções feitas para Radeon (FSR)."),
                 Fix = FixAction.ChangePort,
                 FixLabel = T("TROCAR PARA AMD"),
             };
@@ -4700,7 +4701,7 @@ public partial class MainWindow : Window
             : IsRevive ? T("Feito numa RX 9070 XT: uns 38 fps em 4K com FSR 4 e ray tracing. Pede placa com mesh shaders e processador com AVX2. A primeira partida compila tudo antes (6 a 15 minutos).")
             : IsBelobug ? T("Feito numa RX 7900 XTX: uns 22 fps na rua no Series S. Pede placa com mesh shaders, processador com AVX2 e 64 GB de RAM por enquanto (usa uns 30 GB).")
             : IsBogdy ? T("Para Radeon RX 6000 ou mais nova. F1 no jogo abre as configurações. A primeira partida demora: ele monta os shaders.")
-            : IsAlpha ? T("O port do Launcher do Rafa na base do larp, com as correções das quedas mais comuns que o painel mostrou. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
+            : IsAlpha ? T("O port do Launcher do Rafa na base do VODKA, com as correções das quedas mais comuns que o painel mostrou. Pede processador com AVX2. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
             : IsCoop4 ? T("De 2 a 4 pessoas na mesma tela. No jogo, aperte F8 (ou RB + seta esquerda, ou L3 + R3) para criar os clones e dar um controle a cada um. Roda sobre o larp v1.2.4.")
             : IsSherex ? T("Para Radeon RX 6000 ou mais nova: o motor do VODKA com os shaders do larp AMD. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros). A primeira partida demora: ele monta os shaders.")
             : IsGellhorn ? T("Para PC fraco com placa AMD de 8 GB: o larp AMD com os ajustes medidos numa RX 7600. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros, limite de fps). A primeira partida demora: ele monta os shaders.")
@@ -8514,7 +8515,7 @@ public partial class MainWindow : Window
             : IsWhiplash ? T("No Whiplash AMD o teclado faz o papel de um controle; com \"Mouse e teclado\" ligado em CONFIGURAR, o mouse vira a câmera. As teclas mudam no input.ini, ao lado dos saves.")
             : IsOldWolf ? T("No Old Wolf, teclado, mouse e controle funcionam juntos: WASD anda, o botão esquerdo atira e o direito mira, Shift ou Enter é o A, Espaço o X, F o Y, Esc o menu. As teclas ficam no bindings.ini dele, em %LOCALAPPDATA%\\victory-rx580\\data (troque com o jogo fechado).")
             : IsBogdy ? T("No VIctory Bogdy, teclado e mouse funcionam direto, junto com o controle. As teclas e os botões do controle se trocam dentro do jogo, no F1. F9 mostra o painel de desempenho e F7 a primeira pessoa.")
-            : IsAlpha ? T("No Donnie Alpha, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros, idioma), F9 o painel de desempenho e F7 a primeira pessoa. Para trocar teclas, copie o controls.example.ini para controls.ini, na pasta do port, e edite.")
+            : IsAlpha ? T("No Donnie Alpha, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros, ultrawide) e F9 o painel de desempenho. As teclas ficam no bindings.ini, na pasta do port.")
             : IsSixmoon3 ? T("No sixmoon 3, teclado e mouse funcionam direto, junto com o controle. No jogo: F1 abre o menu dele (imagem, luz, controles) e F4 os cheats, que tiram as conquistas.")
             : IsCoop4 ? T("No 4 Players Co-op, F8 (ou RB + seta esquerda, ou L3 + R3) abre o menu do co-op: crie o Clone 1, 2 e 3, escolha o aparelho de cada jogador (controle ou teclado e mouse) e ligue a câmera dinâmica. Y entra e sai do veículo, LB troca a arma do clone, LB/RB trocam o alvo da mira. Para jogar de longe, quem abre o jogo chama os amigos no Parsec e libera um controle para cada um.")
             : IsSherex ? T("No Sherex AMD, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (FSR, geração de quadros, idioma) e F9 o painel de desempenho.")
