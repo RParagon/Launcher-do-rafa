@@ -116,6 +116,22 @@ def _hours(days):
     return {pc: (v[0], v[1]) for pc, v in per.items() if v[0] > 0}, names
 
 
+def public_names(pcs):
+    """{pc_hash: apelido} de quem escolheu aparecer no ranking (e não foi tirado pela moderação). O painel do sixm usa:
+    quem não escolheu aparece só como "Jogador" e o começo do código."""
+    pcs = [p for p in set(pcs) if p]
+    if not pcs:
+        return {}
+    _table()
+    out = {}
+    with relatorios.reading() as c:
+        for i in range(0, len(pcs), 500):
+            part = pcs[i:i + 500]
+            for r in c.execute(f"SELECT pc, apelido FROM jogadores WHERE mostrar = 1 AND oculto = 0 AND pc IN ({','.join('?' * len(part))})", part):
+                out[r["pc"]] = r["apelido"]
+    return out
+
+
 def _board(days):
     per, names = _hours(days)
     order = sorted(per.items(), key=lambda kv: -kv[1][0])

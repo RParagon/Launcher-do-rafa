@@ -50,6 +50,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET  /api/logs?key=<ADMIN_KEY>&sig=<tipo>   os logs de exemplo de um tipo de erro
     GET  /api/boletim?key=<ADMIN_KEY>[&enviar=1] o boletim do dia de agora (com enviar=1, manda no Discord)
     GET  /api/mapa[?port=]                       o mapa ao vivo (geo.py): online por país e por cidade (3 PCs ou mais), sem IP
+    GET  /api/sixm                               os servidores do sixm ao vivo (sixm.py): quem do launcher está em cada um
     GET  /painel/mundo.json                      o desenho do mapa-múndi do painel (Natural Earth, domínio público)
 
 Uso:  python3 online.py [--host 0.0.0.0] [--port 8787]
@@ -85,6 +86,7 @@ import videos
 import whiplash
 import relatorios
 import sitestats
+import sixm
 import testes
 
 WINDOW = 75             # segundos sem "estou aqui" até sair da conta (o launcher novo manda a cada 25, o antigo a cada 60)
@@ -103,7 +105,7 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 # (resumo, reports com prints e logs, logs de erro). Não responde, não apaga, não publica nem dispara nada. Serve para
 # um assistente (ou outra ferramenta) ler os reports sem a senha do painel. Vazio = desligada.
 READ_KEY = os.environ.get("PAINEL_LEITURA_KEY", "")
-READ_ONLY_PATHS = {"/api/resumo", "/api/ia", "/api/site", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/opcoes", "/api/mapa"}  # opcional: com ele, 5000 consultas por hora em vez de 60
+READ_ONLY_PATHS = {"/api/resumo", "/api/ia", "/api/site", "/api/testes", "/api/testes/lista", "/api/logs", "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/whiplash", "/api/comparar", "/api/opcoes", "/api/mapa", "/api/sixm"}  # opcional: com ele, 5000 consultas por hora em vez de 60
 STARS_EVERY = 120
 
 lock = threading.Lock()
@@ -111,6 +113,7 @@ seen = {}               # id -> (quando, port, jogando, ip)
 streams = {}            # id -> quantas conexões /stream abertas com esse código
 open_streams = [0]
 SIXM_FP = re.compile(r"[0-9a-f]{64}")
+sixm_since = {}         # id -> (certificado do servidor do sixm, desde quando está nele): o painel do sixm
 peak = {"online": 0, "playing": 0}
 version = [0]           # sobe a cada mudança na conta
 _stream_snapshot = None  # (versão, estrelas, JSON): a mesma resposta para todos os ouvintes
@@ -154,6 +157,7 @@ def prune(now):
     gone = [k for k, v in seen.items() if now - v[0] > WINDOW and not streams.get(k)]
     for k in gone:
         del seen[k]
+        sixm_since.pop(k, None)
     if gone:
         bump()
 
@@ -533,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, reportes.mine(parse_qs(url.query).get("uid", [""])[0]))
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
-        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
+        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
                           "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover",
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
@@ -687,6 +691,11 @@ class Handler(BaseHTTPRequestHandler):
                 prune(time.time())
                 people = [(v[3], v[1], v[2]) for v in seen.values() if port not in PORTS or v[1] == port]
             self.reply(200, geo.snapshot(people))  # fora do lock: as consultas na base não seguram os pings
+        elif path == "/api/sixm":
+            with lock:
+                prune(time.time())
+                people = [(k, v[1], v[4], sixm_since.get(k, (None, v[0]))[1]) for k, v in seen.items() if v[2] and len(v) > 4 and v[4]]
+            self.reply(200, sixm.snapshot(people))  # fora do lock: a lista pública e os apelidos não seguram os pings
         elif path == "/api/mural":
             self.reply(200, {"mensagens": doacao.mural(admin=True), **doacao.totals()})
         elif path == "/api/comparar":
@@ -1034,6 +1043,7 @@ class Handler(BaseHTTPRequestHandler):
         # as respostas saem fora do lock: uma conexão lenta segurava a conta (e os pedidos) de todo mundo
         with lock:
             if path == "/bye":
+                sixm_since.pop(uid, None)
                 if seen.pop(uid, None) is not None:
                     bump()
             else:
@@ -1078,6 +1088,10 @@ class Handler(BaseHTTPRequestHandler):
             if len(seen) >= MAX_IDS or sum(1 for v in seen.values() if v[3] == ip) >= MAX_IDS_PER_IP:
                 return 429
         seen[uid] = (time.time(), port, playing, ip, server)
+        if not server:
+            sixm_since.pop(uid, None)
+        elif sixm_since.get(uid, (None,))[0] != server:
+            sixm_since[uid] = (server, time.time())  # entrou agora (ou trocou de servidor)
         if old is None or old[1] != port or old[2] != playing or (old[4] if len(old) > 4 else None) != server:
             bump()  # entrou, trocou de port ou abriu/fechou o jogo: os /stream mandam a conta nova
         return 200

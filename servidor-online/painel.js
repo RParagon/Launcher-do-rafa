@@ -57,6 +57,7 @@ const store = {
 // as seções do menu: o título da página e o grupo; quais filtros valem em cada uma (os outros somem, para não enganar)
 const TABS = {
   mapa: { title: "Mapa ao vivo", group: "AO VIVO", port: true },
+  sixm: { title: "Servidores sixm", group: "AO VIVO" },
   geral: { title: "Visão geral", group: "DESEMPENHO", port: true },
   compat: { title: "Compatibilidade", group: "DESEMPENHO", port: true, search: true },
   configs: { title: "Configurações", group: "DESEMPENHO", port: true, search: true },
@@ -210,6 +211,8 @@ function live() {
         const d = JSON.parse(ev.data);
         pill.classList.remove("off");
         text.textContent = `${fmt(d.online)} online · ${fmt(d.playing)} jogando`;
+        const noSixm = Object.values(d.servers || {}).reduce((a, n) => a + n, 0);
+        document.getElementById("c-sixm").textContent = noSixm || "";
         pill.title = PORTS.slice(1).map(p => `${p.name}: ${fmt(d.ports?.[p.key]?.online ?? 0)} online, ${fmt(d.ports?.[p.key]?.playing ?? 0)} jogando`).join("\n");
       } catch { /* ignora */ }
     };
@@ -226,7 +229,7 @@ function live() {
 
 let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
 // as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
-const SOZINHAS = { mapa: () => viewMapa(), mural: () => [viewReceipts(), viewMural()], ranking: () => viewRanking(), videos: () => viewVideos(),
+const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], ranking: () => viewRanking(), videos: () => viewVideos(),
                    extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
                    site: () => viewSite() };
 
@@ -387,6 +390,76 @@ function viewMapa() {
   };
   refresh();
   const timer = setInterval(() => { if (state.tab !== "mapa" || !document.body.contains(mapBox)) clearInterval(timer); else if (!document.hidden) refresh(); }, 10000);
+  return page;
+}
+
+/** Servidores do sixm, ao vivo: quem do launcher está em cada servidor, desde quando, e os servidores da lista pública. */
+function viewSixm() {
+  const kpis = el("div", { class: "grid kpis" });
+  const live = el("div", {}, el("p", { class: "small muted", text: "Carregando os servidores…" }));
+  const others = el("div", {});
+  const status = el("p", { class: "small muted" });
+  const page = [kpis,
+    el("section", { class: "card" }, el("h2", { text: "NOSSOS JOGADORES NOS SERVIDORES" }),
+      el("p", { class: "sub", text: "Quem entrou num servidor do sixm pelo launcher e está com o jogo aberto agora. O nome é o apelido do ranking, só de quem escolheu aparecer; os outros aparecem como \"Jogador\" e o começo do código anônimo do PC. Atualiza sozinho a cada 5 segundos." }),
+      live, status),
+    el("section", { class: "card", style: "margin-top:16px" }, el("h2", { text: "OS OUTROS SERVIDORES DA LISTA" }),
+      el("p", { class: "sub", text: "Os servidores da lista pública do sixm sem ninguém do launcher agora, com quantos estão jogando em cada um." }),
+      others)];
+  const kpi = (v, l, extra, tone) => el("div", { class: "card kpi t-" + (tone || "plain") }, el("div", { class: "v", text: v }), el("div", { class: "l", text: l }), extra ? el("div", { class: "d muted", text: extra }) : null);
+  const vagas = s => s.total == null ? "fora da lista" : `${fmt(s.total)}${s.max ? " de " + fmt(s.max) : ""} jogando`;
+
+  function server(s) {
+    const head = el("div", { style: "display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline" },
+      el("b", { text: s.nome, style: "font-size:15px" }),
+      el("span", { class: "small muted", text: s.endereco || "endereço fora da lista" }),
+      el("span", { class: "small", text: `${vagas(s)} · ${fmt(s.nossos.length)} do launcher` }));
+    const table = el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
+      el("thead", {}, el("tr", {}, el("th", { text: "JOGADOR" }), el("th", { text: "PORT" }), el("th", { text: "ENTROU" }))),
+      el("tbody", {}, s.nossos.map(p => el("tr", {},
+        el("td", {}, p.apelido ? el("b", { text: p.nome }) : el("span", { class: "muted", text: p.nome })),
+        el("td", {}, portCell(p.port)), el("td", { class: "small", text: ago(p.desde) }))))));
+    const all = s.jogadores_do_servidor.length ? el("details", { style: "margin-top:6px" },
+      el("summary", { class: "small muted", text: `ver os ${fmt(s.jogadores_do_servidor.length)} nomes no jogo deste servidor (de todo mundo, não só do launcher)` }),
+      el("p", { class: "small", text: s.jogadores_do_servidor.join(" · ") })) : null;
+    return el("div", { style: "padding:12px 0;border-top:1px solid rgba(255,255,255,.08)" }, head,
+      s.descricao ? el("div", { class: "small muted", text: s.descricao }) : null, table, all);
+  }
+
+  let open = new Set();
+  function draw(d) {
+    document.getElementById("c-sixm").textContent = d.nossos || "";
+    kpis.replaceChildren(
+      kpi(fmt(d.nossos), "do launcher no sixm agora", null, d.nossos ? "brand" : "plain"),
+      kpi(fmt(d.servidores_com_nossos), "servidores com gente nossa"),
+      kpi(fmt(d.servidores), "servidores na lista pública"),
+      kpi(fmt(d.jogadores_nos_servidores), "jogando nos servidores (todos)", "de qualquer launcher"));
+    // guarda os "ver os nomes" abertos: a tela se refaz a cada 5 s
+    open = new Set([...live.querySelectorAll("details[open]")].map(x => x.closest("[data-fp]")?.dataset.fp));
+    const ours = d.lista.filter(s => s.nossos.length);
+    live.replaceChildren(...(ours.length ? ours.map(s => { const n = server(s); n.dataset.fp = s.fp; if (open.has(s.fp)) n.querySelector("details")?.setAttribute("open", ""); return n; })
+      : [el("p", { class: "small muted", text: "Ninguém do launcher num servidor do sixm agora. (Até a página SERVIDORES sair do EM BREVE, ninguém entra por ela.)" })]));
+    const rest = d.lista.filter(s => !s.nossos.length);
+    others.replaceChildren(rest.length ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
+      el("thead", {}, el("tr", {}, el("th", { text: "SERVIDOR" }), el("th", { text: "ENDEREÇO" }), el("th", { class: "n", text: "JOGANDO" }))),
+      el("tbody", {}, rest.map(s => el("tr", {}, el("td", {}, el("b", { text: s.nome }), s.descricao ? el("div", { class: "small muted", text: s.descricao }) : null),
+        el("td", { class: "small muted", text: s.endereco }), el("td", { class: "n", text: s.max ? `${fmt(s.total)} / ${fmt(s.max)}` : fmt(s.total) }))))))
+      : el("p", { class: "small muted", text: "Nenhum outro servidor na lista agora." }));
+    status.textContent = d.erro_lista ? `${d.erro_lista}; mostrando a última lista que veio${d.lista_lida ? " (" + ago(d.lista_lida) + ")" : ""}.`
+      : d.lista_lida ? `Lista pública do sixm lida ${ago(d.lista_lida)}.` : "";
+  }
+
+  const refresh = async () => {
+    try {
+      const r = await fetch("/api/sixm", { credentials: "same-origin", cache: "no-store" });
+      if (r.status === 403) { location.href = "/painel"; return; }
+      draw(await r.json());
+    } catch {
+      status.textContent = "Não deu para carregar os servidores agora; tento de novo em 5 segundos.";
+    }
+  };
+  refresh();
+  const timer = setInterval(() => { if (state.tab !== "sixm" || !document.body.contains(live)) clearInterval(timer); else if (!document.hidden) refresh(); }, 5000);
   return page;
 }
 
