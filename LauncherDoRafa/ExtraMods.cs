@@ -55,21 +55,26 @@ public static class ExtraMods
     /// <summary>Um passo da instalação: um arquivo do zip, ou uma pasta (terminada em "/"), e para onde vai.</summary>
     public sealed record Step(string From, Place To, string Into = "");
 
-    /// <summary>Como instalar num tipo de port: qual arquivo da release, os passos, os arquivos sem os quais não funciona e as teclas.</summary>
-    public sealed record Recipe(string Asset, Step[] Steps, (Place Place, string Path)[] Needs, string Keys);
+    /// <summary>
+    /// Como instalar num tipo de port: qual arquivo da release, os passos, os arquivos sem os quais não funciona e as teclas.
+    /// Source: o mod só publica o código (o zip do código da release, sem SHA-256 do GitHub; ver GitHub.SourceFromPagesAsync).
+    /// </summary>
+    public sealed record Recipe(string Asset, Step[] Steps, (Place Place, string Path)[] Needs, string Keys, bool Source = false);
 
     /// <summary>
     /// Um mod da lista. Summary, Warning e Keys são textos do Tr. Darner null = só no larp. Requires: os mods que precisam estar
-    /// instalados antes (os plugins do VISE, os addons do Kerosene).
+    /// instalados antes (os plugins do VISE, os addons do Kerosene). Vodka: uma receita só para os ports do motor do VODKA
+    /// (VODKA, VODKA RDNA, Sherex AMD, Whiskey), quando o autor manda outro arquivo para eles; null = a do larp.
     /// </summary>
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
-                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null)
+                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null)
     {
         public string Page => $"https://github.com/{Owner}/{Repo}";
         public bool On(string port) => (!VictoryLike(port) || Darner is not null)
                                        && (!NewPort(port) || (Id != "kerosene" && !Needs.Contains("kerosene")))
                                        && LoadsIn(For(port), port);
-        public Recipe For(string port) => VictoryLike(port) ? Darner ?? throw new InvalidOperationException(Name) : Larp;
+        public Recipe For(string port) => VictoryLike(port) ? Darner ?? throw new InvalidOperationException(Name)
+            : Vodka is not null && TrueKeys.UsesVodkaEngine(port) ? Vodka : Larp;
         public string[] Needs => Requires ?? [];
     }
 
@@ -128,6 +133,13 @@ public static class ExtraMods
         [(Place.Bin, "plugins/modmee.asi"), (Place.Bin, "plugins/modmee_core/modmee_core.dll")],
         "No jogo: F5 (controle: segure RB e aperte a seta para a direita).");
 
+    // Só o código na release (sem zip anexado): a pasta scripts dele, com o zip de fora ("NicxHVTContracts-<commit>/") ou não.
+    // As bibliotecas que ele usa (phone_app, game_ui, world_nav, mission_flow, npc_director, ui_kit_draw) vêm no VISE 0.5.x,
+    // e o enable_overlay que ele pede já é o padrão do vise.ini.
+    private static readonly Recipe HvtContracts = new(@"^NicxHVTContracts-.+\.zip$",
+        [new("scripts/", Place.Bin, "scripts"), new("*/scripts/", Place.Bin, "scripts")], [(Place.Bin, "scripts/hitman_contracts.luau")],
+        "No jogo: o app Contracts no celular (ou F10, com um save carregado).", Source: true);
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -146,7 +158,10 @@ public static class ExtraMods
                 "No jogo: F5 (controle: RB + seta direita)."),
             new(@"^ProtagonistSwapMod-.+\.zip$", [new("for-Darner/protagonist-swap.dll", Place.Mods)], [(Place.Mods, "protagonist-swap.dll")],
                 "No jogo: F5 (controle: RB + seta direita)."),
-            []),
+            [],
+            // desde a alpha-2.2 o autor manda um para o VODKA: na pasta mods ao lado do vodka.exe, não como winmm.dll
+            Vodka: new(@"^ProtagonistSwapMod-.+\.zip$", [new("for-VODKA/protagonist-swap.dll", Place.Mods)], [(Place.Mods, "protagonist-swap.dll")],
+                "No jogo: F5 (controle: RB + seta direita).")),
         new("vise", "VISE", "Letilav", "letilav0", "VISE", "v",
             "Mod menu e carregador de scripts: carros, objetos, roupas, trocar de personagem, armas diferentes, teleportes e câmera livre.", "",
             Vise, Vise, ["kerosene"]),
@@ -173,6 +188,9 @@ public static class ExtraMods
             null, ["vi-radio"], ["kerosene"]),
         new("flying-cars", "Flying Cars", "iMex6K", "iMex6K", "FlyingCarsGTAVI", "v",
             "Carros que voam como no truque do San Andreas.", "", FlyingCars, FlyingCars, [], ["vise"]),
+        new("hvt-contracts", "Nicx HVT Contracts", "ngray1369", "ngray1369", "NicxHVTContracts", "",
+            "Contratos de assassino de aluguel no celular: alvos importantes por Leonida, bônus por matar em silêncio ou de longe, reputação e pagamento no banco.",
+            "Ele usa os scripts do VISE: depois de atualizar, feche e abra o jogo de novo.", HvtContracts, HvtContracts, [], ["vise"]),
         new("quicksilver", "QuicksilverVI", "ApolloVulpez", "ApolloVulpez", "QuicksilverVI", "v",
             "A supervelocidade do Quicksilver para o Jason e a Lucia: o mundo fica 20 vezes mais lento, e você não.", "", Quicksilver, Quicksilver, [], ["vise"]),
         new("prone-firing", "Prone Firing", "Zyder99", "Zyder99", "worldsmith-prone-firing", "vise-",
@@ -360,8 +378,9 @@ public static class ExtraMods
     /// <summary>A versão mais nova do mod para este port, pela página do GitHub (sem gastar a cota da API). null = sem internet, ou a release veio sem o arquivo.</summary>
     public static async Task<(string Tag, ReleaseAsset Asset)?> LatestAsync(Mod mod, string port, CancellationToken ct)
     {
-        if (await GitHub.LatestFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct) is not { } rel) return null;
-        var asset = rel.Assets.FirstOrDefault(a => Regex.IsMatch(a.Name, mod.For(port).Asset, RegexOptions.IgnoreCase));
+        var recipe = mod.For(port);
+        if (await (recipe.Source ? GitHub.SourceFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct) : GitHub.LatestFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct)) is not { } rel) return null;
+        var asset = rel.Assets.FirstOrDefault(a => Regex.IsMatch(a.Name, recipe.Asset, RegexOptions.IgnoreCase));
         return asset is null ? null : (rel.Tag, asset);
     }
 
@@ -369,7 +388,7 @@ public static class ExtraMods
     {
         var (tag, asset) = await LatestAsync(mod, port, ct) ?? throw new IOException(Tr.F("Não deu para achar o {0} no GitHub do autor. Confira a internet e tente de novo.", mod.Name));
         // sem o SHA-256 do GitHub não há como saber se o arquivo chegou como o autor publicou
-        if (asset.Sha256 is not { Length: 64 }) throw new IOException(Tr.F("O GitHub não informou a assinatura (SHA-256) do {0}: não instalei. Tente mais tarde.", mod.Name));
+        if (asset.Sha256 is not { Length: 64 } && !mod.For(port).Source) throw new IOException(Tr.F("O GitHub não informou a assinatura (SHA-256) do {0}: não instalei. Tente mais tarde.", mod.Name));
         Directory.CreateDirectory(GitHub.PartialDir);
         var zip = Path.Combine(GitHub.PartialDir, asset.Name);
         try

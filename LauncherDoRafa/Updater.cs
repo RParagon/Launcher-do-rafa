@@ -454,6 +454,41 @@ public static class GitHub
         catch { return null; }
     }
 
+    /// <summary>
+    /// A release mais nova de um mod que só publica o código (sem arquivo anexado, como o NicxHVTContracts 1.0.0): o zip do
+    /// código no commit da tag. O commit sai da lista do git, então o que baixa é exatamente o que a tag aponta agora; o
+    /// GitHub não dá SHA-256 desse zip (ele é montado na hora), por isso a conferência fica no CRC do zip e no HTTPS.
+    /// Só vale uma tag com release publicada (a página da release existe). null = não deu.
+    /// </summary>
+    public static async Task<(string Tag, List<ReleaseAsset> Assets)?> SourceFromPagesAsync(string owner, string repo, string prefix, CancellationToken ct)
+    {
+        try
+        {
+            var refs = await Page.GetStringAsync($"https://github.com/{owner}/{repo}/info/refs?service=git-upload-pack", ct);
+            foreach (var tag in TagsWithPrefix(refs, prefix).Take(8))
+            {
+                if (CommitOfTag(refs, tag) is not { } commit) continue;
+                using var page = await Page.GetAsync($"https://github.com/{owner}/{repo}/releases/tag/{Uri.EscapeDataString(tag)}", ct);
+                if (!page.IsSuccessStatusCode) continue; // tag sem release
+                if ((await page.Content.ReadAsStringAsync(ct)).Contains(">Pre-release<", StringComparison.OrdinalIgnoreCase)) continue;
+                return (tag, [new ReleaseAsset($"{repo}-{tag}.zip", $"https://codeload.github.com/{owner}/{repo}/zip/{commit}", 0)]);
+            }
+            return null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
+
+    /// <summary>O commit de uma tag na lista do git: o da linha "^{}" numa tag anotada, senão o da própria tag.</summary>
+    public static string? CommitOfTag(string refs, string tag)
+    {
+        var t = System.Text.RegularExpressions.Regex.Escape(tag);
+        var peeled = System.Text.RegularExpressions.Regex.Match(refs, @"([0-9a-f]{40}) refs/tags/" + t + @"\^\{\}");
+        if (peeled.Success) return peeled.Groups[1].Value;
+        var plain = System.Text.RegularExpressions.Regex.Match(refs, @"([0-9a-f]{40}) refs/tags/" + t + @"(?=[\s\0])");
+        return plain.Success ? plain.Groups[1].Value : null;
+    }
+
     /// <summary>As tags com o prefixo na lista do git (info/refs), da versão mais nova para a mais velha.</summary>
     public static List<string> TagsWithPrefix(string refs, string prefix) =>
         System.Text.RegularExpressions.Regex.Matches(refs, @"refs/tags/([^\s\0^]+)").Select(m => m.Groups[1].Value)
