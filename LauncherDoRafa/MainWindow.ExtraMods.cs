@@ -56,6 +56,53 @@ public partial class MainWindow
         if (_extraModsPort is { } port) _ = CheckExtraModsAsync(port);
     }
 
+    /// <summary>Quando o JOGAR conferiu os mods de cada port pela última vez (no máximo uma vez a cada 3 horas).</summary>
+    private readonly Dictionary<string, DateTime> _modsCheckedAt = [];
+
+    /// <summary>
+    /// O JOGAR atualiza sozinho os mods da página MODS instalados e ligados neste port (pedido do Rafa: o sixm e os outros
+    /// sempre na versão nova), antes de o jogo abrir: com ele aberto, os arquivos ficam presos. Os que outros precisam (o
+    /// VISE) vão primeiro. Sem internet, ou com erro num mod, fica a versão que estava e o jogo abre do mesmo jeito; a troca
+    /// em si é a do ATUALIZAR (ExtraMods.Install: baixa, confere o SHA-256 e extrai o pacote inteiro antes de mexer no que está
+    /// instalado; o jogo fechado garante que nenhum arquivo esteja preso na troca).
+    /// </summary>
+    private async Task AutoUpdateModsAsync()
+    {
+        if (PreviewMode) return;
+        var port = PortKey;
+        if (!ExtraMods.Supported(port) || ExtraModsFolders(port) is not { } f) return;
+        if (_modsCheckedAt.TryGetValue(port, out var at) && DateTime.UtcNow - at < TimeSpan.FromHours(3)) return;
+        Dictionary<string, ExtraMods.ModRecord> have;
+        try { have = ExtraMods.Installed(f); }
+        catch { return; }
+        var mods = ExtraMods.All.Where(m => m.On(port) && have.TryGetValue(m.Id, out var r) && !r.Off).OrderBy(m => m.Needs.Length > 0).ToList();
+        if (mods.Count == 0) return;
+        _modsCheckedAt[port] = DateTime.UtcNow;
+        var updated = new List<string>();
+        foreach (var mod in mods)
+        {
+            try
+            {
+                // procurar a versão nova não segura o JOGAR mais que uns segundos por mod (o GitHub fora do ar, internet lenta)
+                using var look = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                look.CancelAfter(TimeSpan.FromSeconds(8));
+                if (await ExtraMods.LatestAsync(mod, port, look.Token) is not { } latest) continue;
+                _extraModsLatest[mod.Id + "|" + port] = latest.Tag;
+                if (latest.Tag == have[mod.Id].Version) continue;
+                SetBusy(F("Atualizando o mod {0} para a {1}...", mod.Name, latest.Tag), true);
+                using var get = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                get.CancelAfter(TimeSpan.FromMinutes(3));
+                await ExtraMods.DownloadAndInstallAsync(mod, port, f, null, get.Token);
+                updated.Add($"{mod.Name} {latest.Tag}");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !_cts.IsCancellationRequested)
+            {
+                System.Diagnostics.Debug.WriteLine($"mods: o {mod.Name} ficou na versão de antes: {ex.Message}");
+            }
+        }
+        if (updated.Count > 0) SetBusy(F("Mods atualizados: {0}. Abrindo o jogo...", string.Join(", ", updated)), true);
+    }
+
     /// <summary>Procura a versão mais nova de cada mod (uma vez por abertura do launcher), para oferecer ATUALIZAR.</summary>
     private async Task CheckExtraModsAsync(string port)
     {

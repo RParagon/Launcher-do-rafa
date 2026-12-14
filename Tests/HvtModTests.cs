@@ -46,6 +46,11 @@ static class HvtModTests
         check(File.Exists(S("hitman_contracts.luau")) && File.Exists(S("hitman_contracts/icon_contracts.png")) && File.Exists(S("lib/hitman_board.luau"))
               && File.Exists(S("lib/phone_app.luau")) && !File.Exists(Path.Combine(f.Bin, "README.md")) && ExtraMods.Complete(hvt, Larp.SherexKey, f),
               "HVT Contracts: its scripts beside VISE's own, nothing else from the zip");
+        // atualizar o VISE com o HVT instalado (o JOGAR faz sozinho): antes parava em "o HVT usa o VISE: remova antes"
+        ExtraMods.Install(vise, Larp.SherexKey, f, viseZip, "v0.5.3");
+        check(ExtraMods.Installed(f)["vise"].Version == "v0.5.3" && ExtraMods.Complete(vise, Larp.SherexKey, f) && ExtraMods.Complete(hvt, Larp.SherexKey, f),
+              "VISE: updates with a mod that needs it installed, and that mod stays complete");
+        Throws(() => ExtraMods.Remove(vise, f), check, "VISE: removing it (not updating) is still refused while HVT uses it");
         ExtraMods.Remove(hvt, f);
         check(!File.Exists(S("hitman_contracts.luau")) && !File.Exists(S("lib/hitman_view.luau")) && File.Exists(S("lib/phone_app.luau")) && File.Exists(S("lib/npc_director.luau")),
               "HVT Contracts: removing takes only its files, VISE's libraries stay");

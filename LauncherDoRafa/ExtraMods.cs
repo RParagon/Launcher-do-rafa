@@ -430,7 +430,7 @@ public static class ExtraMods
                 if (!plan.Any(p => p.Place == need.Place && p.Path.Equals(need.Path, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidDataException(Tr.F("O pacote do {0} mudou de formato (faltou {1}): não instalei nada.", mod.Name, need.Path));
 
-            if (all.ContainsKey(mod.Id)) Remove(mod, f); // atualização: sai a versão velha (as configurações mexidas ficam)
+            if (all.ContainsKey(mod.Id)) Remove(mod, f, updating: true); // atualização: sai a versão velha (as configurações mexidas ficam)
             all = Installed(f);
             var record = new ModRecord { Version = version, Name = IsImported(mod.Id) ? mod.Name : null };
             all[mod.Id] = record;
@@ -465,7 +465,7 @@ public static class ExtraMods
             }
             catch
             {
-                Remove(mod, f);
+                Remove(mod, f, updating: true); // tira o que entrou pela metade, mesmo com mods que usam este instalados
                 throw;
             }
         }
@@ -482,11 +482,17 @@ public static class ExtraMods
     }
 
     /// <summary>Tira os arquivos do mod e devolve os que ele tinha trocado. O que o mod criou jogando (as configurações dele) fica.</summary>
-    public static void Remove(Mod mod, Folders f)
+    public static void Remove(Mod mod, Folders f) => Remove(mod, f, updating: false);
+
+    /// <summary>
+    /// <paramref name="updating"/>: a versão velha saindo para a nova entrar (Install). Aí os mods que usam este (os do VISE)
+    /// não impedem: antes, atualizar o VISE com um deles instalado parava em "remova o ... antes".
+    /// </summary>
+    private static void Remove(Mod mod, Folders f, bool updating)
     {
         var all = Installed(f);
         if (!all.TryGetValue(mod.Id, out var record)) return;
-        if (All.FirstOrDefault(m => m.Needs.Contains(mod.Id) && all.ContainsKey(m.Id)) is { } user)
+        if (!updating && All.FirstOrDefault(m => m.Needs.Contains(mod.Id) && all.ContainsKey(m.Id)) is { } user)
             throw new InvalidOperationException(Tr.F("O {0} usa o {1}: remova o {0} antes.", user.Name, mod.Name));
         var roots = new[] { f.Bin, f.Mods, f.Root }.Select(d => Path.GetFullPath(d).TrimEnd('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // da frente para trás, gravando a cada um: se um arquivo estiver preso, o que falta continua anotado
