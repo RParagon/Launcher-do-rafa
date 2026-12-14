@@ -369,10 +369,20 @@ static class PortwatchTests
         var ld = Larp.DilihPort.PlayInfo(vexe, game, all).Environment;
         check(ld["LARP_MONITOR"] == "2" && ld["LARP_FSR_VERSION"] == "3" && ld["LARP_EVEN_PACING"] == "1" && ld["LARP_NO_VIGNETTE"] == "1" && ld["LARP_NO_LENS_FLARE"] == "1" && ld["LARP_NO_DOF"] == "1"
               && ld["LARP_MOUSE_MODE"] == "stick" && !ld.ContainsKey("LARP_MOUSE_CAMERA") && !ld.ContainsKey("LARP_LANGUAGE") && ld["LARP_FRAME_RATE"] == "120", "DILIH: its launcher's rows");
+        var gpuBefore = FrameGenCard.Gpu;
+        FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 5080";
         var lv = Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "dlss 3x", ["LP_FPS"] = "120" }).Environment;
         check(lv["LARP_ULTRAWIDE"] == "1" && lv["LARP_DISPLAY_MODE"] == "borderless" && lv["LARP_FRAME_GENERATOR"] == "dlss" && lv["LARP_FRAME_GENERATION"] == "3x" && lv["LARP_GAME_LANGUAGE"] == "pt-BR"
               && lv["LARP_FRAME_RATE"] == "60" && lv["LARP_DS_TRIGGERS"] == "0" && !lv.Keys.Any(k => k is "LARP_LANGUAGE" or "LARP_CONTROLS" or "LARP_MOUSE_SENS" or "LARP_MONITOR" or "LARP_EXPOSURE")
               && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
+        // a do DLSS numa placa sem ela (report #161): a do FSR; numa RTX 40, 3x vira 2x
+        FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 3060";
+        var lv30 = Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "dlss 2x" }).Environment;
+        FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 4070";
+        var lv40 = Larp.NvidiaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "dlss 3x" }).Environment;
+        FrameGenCard.Gpu = gpuBefore;
+        check(lv30["LARP_FRAME_GENERATOR"] == "fsr" && lv30["LARP_FRAME_GENERATION"] == "2x" && lv40["LARP_FRAME_GENERATOR"] == "dlss" && lv40["LARP_FRAME_GENERATION"] == "2x",
+            "larp/VODKA: DLSS frame generation becomes FSR 2x on an RTX 30 and 2x on an RTX 40");
         var li = Larp.IcePort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "fsr 2x", ["LP_MOUSE"] = "direct" }).Environment;
         check(li["LARP_RESOLUTION"] == "2560x1440" && li["LARP_FSR_VERSION"] == "3" && li["LARP_FRAME_GENERATOR"] == "fsr" && li["LARP_EVEN_PACING"] == "1" && li["LARP_LANGUAGE"] == "pt-BR" && li["LARP_MNK"] == "1"
               && !li.Keys.Any(k => k is "LARP_MOUSE_CAMERA" or "LARP_WEATHER_FIX" or "LARP_REFLEX" or "LARP_DS_TRIGGERS"), "larp iceboerg: the opening options its larp.exe reads");

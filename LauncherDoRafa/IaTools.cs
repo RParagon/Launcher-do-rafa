@@ -108,6 +108,9 @@ public static class IaTools
                 if (chave is null || valor is null) { error = "mudar_opcao precisa de chave e valor."; return null; }
                 if (!Regex.IsMatch(chave, @"^[A-Za-z0-9_.\-]{1,64}$")) { error = "chave inválida."; return null; }
                 if (valor.Length > 80) { error = "valor grande demais."; return null; }
+                // a geração de quadros do DLSS que a placa não faz (report #161: "DLSS 2×" numa RTX 2080 Ti)
+                if (chave.Equals("LP_FRAMEGEN", StringComparison.OrdinalIgnoreCase) && FrameGenCard.LarpFrameGen(valor.ToLowerInvariant(), FrameGenCard.Gpu()) is var ok && ok != valor.ToLowerInvariant())
+                { error = $"a geração de quadros do DLSS só existe nas RTX 40 e 50 (3x e 4x só nas RTX 50); nesta placa use {ok} ou mvfg 2x."; return null; }
                 break;
             case "abrir_link":
                 if (!SafeLink(detalhe)) { error = "link fora da lista permitida (drivers, site do launcher, Discord, chaves grátis)."; return null; }

@@ -42,6 +42,23 @@ public static class FrameGenCard
         return changes;
     }
 
+    /// <summary>A placa do PC (GpuInfo.Current); nos testes, a que eles escolhem (a do CI no Windows não é uma RTX).</summary>
+    public static Func<string> Gpu = () => GpuInfo.Current;
+
+    /// <summary>
+    /// A geração de quadros dos ports do larp (LP_FRAMEGEN "dlss 2x", "mvfg 3x"...) com o mesmo cuidado: "dlss" numa placa
+    /// que não é RTX 40 ou 50 vira "fsr 2x" (o FSR 3 roda em qualquer placa), e 3x ou 4x numa RTX 40 vira 2x. Report #161
+    /// (13/12): numa RTX 2080 Ti a IA do launcher sugeriu "DLSS 2×", que nessa placa não liga. Sem saber a placa: igual.
+    /// </summary>
+    public static string LarpFrameGen(string value, string gpu)
+    {
+        if (string.IsNullOrWhiteSpace(gpu) || (value ?? "").Split(' ') is not ["dlss", var times]) return value ?? "";
+        var series = RtxSeries(gpu);
+        if (series < 40) return "fsr 2x";
+        if (series < 50 && times != "2x") return "dlss 2x";
+        return value!;
+    }
+
     /// <summary>Acerta o arquivo de opções antes do JOGAR. Devolve o que trocou (para o terminal do launcher), ou null.</summary>
     public static string? Apply(string filePath, string prefix, string gpu)
     {
