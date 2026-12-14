@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.7 · 13/12/2026
+
 - MODS: novo mod Nicx HVT Contracts (precisa do VISE): contratos de assassino de aluguel num app do celular do jogo, com alvos por Leonida, bônus por matar em silêncio ou de longe, reputação e pagamento no banco.
 - MODS: o Protagonist Swap no VODKA, no VODKA RDNA, no Sherex AMD e no Whiskey agora instala o arquivo que o autor fez para o VODKA, na pasta mods (antes ia o do larp, como winmm.dll).
 - larp e VODKA numa NVIDIA RTX 20 ou 30: a geração de quadros "DLSS" (que só existe nas RTX 40 e 50 e nessas placas não ligava) agora usa a do FSR, e numa RTX 40 o 3x e o 4x do DLSS viram 2x. A IA do launcher também não sugere mais a do DLSS numa placa que não a tem.
