@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Corrigido: com o Whiskey, o launcher dizia "O JOGO NÃO ABRIU" com o jogo aberto e funcionando, e a partida contava como falha (por isso o número de quedas dele parecia altíssimo). Agora o launcher reconhece o jogo do Whiskey aberto, mostra o FPS e conta os minutos como nos outros ports.
+
 ## v4.5.10 · 14/12/2026
 
 - AVISO: quem atualiza vê, uma vez só, um pedido de desculpas pelos dias em que o servidor do launcher ficou fora do ar (sem reportes, sem online). Se você tentou mandar um reporte nesses dias e não conseguiu, mande de novo.
