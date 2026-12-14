@@ -106,6 +106,22 @@ static class TrueKeysTests
             File.WriteAllText(At(TrueKeys.Loader), "de outro mod");
             TrueKeys.Restore(game);
             check(File.ReadAllText(At(TrueKeys.Loader)) == "de outro mod", "Another mod's DLL is left alone");
+
+            // a DLL do jogo estragada (cortada) com a original guardada: a original volta (report #167, "malformed image")
+            var realDll = typeof(object).Assembly.Location; // uma DLL de verdade (a do .NET)
+            File.WriteAllText(At(TrueKeys.Original), "dll do jogo");
+            File.WriteAllBytes(At(TrueKeys.Loader), File.ReadAllBytes(realDll)[..1024]);
+            check(!TrueKeys.LoadableDll(At(TrueKeys.Loader)) && TrueKeys.LoadableDll(realDll), "A cut DLL is not loadable, a whole one is");
+            check(TrueKeys.RepairLoader(game) && Stock(), "A broken game DLL gets the kept original back");
+            check(!TrueKeys.RepairLoader(game) && Stock(), "The game's own DLL is left alone");
+            File.WriteAllText(At(TrueKeys.Original), "dll do jogo");
+            File.Copy(realDll, At(TrueKeys.Loader), true);
+            check(!TrueKeys.RepairLoader(game) && File.Exists(At(TrueKeys.Original)), "Another mod's whole DLL is left alone, even with the original kept");
+            File.Delete(At(TrueKeys.Loader));
+            check(TrueKeys.RepairLoader(game) && Stock(), "A missing game DLL comes back from the kept original");
+            File.WriteAllBytes(At(TrueKeys.Loader), [1, 2, 3]);
+            check(!TrueKeys.RepairLoader(game) && File.ReadAllBytes(At(TrueKeys.Loader)).Length == 3, "Without the kept original, nothing is touched");
+            File.WriteAllText(At(TrueKeys.Loader), "dll do jogo");
         }
         finally { TrueKeys.GameLoaderSha = realSha; }
 

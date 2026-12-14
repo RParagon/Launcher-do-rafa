@@ -333,6 +333,7 @@ public sealed class LarpPort
         if (ExtraMods.IsOn(Key, game, Sixm.ModId))
         {
             Sixm.ResetControl();
+            Sixm.StartInStoryUnlessChosen(Home); // sem escolha feita no sixm, o jogo abre na história, não no online
             psi.Environment["LARP_CONTROL"] = Sixm.ControlFile;
         }
         // o log vai para a saída do processo: o launcher guarda em jogo-larp.log

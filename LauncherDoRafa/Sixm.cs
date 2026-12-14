@@ -149,6 +149,39 @@ public static class Sixm
     }
 
     /// <summary>
+    /// O modo em que o jogo abre com o sixm (o start-mode.txt dele, story.rs chosen_file: "story" ou "free"). Sem o
+    /// arquivo, o sixm abre no ONLINE, com o save que ele traz (a história em 100%), e a pessoa achava que tinha perdido
+    /// a história (report #168, 14/12/2026). O save dela nunca é tocado (free_save.rs: o online grava no SIXM0015).
+    /// Sem escolha feita, o launcher deixa "story": o JOGAR abre a história, e o ENTRAR troca de modo só até o jogo
+    /// fechar (o próprio sixm faz isso). A escolha da pessoa nas configurações do sixm fica como está.
+    /// Devolve quantos arquivos escreveu.
+    /// </summary>
+    public static int StartInStoryUnlessChosen(string? portHome, string? localAppData = null)
+    {
+        var local = localAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var dirs = new List<string> { Path.Combine(local, "larp", "mods-data", ModId) };
+        if (portHome is { Length: > 0 } && Path.Combine(portHome, "mods-data", ModId) is var b && Directory.Exists(b)
+            && !string.Equals(Path.GetFullPath(dirs[0]), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase))
+            dirs.Add(b);
+        var wrote = 0;
+        foreach (var dir in dirs)
+        {
+            try
+            {
+                var file = Path.Combine(dir, StartModeFile);
+                if (File.Exists(file) && File.ReadAllText(file).Trim() is "story" or "free") continue;
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(file, "story");
+                wrote++;
+            }
+            catch { /* sem a pasta: o sixm abre como ele quiser */ }
+        }
+        return wrote;
+    }
+
+    public const string StartModeFile = "start-mode.txt";
+
+    /// <summary>
     /// O certificado do servidor numa linha do last-server.txt: o que veio junto (entrou pela lista) ou, só com o endereço,
     /// o do servidor da lista com esse endereço. null = não deu para saber.
     /// </summary>
