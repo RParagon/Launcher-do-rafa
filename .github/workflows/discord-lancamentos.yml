@@ -1,0 +1,74 @@
+name: Atualizações do launcher no Discord
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  anunciar:
+    if: >-
+      github.repository == 'RParagon/Launcher-do-rafa' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.release.tag_name, 'launcher-v') && !github.event.release.prerelease))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar em atualizações
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_LAUNCHER_WEBHOOK }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          webhook = os.environ['DISCORD_WEBHOOK']
+          if not re.fullmatch(r'https://discord\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]+', webhook):
+              raise SystemExit('Configure o segredo DISCORD_LAUNCHER_WEBHOOK com a URL do Discord.')
+
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as event_file:
+              event = json.load(event_file)
+
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              embed = {
+                  'title': 'Teste de integração do Launcher do Rafa',
+                  'description': 'O GitHub Actions conseguiu publicar neste canal.',
+              }
+          else:
+              release = event['release']
+              tag = release['tag_name']
+              if release['prerelease'] or release['draft'] or not re.fullmatch(r'launcher-v\d+\.\d+\.\d+', tag):
+                  raise SystemExit('Release fora do canal estável do launcher.')
+              assets = {asset['name'] for asset in release['assets']}
+              if 'LauncherDoRafa.exe' not in assets:
+                  raise SystemExit('Esta release não tem o executável oficial do launcher.')
+
+              url = f'https://github.com/RParagon/Launcher-do-rafa/releases/tag/{tag}'
+              notes = (release.get('body') or '').strip()
+              if len(notes) > 1400:
+                  notes = notes[:1400].rsplit('\n', 1)[0] or notes[:1400]
+                  notes += '\n\n… [Leia as notas completas](' + url + ')'
+              embed = {
+                  'title': f'Launcher do Rafa {tag.removeprefix("launcher-")}',
+                  'url': url,
+                  'description': notes or 'Confira a publicação no GitHub para ver os detalhes.',
+                  'fields': [{'name': 'Download oficial', 'value': f'[GitHub Releases]({url})'}],
+                  'color': 0x5865F2,
+              }
+
+          payload = {'embeds': [embed], 'allowed_mentions': {'parse': []}}
+          request = Request(webhook + '?wait=true', json.dumps(payload).encode('utf-8'),
+                            headers={'Content-Type': 'application/json', 'User-Agent': 'LauncherDoRafa-Releases'})
+          try:
+              with urlopen(request, timeout=20) as response:
+                  message = json.load(response)
+          except HTTPError as error:
+              raise SystemExit(f'O Discord recusou a publicação (HTTP {error.code}).') from None
+          except (URLError, TimeoutError):
+              raise SystemExit('Falha de conexão com o Discord. Confira o canal antes de repetir.') from None
+          print(f'Mensagem confirmada pelo Discord: {message["id"]}')
+          PY
