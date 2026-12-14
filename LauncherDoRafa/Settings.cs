@@ -245,6 +245,8 @@ public sealed class Settings
     public bool IntroSound { get; set; } = true;
     /// <summary>Já viu o aviso da primeira abertura (versão de teste, sem garantia, jogo próprio)?</summary>
     public bool NoticeSeen { get; set; }
+    /// <summary>Já viu o pedido de desculpas pela queda do servidor (dez/2026), ou instalou depois dela.</summary>
+    public bool OutageNoticeSeen { get; set; }
     /// <summary>Já viu as boas-vindas em persa (aparecem uma vez, para quem usa o launcher em فارسی).</summary>
     public bool PersianWelcomeSeen { get; set; }
     /// <summary>
@@ -424,6 +426,8 @@ public sealed class Settings
     public string TrueKeysTag { get; set; } = "";
     /// <summary>A pasta do jogo em que o launcher pôs o truekeys (só nela ele devolve a DLL do jogo).</summary>
     public string TrueKeysGame { get; set; } = "";
+    /// <summary>"sha|pasta": a truekeys.dll que o instalador pôs e conferiu nessa pasta do jogo (a troca de cada partida sem ele).</summary>
+    public string TrueKeysVerified { get; set; } = "";
     /// <summary>O botão que acompanha o PendingTip (FixAction) e o texto dele.</summary>
     public FixAction PendingTipFix { get; set; }
     public string PendingTipFixLabel { get; set; } = "";

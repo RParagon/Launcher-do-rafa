@@ -15,7 +15,9 @@ namespace LauncherDoRafa;
 /// o OldWolf e o ReVIctory têm a própria versão dessa DLL e nunca abrem a da pasta: neles o truekeys não tem efeito.
 ///
 /// Como a pasta do jogo é a mesma para todos os ports, o launcher acerta a DLL a cada JOGAR: põe nos ports da lista e
-/// devolve a original nos outros. Enquanto está ligado ele ignora o controle (host_pad = ignore no truekeys.ini), por isso
+/// devolve a original nos outros. E só durante a partida: quando o jogo fecha (ou o launcher abre sem jogo rodando), a
+/// DLL do jogo volta para o lugar. Antes a troca ficava para sempre, e quem olhava a pasta (ou a copiava, ou abria um
+/// port por fora do launcher) achava que o launcher tinha corrompido o arquivo do jogo (Discord, 14/12/2026). Enquanto está ligado ele ignora o controle (host_pad = ignore no truekeys.ini), por isso
 /// no modo "auto" fica de fora quando há um controle conectado.
 ///
 /// Quem põe é o instalador do autor (--install pasta), que confere a versão do jogo e atualiza o truekeys.ini sem perder
@@ -139,8 +141,12 @@ public static class TrueKeys
 
     public static bool Downloaded(string? dir = null) => File.Exists(Path.Combine(dir ?? Dir, Installer)) && File.Exists(Path.Combine(dir ?? Dir, Dll));
 
-    /// <summary>Põe o truekeys no jogo (ou atualiza), pelo instalador do autor. Já em dia, não faz nada.</summary>
-    public static async Task PutAsync(string game, string? dir = null, Func<string, string, Task<(int Code, string Output)>>? run = null)
+    /// <summary>
+    /// Põe o truekeys no jogo (ou atualiza), pelo instalador do autor. Já em dia, não faz nada. <paramref name="verified"/>:
+    /// o SHA-256 da truekeys.dll que o instalador já pôs e conferiu nesta pasta (<see cref="DllSha"/>); com ele, a mesma DLL
+    /// volta sem rodar o instalador de novo (que lê o jogo inteiro).
+    /// </summary>
+    public static async Task PutAsync(string game, string? dir = null, Func<string, string, Task<(int Code, string Output)>>? run = null, string? verified = null)
     {
         dir ??= Dir;
         if (!Downloaded(dir))
@@ -149,12 +155,35 @@ public static class TrueKeys
             throw new IOException(Tr.T("Faltam arquivos do truekeys (o antivírus pode ter tirado). Desligue e ligue de novo na página MODS."));
         }
         if (UpToDate(game, dir)) return;
+        if (verified is { Length: 64 } && QuickPut(game, dir, verified)) return;
         var (code, output) = await (run ?? RunInstallerAsync)(Path.Combine(dir, Installer), game);
         if (code == 0 && UpToDate(game, dir)) return;
         // pela metade (o antivírus tirou a DLL logo depois, por exemplo): o jogo não abre sem ela
         Restore(game);
         throw new IOException(output.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("error:", StringComparison.Ordinal))
                               ?? Tr.T("O instalador do truekeys não terminou (o antivírus pode ter bloqueado)."));
+    }
+
+    /// <summary>O SHA-256 da truekeys.dll baixada.</summary>
+    public static string DllSha(string? dir = null) => Sha(Path.Combine(dir ?? Dir, Dll));
+
+    /// <summary>
+    /// A troca de cada partida, sem o instalador: a mesma truekeys.dll que ele já pôs e conferiu nesta pasta volta para o
+    /// lugar. Só com a DLL do jogo inteira no lugar (o SHA-256 dela), a truekeys.ini e os ícones já lá. A original é
+    /// guardada antes de qualquer troca. Não ficou em dia: false (aí roda o instalador).
+    /// </summary>
+    private static bool QuickPut(string game, string dir, string verified)
+    {
+        var loader = Path.Combine(game, Loader);
+        var dll = Path.Combine(dir, Dll);
+        if (!File.Exists(loader) || IsTrueKeys(loader) || !Sha(loader).Equals(GameLoaderSha, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!File.Exists(Path.Combine(game, Ini)) || !File.Exists(Path.Combine(game, Icons))) return false;
+        if (!Sha(dll).Equals(verified, StringComparison.OrdinalIgnoreCase)) return false; // outra versão: o instalador confere
+        File.Copy(loader, Path.Combine(game, Original), overwrite: true);
+        var tmp = loader + ".ldr-novo";
+        File.Copy(dll, tmp, overwrite: true);
+        File.Move(tmp, loader, overwrite: true);
+        return UpToDate(game, dir);
     }
 
     private static async Task<(int, string)> RunInstallerAsync(string exe, string game)
@@ -182,9 +211,10 @@ public static class TrueKeys
 
     /// <summary>
     /// Devolve a DLL do jogo. O truekeys.ini (as teclas da pessoa) fica. Sem a original guardada, não mexe: o jogo precisa
-    /// de uma das duas para abrir.
+    /// de uma das duas para abrir. <paramref name="keepIcons"/>: o fim da partida (o arquivo dos ícones, que só o truekeys
+    /// usa, fica para o próximo JOGAR trocar a DLL sem o instalador).
     /// </summary>
-    public static void Restore(string game)
+    public static void Restore(string game, bool keepIcons = false)
     {
         var loader = Path.Combine(game, Loader);
         if (File.Exists(loader) && !IsTrueKeys(loader)) return; // já é a do jogo (ou de outro mod): nada a fazer
@@ -194,7 +224,7 @@ public static class TrueKeys
             throw new IOException(Tr.F("A {0} original do jogo não está guardada: copie esse arquivo de novo do seu dump.", Loader));
         }
         File.Move(Path.Combine(game, Original), loader, overwrite: true);
-        File.Delete(Path.Combine(game, Icons));
+        if (!keepIcons) File.Delete(Path.Combine(game, Icons));
     }
 
     // ------------------------------------------------------------------ baixar

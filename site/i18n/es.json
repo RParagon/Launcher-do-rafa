@@ -153,7 +153,6 @@
  "<span class=\"goal__raised\" data-goal-raised=\"\">R$ 1.077</span> <span class=\"goal__of\">de <span data-goal-target=\"\">R$ 5.000</span></span>": "<span class=\"goal__raised\" data-goal-raised=\"\">R$ 1.077</span> <span class=\"goal__of\">de <span data-goal-target=\"\">R$ 5.000</span></span>",
  "<span data-goal-count=\"\">158</span> doações até agora. Obrigado a cada uma.": "<span data-goal-count=\"\">158</span> donaciones hasta ahora. Gracias por cada una.",
  "Pix": "Pix",
- "PayPal (de fora do Brasil)": "PayPal (desde fuera de Brasil)",
  "R$ 5": "R$ 5",
  "R$ 10": "R$ 10",
  "R$ 20": "R$ 20",
@@ -313,15 +312,12 @@
  "Não deu para falar com o servidor agora. Tente de novo daqui a pouco.": "No se pudo conectar con el servidor ahora. Inténtalo de nuevo en un rato.",
  "Pelo navegador, a sua placa parece ser a {0}. Se não for, troque ali em cima.": "Según el navegador, tu tarjeta parece ser la {0}. Si no lo es, cámbiala ahí arriba.",
  "Gerar Pix de R$ {0}": "Generar Pix de R$ {0}",
- "Doar {0} {1} com PayPal": "Donar {0} {1} con PayPal",
  "QR indisponível: use o copia e cola.": "QR no disponible: usa el código para copiar y pegar.",
  "O pagamento não foi concluído. Nada foi cobrado.": "El pago no se completó. No se cobró nada.",
  "Recebido! Valeu demais ❤": "¡Recibido! Mil gracias ❤",
  "Gerando o Pix…": "Generando el Pix…",
- "Abrindo o PayPal…": "Abriendo PayPal…",
  "Pix copiado! Cole no app do banco.": "¡Pix copiado! Pégalo en la app del banco.",
  "Esperando o pagamento… a tela muda sozinha quando cair.": "Esperando el pago… la pantalla cambia sola cuando se acredite.",
- "Termine o pagamento na aba do PayPal. Esta página avisa quando cair.": "Termina el pago en la pestaña de PayPal. Esta página te avisa cuando se acredite.",
  "Não deu agora: {0}.": "No se pudo ahora: {0}.",
  "Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.": "No se pudo conectar con la hucha ahora. Inténtalo de nuevo en un rato.",
  "Escreva uma mensagem.": "Escribe un mensaje.",
@@ -436,5 +432,8 @@
  "Desempenho": "Rendimiento",
  "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.": "VODKA hecho para jugar en 4K nativo con ray tracing en las NVIDIA RTX: shaders propios sobre el motor de VODKA v0.7.0, con DLSS y generación de fotogramas.",
  "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.": "VODKA hecho para funcionar en tarjetas AMD Radeon, con FSR y ray tracing por hardware. Aún al principio: probado en una RX 7900 XTX.",
- "4K": "4K"
+ "4K": "4K",
+ "De fora do Brasil": "Desde fuera de Brasil",
+ "Doar pelo {0}": "Donar con {0}",
+ "Abrir a página de doação": "Abrir la página de donación"
 }

@@ -606,11 +606,13 @@
   addEventListener("load", () => setTimeout(() => $$("[data-shot]").forEach((b) => { new Image().src = `/assets/img/telas/${b.dataset.shot}.webp`; }), 1500));
 
   /* ------------------------------------------------------------------ caixinha */
-  let method = "pix", amount = 10, payId = null, payReq = 0, pollTimer = null, paypalCurrency = "USD";
-  const sym = () => method === "pix" ? "R$" : (paypalCurrency === "USD" ? "US$" : paypalCurrency);
+  // pix: o Pix do Mercado Pago; link: a página de doação de quem é de fora (o servidor manda em /doar/ativo, ex.: Ko-fi;
+  // o valor é escolhido lá). O PayPal saiu em 14/12/2026.
+  let method = "pix", amount = 10, payId = null, payReq = 0, pollTimer = null, donateLink = null, donateLinkName = "";
   function payLabel() {
-    $("[data-pay-label]").textContent = method === "pix" ? t("Gerar Pix de R$ {0}", amount) : t("Doar {0} {1} com PayPal", sym(), amount);
-    $$("[data-amounts] [data-v]").forEach((b) => (b.textContent = `${sym()} ${b.dataset.v}`));
+    $("[data-pay-label]").textContent = method === "pix" ? t("Gerar Pix de R$ {0}", amount)
+      : donateLinkName ? t("Doar pelo {0}", donateLinkName) : t("Abrir a página de doação");
+    $("[data-amounts]").hidden = method !== "pix";
   }
   function resetPay() {
     payReq++; payId = null; clearTimeout(pollTimer);
@@ -671,11 +673,14 @@
     const req = ++payReq; clearTimeout(pollTimer);
     btn.disabled = true;
     const label = $("[data-pay-label]").textContent;
-    $("[data-pay-label]").textContent = method === "pix" ? t("Gerando o Pix…") : t("Abrindo o PayPal…");
-    // a aba do PayPal abre já no clique (sem esperar a resposta), senão o navegador bloqueia
-    const win = method === "paypal" ? window.open("about:blank", "_blank") : null;
+    if (method === "link") {
+      if (donateLink) window.open(donateLink, "_blank", "noopener");
+      btn.disabled = false;
+      return;
+    }
+    $("[data-pay-label]").textContent = t("Gerando o Pix…");
     try {
-      if (method === "pix") {
+      {
         const r = await postJSON("/doar", { valor: amount });
         if (req !== payReq) return;
         payId = r.id;
@@ -686,16 +691,8 @@
         $("[data-pix-status]").innerHTML = `<span class="spinner" aria-hidden="true"></span>${t("Esperando o pagamento… a tela muda sozinha quando cair.")}`;
         $("[data-pix]").hidden = false; btn.hidden = true; $("[data-pay-note]").hidden = true;
         poll(r.id, req);
-      } else {
-        const r = await postJSON("/doar/paypal", { valor: amount });
-        if (req !== payReq) return;
-        payId = r.id;
-        if (win) win.location = r.url; else window.open(r.url, "_blank", "noopener");
-        $("[data-pay-note]").textContent = t("Termine o pagamento na aba do PayPal. Esta página avisa quando cair.");
-        poll(r.id, req);
       }
     } catch (err) {
-      if (win) win.close();
       $("[data-pay-note]").textContent = (err && err.data && err.data.erro) ? t("Não deu agora: {0}.", err.data.erro) : t("Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.");
     } finally {
       btn.disabled = false;
@@ -719,9 +716,12 @@
   (async () => {
     try {
       const d = await getJSON(SERVER + "/doar/ativo");
-      if (d.moeda_paypal) paypalCurrency = d.moeda_paypal;
-      if (d.paypal === false) $('[data-method="paypal"]').hidden = true;
-      if (d.pix === false && d.paypal) $('[data-method="paypal"]').click();
+      if (typeof d.link === "string" && d.link.startsWith("https://")) {
+        donateLink = d.link;
+        donateLinkName = (d.link_nome || "").slice(0, 24);
+        $('[data-method="link"]').hidden = false;
+        if (d.pix === false) $('[data-method="link"]').click();
+      }
     } catch {}
   })();
 

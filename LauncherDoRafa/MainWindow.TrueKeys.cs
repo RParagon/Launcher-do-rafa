@@ -25,6 +25,7 @@ public partial class MainWindow
         _trueKeysActive = false;
         var game = _settings.GamePath;
         if (PreviewMode || !OperatingSystem.IsWindows() || !HasFolder) return null;
+        await _trueKeysRestoring; // a DLL do jogo voltando depois da partida anterior: termina antes de mexer de novo
         try
         {
             // no VODKA e no Sherex a pessoa pode escolher o teclado e mouse do próprio motor (CONFIGURAR > CONTROLES)
@@ -42,8 +43,11 @@ public partial class MainWindow
                 else await UpdateTrueKeysAsync();
                 _settings.TrueKeysGame = game; // antes de mexer: se parar no meio, o launcher sabe que pode desfazer
                 _settings.Save();
-                await Task.Run(() => TrueKeys.PutAsync(game));
+                var verified = _settings.TrueKeysVerified.Split('|', 2) is [var sha, var at] && SameFolder(at, game) ? sha : null;
+                await Task.Run(() => TrueKeys.PutAsync(game, verified: verified));
                 _trueKeysActive = true;
+                try { _settings.TrueKeysVerified = TrueKeys.DllSha() + "|" + System.IO.Path.GetFullPath(game); _settings.Save(); }
+                catch (Exception ex) { Debug.WriteLine($"truekeys: não guardei a conferência: {ex.Message}"); }
                 // as teclas trocadas no launcher (o instalador pode ter acabado de criar ou recriar o arquivo)
                 try { if (_settings.TrueKeysKeys.Count > 0) await Task.Run(() => TrueKeysKeys.ApplyToGame(game, _settings.TrueKeysKeys)); }
                 catch (Exception ex) { Debug.WriteLine($"truekeys: as teclas do launcher não entraram no arquivo: {ex.Message}"); }
@@ -64,6 +68,33 @@ public partial class MainWindow
         {
             return F("O truekeys não entrou nesta partida: {0}", ex.Message);
         }
+    }
+
+    /// <summary>
+    /// O jogo fechou (ou o launcher abriu sem jogo rodando): a DLL do jogo volta para o lugar. O truekeys só fica na pasta
+    /// durante a partida; o próximo JOGAR põe de novo (sem o instalador, veja TrueKeys.PutAsync). Com um jogo ainda aberto,
+    /// não mexe (ele está usando a DLL).
+    /// </summary>
+    private Task RestoreTrueKeysAfterGame() => _trueKeysRestoring = RestoreTrueKeysCoreAsync();
+
+    /// <summary>A devolução em andamento: o próximo JOGAR espera por ela antes de pôr o truekeys de novo.</summary>
+    private Task _trueKeysRestoring = Task.CompletedTask;
+
+    private async Task RestoreTrueKeysCoreAsync()
+    {
+        if (PreviewMode || !OperatingSystem.IsWindows() || !HasFolder) return;
+        var game = _settings.GamePath;
+        if (!SameFolder(_settings.TrueKeysGame, game)) return;
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (SaveBackups.GameRunning() || !TrueKeys.InGame(game)) return;
+                TrueKeys.Restore(game, keepIcons: true);
+            });
+            _trueKeysActive = false;
+        }
+        catch (Exception ex) { Debug.WriteLine($"truekeys: a DLL do jogo não voltou depois da partida: {ex.Message}"); }
     }
 
     /// <summary>

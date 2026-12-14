@@ -279,6 +279,7 @@ public partial class MainWindow : Window
         InitConsole();
         InitDonate();
         InitDonateNudge();
+        InitOutageNotice();
         InitSprint();
         InitPortWatchNudge();
         InitMural();
@@ -456,6 +457,7 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.Escape && PadKeyboardOpen) ClosePadKeyboard(); // o teclado na tela do controle, por cima de tudo
             else if (e.Key == Key.Escape && ModVersionOverlay.IsVisible) ModVersionOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && OutageOverlay.IsVisible) CloseOutageNotice();
             else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
@@ -650,6 +652,9 @@ public partial class MainWindow : Window
     {
         if (await TrySelfUpdateAsync()) return;
 
+        // o truekeys que ficou na pasta do jogo (versões antigas deixavam para sempre, ou o launcher fechou no meio da
+        // partida): volta a DLL do jogo, se nenhum jogo estiver aberto
+        _ = RestoreTrueKeysAfterGame();
         Shortcuts.Refresh();
         // a primeira abertura, um passo por vez (MainWindow.Onboarding.cs), depois da intro, não por baixo dela
         AfterIntro(NextOnboardingStep);
@@ -2779,6 +2784,7 @@ public partial class MainWindow : Window
             _gameWatch?.Stop();
             _gameWatch = null;
             LeaveQuietMode();
+            _ = RestoreTrueKeysAfterGame(); // o truekeys só fica na pasta do jogo durante a partida
             CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
             OnlineStateChanged(); // fechou: sai de "jogando" na hora
             DiscordTick(false);
@@ -7686,7 +7692,7 @@ public partial class MainWindow : Window
         // não atrapalha: nem com uma tela aberta por cima, nem durante a introdução
         if (BusyOverlayOpen || ReportsOverlay.IsVisible || CoopOverlay.IsVisible) return;
         if (IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || ExtraModsOverlay.IsVisible || SavesOverlay.IsVisible || FoldersOverlay.IsVisible || ReportsOverlay.IsVisible || CoopOverlay.IsVisible || DonateOverlay.IsVisible
-            || InstallOverlay.IsVisible || NoticeOverlay.IsVisible || WhatsNewOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible || PcCheckOverlay.IsVisible) return;
+            || InstallOverlay.IsVisible || NoticeOverlay.IsVisible || OutageOverlay.IsVisible || WhatsNewOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible || PcCheckOverlay.IsVisible) return;
         EasterEggBox.IsVisible = true;
         _eggStart = DateTime.Now;
         SetEasterEggAt(0);
@@ -7736,9 +7742,13 @@ public partial class MainWindow : Window
         var hadVersion = Version.TryParse(_settings.LastVersionSeen, out var last);
         _settings.LastVersionSeen = current.ToString(3);
         _settings.Save();
-        if (!hadVersion || Changelog.Normalize(last!) >= current) return; // instalação nova: a primeira tela é o aviso
-        var since = Changelog.Since(last!);
-        if (since.Count > 0) OpenWhatsNew(since, updated: true);
+        var updated = hadVersion && Changelog.Normalize(last!) < current;
+        List<ChangelogSection> since = updated ? Changelog.Since(last!) : [];
+        Action? whatsNew = since.Count > 0 ? () => OpenWhatsNew(since, updated: true) : null;
+        // o pedido de desculpas pela queda do servidor vem antes, uma vez (MainWindow.Outage.cs)
+        if (MaybeShowOutageNotice(updated, whatsNew)) return;
+        if (!updated) return; // instalação nova: a primeira tela é o aviso
+        whatsNew?.Invoke();
     }
 
     private void OpenWhatsNew(List<ChangelogSection> sections, bool updated)
@@ -9616,11 +9626,11 @@ public partial class MainWindow : Window
                 if (state == "libraryrolada")
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => LibraryScroll.Offset = new Vector(0, _libRowH), Avalonia.Threading.DispatcherPriority.Background);
                 break;
-            case "donate" or "donatepaypal":
+            case "donate" or "donatelink":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoDonate(state == "donatepaypal"); // donatepaypal: a caixinha com Pix e PayPal (em inglês, abre no PayPal)
+                DemoDonate(state == "donatelink"); // donatelink: a caixinha com o link de doação (em inglês, o de quem é de fora)
                 break;
             case "ranking" or "rankingtodos":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
@@ -9660,11 +9670,16 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoSprint(state);
                 break;
+            case "desculpas": // o pedido de desculpas pela queda do servidor (MainWindow.Outage.cs)
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoOutageNotice();
+                break;
             case "donatenudge":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                _donateMethodsKnown = _donatePayPal = true;
                 ShowDonateNudge(3357, 5000);
                 break;
             case "starsnag":
