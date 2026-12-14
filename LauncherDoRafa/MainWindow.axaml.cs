@@ -1468,6 +1468,7 @@ public partial class MainWindow : Window
         SetBusy(T("Abrindo o jogo..."), true);
         SetPrimary(T("CARREGANDO..."), PlayIcon, null, enabled: false);
         if (!await EnsureExtrasAsync()) return;
+        await AutoUpdateModsAsync(); // os mods da página MODS na versão nova, antes de o jogo prender os arquivos
         // o carregador do mod menu fica ao lado do .exe do port: não abre o jogo no meio da atualização dele
         try { await _modMenuUpdate; } catch { /* segue */ }
         if (withMods && !await EnsureModMenuAsync()) return;

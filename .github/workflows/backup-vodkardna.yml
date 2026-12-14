@@ -109,12 +109,14 @@ jobs:
             for f in D3D12/D3D12Core.dll fsr/amd_fidelityfx_loader_dx12.dll SDL3.dll; do
               [ -f "$work/pkg/$f" ] || { echo "Faltou o runtime $f."; return 1; }
             done
-            # os shaders do VODKA: todos os da lista do pacote (scripts/shader-pack.sha256), como o play.ps1 confere
+            # os shaders do VODKA: todos os da lista do pacote (scripts/shader-pack.sha256), como o play.ps1 confere.
+            # Da v1.2.0 em diante a lista vem com CRLF, e o "${f%$'\r'}" não tirava o \r no bash do Windows: todo backup
+            # depois da v1.1.0 falhava com "Faltou o shader" (e o launcher ficou na v1.1.0). O tr tira antes de ler.
             if [ -f "$work/pkg/scripts/shader-pack.sha256" ]; then
               while read -r _ f; do
-                f="${f%$'\r'}"; [ -n "$f" ] || continue
+                [ -n "$f" ] || continue
                 [ -f "$work/pkg/shader-replace/$f" ] || { echo "Faltou o shader $f."; return 1; }
-              done < "$work/pkg/scripts/shader-pack.sha256"
+              done < <(tr -d '\r' < "$work/pkg/scripts/shader-pack.sha256")
             fi
             [ -n "$(ls -A "$work/pkg/shader-replace" 2>/dev/null)" ] || { echo "A shader-replace veio vazia."; return 1; }
             python -I - "$work/pkg" "$work/$PACKAGE" <<'PY'

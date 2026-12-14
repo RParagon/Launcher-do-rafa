@@ -1297,6 +1297,8 @@ public static partial class Tr
         ["NOVIDADES DAS ÚLTIMAS VERSÕES"] = "تازه‌های نسخه‌های اخیر",
         ["e mais {0}"] = "و {0} مورد دیگر",
         ["VER TODAS"] = "دیدن همه",
+        ["Atualizando o mod {0} para a {1}..."] = "در حال به‌روزرسانی ماد {0} به {1}...",
+        ["Mods atualizados: {0}. Abrindo o jogo..."] = "مادها به‌روز شدند: {0}. در حال باز کردن بازی...",
         ["Discord da comunidade: ajuda, novidades e a galera"] = "Discord جامعه: کمک، اخبار و بچه‌ها",
         ["Mandar os erros e quedas para a equipe (com o fim do log, sem o seu nome)"] = "خطاها و کرش‌ها را برای تیم بفرست (با انتهای لاگ، بدون نام شما)",
         ["Quando o jogo não abre, cai, ou o launcher dá erro, o fim do log vai para o canal de erros no Discord do Launcher do Rafa. Ajuda a consertar mais rápido."] = "وقتی بازی باز نمی‌شود، کرش می‌کند، یا لانچر به خطا می‌خورد، انتهای لاگ به کانال خطاهای Launcher do Rafa در Discord می‌رود. به رفع سریع‌تر مشکلات کمک می‌کند.",

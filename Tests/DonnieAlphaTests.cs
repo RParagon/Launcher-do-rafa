@@ -112,6 +112,10 @@ static class DonnieAlphaTests
             check(!Play(Larp.AlphaPort, ("LP_BUDGET", "1500")).ArgumentList.Contains("--stream-budget"), "Alpha: a stored budget under 2000 MB is not passed");
             var larp = Play(Larp.NvidiaPort, ("LP_ZERO", "1"), ("LP_GUARD", "1"), ("LP_BUDGET", "1500"));
             check(!larp.Environment.ContainsKey("DONNIE_ALPHA_ZERO_LOOPS") && !larp.Environment.ContainsKey("DONNIE_ALPHA_COMPILE_GUARD") && larp.ArgumentList.Contains("1500"), "Alpha: larp is started as before");
+            // o VODKA RDNA abre no Series S como o launcher deles, em qualquer placa; o Series X (o do jogo, sem --console) só quando escolhido
+            string Console(params (string K, string V)[] o) { var a = Play(Larp.VodkaRdnaPort, o).ArgumentList; var i = a.IndexOf("--console"); return i < 0 ? "" : a[i + 1]; }
+            check(Console() == "series-s" && Console(("LP_CONSOLE", "s")) == "series-s" && Console(("LP_CONSOLE", "x")) == "", "VODKA RDNA: Series S unless Series X (the game's own) is chosen: " + Console());
+            check(Larp.VodkaRdnaOptions.First(x => x.Var == "LP_CONSOLE").Values.Select(v => v.Value).SequenceEqual(["", "x"]), "VODKA RDNA: the console choice is Series S or X");
         }
         Larp.AlphaPort.Store(options)["LP_FPS"] = "40";
         check(options.LarpOptions.Count == 0 && options.DonnieAlphaAmdOptions.Count == 0 && options.DonnieAlphaOptions["LP_FPS"] == "40", "Alpha: options stored apart");
