@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.9 · 14/12/2026
+
 - MODS: os mods instalados se atualizam sozinhos quando você clica JOGAR (o sixm, o VISE e todos os outros da página MODS), antes de o jogo abrir. Sem internet, o jogo abre com a versão que já estava. E atualizar o VISE com um mod que precisa dele instalado (como o Nicx HVT Contracts) não para mais em "remova antes".
 - VODKA RDNA: abre no Series S, como o launcher do próprio VODKA RDNA (antes uma Radeon de 16 GB abria no Series X, bem mais pesado). Quem quiser o Series X escolhe em CONFIGURAR. A atualização do VODKA RDNA também volta a chegar pelo launcher (ele estava parado na v1.1.0).
 
