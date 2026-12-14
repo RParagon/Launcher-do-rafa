@@ -28,7 +28,7 @@ public partial class MainWindow
     /// <summary>Uma tela qualquer por cima da principal: os avisos que aparecem sozinhos esperam.</summary>
     private bool BusyOverlayOpen =>
         OnboardingOpen || IntroOverlay.IsVisible || SettingsOverlay.IsVisible || ModsOverlay.IsVisible || InstallOverlay.IsVisible
-        || DonateOverlay.IsVisible || StarsNagOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible
+        || DonateOverlay.IsVisible || DonateCardOverlay.IsVisible || StarsNagOverlay.IsVisible || PreloadOverlay.IsVisible || VersionsOverlay.IsVisible
         || PcCheckOverlay.IsVisible || FoldersOverlay.IsVisible || SavesOverlay.IsVisible || ExtraModsOverlay.IsVisible;
 
     /// <summary>Tem algum port instalado na pasta do jogo (a primeira tela e a abertura dependem disso).</summary>

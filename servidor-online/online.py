@@ -34,6 +34,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET  /doar/ativo · POST /doar {"valor": 10} · GET /doar/status?id=   caixinha de Natal (doacao.py, MP_ACCESS_TOKEN)
     GET  /doar/mural?uid= · POST /doar/mensagem {"id", "apelido", "mensagem"}   o mural de quem ajudou (só com Pix pago)
     POST /doar/reagir {"id", "uid", "emoji"}                              liga/desliga uma reação no mural
+    POST /doar/cartao {"valor": 5} · GET /doar/cartao/pagar?id= · /doar/cartao/volta   a caixinha com cartão, em dólar (cartao.py, Stripe)
     GET /doar/paypal/volta · /doar/paypal/cancelou   o PayPal antigo (paypal.py); o POST /doar/paypal responde 410 desde 14/12/2026
     GET  /videos?port=&uid= · POST /videos/pix · POST /videos/enviar · GET /videos/arquivo/<id>   vídeos dos ports (videos.py)
     GET  /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0 · /api/videos/remover?id= (senha)
@@ -72,6 +73,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import aovivo
+import cartao
 import boletim
 import coop
 import doacao
@@ -467,9 +469,12 @@ class Handler(BaseHTTPRequestHandler):
             # ativo: a caixinha tem algum jeito de pagar; pix: o Pix do Mercado Pago; link e link_nome: a página de doação
             # para quem é de fora (DOACAO_LINK e DOACAO_LINK_NOME, ex.: Ko-fi), que o launcher abre no navegador.
             # paypal: sempre false desde 14/12/2026 (o PayPal saiu da caixinha; o launcher antigo volta para o Pix)
+            # cartao: o cartão em dólar pelo Stripe (cartao.py), com a chave pública para o site montar o formulário
             link = donation_link()
-            self.reply(200, {"ativo": doacao.active() or bool(link), "pix": doacao.active(), "paypal": False,
-                             "link": link, "link_nome": os.environ.get("DOACAO_LINK_NOME", "").strip()[:24]})
+            self.reply(200, {"ativo": doacao.active() or bool(link) or cartao.active(), "pix": doacao.active(), "paypal": False,
+                             "link": link, "link_nome": os.environ.get("DOACAO_LINK_NOME", "").strip()[:24],
+                             "cartao": cartao.active(), "cartao_chave": cartao.PUBLISHABLE if cartao.active() else None,
+                             "moeda_cartao": cartao.CURRENCY.upper()})
         elif url.path == "/doar/meta":
             # o aviso da caixinha no launcher: quantos PCs jogaram nos últimos 30 dias e a meta do PC de testes (só
             # números, nada de ninguém); a meta muda pela variável DONATION_GOAL do servidor
@@ -477,15 +482,20 @@ class Handler(BaseHTTPRequestHandler):
                 goal = max(1, int(os.environ.get("DONATION_GOAL", "5000")))
             except ValueError:
                 goal = 5000
-            self.reply(200, {"pcs_30d": relatorios.players(30), "meta": goal, "ativo": doacao.active() or bool(donation_link()),
+            self.reply(200, {"pcs_30d": relatorios.players(30), "meta": goal, "ativo": doacao.active() or bool(donation_link()) or cartao.active(),
                              **doacao.totals(), "sprint": doacao.sprint()})
         elif url.path == "/doar/mural":
             self.reply(200, {"mensagens": doacao.mural(uid=(parse_qs(url.query).get("uid") or [""])[0]),
                              "reacoes": doacao.REACTIONS})
         elif url.path == "/doar/status":
             pid = parse_qs(url.query).get("id", [""])[0]
-            code, obj = (paypal.status if paypal.is_paypal(pid) else doacao.status)(pid)
+            code, obj = (cartao.status if cartao.is_cartao(pid) else paypal.status if paypal.is_paypal(pid) else doacao.status)(pid)
             self.reply(code, obj)
+        elif url.path == "/doar/cartao/pagar":
+            code, page, nonce = cartao.pay_page(url.query)
+            self.send_page(code, page, csp=cartao.page_csp(nonce) if nonce else None)
+        elif url.path == "/doar/cartao/volta":
+            self.send_page(200, cartao.return_page(url.query))
         elif url.path == "/doar/paypal/volta":
             self.send_page(200, paypal.return_page(url.query))
         elif url.path == "/doar/paypal/cancelou":
@@ -595,7 +605,7 @@ class Handler(BaseHTTPRequestHandler):
         proto = "https" if TRUST_PROXY or self.headers.get("X-Forwarded-Proto", "") == "https" else "http"
         return f"{proto}://{host}"
 
-    def send_page(self, code, body, ctype="text/html; charset=utf-8", cookie=None, location=None):
+    def send_page(self, code, body, ctype="text/html; charset=utf-8", cookie=None, location=None, csp=None):
         data = body.encode() if isinstance(body, str) else body
         self.send_response(code)
         if location:
@@ -609,7 +619,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
-                         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+                         csp or "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -998,6 +1008,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(429, {"erro": "devagar"})
                 return
             code, obj = doacao.react(data.get("id"), data.get("uid"), data.get("emoji"))
+            self.reply(code, obj)
+            return
+        if path == "/doar/cartao":
+            data = self.read_json(1024)
+            if data is None:
+                self.reply(400, {"erro": "pedido inválido"})
+                return
+            code, obj = cartao.create(data.get("valor"), self.client_ip(), self.public_base())
             self.reply(code, obj)
             return
         if path == "/doar/paypal":

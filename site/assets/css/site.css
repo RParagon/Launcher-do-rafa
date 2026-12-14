@@ -348,6 +348,8 @@ textarea { resize: vertical; min-height: 64px; }
 .pix__side .muted { margin: 0 0 14px; font-size: 14px; }
 .pix__status { margin: 14px 0 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-2); font-weight: 600; }
 .pix__status.is-ok { color: var(--green); }
+.cardpay { margin-top: 20px; animation: rise .3s ease; }
+.cardpay__mount { border-radius: 14px; overflow: hidden; min-height: 120px; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); border-top-color: var(--pink-2); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }

@@ -119,7 +119,7 @@
  "Funciona no controle e no teclado": "Работает с геймпадом и клавиатурой",
  "Os atalhos que batem com o port são desligados sozinhos": "Сочетания клавиш, конфликтующие с портом, отключаются сами",
  "As quedas do menu aparecem no painel para serem corrigidas": "Вылеты меню попадают в панель, чтобы их исправили",
- "E mais <span data-mod-count=\"\">15</span> mods da comunidade": "И ещё <span data-mod-count=\"\">15</span> модов от сообщества",
+ "E mais <span data-mod-count=\"\">16</span> mods da comunidade": "И ещё <span data-mod-count=\"\">16</span> модов от сообщества",
  "Funcionam nos ports da família do <strong>larp</strong> (larp, larp AMD, larp iceboerg, DILIH, VODKA, sixmoon 3) e quase todos também no <strong>Darner</strong>, VIctory AMD (jaxe), ReVIctory e ReVIve.": "Работают на портах семейства <strong>larp</strong> (larp, larp AMD, larp iceboerg, DILIH, VODKA, sixmoon 3), и почти все — ещё и на <strong>Darner</strong>, VIctory AMD (jaxe), ReVIctory и ReVIve.",
  "Por dentro do launcher": "Внутри лаунчера",
  "Feito para você <span class=\"grad\">só jogar</span>": "Сделан, чтобы вы <span class=\"grad\">просто играли</span>",
@@ -435,5 +435,7 @@
  "4K": "4K",
  "De fora do Brasil": "Не из Бразилии",
  "Doar pelo {0}": "Пожертвовать через {0}",
- "Abrir a página de doação": "Открыть страницу пожертвования"
+ "Abrir a página de doação": "Открыть страницу пожертвования",
+ "Doar {0} com cartão": "Пожертвовать {0} картой",
+ "Abrindo o pagamento…": "Открываем оплату…"
 }

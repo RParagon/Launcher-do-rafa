@@ -18,7 +18,7 @@ Sem precisar publicar de novo:
 
 - jogando agora, online e por port: `/online` do servidor do launcher;
 - PCs no último mês, a meta e o total da caixinha: `/doar/meta`;
-- mural: `/doar/mural`; o Pix usa os mesmos `/doar`, `/doar/status` e `/doar/mensagem` do launcher, e a aba "De fora do Brasil" abre o `link` do `/doar/ativo` (o PayPal saiu em 14/12/2026);
+- mural: `/doar/mural`; o Pix usa os mesmos `/doar`, `/doar/status` e `/doar/mensagem` do launcher, e a aba "De fora do Brasil" mostra o formulário do Stripe ali mesmo (`/doar/cartao`, com a `cartao_chave` do `/doar/ativo`; o script do Stripe só carrega quando alguém vai pagar) ou, sem o cartão, abre o `link` do `/doar/ativo` (o PayPal saiu em 14/12/2026);
 - "Qual port vai melhor na sua placa?": `/compat?gpu=`;
 - estrelas e a versão mais nova: API do GitHub;
 - novidades: as 3 últimas versões do `NOVIDADES.md` da `main`.

@@ -460,7 +460,7 @@ public partial class MainWindow
     /// </summary>
     private void InitModalBlur()
     {
-        Control[] modals = [CrashOverlay, WhatsNewOverlay, OutageOverlay, PcCheckOverlay, DonateOverlay, InstallOverlay, ShortcutsOverlay,
+        Control[] modals = [CrashOverlay, WhatsNewOverlay, OutageOverlay, PcCheckOverlay, DonateOverlay, DonateCardOverlay, InstallOverlay, ShortcutsOverlay,
                             PickPortsOverlay, VersionsOverlay, ModVersionOverlay, PreloadOverlay];
         void Sync() => ShellGrid.Effect = modals.Any(m => m.IsVisible) ? new Avalonia.Media.BlurEffect { Radius = 16 } : null;
         foreach (var m in modals)

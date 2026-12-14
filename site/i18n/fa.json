@@ -119,7 +119,7 @@
  "Funciona no controle e no teclado": "با دسته و صفحه‌کلید کار می‌کند",
  "Os atalhos que batem com o port são desligados sozinhos": "میان‌برهایی که با پورت تداخل دارند خودکار خاموش می‌شوند",
  "As quedas do menu aparecem no painel para serem corrigidas": "کرش‌های منو در پنل نمایش داده می‌شوند تا درست شوند",
- "E mais <span data-mod-count=\"\">15</span> mods da comunidade": "و <span data-mod-count=\"\">15</span> مود دیگر از جامعه",
+ "E mais <span data-mod-count=\"\">16</span> mods da comunidade": "و <span data-mod-count=\"\">16</span> مود دیگر از جامعه",
  "Funcionam nos ports da família do <strong>larp</strong> (larp, larp AMD, larp iceboerg, DILIH, VODKA, sixmoon 3) e quase todos também no <strong>Darner</strong>, VIctory AMD (jaxe), ReVIctory e ReVIve.": "روی پورت‌های خانوادهٔ <strong>larp</strong> کار می‌کنند (larp، larp AMD، larp iceboerg، DILIH، VODKA، sixmoon 3) و تقریباً همه روی <strong>Darner</strong>، VIctory AMD (jaxe)، ReVIctory و ReVIve هم.",
  "Por dentro do launcher": "داخل لانچر",
  "Feito para você <span class=\"grad\">só jogar</span>": "ساخته شده تا شما <span class=\"grad\">فقط بازی کنید</span>",
@@ -435,5 +435,7 @@
  "4K": "4K",
  "De fora do Brasil": "خارج از برزیل",
  "Doar pelo {0}": "کمک از طریق {0}",
- "Abrir a página de doação": "باز کردن صفحهٔ کمک مالی"
+ "Abrir a página de doação": "باز کردن صفحهٔ کمک مالی",
+ "Doar {0} com cartão": "کمک {0} با کارت",
+ "Abrindo o pagamento…": "در حال باز کردن پرداخت…"
 }

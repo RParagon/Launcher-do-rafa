@@ -606,18 +606,47 @@
   addEventListener("load", () => setTimeout(() => $$("[data-shot]").forEach((b) => { new Image().src = `/assets/img/telas/${b.dataset.shot}.webp`; }), 1500));
 
   /* ------------------------------------------------------------------ caixinha */
-  // pix: o Pix do Mercado Pago; link: a página de doação de quem é de fora (o servidor manda em /doar/ativo, ex.: Ko-fi;
-  // o valor é escolhido lá). O PayPal saiu em 14/12/2026.
+  // pix: o Pix do Mercado Pago; card: o cartão em dólar pelo Stripe, com o formulário deles aqui mesmo (o servidor
+  // manda a chave pública em /doar/ativo); link: a página de doação de quem é de fora (ex.: Ko-fi; o valor é escolhido
+  // lá), quando não tem o cartão. O PayPal saiu em 14/12/2026.
   let method = "pix", amount = 10, payId = null, payReq = 0, pollTimer = null, donateLink = null, donateLinkName = "";
+  let cardKey = null, cardCurrency = "usd", stripeJs = null, checkout = null;
+  // os valores de cada jeito: [botões, o marcado, o máximo do "Outro"]
+  const AMOUNTS = { pix: [[5, 10, 20, 50], 10, 1000], card: [[2, 5, 10, 20], 5, 500] };
+  const money = (v) => method === "card" ? (cardCurrency === "usd" ? "$" + v : v + " " + cardCurrency.toUpperCase()) : "R$ " + v;
   function payLabel() {
     $("[data-pay-label]").textContent = method === "pix" ? t("Gerar Pix de R$ {0}", amount)
+      : method === "card" ? t("Doar {0} com cartão", money(amount))
       : donateLinkName ? t("Doar pelo {0}", donateLinkName) : t("Abrir a página de doação");
-    $("[data-amounts]").hidden = method !== "pix";
+    $("[data-amounts]").hidden = method === "link";
+  }
+  function paintAmounts() {
+    const a = AMOUNTS[method]; if (!a) return;
+    amount = a[1];
+    $$("[data-amounts] [data-v]").forEach((b, i) => {
+      b.dataset.v = a[0][i]; b.textContent = money(a[0][i]); b.setAttribute("aria-checked", a[0][i] === a[1]);
+    });
+    const o = $("[data-other]"); o.value = ""; o.max = a[2]; o.classList.remove("is-on");
+  }
+  function closeCard() {
+    if (checkout) { try { checkout.destroy(); } catch {} checkout = null; }
+    $("[data-card]").hidden = true;
   }
   function resetPay() {
     payReq++; payId = null; clearTimeout(pollTimer);
+    closeCard();
     $("[data-pix]").hidden = true; $("[data-thanks]").hidden = true;
     $("[data-pay-go]").hidden = false; $("[data-pay-note]").hidden = false;
+  }
+  // o script do Stripe só carrega quando alguém vai pagar com cartão
+  function loadStripe() {
+    return stripeJs ||= new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = "https://js.stripe.com/v3/";
+      s.onload = () => window.Stripe ? ok(window.Stripe) : no();
+      s.onerror = () => { stripeJs = null; s.remove(); no(); };
+      document.head.appendChild(s);
+    });
   }
   $("[data-amounts]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return;
@@ -628,7 +657,7 @@
   $("[data-other]").addEventListener("input", (e) => {
     const v = Math.floor(+e.target.value);
     if (v >= 1) {
-      amount = Math.min(1000, v); e.target.classList.add("is-on");
+      amount = Math.min((AMOUNTS[method] || AMOUNTS.pix)[2], v); e.target.classList.add("is-on");
       $$("[data-amounts] [data-v]").forEach((x) => x.setAttribute("aria-checked", "false"));
       resetPay(); payLabel();
     }
@@ -637,8 +666,8 @@
     const b = e.target.closest("[data-method]"); if (!b) return;
     method = b.dataset.method;
     $$(".pay__tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    $("[data-pay-go] use").setAttribute("href", method === "pix" ? "#i-heart" : "#i-external");
-    resetPay(); payLabel();
+    $("[data-pay-go] use").setAttribute("href", method === "link" ? "#i-external" : "#i-heart");
+    resetPay(); paintAmounts(); payLabel();
   });
 
   function renderQR(text) {
@@ -647,7 +676,7 @@
     const qr = window.qrcode(0, "M"); qr.addData(text); qr.make();
     box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
   }
-  function poll(id, req, started = Date.now()) {
+  function poll(id, req, started = Date.now(), status = "[data-pix-status]") {
     pollTimer = setTimeout(async () => {
       if (req !== payReq) return;
       try {
@@ -655,15 +684,15 @@
         if (req !== payReq) return;
         if (st.status === "approved") return paid();
         if (["rejected", "cancelled", "expired"].includes(st.status)) {
-          $("[data-pix-status]").innerHTML = t("O pagamento não foi concluído. Nada foi cobrado.");
+          $(status).innerHTML = t("O pagamento não foi concluído. Nada foi cobrado.");
           return;
         }
       } catch {}
-      if (Date.now() - started < 30 * 60 * 1000) poll(id, req, started);
+      if (Date.now() - started < 30 * 60 * 1000) poll(id, req, started, status);
     }, 5000);
   }
   function paid() {
-    $("[data-pix]").hidden = true;
+    $("[data-pix]").hidden = true; closeCard();
     $("[data-thanks]").hidden = false;
     loadMeta(); loadMural();
     toast(t("Recebido! Valeu demais ❤"));
@@ -678,9 +707,26 @@
       btn.disabled = false;
       return;
     }
-    $("[data-pay-label]").textContent = t("Gerando o Pix…");
+    $("[data-pay-label]").textContent = method === "card" ? t("Abrindo o pagamento…") : t("Gerando o Pix…");
     try {
-      {
+      if (method === "card") {
+        const [r, Stripe] = await Promise.all([postJSON("/doar/cartao", { valor: amount }), loadStripe()]);
+        if (req !== payReq) return;
+        payId = r.id;
+        closeCard();
+        const st = $("[data-card-status]");
+        st.className = "pix__status";
+        st.innerHTML = `<span class="spinner" aria-hidden="true"></span>${t("Esperando o pagamento… a tela muda sozinha quando cair.")}`;
+        $("[data-card]").hidden = false; btn.hidden = true; $("[data-pay-note]").hidden = true;
+        checkout = await Stripe(cardKey).initEmbeddedCheckout({
+          fetchClientSecret: async () => r.segredo,
+          // pagou: confere logo no servidor, sem esperar a próxima volta
+          onComplete: () => { if (req === payReq) { clearTimeout(pollTimer); poll(r.id, req, Date.now(), "[data-card-status]"); } },
+        });
+        if (req !== payReq) { checkout.destroy(); checkout = null; return; }
+        checkout.mount("[data-card-mount]");
+        poll(r.id, req, Date.now(), "[data-card-status]");
+      } else {
         const r = await postJSON("/doar", { valor: amount });
         if (req !== payReq) return;
         payId = r.id;
@@ -693,6 +739,7 @@
         poll(r.id, req);
       }
     } catch (err) {
+      if (method === "card" && req === payReq) { closeCard(); btn.hidden = false; $("[data-pay-note]").hidden = false; }
       $("[data-pay-note]").textContent = (err && err.data && err.data.erro) ? t("Não deu agora: {0}.", err.data.erro) : t("Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.");
     } finally {
       btn.disabled = false;
@@ -716,7 +763,14 @@
   (async () => {
     try {
       const d = await getJSON(SERVER + "/doar/ativo");
-      if (typeof d.link === "string" && d.link.startsWith("https://")) {
+      if (d.cartao === true && typeof d.cartao_chave === "string" && d.cartao_chave.startsWith("pk_")) {
+        cardKey = d.cartao_chave;
+        if (typeof d.moeda_cartao === "string" && /^[a-z]{3}$/i.test(d.moeda_cartao)) cardCurrency = d.moeda_cartao.toLowerCase();
+        const tab = $('[data-method="link"]');
+        tab.dataset.method = "card"; tab.hidden = false;
+        // quem é de fora já abre no cartão; o Pix fica a um clique
+        if (d.pix === false || I18N.lang !== "pt") tab.click();
+      } else if (typeof d.link === "string" && d.link.startsWith("https://")) {
         donateLink = d.link;
         donateLinkName = (d.link_nome || "").slice(0, 24);
         $('[data-method="link"]').hidden = false;

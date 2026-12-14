@@ -476,6 +476,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && HistoryOverlay.IsVisible) HistoryOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && MuralOverlay.IsVisible) MuralOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && StarsNagOverlay.IsVisible) CloseStarsNag();
+            else if (e.Key == Key.Escape && DonateCardOverlay.IsVisible) CloseCardPay();
             else if (e.Key == Key.Escape && DonateOverlay.IsVisible) DonateOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PreloadOverlay.IsVisible) PreloadOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && BindingsOverlay.IsVisible) CloseBindings();
@@ -9626,11 +9627,11 @@ public partial class MainWindow : Window
                 if (state == "libraryrolada")
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => LibraryScroll.Offset = new Vector(0, _libRowH), Avalonia.Threading.DispatcherPriority.Background);
                 break;
-            case "donate" or "donatelink":
+            case "donate" or "donatelink" or "donatecartao":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
-                DemoDonate(state == "donatelink"); // donatelink: a caixinha com o link de doação (em inglês, o de quem é de fora)
+                DemoDonate(state == "donatelink", state == "donatecartao"); // donatelink: o link de doação; donatecartao: o cartão em dólar (em inglês, o de quem é de fora)
                 break;
             case "ranking" or "rankingtodos":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

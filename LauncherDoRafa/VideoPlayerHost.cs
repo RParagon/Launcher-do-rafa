@@ -42,6 +42,10 @@ public sealed class VideoPlayerHost : Control
     public event Action? CloseRequested;
     /// <summary>O player já está desenhando (a capa por trás pode sair: com ela à vista, sobrava uma faixa dela).</summary>
     public event Action? Ready;
+    /// <summary>Modo página: um link que não pode abrir ali dentro (vai para o navegador).</summary>
+    public event Action<string>? ExternalLink;
+
+    private Func<Uri, bool>? _allowed; // modo página (Open): os endereços que abrem ali dentro
 
     private static bool? _available;
     /// <summary>Tem o WebView2 neste PC? (conferido uma vez)</summary>
@@ -67,12 +71,29 @@ public sealed class VideoPlayerHost : Control
     public void Play(string url)
     {
         _url = url;
+        _allowed = null;
+        if (_controller is not null) Navigate();
+    }
+
+    /// <summary>
+    /// Modo página (o pagamento com cartão da caixinha): abre este endereço. Só os endereços que
+    /// <paramref name="allowed"/> aceita navegam ali dentro; o resto (e as janelas novas) vai pelo ExternalLink.
+    /// </summary>
+    public void Open(string url, Func<Uri, bool> allowed)
+    {
+        _url = url;
+        _allowed = allowed;
         if (_controller is not null) Navigate();
     }
 
     private void Navigate()
     {
         if (_controller is null || _url is null) return;
+        if (_allowed is not null)
+        {
+            _controller.CoreWebView2.Navigate(_url);
+            return;
+        }
         var src = System.Net.WebUtility.HtmlEncode(_url);
         _controller.CoreWebView2.NavigateToString($$"""
             <!doctype html><html><head><meta charset="utf-8"><style>
@@ -126,7 +147,7 @@ public sealed class VideoPlayerHost : Control
             var controller = await env.CreateCoreWebView2ControllerAsync(hwnd);
             if (!_attached || generation != _generation) { controller.Close(); return; }
             _controller = controller;
-            controller.DefaultBackgroundColor = System.Drawing.Color.Black;
+            controller.DefaultBackgroundColor = _allowed is null ? System.Drawing.Color.Black : System.Drawing.Color.FromArgb(0x0E, 0x06, 0x20);
             controller.BoundsMode = CoreWebView2BoundsMode.UseRawPixels; // as contas abaixo são em pixels
             // a escala do conteúdo vem da janela (Fit), não do monitor que o WebView2 acha que é: ao ir para tela cheia
             // ou trocar de monitor, os dois podiam discordar e o vídeo encolhia num canto
@@ -140,8 +161,18 @@ public sealed class VideoPlayerHost : Control
             {
                 if (e.TryGetWebMessageAsString() == "close") CloseRequested?.Invoke();
             };
-            // um link dentro da página não navega o player para longe
-            controller.CoreWebView2.NewWindowRequested += (_, e) => e.Handled = true;
+            // um link dentro da página não navega o player para longe (no modo página, vai para o navegador)
+            controller.CoreWebView2.NewWindowRequested += (_, e) =>
+            {
+                e.Handled = true;
+                if (_allowed is not null && Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) && u.Scheme is "https" or "http") ExternalLink?.Invoke(e.Uri);
+            };
+            controller.CoreWebView2.NavigationStarting += (_, e) =>
+            {
+                if (_allowed is null || !Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) || _allowed(u)) return;
+                e.Cancel = true;
+                if (u.Scheme is "https" or "http") ExternalLink?.Invoke(e.Uri);
+            };
             _last = default;
             Fit();
             Navigate();

@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+import cartao
 import paypal
 import relatorios
 from cache import Cache
@@ -175,8 +176,26 @@ def _clean(s, n):
     return re.sub(r"\s+", " ", s).strip()[:n]
 
 
+def _post_cartao_message(pid, nick, msg):
+    """O recado de quem doou com cartão (cartao.py confere que o pagamento é desta caixinha e foi pago)."""
+    pid = str(pid or "").strip()[:220]
+    msg = _clean(msg, MSG_MAX)
+    nick = _clean(nick, NICK_MAX) or "Anônimo"
+    if len(msg) < 2:
+        return 400, {"erro": "escreva uma mensagem"}
+    with relatorios._db_lock:
+        if _mural_db().execute("SELECT 1 FROM mural WHERE pid=?", (pid,)).fetchone():
+            return 409, {"erro": "essa doação já deixou a mensagem dela"}
+    if not cartao.paid(pid):
+        return 403, {"erro": "só quem doou pela caixinha"}
+    _save_message(pid, nick, msg)
+    return 200, {"ok": True}
+
+
 def post_message(pid, nick, msg):
-    """Uma mensagem no mural, para um Pix (ou um PayPal) pago da caixinha. Devolve (código HTTP, resposta)."""
+    """Uma mensagem no mural, para um Pix (ou um cartão, ou um PayPal antigo) pago da caixinha. Devolve (código HTTP, resposta)."""
+    if cartao.is_cartao(pid):
+        return _post_cartao_message(pid, nick, msg)
     if paypal.is_paypal(pid):
         return _post_paypal_message(pid, nick, msg)
     if not TOKEN:
@@ -377,11 +396,13 @@ def _sync():
 
 
 def totals():
-    """{"arrecadado": reais doados, "doacoes": quantas}, da caixinha (Pix) e dos vídeos juntos, sem o PayPal (SEM_PAYPAL).
+    """{"arrecadado": reais doados, "doacoes": quantas}, da caixinha (Pix e cartão) e dos vídeos juntos, sem o PayPal (SEM_PAYPAL).
     Dispara a busca no Mercado Pago em segundo plano se passou do tempo. É o que aparece no launcher (o valor que as
     pessoas mandaram)."""
     if TOKEN and time.time() - _synced > _SYNC_EVERY:
         threading.Thread(target=_sync, daemon=True).start()
+    if cartao.active() and time.time() - cartao._swept > cartao.SWEEP_EVERY:
+        threading.Thread(target=cartao.sweep, daemon=True).start()
     return dict(_cache.get("totais", 10, 60, _totals))
 
 

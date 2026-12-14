@@ -231,8 +231,8 @@ Erros: `{"erro":"<mensagem para a pessoa>","codigo":...}`: 400 `pedido_invalido`
 ## Caixinha para quem é de fora (link de doação)
 
 O PayPal saiu da caixinha em 14/12/2026: o `/doar/ativo` sempre responde `"paypal": false` (o launcher antigo volta
-para o Pix) e o `POST /doar/paypal` responde 410. As doações do PayPal que já tinham caído continuam no total e no
-painel (`paypal.py` fica só para isso; sem `PAYPAL_CLIENT_ID` e `PAYPAL_SECRET` ele não consulta mais nada).
+para o Pix) e o `POST /doar/paypal` responde 410. As doações do PayPal que já tinham caído ficam no banco, mas não
+entram em nenhum total (meta, sprint, painel): o dinheiro ficou retido lá (`paypal.py` não consulta mais nada).
 
 Para quem é de fora do Brasil, a caixinha mostra um link de doação (Ko-fi, Stripe, Buy Me a Coffee ou o que for), que
 abre no navegador; o valor é escolhido na página dele. No Easypanel, nas variáveis do serviço:
@@ -243,6 +243,36 @@ abre no navegador; o valor é escolhido na página dele. No Easypanel, nas vari�
 Com o launcher em português aparece só o Pix; nos outros idiomas, o link (se um deles estiver desligado, vale o
 outro). No site, o link vira a aba "De fora do Brasil". Sem `DOACAO_LINK`, quem é de fora vê o Pix, como antes.
 Essas doações não entram no total da caixinha (o servidor não fica sabendo delas).
+
+### Cartão em dólar dentro do launcher e do site (Stripe)
+
+Com o Stripe ligado, quem é de fora paga com cartão sem sair do launcher (o formulário do Stripe abre numa janelinha
+por cima da caixinha) nem do site (o formulário aparece na própria aba "De fora do Brasil"). O número do cartão vai
+direto para o Stripe; o servidor só cria o pagamento e confere se caiu. Essas doações entram no total, em reais.
+
+No Easypanel, nas variáveis do serviço (as chaves ficam só ali, nunca no código):
+
+- `STRIPE_SECRET_KEY`: a chave secreta (`sk_live_...`, ou uma restrita `rk_live_...` com permissão de escrita em
+  Checkout Sessions e de leitura em PaymentIntents, Charges e Balance transactions);
+- `STRIPE_PUBLISHABLE_KEY`: a chave publicável (`pk_live_...`), a que vai para o navegador;
+- `STRIPE_CURRENCY` (opcional, padrão `usd`): a moeda dos valores;
+- `STRIPE_BRL_RATE` (opcional, padrão `5.5`): a cotação usada no total só enquanto o Stripe ainda não disse quanto
+  caiu em reais (depois vale o valor e o líquido de verdade da transação).
+
+As duas chaves precisam ser do mesmo modo (as duas `live`, ou as duas `test` para testar com o cartão
+`4242 4242 4242 4242`). Com o cartão ligado, ele toma o lugar do `DOACAO_LINK` para quem é de fora (o link fica de
+reserva para quando as chaves saírem). Valores de 1 a 500; até 8 pagamentos por hora por IP.
+
+| Rota | O que faz |
+|---|---|
+| `GET /doar/ativo` | também `"cartao": true`, `"cartao_chave": "pk_..."` e `"moeda_cartao": "usd"` |
+| `POST /doar/cartao` `{"valor":5}` | cria o pagamento: `{"id":"cs_...","url":".../doar/cartao/pagar?id=cs_...","segredo":"...","valor":5,"moeda":"usd"}` |
+| `GET /doar/cartao/pagar?id=cs_...` | a página com o formulário do Stripe (a que o launcher abre) |
+| `GET /doar/cartao/volta?session_id=cs_...` | a página de "obrigado" depois do pagamento |
+| `GET /doar/status?id=cs_...` | `approved`, `pending` ou `cancelled` (expirou), como no Pix; `/doar/mensagem` também aceita o `cs_...` |
+
+O servidor confere sozinho, a cada 10 minutos, os pagamentos dos últimos 3 dias (quem fechou a janela antes de o
+launcher ver o pagamento também entra no total).
 
 ## Publicar no Easypanel (uns 5 minutos)
 
