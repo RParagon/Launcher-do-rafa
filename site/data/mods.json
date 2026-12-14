@@ -166,6 +166,19 @@
   "where": "larp e família · Darner e família"
  },
  {
+  "id": "hvt-contracts",
+  "name": "Nicx HVT Contracts",
+  "by": "ngray1369",
+  "repo": "ngray1369/NicxHVTContracts",
+  "desc": "Contratos de assassino de aluguel no celular do jogo: alvos importantes por Leonida, bônus por matar em silêncio ou de longe, reputação e pagamento no banco.",
+  "ports": "both",
+  "needs": [
+   "VISE"
+  ],
+  "kind": "Combate",
+  "where": "larp e família · Darner e família"
+ },
+ {
   "id": "vicemon",
   "name": "ViceMon",
   "by": "PEVsufferer",

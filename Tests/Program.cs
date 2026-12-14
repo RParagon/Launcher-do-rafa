@@ -125,6 +125,7 @@ try
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
+    HvtModTests.Run(Path.Combine(root, "hvt"), Check);
     ReviveTests.Run(Path.Combine(root, "revive"), Check);
     ArtOrderTests.Run(Check);
     PlayersTests.Run(Path.Combine(root, "jogadores"), Check);
