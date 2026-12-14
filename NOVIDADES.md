@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.10 · 14/12/2026
+
 - AVISO: quem atualiza vê, uma vez só, um pedido de desculpas pelos dias em que o servidor do launcher ficou fora do ar (sem reportes, sem online). Se você tentou mandar um reporte nesses dias e não conseguiu, mande de novo.
 - CAIXINHA: o PayPal saiu. No Brasil continua o Pix; para quem é de fora, a caixinha mostra um link de doação pelo navegador (com cartão, em dólar) quando ele estiver ligado.
 - CAIXINHA: quem é de fora do Brasil pode doar com cartão, em dólar, sem sair do launcher: o formulário do Stripe abre numa janelinha por cima da caixinha, e quando o pagamento cai dá para deixar o recado no mural, como no Pix.
