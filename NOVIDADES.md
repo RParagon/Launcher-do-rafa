@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.8 · 13/12/2026
+
 - BIBLIOTECA e SERVIDORES: rolar a roda do mouse para baixo em qualquer lugar da tela encolhe o banner, sem rolar a lista junto (a primeira fileira continua à vista); com a lista no topo, rolar para cima faz o banner voltar grande. Nos servidores o banner também abre grande de primeira (antes às vezes abria pequeno e era preciso "forçar" a roda).
 - CONFIGURAÇÕES > SOBRE: a logo, o link para o site, quem faz o launcher e as novidades das últimas versões (com o VER TODAS para a lista inteira).
 
