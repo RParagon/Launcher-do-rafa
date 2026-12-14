@@ -301,6 +301,9 @@ def hide(pid, hidden):
 # taxa do Mercado Pago) e a hora em que foi aprovado: nada de quem pagou.
 
 CAIXINHA = "Caixinha de Natal"
+# O PayPal saiu da caixinha em 14/12/2026 e reteve o que tinha entrado: essas doações ficam guardadas no banco, mas
+# não contam em nenhum total (launcher, site, meta e painel), porque o dinheiro não chegou.
+SEM_PAYPAL = "COALESCE(origem, 'caixinha') <> 'paypal'"
 VIDEO = "Video do port"   # o Pix de quem manda vídeo de um port (videos.DESCRIPTION): também é ajuda que chega na conta
 _SYNC_EVERY = 600
 _synced = 0.0
@@ -374,18 +377,17 @@ def _sync():
 
 
 def totals():
-    """{"arrecadado": reais doados, "doacoes": quantas}, da caixinha (Pix e PayPal) e dos vídeos juntos. Dispara a busca no Mercado
-    Pago em segundo plano se passou do tempo. É o que aparece no launcher (o valor que as pessoas mandaram)."""
+    """{"arrecadado": reais doados, "doacoes": quantas}, da caixinha (Pix) e dos vídeos juntos, sem o PayPal (SEM_PAYPAL).
+    Dispara a busca no Mercado Pago em segundo plano se passou do tempo. É o que aparece no launcher (o valor que as
+    pessoas mandaram)."""
     if TOKEN and time.time() - _synced > _SYNC_EVERY:
         threading.Thread(target=_sync, daemon=True).start()
-    if paypal.active() and time.time() - paypal._swept > paypal.SWEEP_EVERY:
-        threading.Thread(target=paypal.sweep, daemon=True).start()
     return dict(_cache.get("totais", 10, 60, _totals))
 
 
 def _totals():
     with relatorios._db_lock:
-        row = _donations_db().execute("SELECT COALESCE(SUM(valor), 0), COUNT(*) FROM doacoes").fetchone()
+        row = _donations_db().execute(f"SELECT COALESCE(SUM(valor), 0), COUNT(*) FROM doacoes WHERE {SEM_PAYPAL}").fetchone()
     return {"arrecadado": round(float(row[0]), 2), "doacoes": int(row[1])}
 
 
@@ -421,7 +423,7 @@ def sprint(now=None):
     totals()  # dispara a busca dos Pix novos, como no total
     def calc():
         with relatorios._db_lock:
-            return _donations_db().execute("SELECT COALESCE(SUM(valor), 0), COUNT(*) FROM doacoes WHERE ts >= ? AND ts <= ?", (desde, ate)).fetchone()
+            return _donations_db().execute(f"SELECT COALESCE(SUM(valor), 0), COUNT(*) FROM doacoes WHERE ts >= ? AND ts <= ? AND {SEM_PAYPAL}", (desde, ate)).fetchone()
     row = _cache.get(("sprint", desde, ate), 10, 60, calc)
     arrecadado = round(float(row[0]), 2)
     return {"meta": meta, "arrecadado": arrecadado, "doacoes": int(row[1]), "desde": desde, "ate": ate,
@@ -442,11 +444,12 @@ def receipts(limit=500):
         rows = c.execute("""SELECT d.ts, d.valor, d.liquido, COALESCE(d.origem, 'caixinha') AS origem,
                                    (m.pid IS NOT NULL) AS recado, d.moeda, d.valor_original, v.id AS video_id, v.status AS video_status FROM doacoes d
                             LEFT JOIN mural m ON m.pid = d.pid LEFT JOIN videos v ON v.pid = d.pid
+                            WHERE COALESCE(d.origem, 'caixinha') <> 'paypal'
                             ORDER BY d.ts DESC LIMIT ?""", (limit,)).fetchall()
-        net = c.execute("SELECT COALESCE(SUM(COALESCE(liquido, valor)), 0) FROM doacoes").fetchone()[0]
+        net = c.execute(f"SELECT COALESCE(SUM(COALESCE(liquido, valor)), 0) FROM doacoes WHERE {SEM_PAYPAL}").fetchone()[0]
         by = {o: {"doado": round(float(v), 2), "recebido": round(float(n), 2), "pix": int(k)} for o, v, n, k in c.execute(
-            """SELECT COALESCE(origem, 'caixinha'), SUM(valor), SUM(COALESCE(liquido, valor)), COUNT(*) FROM doacoes
-               GROUP BY COALESCE(origem, 'caixinha')""")}
+            f"""SELECT COALESCE(origem, 'caixinha'), SUM(valor), SUM(COALESCE(liquido, valor)), COUNT(*) FROM doacoes
+               WHERE {SEM_PAYPAL} GROUP BY COALESCE(origem, 'caixinha')""")}
     return {**t, "recebido": round(float(net), 2), "taxas": round(t["arrecadado"] - float(net), 2), "por_origem": by,
             "lista": [{"ts": r["ts"], "valor": r["valor"], "liquido": r["liquido"], "origem": r["origem"],
                        "recado": bool(r["recado"]), "moeda": r["moeda"], "valor_original": r["valor_original"], "video_id": r["video_id"], "video_status": r["video_status"]} for r in rows]}

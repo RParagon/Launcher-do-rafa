@@ -734,7 +734,7 @@ function viewReceipts() {
     const part = o => by[o] ? `${ORIGEM[o]}: ${brl(by[o].recebido)} em ${fmt(by[o].pix)} ${o === "paypal" ? "doações" : "Pix"}` : null;
     const kpis = el("div", { class: "grid kpis", style: "margin-bottom:14px" },
       kpi("RECEBIDO", brl(d.recebido), [part("caixinha"), part("paypal"), part("video")].filter(Boolean).join(" · ") || "ainda nenhum Pix", "good"),
-      kpi("DOADO", brl(d.arrecadado), `${fmt(d.doacoes)} ${d.doacoes === 1 ? "doação paga" : "doações pagas"} (Pix e PayPal)`),
+      kpi("DOADO", brl(d.arrecadado), `${fmt(d.doacoes)} ${d.doacoes === 1 ? "doação paga" : "doações pagas"} (Pix; o PayPal, retido, não conta)`),
       kpi("TAXAS", brl(d.taxas), "o que o Mercado Pago e o PayPal ficaram"));
     const lista = d.lista || [];
     const rows = lista.map(r => el("tr", {},
