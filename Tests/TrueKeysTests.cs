@@ -56,6 +56,30 @@ static class TrueKeysTests
             TrueKeys.Restore(game);
             check(Stock() && !File.Exists(At(TrueKeys.Icons)) && File.ReadAllText(At(TrueKeys.Ini)) == "mexido", "Restore brings the game's DLL back and keeps the keys");
 
+            // só durante a partida: o fim dela devolve a DLL do jogo, e o próximo JOGAR põe a mesma sem o instalador
+            await TrueKeys.PutAsync(game, dir, Install);
+            var verified = TrueKeys.DllSha(dir);
+            var before = runs;
+            TrueKeys.Restore(game, keepIcons: true);
+            check(Stock() && File.Exists(At(TrueKeys.Icons)) && File.ReadAllText(At(TrueKeys.Ini)) == "mexido", "End of a session: the game's DLL is back, the icons and keys stay");
+            await TrueKeys.PutAsync(game, dir, Install, verified);
+            check(runs == before && TrueKeys.InGame(game) && File.ReadAllText(At(TrueKeys.Original)) == "dll do jogo",
+                "Next PLAY: the same truekeys goes back without the installer, with the game's DLL kept beside it");
+            TrueKeys.Restore(game, keepIcons: true);
+            Pack("truekeys_dll_main 3");
+            await TrueKeys.PutAsync(game, dir, Install, verified);
+            check(runs == before + 1 && File.ReadAllText(At(TrueKeys.Loader)).EndsWith('3'), "A new truekeys version goes through the installer");
+            TrueKeys.Restore(game, keepIcons: true);
+            File.WriteAllText(At(TrueKeys.Loader), "outra dll");
+            var ran = false;
+            try { await TrueKeys.PutAsync(game, dir, (_, _) => { ran = true; return Task.FromResult((1, "error: x")); }, TrueKeys.DllSha(dir)); }
+            catch (IOException) { /* o instalador recusou */ }
+            check(ran && File.ReadAllText(At(TrueKeys.Loader)) == "outra dll", "No quick swap over a DLL that is not the game's");
+            File.WriteAllText(At(TrueKeys.Loader), "dll do jogo");
+            File.Delete(At(TrueKeys.Original));
+            File.Delete(At(TrueKeys.Icons));
+            check(Stock(), "Back to a stock folder");
+
             async Task Fails(Func<string, string, Task<(int, string)>> run, string expect, string message)
             {
                 var text = "";

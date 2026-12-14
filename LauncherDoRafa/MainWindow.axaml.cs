@@ -652,6 +652,9 @@ public partial class MainWindow : Window
     {
         if (await TrySelfUpdateAsync()) return;
 
+        // o truekeys que ficou na pasta do jogo (versões antigas deixavam para sempre, ou o launcher fechou no meio da
+        // partida): volta a DLL do jogo, se nenhum jogo estiver aberto
+        _ = RestoreTrueKeysAfterGame();
         Shortcuts.Refresh();
         // a primeira abertura, um passo por vez (MainWindow.Onboarding.cs), depois da intro, não por baixo dela
         AfterIntro(NextOnboardingStep);
@@ -2781,6 +2784,7 @@ public partial class MainWindow : Window
             _gameWatch?.Stop();
             _gameWatch = null;
             LeaveQuietMode();
+            _ = RestoreTrueKeysAfterGame(); // o truekeys só fica na pasta do jogo durante a partida
             CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
             OnlineStateChanged(); // fechou: sai de "jogando" na hora
             DiscordTick(false);

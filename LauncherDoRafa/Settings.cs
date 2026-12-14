@@ -426,6 +426,8 @@ public sealed class Settings
     public string TrueKeysTag { get; set; } = "";
     /// <summary>A pasta do jogo em que o launcher pôs o truekeys (só nela ele devolve a DLL do jogo).</summary>
     public string TrueKeysGame { get; set; } = "";
+    /// <summary>"sha|pasta": a truekeys.dll que o instalador pôs e conferiu nessa pasta do jogo (a troca de cada partida sem ele).</summary>
+    public string TrueKeysVerified { get; set; } = "";
     /// <summary>O botão que acompanha o PendingTip (FixAction) e o texto dele.</summary>
     public FixAction PendingTipFix { get; set; }
     public string PendingTipFixLabel { get; set; } = "";
