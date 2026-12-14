@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -149,6 +150,7 @@ public static class TrueKeys
     public static async Task PutAsync(string game, string? dir = null, Func<string, string, Task<(int Code, string Output)>>? run = null, string? verified = null)
     {
         dir ??= Dir;
+        RepairLoader(game); // uma DLL estragada no lugar: a original volta antes de o truekeys entrar
         if (!Downloaded(dir))
         {
             Restore(game); // sem o instalador não dá para saber se o que está lá está inteiro
@@ -162,6 +164,38 @@ public static class TrueKeys
         Restore(game);
         throw new IOException(output.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("error:", StringComparison.Ordinal))
                               ?? Tr.T("O instalador do truekeys não terminou (o antivírus pode ter bloqueado)."));
+    }
+
+    /// <summary>
+    /// A DLL no lugar da do jogo não é a do jogo, nem a do truekeys, nem um programa que abre (cortada ou estragada: o larp
+    /// para com "malformed image: Invalid import data dir virtual address", report #167, 14/12/2026), ou nem está lá, e a
+    /// original do jogo está guardada ao lado: a original volta. A DLL de outro mod (um programa inteiro) fica. Sem a
+    /// original guardada, não mexe (o aviso de arquivo estragado do jogo cuida). true = trocou.
+    /// </summary>
+    public static bool RepairLoader(string game)
+    {
+        var loader = Path.Combine(game, Loader);
+        if (!OriginalKept(game)) return false;
+        if (File.Exists(loader) && (IsTrueKeys(loader) || Sha(loader).Equals(GameLoaderSha, StringComparison.OrdinalIgnoreCase) || LoadableDll(loader)))
+            return false;
+        File.Move(Path.Combine(game, Original), loader, overwrite: true);
+        return true;
+    }
+
+    /// <summary>É uma DLL que o Windows (e o port) consegue abrir: cabeçalhos certos e a tabela de imports dentro do arquivo.</summary>
+    public static bool LoadableDll(string path)
+    {
+        try
+        {
+            using var s = File.OpenRead(path);
+            using var pe = new PEReader(s);
+            var h = pe.PEHeaders;
+            if (h.PEHeader is null || !h.IsDll) return false;
+            var imports = h.PEHeader.ImportTableDirectory;
+            return imports.Size == 0
+                || h.TryGetDirectoryOffset(imports, out var at) && at >= 0 && (long)at + imports.Size <= s.Length;
+        }
+        catch { return false; } // BadImageFormatException: nem é um programa
     }
 
     /// <summary>O SHA-256 da truekeys.dll baixada.</summary>

@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Corrigido: o jogo não abria com o erro "malformed image" quando a amd_fidelityfx_loader_xbox.dll do jogo ficou estragada (de um truekeys de versões antigas que não devolveu a original). Agora, com a original guardada na pasta do jogo, o launcher põe ela de volta sozinho no JOGAR.
+- SERVIDORES: com o sixm instalado, o jogo abre no modo história, com o seu save, e só vai para o online quando você entra num servidor. Antes ele abria direto no online, com o save do sixm (a história em 100%), e parecia que o seu save tinha sumido. Ele nunca foi apagado. Se você escolheu "online" nas configurações do sixm, continua valendo.
+
 ## v4.5.11 · 14/12/2026
 
 - Corrigido: com o Whiskey, o launcher dizia "O JOGO NÃO ABRIU" com o jogo aberto e funcionando, e a partida contava como falha (por isso o número de quedas dele parecia altíssimo). Agora o launcher reconhece o jogo do Whiskey aberto, mostra o FPS e conta os minutos como nos outros ports.

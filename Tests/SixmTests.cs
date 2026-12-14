@@ -113,6 +113,15 @@ static class SixmTests
         var home = Path.Combine(root, "last-home");
         var last = Path.Combine(home, "mods-data", "sixm", "last-server.txt");
         check(Sixm.LastServerFiles(home).Contains(last), "sixm last: the port's folder is looked at");
+
+        // o modo em que o jogo abre (report #168): sem escolha, "story"; a escolha da pessoa fica
+        var local = Path.Combine(root, "sixm-local");
+        var mode = Path.Combine(local, "larp", "mods-data", "sixm", Sixm.StartModeFile);
+        check(Sixm.StartInStoryUnlessChosen(null, local) == 1 && File.ReadAllText(mode) == "story", "sixm start mode: story when nothing was chosen");
+        File.WriteAllText(mode, "free\n");
+        check(Sixm.StartInStoryUnlessChosen(null, local) == 0 && File.ReadAllText(mode) == "free\n", "sixm start mode: the player's choice stays");
+        File.WriteAllText(mode, "lixo");
+        check(Sixm.StartInStoryUnlessChosen(null, local) == 1 && File.ReadAllText(mode) == "story", "sixm start mode: a file sixm can't read becomes story");
         Directory.CreateDirectory(Path.GetDirectoryName(last)!);
         File.WriteAllText(last, $"88.99.60.186:30120 {Fp1}");
         File.SetLastWriteTime(last, DateTime.Now.AddMinutes(-10));

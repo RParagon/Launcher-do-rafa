@@ -28,6 +28,10 @@ public partial class MainWindow
         await _trueKeysRestoring; // a DLL do jogo voltando depois da partida anterior: termina antes de mexer de novo
         try
         {
+            // a DLL do jogo estragada (de um truekeys antigo que não devolveu, ou cortada), com a original guardada ao lado:
+            // volta a original, com o truekeys ligado ou não (sem isso, o jogo não abria: report #167)
+            try { await Task.Run(() => TrueKeys.RepairLoader(game)); }
+            catch (Exception ex) { Debug.WriteLine($"truekeys: a DLL do jogo não voltou: {ex.Message}"); }
             // no VODKA e no Sherex a pessoa pode escolher o teclado e mouse do próprio motor (CONFIGURAR > CONTROLES)
             var own = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && OwnKeyboardMouse;
             var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && !own;
