@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VODKA RDNA: abre no Series S, como o launcher do próprio VODKA RDNA (antes uma Radeon de 16 GB abria no Series X, bem mais pesado). Quem quiser o Series X escolhe em CONFIGURAR. A atualização do VODKA RDNA também volta a chegar pelo launcher (ele estava parado na v1.1.0).
+
 ## v4.5.8 · 13/12/2026
 
 - BIBLIOTECA e SERVIDORES: rolar a roda do mouse para baixo em qualquer lugar da tela encolhe o banner, sem rolar a lista junto (a primeira fileira continua à vista); com a lista no topo, rolar para cima faz o banner voltar grande. Nos servidores o banner também abre grande de primeira (antes às vezes abria pequeno e era preciso "forçar" a roda).

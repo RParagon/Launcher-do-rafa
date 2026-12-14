@@ -299,7 +299,10 @@ public sealed class LarpPort
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add((Clancy ? IceSeriesS(o) : V("LP_CONSOLE") != "x") ? "series-s" : "series-x");
         }
-        else if (Coop4 ? V("LP_CONSOLE") != "x" : Ice ? IceSeriesS(o) : SeriesS(o)) // o 4 Players Co-op: Series S, como o Play-Coop.cmd deles
+        // o 4 Players Co-op e o VODKA RDNA: Series S, a não ser o Series X escolhido (o Play-Coop.cmd e o config.rs do
+        // launcher do VODKA RDNA). No automático, uma Radeon de 16 GB ia no Series X, bem mais pesado: 10 fps contra o
+        // "roda suave" do launcher deles (Discord, 14/12)
+        else if (Coop4 || VodkaRdna ? V("LP_CONSOLE") != "x" : Ice ? IceSeriesS(o) : SeriesS(o))
         {
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add("series-s");
@@ -1324,10 +1327,12 @@ public static class Larp
 
     /// <summary>
     /// As do VODKA RDNA: as de abertura do VODKA e as linhas do F10 com variável, só com FSR (sem DLSS nem Reflex, que são
-    /// da NVIDIA), e a versão do FSR (o ffx.rs deles lê a LARP_FSR_VERSION). O console começa pela placa, como no larp.
+    /// da NVIDIA), e a versão do FSR (o ffx.rs deles lê a LARP_FSR_VERSION). O console começa no Series S, como no
+    /// launcher deles (antes ia pela memória da placa, e uma de 16 GB abria no Series X).
     /// </summary>
     public static readonly VictoryOption[] VodkaRdnaOptions = Assemble(
         [.. OpenPool(dlss: false), .. VodkaBase,
+         VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do VODKA RDNA)"), ("x", "Series X")] },
          new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem (Radeon RX 9000). O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa. Se o driver reiniciar a placa (0x887A0006), deixe desligada.",
              [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")]), KeyboardMouseOption, VodkaOptions.First(o => o.Var == "LP_DSTRIG")],
