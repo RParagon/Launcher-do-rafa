@@ -34,7 +34,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET  /doar/ativo · POST /doar {"valor": 10} · GET /doar/status?id=   caixinha de Natal (doacao.py, MP_ACCESS_TOKEN)
     GET  /doar/mural?uid= · POST /doar/mensagem {"id", "apelido", "mensagem"}   o mural de quem ajudou (só com Pix pago)
     POST /doar/reagir {"id", "uid", "emoji"}                              liga/desliga uma reação no mural
-    POST /doar/paypal {"valor": 5} · GET /doar/paypal/volta · /doar/paypal/cancelou   a caixinha pelo PayPal (paypal.py)
+    GET /doar/paypal/volta · /doar/paypal/cancelou   o PayPal antigo (paypal.py); o POST /doar/paypal responde 410 desde 14/12/2026
     GET  /videos?port=&uid= · POST /videos/pix · POST /videos/enviar · GET /videos/arquivo/<id>   vídeos dos ports (videos.py)
     GET  /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0 · /api/videos/remover?id= (senha)
     GET  /api/mural · /api/mural/ocultar?pid=&oculto=1|0 (senha)          moderar o mural
@@ -352,6 +352,12 @@ def pruner():
             prune(time.time())
 
 
+def donation_link():
+    """O link de doação para quem é de fora (variável DOACAO_LINK, só https), ou None."""
+    link = os.environ.get("DOACAO_LINK", "").strip()
+    return link if link.startswith("https://") and len(link) <= 300 else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "LauncherDoRafaOnline/3"
     protocol_version = "HTTP/1.1"
@@ -458,9 +464,12 @@ class Handler(BaseHTTPRequestHandler):
                 days = 7
             self.reply(200, relatorios.public_issues(q.get("port", ["nvidia"])[0][:20], days))
         elif url.path == "/doar/ativo":
-            # ativo: a caixinha tem algum jeito de pagar; pix e paypal: quais (o launcher antigo só olha o ativo)
-            self.reply(200, {"ativo": doacao.active() or paypal.active(), "pix": doacao.active(), "paypal": paypal.active(),
-                             "moeda_paypal": paypal.CURRENCY})
+            # ativo: a caixinha tem algum jeito de pagar; pix: o Pix do Mercado Pago; link e link_nome: a página de doação
+            # para quem é de fora (DOACAO_LINK e DOACAO_LINK_NOME, ex.: Ko-fi), que o launcher abre no navegador.
+            # paypal: sempre false desde 14/12/2026 (o PayPal saiu da caixinha; o launcher antigo volta para o Pix)
+            link = donation_link()
+            self.reply(200, {"ativo": doacao.active() or bool(link), "pix": doacao.active(), "paypal": False,
+                             "link": link, "link_nome": os.environ.get("DOACAO_LINK_NOME", "").strip()[:24]})
         elif url.path == "/doar/meta":
             # o aviso da caixinha no launcher: quantos PCs jogaram nos últimos 30 dias e a meta do PC de testes (só
             # números, nada de ninguém); a meta muda pela variável DONATION_GOAL do servidor
@@ -468,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
                 goal = max(1, int(os.environ.get("DONATION_GOAL", "5000")))
             except ValueError:
                 goal = 5000
-            self.reply(200, {"pcs_30d": relatorios.players(30), "meta": goal, "ativo": doacao.active() or paypal.active(),
+            self.reply(200, {"pcs_30d": relatorios.players(30), "meta": goal, "ativo": doacao.active() or bool(donation_link()),
                              **doacao.totals(), "sprint": doacao.sprint()})
         elif url.path == "/doar/mural":
             self.reply(200, {"mensagens": doacao.mural(uid=(parse_qs(url.query).get("uid") or [""])[0]),
@@ -992,12 +1001,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(code, obj)
             return
         if path == "/doar/paypal":
-            data = self.read_json(1024)
-            if data is None:
-                self.reply(400, {"erro": "pedido inválido"})
-                return
-            code, obj = paypal.create(data.get("valor"), self.client_ip(), self.public_base())
-            self.reply(code, obj)
+            # o PayPal saiu da caixinha (14/12/2026): não cria pedido novo. Os já pagos continuam no total e no painel
+            self.reply(410, {"erro": "o PayPal não está mais na caixinha"})
             return
         if path == "/doar":
             data = self.read_json(1024)

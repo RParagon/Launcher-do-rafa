@@ -153,7 +153,6 @@
  "<span class=\"goal__raised\" data-goal-raised=\"\">R$ 1.077</span> <span class=\"goal__of\">de <span data-goal-target=\"\">R$ 5.000</span></span>": "<span class=\"goal__raised\" data-goal-raised=\"\">R$ 1.077</span> <span class=\"goal__of\">از <span data-goal-target=\"\">R$ 5.000</span></span>",
  "<span data-goal-count=\"\">158</span> doações até agora. Obrigado a cada uma.": "تا الان <span data-goal-count=\"\">158</span> کمک مالی. از تک‌تک‌شان ممنونیم.",
  "Pix": "Pix",
- "PayPal (de fora do Brasil)": "PayPal (از خارج از برزیل)",
  "R$ 5": "R$ 5",
  "R$ 10": "R$ 10",
  "R$ 20": "R$ 20",
@@ -313,15 +312,12 @@
  "Não deu para falar com o servidor agora. Tente de novo daqui a pouco.": "الان نشد با سرور ارتباط گرفت. کمی بعد دوباره امتحان کنید.",
  "Pelo navegador, a sua placa parece ser a {0}. Se não for, troque ali em cima.": "از روی مرورگر، کارت شما {0} به نظر می‌رسد. اگر نیست، همان بالا عوضش کنید.",
  "Gerar Pix de R$ {0}": "ساخت Pix به مبلغ R$ {0}",
- "Doar {0} {1} com PayPal": "کمک {0} {1} با PayPal",
  "QR indisponível: use o copia e cola.": "QR در دسترس نیست: از کد کپی استفاده کنید.",
  "O pagamento não foi concluído. Nada foi cobrado.": "پرداخت کامل نشد. هیچ مبلغی کسر نشد.",
  "Recebido! Valeu demais ❤": "دریافت شد! خیلی ممنون ❤",
  "Gerando o Pix…": "در حال ساخت Pix…",
- "Abrindo o PayPal…": "در حال باز کردن PayPal…",
  "Pix copiado! Cole no app do banco.": "Pix کپی شد! در اپ بانک بچسبانید.",
  "Esperando o pagamento… a tela muda sozinha quando cair.": "در انتظار پرداخت… وقتی واریز شد صفحه خودش عوض می‌شود.",
- "Termine o pagamento na aba do PayPal. Esta página avisa quando cair.": "پرداخت را در تب PayPal تمام کنید. این صفحه وقتی واریز شد خبر می‌دهد.",
  "Não deu agora: {0}.": "الان نشد: {0}.",
  "Não deu para falar com a caixinha agora. Tente de novo daqui a pouco.": "الان نشد با صندوق ارتباط گرفت. کمی بعد دوباره امتحان کنید.",
  "Escreva uma mensagem.": "یک پیام بنویسید.",
@@ -436,5 +432,8 @@
  "Desempenho": "عملکرد",
  "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.": "VODKA ساخته‌شده برای بازی در 4K بومی با ری‌تریسینگ روی کارت‌های NVIDIA RTX: شیدرهای خودش روی موتور VODKA v0.7.0، با DLSS و تولید فریم.",
  "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.": "VODKA ساخته‌شده برای اجرا روی کارت‌های AMD Radeon، با FSR و ری‌تریسینگ سخت‌افزاری. هنوز در ابتدای راه: روی RX 7900 XTX آزمایش شده.",
- "4K": "4K"
+ "4K": "4K",
+ "De fora do Brasil": "خارج از برزیل",
+ "Doar pelo {0}": "کمک از طریق {0}",
+ "Abrir a página de doação": "باز کردن صفحهٔ کمک مالی"
 }

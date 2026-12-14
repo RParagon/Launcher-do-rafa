@@ -228,23 +228,21 @@ mensagens e ferramentas. O arquivo das contas guarda o PC e o IP só em hash.
 Erros: `{"erro":"<mensagem para a pessoa>","codigo":...}`: 400 `pedido_invalido`, 413 `grande_demais`, 429 `limite`
 (com `"tentar_em"`: segundos), 503 `em_breve` (sem `IA_LANCADO=1`), 503 `desligado`, 502 `provedor` (nenhum modelo respondeu).
 
-## Caixinha pelo PayPal (para quem é de fora)
+## Caixinha para quem é de fora (link de doação)
 
-A caixinha de Natal aceita, além do Pix (Mercado Pago, `MP_ACCESS_TOKEN`), doações pelo PayPal, em dólar (`paypal.py`).
-Com o launcher em português aparece só o Pix; nos outros idiomas, só o PayPal (se um deles estiver desligado aqui, vale o outro). A pessoa paga na
-página do PayPal, no navegador (com a conta PayPal ou com cartão, sem criar conta), e o launcher agradece quando cai,
-com o mesmo recado no mural. O valor entra no total da caixinha convertido para reais.
+O PayPal saiu da caixinha em 14/12/2026: o `/doar/ativo` sempre responde `"paypal": false` (o launcher antigo volta
+para o Pix) e o `POST /doar/paypal` responde 410. As doações do PayPal que já tinham caído continuam no total e no
+painel (`paypal.py` fica só para isso; sem `PAYPAL_CLIENT_ID` e `PAYPAL_SECRET` ele não consulta mais nada).
 
-1. Tenha uma conta PayPal **Business** (no Brasil dá para abrir como pessoa física, com CPF).
-2. Em developer.paypal.com → Apps & Credentials → aba **Live** → Create App: copie o Client ID e o Secret.
-3. No Easypanel, nas variáveis do serviço: `PAYPAL_CLIENT_ID` e `PAYPAL_SECRET`. Opcionais: `PAYPAL_ENV=sandbox` (o
-   ambiente de testes do PayPal, com as chaves da aba Sandbox), `PAYPAL_CURRENCY` (padrão `USD`), `PAYPAL_BRL_RATE`
-   (a cotação usada no total quando o PayPal não converte, padrão 5,5) e `PUBLIC_URL` (o endereço público do servidor,
-   para onde o PayPal devolve a pessoa; sem ela, vale o domínio do pedido).
-4. Na conta PayPal, deixe aceitar pagamentos em dólar automaticamente (nas configurações de pagamentos recebidos; o nome da opção muda de vez em quando, procure por pagamentos em outra moeda). Senão, cada doação fica "pendente" esperando você aceitar à mão.
+Para quem é de fora do Brasil, a caixinha mostra um link de doação (Ko-fi, Stripe, Buy Me a Coffee ou o que for), que
+abre no navegador; o valor é escolhido na página dele. No Easypanel, nas variáveis do serviço:
 
-Sem as duas variáveis, o PayPal fica desligado e a caixinha continua só com o Pix. Os pedidos aprovados são cobrados
-na volta do PayPal, quando o launcher confere o status e numa ronda a cada 10 minutos (quem fechou tudo antes também).
+- `DOACAO_LINK`: o endereço (só `https://`), por exemplo `https://ko-fi.com/seu-nome`;
+- `DOACAO_LINK_NOME` (opcional): o nome no botão, até 24 letras (por exemplo `Ko-fi` vira "DOAR PELO KO-FI").
+
+Com o launcher em português aparece só o Pix; nos outros idiomas, o link (se um deles estiver desligado, vale o
+outro). No site, o link vira a aba "De fora do Brasil". Sem `DOACAO_LINK`, quem é de fora vê o Pix, como antes.
+Essas doações não entram no total da caixinha (o servidor não fica sabendo delas).
 
 ## Publicar no Easypanel (uns 5 minutos)
 

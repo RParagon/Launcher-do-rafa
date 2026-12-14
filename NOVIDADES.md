@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- AVISO: quem atualiza vê, uma vez só, um pedido de desculpas pelos dias em que o servidor do launcher ficou fora do ar (sem reportes, sem online). Se você tentou mandar um reporte nesses dias e não conseguiu, mande de novo.
+- CAIXINHA: o PayPal saiu. No Brasil continua o Pix; para quem é de fora, a caixinha mostra um link de doação pelo navegador (com cartão, em dólar) quando ele estiver ligado.
+
 ## v4.5.9 · 14/12/2026
 
 - MODS: os mods instalados se atualizam sozinhos quando você clica JOGAR (o sixm, o VISE e todos os outros da página MODS), antes de o jogo abrir. Sem internet, o jogo abre com a versão que já estava. E atualizar o VISE com um mod que precisa dele instalado (como o Nicx HVT Contracts) não para mais em "remova antes".
