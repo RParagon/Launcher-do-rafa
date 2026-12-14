@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
@@ -55,20 +56,17 @@ public partial class MainWindow
             var row = Math.Round(LibraryScroll.Offset.Y / _libRowH) - Math.Sign(e.Delta.Y);
             var to = Math.Clamp(row * _libRowH, 0, max);
             LibraryScroll.Offset = new Vector(0, to);
-            // o banner do "continuar jogando": volta a crescer ao chegar no topo com a roda para cima (também quando a
-            // grade inteira cabe na tela e a rolagem nem anda)
-            if (e.Delta.Y > 0 && to <= 1) SetContinueBig(true);
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         LibraryScroll.GetObservable(ScrollViewer.ViewportProperty).Subscribe(new Avalonia.Reactive.AnonymousObserver<Size>(_ => SizeLibraryCovers()));
         LibraryScroll.ScrollChanged += (_, _) =>
         {
             UpdateLibraryFades();
-            // rolou para baixo: o banner encolhe para o tamanho de antes; voltou ao topo (roda, barra, controle): cresce.
-            // Só cresce se ainda tiver o que rolar, senão encolher e crescer ficariam se revezando
+            // rolou a grade por outro jeito (teclado, barra, controle): o banner encolhe. Crescer, só com a roda para cima
+            // no topo (InitBannerWheel): crescer aqui fazia o banner voltar sozinho quando a grade mudava de tamanho
             if (LibraryScroll.Offset.Y > 1) SetContinueBig(false);
-            else if (LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height > 1) SetContinueBig(true);
         };
+        InitBannerWheel();
         ContinueCard.Transitions = [new Avalonia.Animation.DoubleTransition { Property = HeightProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() }];
 
         LibrarySearch.Watermark = T("Buscar port ou autor");
@@ -540,6 +538,47 @@ public partial class MainWindow
     /// <summary>No topo: o banner cresce até sobrar uma fileira de ports embaixo (pedido do Rafa, 14/12).</summary>
     private double _continueBigH = 260;
     private double ContinueBigHeight() => Math.Max(ContinueSmall, _continueBigH);
+
+    /// <summary>
+    /// Os banners grandes da biblioteca e dos servidores, pela roda do mouse em qualquer lugar da tela (pedido do Rafa):
+    /// a primeira rodada para baixo só encolhe o banner (a lista fica parada, a primeira fileira continua à vista); com a
+    /// lista no topo, a roda para cima faz o banner crescer de novo. As listas continuam rolando só com o mouse em cima.
+    /// </summary>
+    private void InitBannerWheel()
+    {
+        AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (e.Delta.Y == 0 || InOtherOverlay(e.Source as Visual)) return;
+            ScrollViewer list;
+            bool big;
+            Action<bool> set;
+            if (ServersOverlay.IsVisible) { list = ServersScroll; big = _serversHeroBig; set = SetServersHeroBig; }
+            else if (LibraryShown && !OtherPageOpen()) { list = LibraryScroll; big = _continueBig; set = SetContinueBig; }
+            else return;
+            if (e.Delta.Y < 0 && big) { set(false); e.Handled = true; }
+            else if (e.Delta.Y > 0 && !big && list.Offset.Y <= 1 && !InScrolledList(e.Source as Visual, list)) { set(true); e.Handled = true; }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>A roda em cima de outra janela por cima (doação, mods, aviso...): não mexe no banner de baixo.</summary>
+    private bool InOtherOverlay(Visual? v)
+    {
+        for (; v != null && v != this; v = v.GetVisualParent())
+            if (v is Control c && c.Name is { } n && n.EndsWith("Overlay") && c != ServersOverlay) return true;
+        return false;
+    }
+
+    /// <summary>Uma página aberta por cima da biblioteca (CO-OP, mods, saves...): a roda não mexe no banner escondido.</summary>
+    private bool OtherPageOpen() =>
+        ServersOverlay.Parent is Panel p && p.Children.OfType<Control>().Any(c => c.IsVisible && c.Name is { } n && n.EndsWith("Overlay"));
+
+    /// <summary>A roda para cima em cima de outra lista que ainda tem o que subir (o AGORA, um texto): ela rola primeiro.</summary>
+    private static bool InScrolledList(Visual? v, ScrollViewer list)
+    {
+        for (; v != null; v = v.GetVisualParent())
+            if (v is ScrollViewer sv && sv != list && sv.Offset.Y > 1) return true;
+        return false;
+    }
 
     private void SetContinueBig(bool big)
     {

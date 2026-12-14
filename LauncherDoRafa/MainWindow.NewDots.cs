@@ -93,7 +93,7 @@ public partial class MainWindow
     /// <summary>
     /// Prévias da barra lateral: "menulongo" (muitos ports, rolada até o meio: os dois degradês), "menuarrastado" (o
     /// primeiro de INSTALADOS arrastado para o fim), "menunovidades" (a barra aberta com as bolinhas da Comunidade e das
-    /// Configurações) e "confignovo" (Configurações > Geral com o NOVO do DLSS).
+    /// Configurações) e "confignovo" (Configurações > Geral com o NOVO do DLSS); "configsobre": a aba Sobre.
     /// </summary>
     internal void DemoSidebarExtras(string state)
     {
@@ -112,6 +112,7 @@ public partial class MainWindow
             }, Avalonia.Threading.DispatcherPriority.Background);
         if (state == "configatalhos") { _foldersTab = "short"; OpenPage(FoldersOverlay, OpenFolders); ApplyFoldersNav(); }
         if (state == "confignovo") { _foldersTab = "geral"; OpenPage(FoldersOverlay, OpenFolders); ApplyFoldersNav(); }
+        if (state == "configsobre") { _foldersTab = "about"; OpenPage(FoldersOverlay, OpenFolders); ApplyFoldersNav(); }
         if (state == "menunovidades") OpenCommunity(MuralAvailable ? MuralOverlay : RankingOverlay);
         ApplyNewDots();
     }
