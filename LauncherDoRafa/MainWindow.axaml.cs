@@ -9647,7 +9647,7 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 PortWatchNudge.IsVisible = true;
                 break;
-            case "menulongo" or "menuarrastado" or "menunovidades" or "confignovo" or "menuembreve" or "configatalhos": // a barra lateral (degradês, arrastar) e as bolinhas de novidade
+            case "menulongo" or "menuarrastado" or "menunovidades" or "confignovo" or "menuembreve" or "configatalhos" or "configsobre": // a barra lateral (degradês, arrastar) e as bolinhas de novidade
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);

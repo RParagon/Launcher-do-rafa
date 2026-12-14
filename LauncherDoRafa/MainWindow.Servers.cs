@@ -50,20 +50,18 @@ public partial class MainWindow
             if (ServersOverlay.IsVisible) _serversTimer.Start();
             else { _serversTimer.Stop(); ServersPanel.Children.Clear(); ServersTop.Children.Clear(); _serverRows = null; _serversCount = null; _serversSearchBox = null; _sixmIntroThisVisit = false; } // RAM: a lista sai ao fechar
         };
-        // o banner grande ao abrir; rolando a lista para baixo ele encolhe (a lista ganha a tela), no topo volta a crescer
+        // o banner grande ao abrir; a roda para baixo em qualquer lugar encolhe e, com a lista no topo, a roda para cima faz
+        // crescer de novo (InitBannerWheel, MainWindow.Library.cs). A altura começa com um número: a transição partindo do
+        // "automático" (NaN) ficava presa e o banner abria pequeno, só crescendo depois de rodar para baixo e para cima
+        ServersHero.Height = 150;
         ServersHero.Transitions = [new Avalonia.Animation.DoubleTransition { Property = HeightProperty, Duration = TimeSpan.FromMilliseconds(260), Easing = new Avalonia.Animation.Easings.CubicEaseOut() }];
         ServersScroll.ScrollChanged += (_, _) =>
         {
             UpdateServersFades();
+            // rolou a lista por outro jeito (barra, teclado): encolhe. Crescer aqui fazia o banner voltar sozinho quando
+            // a lista mudava de tamanho ao encolher (era preciso "forçar" a roda)
             if (ServersScroll.Offset.Y > 1) SetServersHeroBig(false);
-            else if (ServersScroll.Extent.Height - ServersScroll.Viewport.Height > 1) SetServersHeroBig(true);
         };
-        ServersScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
-        {
-            // a primeira rodada para baixo com o banner grande só encolhe o banner (a lista aparece inteira sem pular servidor)
-            if (e.Delta.Y < 0 && _serversHeroBig && ServersScroll.Offset.Y <= 1) { SetServersHeroBig(false); e.Handled = true; }
-            else if (e.Delta.Y > 0 && ServersScroll.Offset.Y <= 1) SetServersHeroBig(true);
-        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ServersOverlay.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };
         ServersTop.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };
         if (ServersHero.Parent is Control heroDock) heroDock.SizeChanged += (_, _) => { if (_serversHeroBig) SizeServersHero(); };

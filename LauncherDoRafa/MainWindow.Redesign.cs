@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 
 namespace LauncherDoRafa;
@@ -263,8 +264,39 @@ public partial class MainWindow
         DiscordPresenceCheck.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) ApplyFoldersNav(); };
         SpaceClearBtn.Click += async (_, _) => await ClearAllCachesAsync();
         ConfigGitHubBtn.Click += (_, _) => OpenUrl(RepoUrl);
+        ConfigSiteBtn.Click += (_, _) => OpenUrl(SiteUrl);
         ConfigVersionText.Text = F("Versão {0}", $"{AppInfo.Version.Major}.{AppInfo.Version.Minor}.{AppInfo.Version.Build}");
+        BuildAboutNews();
         ApplyFoldersNav();
+    }
+
+    /// <summary>O site do launcher (o mesmo dos links de baixar).</summary>
+    private const string SiteUrl = "https://launcherdorafa.netlify.app";
+
+    /// <summary>
+    /// SOBRE: as novidades das três últimas versões (as do NOVIDADES.md que vai dentro do .exe), três itens de cada;
+    /// o VER TODAS abre a janela das novidades com as seis últimas inteiras.
+    /// </summary>
+    private void BuildAboutNews()
+    {
+        AboutNews.Children.Clear();
+        var all = Changelog.All();
+        if (all.Count == 0) return;
+        AboutNews.Children.Add(new TextBlock { Text = T("NOVIDADES DAS ÚLTIMAS VERSÕES"), FontSize = 11, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.3,
+                                               Foreground = new SolidColorBrush(Color.Parse("#FF6A95")) });
+        foreach (var sec in all.Take(3))
+        {
+            var box = new StackPanel { Spacing = 7 };
+            box.Children.Add(new TextBlock { Text = sec.Title.ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeight.Bold, LetterSpacing = 1.1, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) });
+            foreach (var item in sec.Items.Take(3)) box.Children.Add(WhatsNewItem(item));
+            if (sec.Items.Count > 3)
+                box.Children.Add(new TextBlock { Text = F("e mais {0}", sec.Items.Count - 3), FontSize = 10.5, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) });
+            AboutNews.Children.Add(box);
+        }
+        var more = new Button { Content = T("VER TODAS"), HorizontalAlignment = HorizontalAlignment.Left };
+        more.Classes.Add("mk2"); more.Classes.Add("sm");
+        more.Click += (_, _) => OpenWhatsNew(all.Take(6).ToList(), updated: false);
+        AboutNews.Children.Add(more);
     }
 
     /// <summary>Mostra as linhas da seção escolhida (ou as que a busca acha), com as condições de cada uma.</summary>

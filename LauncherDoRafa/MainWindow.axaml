@@ -3232,6 +3232,19 @@
                       </StackPanel>
                       <ToggleSwitch Grid.Column="1" x:Name="ConfigShortcutStartToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
                     </Grid>
+                    <!-- SOBRE: a logo, quem faz, o site e (embaixo, MainWindow.Redesign.cs) as novidades das últimas versões -->
+                    <StackPanel Tag="about" Spacing="8" Margin="0,12,0,12">
+                      <Image Source="/Assets/logo-horizontal.png" Height="44" Stretch="Uniform" HorizontalAlignment="Left"/>
+                      <TextBlock Text="Um projeto feito por uma pessoa só: o launcher, o site e o servidor são todos do Rafa, nas horas vagas e de graça."
+                                 FontSize="11.5" LineHeight="17" Foreground="#D7D0E3" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid Classes="cfgrow" Tag="about" ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Site" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Os ports, os mods, o passo a passo e as perguntas frequentes" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="ConfigSiteBtn" Classes="mk2 sm" Content="Abrir" VerticalAlignment="Center"/>
+                    </Grid>
                     <Grid Classes="cfgrow" Tag="about" ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Discord" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
@@ -3246,6 +3259,7 @@
                     </StackPanel>
                     <Button Grid.Column="1" x:Name="ConfigGitHubBtn" Classes="mk2 sm" Content="GitHub" VerticalAlignment="Center"/>
                   </Grid>
+                    <StackPanel Tag="about" x:Name="AboutNews" Spacing="10" Margin="0,14,0,10"/>
                     <Grid Classes="cfgrow" Tag="space" ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Launcher e dados dos ports" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
