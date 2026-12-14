@@ -9,11 +9,13 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- CAIXINHA: quem é de fora do Brasil pode doar com cartão, em dólar, sem sair do launcher: o formulário do Stripe abre numa janelinha por cima da caixinha, e quando o pagamento cai dá para deixar o recado no mural, como no Pix.
+- Corrigido: com o Whiskey, o launcher dizia "O JOGO NÃO ABRIU" com o jogo aberto e funcionando, e a partida contava como falha (por isso o número de quedas dele parecia altíssimo). Agora o launcher reconhece o jogo do Whiskey aberto, mostra o FPS e conta os minutos como nos outros ports.
+
 ## v4.5.10 · 14/12/2026
 
 - AVISO: quem atualiza vê, uma vez só, um pedido de desculpas pelos dias em que o servidor do launcher ficou fora do ar (sem reportes, sem online). Se você tentou mandar um reporte nesses dias e não conseguiu, mande de novo.
 - CAIXINHA: o PayPal saiu. No Brasil continua o Pix; para quem é de fora, a caixinha mostra um link de doação pelo navegador (com cartão, em dólar) quando ele estiver ligado.
-- CAIXINHA: quem é de fora do Brasil pode doar com cartão, em dólar, sem sair do launcher: o formulário do Stripe abre numa janelinha por cima da caixinha, e quando o pagamento cai dá para deixar o recado no mural, como no Pix.
 - Corrigido: a amd_fidelityfx_loader_xbox.dll do jogo não fica mais trocada. Com o truekeys (teclado e mouse) ligado, a DLL dele entra só durante a partida e a original volta quando o jogo fecha (e quando o launcher abre, para quem ficou com ela trocada de versões anteriores). A pasta do jogo fica do jeito que veio.
 
 ## v4.5.9 · 14/12/2026

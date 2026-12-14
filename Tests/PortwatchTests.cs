@@ -313,8 +313,16 @@ static class PortwatchTests
         check(Larp.AlphaPort.Options.Any(x => x.Var == "LP_FG_MODS") && Larp.Of(Larp.AlphaAmdKey).Options.Any(x => x.Var == "LP_FG_MODS"), "Donnie Alpha: the frame generation with mod menu option is in CONFIGURE");
         try { Directory.Delete(iniDir, true); } catch { }
         // o .exe de cada port da família larp é visto como o jogo aberto (sem isso: "não abriu", 0 minutos, sem FPS)
-        foreach (var lp in new[] { Larp.NvidiaPort, Larp.DilihPort, Larp.VodkaPort, Larp.Sixmoon3Port, Larp.AlphaPort })
-            check(SaveBackups.IsGameProcess(Path.GetFileNameWithoutExtension(lp.ExeFile)), $"{lp.Name}: {lp.ExeFile} is seen as the game running");
+        // (todos: o Whiskey ficou de fora da lista e toda partida dele virava "o jogo não abriu", 14/12)
+        check(Larp.All.Select(p => p.Key).Distinct().Count() == Larp.All.Length && Larp.All.All(p => Larp.Is(p.Key) && Larp.Of(p.Key) == p),
+              "larp family: Larp.All has every port once");
+        foreach (var lp in Larp.All)
+        {
+            var proc = Path.GetFileNameWithoutExtension(lp.ExeFile);
+            check(SaveBackups.IsGameProcess(proc), $"{lp.Name}: {lp.ExeFile} is seen as the game running");
+            check(GameSplash.GameProcesses.Contains(proc, StringComparer.OrdinalIgnoreCase), $"{lp.Name}: {lp.ExeFile} gets the FPS and the window checks");
+            check(GameLocator.PortExeNames.Contains(lp.ExeFile, StringComparer.OrdinalIgnoreCase), $"{lp.Name}: {lp.ExeFile} marks a port folder");
+        }
         var vFolders = lpFolders.Append(Larp.VodkaPort.Folder).ToArray();
         check(vFolders.Distinct(StringComparer.OrdinalIgnoreCase).Count() == vFolders.Length && !string.Equals(Path.GetFileName(vodka.Home), "larp", StringComparison.OrdinalIgnoreCase),
               "VODKA: its own folder (not %LOCALAPPDATA%\\larp, its own default)");

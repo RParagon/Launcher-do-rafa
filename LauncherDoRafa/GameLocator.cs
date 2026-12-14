@@ -93,7 +93,7 @@ public static class GameLocator
     /// <summary>Os programas dos ports e do launcher (victory*.exe também conta: victory-amd.exe, victory-xmem.exe...).</summary>
     public static readonly string[] PortExeNames =
     [
-        Installer.ExeName, "larp.exe", "vodka.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
+        Installer.ExeName, "larp.exe", "vodka.exe", "whiskey.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
         "jaxe.exe", "sixmoon.exe", "leonida.exe", "leila.exe", "MiniXS.exe", "MiniVI.exe", "Foxhound.exe", "whiplash.exe",
         "whiplash-nvidia.exe", Xen.RuntimeExe, Scarlett.RuntimeExe,
     ];
