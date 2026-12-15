@@ -85,6 +85,16 @@ try
     Check(missingRpf?.Code == "arquivos_jogo" && missingRpf.Fix == FixAction.ChangeFolder && missingRpf.Advice.Contains("data.rpf, packs.rpf") && !missingRpf.Advice.Contains("Launcher do Rafa"),
         "Missing archives: the advice names the files, not the folder");
     Check(ErrorReports.Classify("3 of the game's archives are not beside the title")?.Code == "arquivos_jogo", "Missing archives without names still get the advice");
+    // report #175: a Radeon 780M do Ryzen 8700G não é a placa principal com uma RTX ao lado
+    Check(ErrorReports.MainGpuOf("AMD Radeon 780M Graphics 32.0.21044.64 | NVIDIA GeForce RTX 2080 Ti 32.0.16.2140") == "NVIDIA GeForce RTX 2080 Ti"
+          && ErrorReports.MainGpuOf("AMD Radeon(TM) Vega 8 Graphics 31.0.1 | AMD Radeon RX 6600 31.0.2") == "AMD Radeon RX 6600"
+          && ErrorReports.MainGpuOf("AMD Radeon 780M Graphics 32.0.21044.64") == "AMD Radeon 780M Graphics"
+          && !ErrorReports.IntegratedRadeon("AMD Radeon RX 7900 XTX") && !ErrorReports.IntegratedRadeon("AMD Radeon RX 7600M XT") && ErrorReports.IntegratedRadeon("AMD Radeon 8060S Graphics")
+          && ErrorReports.ForPort(Larp.VodkaKey, "AMD Radeon 780M Graphics 32.0.21044.64 | NVIDIA GeForce RTX 2080 Ti 32.0.16.2140", "larp: unhandled exception 0xc0000005", null)?.Code != "vodka_placa_errada",
+          "An integrated Radeon next to an RTX is not the main card (report #175)");
+    // report #176: a placa parou (device removed) não é "comando recusado"
+    Check(ErrorReports.Classify("larp: host GPU failure: host GPU device removed after 1 submissions sent ahead of 1 lists; no GPU diagnostics requested.; device removed: O aplicativo está tentando usar um recurso ao qual ele não tem os privilégios de acesso necessários.")?.Code == "driver_caiu"
+          && ErrorReports.Classify("larp: host GPU failure: a host command list did not close (0x80070057)")?.Code == "comando_invalido", "Device removed is the card stopping, not a refused command");
     Check(Code("0xc0000005 at amdxc64.dll+0x861b9f (read 0x8: nothing mapped there)") == "driver_amd_shader", "AMD shader compiler crash");
     Check(ErrorReports.Classify("this CPU does not support AVX2, which Xbox Series titles require")?.Code == "cpu_sem_avx2", "CPU without AVX2");
     var crashLog = Path.Combine(root, "jogo-larp.log");

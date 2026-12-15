@@ -223,12 +223,20 @@ public static class ErrorReports
     public static string MainGpu() => MainGpuOf(GpuInfo.Current);
 
     /// <summary>A placa principal de uma lista "placa driver | placa driver" (a dedicada, não a integrada).</summary>
+    /// <summary>
+    /// A Radeon do processador: "Radeon(TM) Graphics", "Radeon Vega 8 Graphics", "Radeon 780M Graphics" (as 610M a 890M dos
+    /// Ryzen), "Radeon 8060S" (Strix Halo). Report #175 (15/12): um Ryzen 7 8700G com RTX 2080 Ti contava como placa AMD, porque
+    /// a "AMD Radeon 780M Graphics" vem antes na lista, e o launcher mandava trocar o VODKA pelo Sherex AMD.
+    /// </summary>
+    public static bool IntegratedRadeon(string card) =>
+        Regex.IsMatch(card, @"Radeon\s*(\(TM\))?\s*(Vega\s*\d+\s*)?Graphics|Radeon\s*(\(TM\))?\s*\d{3,4}M\b|Radeon\s*(\(TM\))?\s*80\d0S\b", RegexOptions.IgnoreCase);
+
     public static string MainGpuOf(string gpuFull)
     {
         var cards = gpuFull.Split(" | ", StringSplitOptions.RemoveEmptyEntries)
                                    .Select(c => Regex.Replace(c, @"\s+[\d.]+$", "").Trim()).ToList();
         return cards.FirstOrDefault(c => !c.Contains("Intel", StringComparison.OrdinalIgnoreCase)
-                                         && !Regex.IsMatch(c, @"Radeon\(TM\) Graphics|Radeon Graphics", RegexOptions.IgnoreCase))
+                                         && !IntegratedRadeon(c))
                ?? cards.FirstOrDefault() ?? "";
     }
 
@@ -650,8 +658,9 @@ public static class ErrorReports
                 FixAction.Antivirus, Tr.T("ABRIR O ANTIVÍRUS"));
         // o port gravou um comando que a placa recusou e para o jogo ("a host command list did not close ... 0x80070057",
         // depois "host GPU failure"): visto no Donnie 0.1.9 e no sixmoon 1.2.5 (reports #33 a #37, 04/12). Sai sem código
-        // de queda, e a partida entrava como "ok".
-        if (t.Contains("command list did not close") || t.Contains("host gpu failure"))
+        // de queda, e a partida entrava como "ok". O "host GPU failure: host GPU device removed" é outra coisa: a placa parou
+        // (report #176, 15/12: VODKA v0.7.3 numa RTX 5070, aos 6 s, com a geração de quadros do DLSS): vai no driver_caiu
+        if (t.Contains("command list did not close") || t.Contains("host gpu failure") && !t.Contains("device removed"))
             return new KnownProblem("comando_invalido", Tr.T("O port mandou para a placa de vídeo um comando que ela recusou e fechou o jogo (\"a host command list did not close\"). É uma falha do port, não do seu PC. Tente outra versão em VERSÕES ou outro port; mande um report com o log se acontecer sempre no mesmo lugar."),
                 FixAction.Versions, Tr.T("TENTAR OUTRA VERSÃO"));
         if (t.Contains("dxgi_error_device_removed") || t.Contains("device removed") || t.Contains("0x887a0004") || t.Contains("0x887a0005")
