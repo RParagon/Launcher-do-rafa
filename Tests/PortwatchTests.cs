@@ -334,6 +334,9 @@ static class PortwatchTests
         var vp = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_FPS"] = "40" });
         check(!vp.Environment.ContainsKey("LARP_MNK") && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" }).Environment["LARP_MNK"] == "1",
               "VODKA: its bindings.ini decides by default; 'the game's own' forces its keyboard mode on");
+        // report #171: o controle de PlayStation pelo SDL, quando o leitor próprio do VODKA não o abre
+        check(!vp.Environment.ContainsKey("LARP_DS_SDL") && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_DSSDL"] = "1" }).Environment["LARP_DS_SDL"] == "1"
+              && Larp.VodkaRdnaPort.Options.Any(o => o.Var == "LP_DSSDL"), "VODKA: 'PlayStation pad through SDL' sets LARP_DS_SDL=1, off by default");
         // report 104: a resolução, o V-Sync, o idioma, a faixa e o painel do launcher do VODKA (só na abertura do jogo)
         var vo = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_RES"] = "1280x720", ["LP_VSYNC"] = "1", ["LP_LANG"] = "pt-BR", ["LP_BANNER"] = "hide", ["LP_OVERLAY"] = "1" });
         check(vo.Environment["LARP_RESOLUTION"] == "1280x720" && vo.Environment["LARP_VSYNC"] == "1" && vo.Environment["LARP_GAME_LANGUAGE"] == "pt-BR"

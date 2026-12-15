@@ -412,6 +412,9 @@ public sealed class LarpPort
         if (V("LP_INVERTY") == "1") e["LARP_MOUSE_INVERT_Y"] = "1";
         if (V("LP_PROMPTS") is "xbox" or "playstation" or "keys") e["LARP_PROMPTS"] = V("LP_PROMPTS");
         if (V("LP_DSTRIG") is "0" or "1") e["LARP_DS_TRIGGERS"] = V("LP_DSTRIG");
+        // report #171: no automático o VODKA deixa o controle de PlayStation só para o leitor dele; se esse leitor não abre
+        // o controle (outro programa com ele, um DualSense que não responde), o controle some. Pelo SDL, ele entra.
+        if (V("LP_DSSDL") == "1") e["LARP_DS_SDL"] = "1";
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
         // o modo de teclado e mouse do próprio motor do VODKA (o truekeys fica de fora: OwnKeyboardMouse); ganha do LARP_MNK=0 do Sherex
@@ -1274,6 +1277,13 @@ public static class Larp
             [("", "truekeys (padrão)"), ("own", "Do próprio jogo (F10 > Controles)")]);
 
     /// <summary>
+    /// Report #171: com o controle de PlayStation que o VODKA não reconhece (ele fica só com o leitor próprio dele, e esse
+    /// leitor não abre o controle), o SDL lê o controle. Os gatilhos adaptáveis e a luz podem não funcionar assim.
+    /// </summary>
+    public static readonly VictoryOption PlayStationSdlOption =
+        new("LP_DSSDL", "Controle de PlayStation pelo SDL", "Se o controle de PS4 ou PS5 não funciona no jogo (e em outro port funcionava), ligue: o jogo lê o controle pelo SDL, como faz com os outros. Os gatilhos adaptáveis e a luz podem parar de funcionar com ele.", OffDefault);
+
+    /// <summary>
     /// As do VODKA: as que o launcher dele passa só na abertura (resolução, V-Sync, idioma do jogo, faixa dos pipelines,
     /// painel; report 104) e as linhas do F10 que também têm variável (janela, upscaling, geração de quadros, Reflex...).
     /// O shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile.
@@ -1282,12 +1292,13 @@ public static class Larp
         [.. OpenPool(dlss: true), .. VodkaBase,
          new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
              [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
+         PlayStationSdlOption,
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
              [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
-        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
 
     /// <summary>
@@ -1340,11 +1351,11 @@ public static class Larp
          VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do VODKA RDNA)"), ("x", "Series X")] },
          new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem (Radeon RX 9000). O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa. Se o driver reiniciar a placa (0x887A0006), deixe desligada.",
-             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")]), KeyboardMouseOption, VodkaOptions.First(o => o.Var == "LP_DSTRIG")],
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×")]), KeyboardMouseOption, VodkaOptions.First(o => o.Var == "LP_DSTRIG"), PlayStationSdlOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
-        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
 
     /// <summary>
