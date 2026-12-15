@@ -166,7 +166,28 @@ public static class SaveBackups
     public static void MarkNotGame(int pid) { lock (NotGame) NotGame.Add(pid); }
 
     /// <summary>O launcher reconhece esse programa (sem o .exe) como o jogo aberto? Sem isso, a partida vira "não abriu".</summary>
-    public static bool IsGameProcess(string name) => GameNames.Contains(name, StringComparer.OrdinalIgnoreCase);
+    public static bool IsGameProcess(string name) => GameNames.SelectMany(ProcessNames).Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Os nomes com que um programa do jogo aparece na lista de processos. No Windows, o nome do exe sem ".exe". No Linux
+    /// (Proton/Wine) o processo leva o ".exe" no nome e o kernel corta em 15 letras ("game_scarlett_m"): sem isso o
+    /// launcher não via o jogo aberto (nem o backup ao fechar, nem a tela de carregando sumia).
+    /// </summary>
+    public static IEnumerable<string> ProcessNames(string name)
+    {
+        yield return name;
+        if (OperatingSystem.IsWindows()) yield break;
+        var exe = name + ".exe";
+        yield return exe;
+        if (name.Length > 15) yield return name[..15];
+        if (exe.Length > 15 && name.Length != 15) yield return exe[..15];
+    }
+
+    /// <summary>Os processos com um desses nomes (com os nomes do Linux), cada um uma vez só.</summary>
+    public static Process[] ProcessesNamed(string name) =>
+        ProcessNames(name).Distinct(StringComparer.Ordinal)
+            .SelectMany(n => { try { return Process.GetProcessesByName(n); } catch { return []; } })
+            .DistinctBy(p => p.Id).ToArray();
 
     // um port novo com um .exe de outro nome entra aqui (e em GameSplash.GameProcesses): sem ele, o launcher não via o
     // VODKA (vodka.exe) aberto, e toda partida chegava ao painel como "O jogo não abriu", sem minutos nem FPS (10/12).
@@ -176,7 +197,7 @@ public static class SaveBackups
     /// <summary>Os processos do jogo e do port abertos agora (quem chama guarda e confere HasExited, que é barato).</summary>
     public static Process[] GameProcesses()
     {
-        var all = GameNames.SelectMany(n => { try { return Process.GetProcessesByName(n); } catch { return []; } }).ToArray();
+        var all = GameNames.SelectMany(ProcessesNamed).DistinctBy(p => p.Id).ToArray();
         lock (NotGame)
         {
             if (NotGame.Count == 0) return all;

@@ -81,7 +81,7 @@ Se a pasta não tiver o `game_scarlett_master.exe`, o launcher instala o port me
 
 ## Linux (placa AMD)
 
-No Linux o launcher mostra os dois ports que rodam nele, **VIctory xmem** e **larp-xmem** (os outros são programas de Windows).
+No Linux o launcher mostra os dois ports feitos para ele, **VIctory xmem** e **larp-xmem**, e também os ports da família do larp (larp, Sherex, VODKA, Yotikz, Kovak, Clancy...), que rodam pelo Proton da Steam ([detalhes](#ports-do-windows-pelo-proton)). Os outros abrem por janelas e scripts de Windows e ficam só no Windows.
 
 ### VIctory xmem
 
@@ -102,6 +102,19 @@ O [larp-xmem](https://git.gtahub.st/github/DekompileDisDih--larp-xmem) é o larp
 4. **JOGAR** roda o `linux/run.sh`; **CONFIGURAR** tem as opções do launcher dele (console, FSR, geração de quadros, HDR, limite de fps, memória para texturas, GameMode, MangoHud, gamescope). No jogo, **F10** abre as configurações e **F9** o painel de desempenho. Prefixo, saves, cache e o `play.log` ficam em `~/.local/share/LauncherDoRafa/larp-xmem-dados`.
 
 Em teste: foi compilado e os scripts foram conferidos com o pacote, mas ainda não foi jogado por nós num PC com Linux.
+
+### Ports do Windows pelo Proton
+
+Os ports da família do larp são um `.exe` só, configurado por variáveis, e já usam o vkd3d-proton por dentro. No Linux o launcher abre eles pelo Proton da Steam, do mesmo jeito que o [ViceLauncher](https://github.com/LuckyHead11/ViceLauncher) faz no cliente de Linux dele:
+
+1. Instale um Proton pela Steam (Biblioteca, procure **Proton Experimental**). O launcher acha o Proton em qualquer biblioteca da Steam (também na do Flatpak e na `compatibilitytools.d`, onde fica o GE-Proton). Ordem: Experimental, GE-Proton, Proton numerado mais novo.
+2. Escolha o port e a pasta do jogo e clique em **JOGAR**, como no Windows. O launcher roda `proton waitforexitandrun <exe>` com um prefixo próprio para cada port em `~/.local/share/LauncherDoRafa/proton/<port>`.
+3. As pastas que o launcher passa ao port (dados, saves) vão como caminhos do Wine (`Z:\...`): o save fica na mesma pasta de sempre, e o backup automático e a tela de saves continuam funcionando. As DLLs dos mods ao lado do `.exe` (LDR Menu, truekeys) carregam antes das do Wine, e numa placa NVIDIA a NVAPI vem ligada (DLSS).
+4. A saída do Proton e do jogo vai para o log da partida, que o terminal do launcher mostra.
+
+Fica de fora no Linux o que é só do Windows: o perfil do driver da NVIDIA do VODKA/Yotikz e o ajuste do heap que pede administrador.
+
+Em teste: a linha de comando e as variáveis foram conferidas, mas ainda não foi jogado por nós num PC com Linux.
 
 A auto-atualização do launcher ainda é só no Windows: no Linux, baixe a versão nova na página de releases.
 

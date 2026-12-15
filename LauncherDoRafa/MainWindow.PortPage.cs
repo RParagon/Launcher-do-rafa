@@ -120,8 +120,14 @@ public partial class MainWindow
         [Belobug.Key] = Larp.AmdKey,
     };
 
-    /// <summary>Os ports deste sistema: no Linux, o VIctory xmem e o larp-xmem; no Windows, todos os outros.</summary>
-    internal static string[] AllPorts => Xmem.Available && !PreviewMode ? ["xmem", LarpXmem.Key] : WindowsPorts;
+    /// <summary>
+    /// Os ports deste sistema. No Linux: o VIctory xmem e o larp-xmem (feitos para ele) e os da família do larp, que rodam
+    /// pelo Proton da Steam (<see cref="Proton"/>); os outros abrem por janelas e scripts de Windows. No Windows, todos
+    /// menos os dois de Linux.
+    /// </summary>
+    internal static string[] AllPorts => Xmem.Available && !PreviewMode ? LinuxPorts : WindowsPorts;
+
+    public static readonly string[] LinuxPorts = ["xmem", LarpXmem.Key, .. WindowsPorts.Where(Larp.Is)];
 
     private static Bitmap? _mandyLogo;
     /// <summary>A logo do mandy (do README deles): no banner e na miniatura da barra lateral.</summary>

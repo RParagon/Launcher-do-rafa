@@ -133,7 +133,7 @@ public partial class MainWindow : Window
         // o que o launcher já conferiu da placa (mesh shaders), para os avisos de erro (GpuInfo lê o DXGI: fora da tela)
         if (!PreviewMode)
             _ = Task.Run(() => ErrorReports.GpuMeshChecked = _settings.MeshShaderChecks.TryGetValue(GpuInfo.Current, out var hasMesh) ? (hasMesh ? "1" : "0") : null);
-        if (!PreviewMode && (Xmem.Available ? _settings.Gpu is not ("xmem" or LarpXmem.Key) : _settings.Gpu is "xmem" or LarpXmem.Key)) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
+        if (!PreviewMode && (Xmem.Available ? !LinuxPorts.Contains(_settings.Gpu) : _settings.Gpu is "xmem" or LarpXmem.Key)) { _settings.Gpu = Xmem.Available ? "xmem" : SuggestedGpu() ?? "nvidia"; _settings.Save(); }
         // um port que saiu do launcher (RemovedPorts): vai para o do lado, uma vez, e avisa ao abrir
         if (RemovedPorts.TryGetValue(_settings.Gpu, out var replacement))
         {
@@ -3825,7 +3825,8 @@ public partial class MainWindow : Window
         // o VODKA grava o shader heap dele sozinho, como o launcher deles a cada JOGAR: "vodka.exe nvprofile" sem pedir
         // nada; só quando ele responde 2 (precisa de administrador) o Windows pede a permissão, uma vez
         // (o Yotikz tem o mesmo "nvprofile", que o app deles roda: system.rs)
-        if ((lp.Vodka && lp.Nvidia || lp.Yotikz) && GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+        // (no Linux não: é o perfil do driver da NVIDIA do Windows, e o Proton não tem como gravar)
+        if (OperatingSystem.IsWindows() && (lp.Vodka && lp.Nvidia || lp.Yotikz) && GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
         {
             try
             {
@@ -3844,7 +3845,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) { Debug.WriteLine($"VODKA: o nvprofile ficou de fora: {ex.Message}"); } // o jogo abre do mesmo jeito
         }
-        if (lp.HeapWanted(o) is { } mb && mb != HeapApplied() && mb != HeapDeclined())
+        if (OperatingSystem.IsWindows() && lp.HeapWanted(o) is { } mb && mb != HeapApplied() && mb != HeapDeclined())
         {
             SetBusy(F("O Windows vai pedir permissão de administrador: o larp grava o shader heap de {0} MB no driver da NVIDIA (evita o travamento 0x887A0005). É só desta vez; em CONFIGURAR dá para mudar ou desligar.", mb), true);
             try

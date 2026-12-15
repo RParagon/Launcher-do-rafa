@@ -141,6 +141,7 @@ try
     TrueKeysKeysTests.Run(Path.Combine(root, "truekeys-keys"), Check);
     PastasTests.Run(Path.Combine(root, "pastas"), Check);
     RankingTests.Run(Check);
+    ProtonTests.Run(Path.Combine(root, "proton"), Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
