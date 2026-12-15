@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.15 · 15/12/2026
+
 - RANKING: o Project Kovak, o VODKA RDNA, o clancy, o Gellhorn, o ReVIve, o larp-xmem e o Whiplash agora abrem no launcher (antes o botão mandava para o PortWatch, mesmo com o port já no launcher).
 - Port novo: Yotikz, o fork do larp do Kosko4578 feito para placas de 8 GB e PCs de 16 GB (o mais bem avaliado do PortWatch). Roda nas NVIDIA e nas AMD, com o teclado e mouse do Darner. Em PC mais fraco ele já abre no Series S, em 1080p e 30 FPS, como o app deles faz. A primeira partida demora montando os shaders.
 
