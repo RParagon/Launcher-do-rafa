@@ -563,7 +563,8 @@ public static class ErrorReports
         // o driver da AMD cai montando um shader do Yotikz: a Compatibilidade AMD (YOTIKZ_HOST_MAX_WAVE=32) existe para isso, e
         // vem ligada. Report #178 (15/12): RX 6600 XT com ela desligada à mão, caiu no amdxc64.dll aos 2 minutos
         if (t.Contains("yotikz:") && t.Contains("amdxc64.dll+"))
-            return new KnownProblem("yotikz_amd_compat", Tr.T("O driver da AMD caiu ao montar um shader do Yotikz. O Yotikz pula esse shader na próxima vez, e o launcher já abre o jogo de novo sozinho (até 10 vezes por JOGAR): se parou, clique em JOGAR de novo para continuar de onde ficou. Deixe a Compatibilidade AMD ligada em CONFIGURAR > PLACA AMD e, se continuar caindo, atualize o driver da AMD."));
+            return new KnownProblem("yotikz_amd_compat", Tr.T("O driver da AMD caiu ao montar um shader do Yotikz. O Yotikz pula esse shader na próxima vez, e o launcher já abre o jogo de novo sozinho (até 10 vezes por JOGAR). Se mesmo assim não passou da abertura, o Yotikz não roda com esta placa e este driver: troque para o Sherex AMD ou o larp AMD, feitos para placas Radeon."),
+                FixAction.ChangePort, Tr.T("TROCAR DE PORT"));
         // o driver da AMD cai montando um shader do larp: corrigido por eles na v1.2.3-amd.1, só no pacote de AMD
         if (t.Contains("larp:") && t.Contains("amdxc64.dll+"))
             return new KnownProblem("driver_amd_shader", Tr.T("O driver da AMD caiu ao montar um shader do larp. Os autores corrigiram no larp AMD a partir da v1.2.3-amd.1: use o larp AMD, escolha essa versão ou uma mais nova em VERSÕES e limpe o cache de shaders antes de jogar."),
@@ -710,7 +711,21 @@ public static class ErrorReports
                 FixAction.SmartAppControl, Tr.T("ABRIR A SEGURANÇA DO WINDOWS"));
         if (t.Contains("0xc0000135") || t.Contains("dll was not found") || t.Contains("não foi encontrad") || t.Contains("missing dll"))
             return new KnownProblem("arquivo_faltando", Tr.T("Falta um arquivo do port ou do jogo. Confira se a pasta do jogo está completa e clique em TENTAR NOVAMENTE para o launcher baixar o port de novo."));
+        // report #184 (VODKA, 36 min): o jogo sumiu sem erro nenhum, e o resumo de memória do larp mostrava a memória
+        // livre do PC (RAM + memória virtual) caindo de 12 GB para 2,4 GB: o Windows fecha o jogo quando ela acaba
+        if (LastCommitFreeMb(t) is < 3072)
+            return new KnownProblem("sem_memoria", Tr.T("O Windows ficou sem memória (RAM + memória virtual) e fechou o jogo: no fim, sobravam menos de 3 GB. Aumente a memória virtual (16 a 32 GB, num SSD) e feche o que pesa (navegador, gravação de tela) antes de jogar."),
+                FixAction.VirtualMemory, Tr.T("AJUSTAR A MEMÓRIA VIRTUAL"));
         return null;
+    }
+
+    /// <summary>A última memória livre do PC (RAM + memória virtual, MB) que o resumo de memória do larp escreveu.</summary>
+    public static int? LastCommitFreeMb(string text)
+    {
+        var at = text.LastIndexOf("pc_commit_free_mb=", StringComparison.Ordinal);
+        if (at < 0) return null;
+        var digits = new string(text.AsSpan(at + "pc_commit_free_mb=".Length).ToArray().TakeWhile(char.IsAsciiDigit).ToArray());
+        return int.TryParse(digits, out var mb) ? mb : null;
     }
 
     // ------------------------------------------------------------------ texto

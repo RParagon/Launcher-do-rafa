@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- 7 saves prontos novos (vindos do ViceLauncher): 20%, 50% e 100% da história, a casa do Jason logo no começo, os dois personagens no capítulo 2, o começo do capítulo 3 e um começo com tudo no máximo. Agora são 12 na tela de saves.
+- Quando o jogo fecha porque a memória do PC acabou (RAM + memória virtual), o launcher agora diz isso e mostra como aumentar a memória virtual.
+- Yotikz numa placa AMD: se o jogo não passa da abertura nem depois das 10 tentativas, o launcher sugere trocar para o Sherex AMD ou o larp AMD.
 - Saves que "vinham mas não abriam" no jogo (Sherex AMD e os outros ports da família do larp): no JOGAR, o launcher agora acha o save que foi parar numa pasta que o jogo não lê (a do programa de saves do Sherex, a outra pasta do id do jogo, a escolhida em ALTERAR) e coloca o mais novo na pasta certa, no formato exato que o jogo lê. Isso vale mesmo com o backup automático desligado. Restaurar um zip de save também funciona quando o zip vem com pastas a mais por cima (como 7952987A\saves ou data\7952987A\saves) ou só com o que fica dentro de saves.
 
 ## v4.5.17 · 15/12/2026

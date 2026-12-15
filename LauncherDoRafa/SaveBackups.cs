@@ -21,16 +21,30 @@ public sealed record ReadySave(string Resource, string Title, string Detail)
     /// <summary>Os que existem. O arquivo fica em LauncherDoRafa/SavesProntos/&lt;nome&gt;.zip.</summary>
     public static readonly ReadySave[] All =
     [
+        new("SavesProntos/historia-20.zip", "20% da história",
+            "Na missão Bye bye Don (20%), com a abertura já passada. Do ViceLauncher."),
+        new("SavesProntos/historia-50.zip", "50% da história",
+            "Na missão Dubious Provenance (49%), com saves de pontos anteriores também. Do ViceLauncher."),
         new("SavesProntos/historia-70.zip", "70% da história",
             "Para testar sem jogar desde o começo: a história já bem adiantada."),
         new("SavesProntos/historia-70-dinheiro.zip", "70% da história + dinheiro",
             "O mesmo ponto da história (Carros da companhia), com 999.999.999 de dinheiro. Feito pela comunidade."),
+        new("SavesProntos/historia-100.zip", "100% da história",
+            "A história inteira terminada (The End of the Road, 100%), para andar pelo mapa livre. Do ViceLauncher."),
+        new("SavesProntos/capitulo-1-casa-do-jason.zip", "Capítulo 1: casa do Jason",
+            "Logo no começo, na casa do Jason (Gone Fishing, 2%). Do ViceLauncher."),
         new("SavesProntos/capitulo-1.zip", "Capítulo 1: missões 1 a 19",
             "Um save em cada missão do capítulo 1, de Gone Fishing a Recalibration (21%). No jogo, escolha a missão em Carregar."),
+        new("SavesProntos/capitulo-2-dois-personagens.zip", "Capítulo 2: os dois personagens",
+            "Na missão Coffee Break (34%), com o Jason e a Lucia liberados. Do ViceLauncher."),
         new("SavesProntos/capitulo-2.zip", "Capítulo 2: missões 1 a 10",
             "Um save em cada missão do capítulo 2, de Down to Earth a Afternoon Delight (39%). No jogo, escolha a missão em Carregar."),
+        new("SavesProntos/capitulo-3-inicio.zip", "Capítulo 3: início",
+            "Na missão Welcome to Vice City (37%), o começo do capítulo 3. Do ViceLauncher."),
         new("SavesProntos/capitulo-3.zip", "Capítulo 3: missões 1 a 5",
             "Um save em cada missão do começo do capítulo 3, de Moses a Mami Knows Best (46%). No jogo, escolha a missão em Carregar."),
+        new("SavesProntos/comeco-tudo-no-maximo.zip", "Começo com tudo no máximo",
+            "Na primeira missão (Gone Fishing), com tudo no máximo (save modificado pela comunidade). Do ViceLauncher."),
     ];
 
     public bool Available => typeof(ReadySave).Assembly.GetManifestResourceNames().Contains(Resource);

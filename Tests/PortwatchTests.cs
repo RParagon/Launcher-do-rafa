@@ -74,7 +74,7 @@ static class PortwatchTests
             {
                 var inZip = SaveProgress.InZip(zip);
                 var at70 = ready.Resource.Contains("historia-70", StringComparison.Ordinal); // os de capítulo têm uma missão por espaço
-                check(inZip.Count >= 2 && inZip.All(s => (!at70 || s.Percent == 70) && s.Percent is > 0 and <= 100 && s.Mission.Length > 0), "Ready saves read mission and percent: " + ready.Resource);
+                check(inZip.Count >= 1 && inZip.All(s => (!at70 || s.Percent == 70) && s.Percent is > 0 and <= 100 && s.Mission.Length > 0), "Ready saves read mission and percent: " + ready.Resource);
                 check(inZip.All(s => s.Slot.StartsWith("SARC")), "The profile is not a save slot");
                 check(inZip.All(s => s.When.Year == 2026), "The time comes from the save itself, not from the zip");
                 var folder = Path.Combine(dir, Path.GetFileNameWithoutExtension(ready.Resource));

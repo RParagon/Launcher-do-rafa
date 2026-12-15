@@ -94,6 +94,13 @@ try
           "An integrated Radeon next to an RTX is not the main card (report #175)");
     // report #178: o Yotikz numa Radeon com a Compatibilidade AMD desligada
     Check(ErrorReports.Classify("yotikz: unhandled exception 0xc0000005 at amdxc64.dll+0xd5aab0 (write 0x2000000c: nothing mapped there)")?.Code == "yotikz_amd_compat", "Yotikz: AMD's compiler crash points to AMD compatibility (report #178)");
+    // report #180: depois das 10 reaberturas, o que resolve é outro port
+    Check(ErrorReports.Classify("yotikz: unhandled exception 0xc0000005 at amdxc64.dll+0xd5aab0")?.Fix == FixAction.ChangePort, "Yotikz: AMD compiler crash offers another port (report #180)");
+    // report #184: o jogo sumiu sem erro, com a memória livre do PC no fim
+    var mem = "larp_gpu::cardmem: card memory summary pools=Textures 1467 ram_mb=12668 committed_mb=19821 pc_ram_free_mb=10516 pc_commit_free_mb=12040 \n" +
+              "larp_gpu::cardmem: card memory summary pools=Textures 1467 ram_mb=12668 committed_mb=19821 pc_ram_free_mb=10516 pc_commit_free_mb=2388 \n";
+    Check(ErrorReports.Classify(mem)?.Code == "sem_memoria" && ErrorReports.LastCommitFreeMb(mem) == 2388
+          && ErrorReports.Classify(mem.Replace("pc_commit_free_mb=2388", "pc_commit_free_mb=9000")) is null, "Out of commit memory at the end is a memory crash (report #184)");
     // report #176: a placa parou (device removed) não é "comando recusado"
     Check(ErrorReports.Classify("larp: host GPU failure: host GPU device removed after 1 submissions sent ahead of 1 lists; no GPU diagnostics requested.; device removed: O aplicativo está tentando usar um recurso ao qual ele não tem os privilégios de acesso necessários.")?.Code == "driver_caiu"
           && ErrorReports.Classify("larp: host GPU failure: a host command list did not close (0x80070057)")?.Code == "comando_invalido", "Device removed is the card stopping, not a refused command");
