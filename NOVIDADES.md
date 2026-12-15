@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.17 · 15/12/2026
+
 - Yotikz numa placa AMD: quando o driver da placa cai montando um shader, o launcher abre o jogo de novo sozinho (até 10 vezes), como o app do Yotikz. A cada vez o Yotikz pula o shader que derrubou o driver, e o jogo segue.
 
 ## v4.5.16 · 15/12/2026
