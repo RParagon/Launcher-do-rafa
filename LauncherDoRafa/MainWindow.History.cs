@@ -39,6 +39,8 @@ public partial class MainWindow
         _historyClearArmed = false;
         HistoryClearBtn.Content = T("Apagar o histórico");
         RenderHistory();
+        RenderHistoryProfile();
+        _ = LoadHistoryProfileAsync();
     }
 
     private void ClearHistory()
@@ -199,6 +201,10 @@ public partial class MainWindow
             new() { Port = Larp.Key, Version = "v1.3.1", When = now.AddHours(-2), Minutes = 87, Avg = 60, Low = 43, Result = "ok" },
         ];
         _historyPort = onePort ? Larp.Key : "";
+        _historyRank = PlayersRank.Parse("""
+            {"dias":7,"jogadores":1873,"top":[],
+             "eu":{"horas":8.6,"posicao_geral":12,"posicao":5,"port_nome":"larp","apelido":"Rafa","mostrar":true,"oculto":false}}
+            """);
         ShowHistory();
     }
 
