@@ -92,6 +92,8 @@ try
           && !ErrorReports.IntegratedRadeon("AMD Radeon RX 7900 XTX") && !ErrorReports.IntegratedRadeon("AMD Radeon RX 7600M XT") && ErrorReports.IntegratedRadeon("AMD Radeon 8060S Graphics")
           && ErrorReports.ForPort(Larp.VodkaKey, "AMD Radeon 780M Graphics 32.0.21044.64 | NVIDIA GeForce RTX 2080 Ti 32.0.16.2140", "larp: unhandled exception 0xc0000005", null)?.Code != "vodka_placa_errada",
           "An integrated Radeon next to an RTX is not the main card (report #175)");
+    // report #178: o Yotikz numa Radeon com a Compatibilidade AMD desligada
+    Check(ErrorReports.Classify("yotikz: unhandled exception 0xc0000005 at amdxc64.dll+0xd5aab0 (write 0x2000000c: nothing mapped there)")?.Code == "yotikz_amd_compat", "Yotikz: AMD's compiler crash points to AMD compatibility (report #178)");
     // report #176: a placa parou (device removed) não é "comando recusado"
     Check(ErrorReports.Classify("larp: host GPU failure: host GPU device removed after 1 submissions sent ahead of 1 lists; no GPU diagnostics requested.; device removed: O aplicativo está tentando usar um recurso ao qual ele não tem os privilégios de acesso necessários.")?.Code == "driver_caiu"
           && ErrorReports.Classify("larp: host GPU failure: a host command list did not close (0x80070057)")?.Code == "comando_invalido", "Device removed is the card stopping, not a refused command");

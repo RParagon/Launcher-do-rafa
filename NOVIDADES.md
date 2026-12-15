@@ -12,6 +12,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Yotikz: agora com o truekeys e o mod menu (LDR Menu). Em CONFIGURAR > Teclado e mouse dá para voltar ao teclado e mouse do próprio Yotikz (mira 1:1). A aba MODS some quando o Yotikz está escolhido, porque ele não carrega mods.
 - PC com placa de vídeo integrada da AMD (Ryzen 7000 e 8000, como a Radeon 780M) e uma NVIDIA: o launcher achava que a placa era a AMD e mandava trocar o VODKA pelo Sherex AMD. Agora conta a NVIDIA.
 - Quando a placa de vídeo para no meio do jogo ("device removed"), o aviso agora diz isso, em vez de falar em comando recusado.
+- Yotikz numa placa AMD: quando o driver cai montando um shader, o launcher agora avisa para ligar a Compatibilidade AMD em CONFIGURAR > PLACA AMD.
 
 ## v4.5.15 · 15/12/2026
 

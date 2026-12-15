@@ -560,6 +560,10 @@ public static class ErrorReports
         if (t.Contains("no title executable found"))
             return new KnownProblem("arquivos_jogo", Tr.T("O jogo não está na pasta escolhida. Escolha a pasta que tem o game_scarlett_master.exe e os arquivos .rpf."),
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+        // o driver da AMD cai montando um shader do Yotikz: a Compatibilidade AMD (YOTIKZ_HOST_MAX_WAVE=32) existe para isso, e
+        // vem ligada. Report #178 (15/12): RX 6600 XT com ela desligada à mão, caiu no amdxc64.dll aos 2 minutos
+        if (t.Contains("yotikz:") && t.Contains("amdxc64.dll+"))
+            return new KnownProblem("yotikz_amd_compat", Tr.T("O driver da AMD caiu ao montar um shader do Yotikz. Ligue a Compatibilidade AMD em CONFIGURAR > PLACA AMD (ela vem ligada: com ela os shaders são montados de um jeito em que o driver da AMD não trava) e jogue de novo."));
         // o driver da AMD cai montando um shader do larp: corrigido por eles na v1.2.3-amd.1, só no pacote de AMD
         if (t.Contains("larp:") && t.Contains("amdxc64.dll+"))
             return new KnownProblem("driver_amd_shader", Tr.T("O driver da AMD caiu ao montar um shader do larp. Os autores corrigiram no larp AMD a partir da v1.2.3-amd.1: use o larp AMD, escolha essa versão ou uma mais nova em VERSÕES e limpe o cache de shaders antes de jogar."),
