@@ -8010,6 +8010,15 @@ public partial class MainWindow : Window
             await Task.Run(() => SaveBackups.Create(src, dest, auto: true));
         }
         catch { /* sem espaço, sem permissão: joga assim mesmo */ }
+        // depois do backup: os saves da pasta que o jogo lê (a escolhida à mão, ou a deste dump) no formato que ele lê
+        if (PreviewMode || SaveBackups.GameRunning()) return;
+        var target = _settings.CustomSaveDir(SavePortKey) is { Length: > 0 } custom ? custom : GameSaveFolder;
+        try
+        {
+            if (await Task.Run(() => SaveLayout.FixForPlay(PortKey, target)) is { Changed: true } fixedSaves)
+                Debug.WriteLine($"saves: arrumados para o jogo ler ({fixedSaves.Story} da história)");
+        }
+        catch { /* nunca impede de jogar */ }
     }
 
     // ------------------------------------------------------------------ estrelas no GitHub (6 estrelas de "procurado")

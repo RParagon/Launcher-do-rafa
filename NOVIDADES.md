@@ -15,6 +15,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - SERVIDORES: com o sixm instalado, o jogo abre no modo história, com o seu save, e só vai para o online quando você entra num servidor. Antes ele abria direto no online, com o save do sixm (a história em 100%), e parecia que o seu save tinha sumido. Ele nunca foi apagado. Se você escolheu "online" nas configurações do sixm, continua valendo.
 - VODKA: nova opção CONFIGURAR > CONTROLES > "Controle de PlayStation pelo SDL". Use quando o controle de PS4 ou PS5 funciona em outro port mas não no VODKA. Com ela, o jogo lê o controle pelo SDL; os gatilhos adaptáveis e a luz podem não funcionar.
 - HISTÓRICO: novo cartão "Seu perfil no ranking", em cima das partidas, com o seu apelido, a sua posição, as horas dos últimos 7 dias e o port que você mais jogou. O botão VER NO RANKING abre direto COMUNIDADE > RANKING > JOGADORES.
+- Saves: no JOGAR, o launcher arruma os saves da pasta do jogo no formato que o port lê. Um save copiado à mão (ou trazido por fora do launcher) aparecia em SAVES mas não no "Carregar jogo"; agora aparece nos dois.
 
 ## v4.5.11 · 14/12/2026
 
