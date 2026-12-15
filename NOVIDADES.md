@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Janela: o launcher abre de novo no mesmo monitor e do mesmo tamanho em que estava. Quem fechou em tela cheia (F11) volta maximizado, e não mais em tela cheia no monitor errado. Minimizar a partir da tela cheia não faz mais a janela voltar estourada.
+
 ## v4.5.18 · 15/12/2026
 
 - Linux: os ports da família do larp (larp, Sherex, VODKA, Yotikz, Kovak, Clancy e os outros) agora aparecem no Linux e abrem pelo Proton da Steam (instale o Proton Experimental na Steam). Cada port tem o seu prefixo, os saves ficam na pasta de sempre e o backup automático funciona. Em teste.

@@ -200,7 +200,7 @@ public partial class MainWindow : Window
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
         };
-        MinBtn.Click += (_, _) => WindowState = WindowState.Minimized;
+        MinBtn.Click += (_, _) => Minimize();
         SetupWindowSizing(remember: !PreviewMode); // a prévia não lê nem grava o tamanho da janela
         SetupGamepad();
         SetupChecks();
@@ -2880,25 +2880,105 @@ public partial class MainWindow : Window
         MaxBtn.Click += (_, _) => ToggleMaximize();
         TopBar.DoubleTapped += (_, e) => { if (e.Source is not Button && !IsInside<Button>(e.Source)) ToggleMaximize(); };
         KeyDown += (_, e) => { if (e.Key == Key.F11) { ToggleFullScreen(); e.Handled = true; } };
-        this.GetObservable(WindowStateProperty).Subscribe(new Avalonia.Reactive.AnonymousObserver<WindowState>(_ => UpdateFrame()));
+        var last = WindowState;
+        this.GetObservable(WindowStateProperty).Subscribe(new Avalonia.Reactive.AnonymousObserver<WindowState>(state =>
+        {
+            UpdateFrame();
+            // saiu da tela cheia ou do maximizado: a janela normal tem de caber no monitor onde está (não "estoura")
+            if (state == WindowState.Normal && last is WindowState.FullScreen or WindowState.Maximized)
+                Avalonia.Threading.Dispatcher.UIThread.Post(KeepOnScreen);
+            last = state;
+        }));
+        // o tamanho e o lugar da janela normal, guardados enquanto ela é normal (ao fechar em tela cheia ou maximizada,
+        // ficam os da última vez que foi normal, e não os da tela inteira)
+        PositionChanged += (_, _) => RememberNormalBounds();
+        Resized += (_, _) => RememberNormalBounds();
 
         if (!remember) return;
-        // como estava da última vez
+        // como estava da última vez, no mesmo monitor (se ele ainda estiver ligado) e cabendo nele
+        var screen = SavedScreen();
         if (_settings.WindowWidth >= MinWidth && _settings.WindowHeight >= MinHeight)
         {
-            Width = _settings.WindowWidth;
-            Height = _settings.WindowHeight;
+            var area = screen?.WorkingArea;
+            var scale = screen?.Scaling ?? 1;
+            Width = area is { } a ? Math.Min(_settings.WindowWidth, a.Width / scale) : _settings.WindowWidth;
+            Height = area is { } b ? Math.Min(_settings.WindowHeight, b.Height / scale) : _settings.WindowHeight;
+        }
+        if (screen is not null && _settings.WindowX is { } x && _settings.WindowY is { } y)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new PixelPoint(x, y);
         }
         Opened += (_, _) =>
         {
-            WindowState = _settings.WindowMode switch { "maximized" => WindowState.Maximized, "fullscreen" => WindowState.FullScreen, _ => WindowState.Normal };
+            KeepOnScreen();
+            // a tela cheia (F11) é de momento: abrir nela, depois de uma atualização, cobria o monitor errado e tirava a
+            // barra de tarefas. Quem fechou em tela cheia volta maximizado, no mesmo monitor.
+            WindowState = _settings.WindowMode is "maximized" or "fullscreen" ? WindowState.Maximized : WindowState.Normal;
         };
         Closing += (_, _) =>
         {
             _settings.WindowMode = WindowState switch { WindowState.Maximized => "maximized", WindowState.FullScreen => "fullscreen", _ => "normal" };
-            if (WindowState == WindowState.Normal) { _settings.WindowWidth = Width; _settings.WindowHeight = Height; }
+            RememberNormalBounds();
             _settings.Save();
         };
+    }
+
+    /// <summary>Guarda o tamanho e o lugar enquanto a janela é normal (não minimizada, maximizada nem em tela cheia).</summary>
+    private void RememberNormalBounds()
+    {
+        if (PreviewMode || WindowState != WindowState.Normal || !IsVisible) return;
+        _settings.WindowWidth = Width;
+        _settings.WindowHeight = Height;
+        _settings.WindowX = Position.X;
+        _settings.WindowY = Position.Y;
+    }
+
+    /// <summary>O monitor onde a janela estava da última vez, se ainda existir (o meio da barra de cima dentro dele).</summary>
+    private Avalonia.Platform.Screen? SavedScreen()
+    {
+        try
+        {
+            if (_settings.WindowX is not { } x || _settings.WindowY is not { } y) return Screens.Primary;
+            var w = (int)Math.Max(_settings.WindowWidth, DesignW);
+            return Screens.All.FirstOrDefault(s => s.WorkingArea.Contains(new PixelPoint(x + w / 2, y + 10))) ?? Screens.Primary;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// A janela normal inteira dentro da área de trabalho do monitor onde ela está: menor que ele e com a barra de cima à
+    /// vista (senão não há onde segurar para arrastar). Se ficou fora de todos (monitor desligado), vai para o meio do principal.
+    /// </summary>
+    private void KeepOnScreen()
+    {
+        if (WindowState != WindowState.Normal) return;
+        try
+        {
+            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            if (screen is null) return;
+            var area = screen.WorkingArea;
+            var scale = screen.Scaling;
+            if (Width * scale > area.Width) Width = Math.Max(MinWidth, area.Width / scale);
+            if (Height * scale > area.Height) Height = Math.Max(MinHeight, area.Height / scale);
+            var w = (int)(Width * scale); var h = (int)(Height * scale);
+            var p = Position;
+            var onSomeScreen = Screens.All.Any(s => s.WorkingArea.Contains(new PixelPoint(p.X + w / 2, p.Y + 10)));
+            var x = onSomeScreen ? Math.Clamp(p.X, area.X, Math.Max(area.X, area.Right - w)) : area.X + (area.Width - w) / 2;
+            var y = onSomeScreen ? Math.Clamp(p.Y, area.Y, Math.Max(area.Y, area.Bottom - h)) : area.Y + (area.Height - h) / 2;
+            if (x != p.X || y != p.Y) Position = new PixelPoint(x, y);
+        }
+        catch { /* sem informação dos monitores: fica onde está */ }
+    }
+
+    /// <summary>
+    /// MINIMIZAR. Em tela cheia, sai dela antes: minimizar direto da tela cheia deixava o Windows com o retângulo da tela
+    /// cheia como "tamanho normal", e a janela voltava estourada (ou em tela cheia) ao clicar nela na barra de tarefas.
+    /// </summary>
+    private void Minimize()
+    {
+        if (WindowState == WindowState.FullScreen) WindowState = WindowState.Normal;
+        WindowState = WindowState.Minimized;
     }
 
     /// <summary>

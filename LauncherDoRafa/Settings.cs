@@ -496,6 +496,9 @@ public sealed class Settings
     /// <summary>Tamanho da janela normal (0 = o padrão, 980x580).</summary>
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
+    /// <summary>Onde estava a janela normal (pixels da área de trabalho; null = no meio da tela principal): abre no mesmo monitor.</summary>
+    public int? WindowX { get; set; }
+    public int? WindowY { get; set; }
     /// <summary>Erros já mandados nas últimas 24 h (assinatura → quando): o mesmo erro vai uma vez por dia.</summary>
     public Dictionary<string, DateTimeOffset> ErrorReportsSent { get; set; } = new();
     /// <summary>Até quando o log de cada port já foi conferido atrás de queda (para não mandar a mesma queda de novo).</summary>
