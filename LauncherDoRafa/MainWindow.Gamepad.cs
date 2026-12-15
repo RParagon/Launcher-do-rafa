@@ -171,6 +171,7 @@ public partial class MainWindow
     {
         if (LanguageBtn.Flyout is Flyout { IsOpen: true, Content: Control menu }) return menu;
         if (_cardMenu is { IsOpen: true, Content: Control portMenu }) return portMenu;
+        if (ModDetailOverlay.IsVisible && ExtraModsOverlay.IsVisible) return ModDetailOverlay; // os detalhes de um mod, dentro da página MODS
         return DesignRoot.Children.OfType<Control>()
                    .LastOrDefault(c => c.IsVisible && c.Name is { } n && n.EndsWith("Overlay", StringComparison.Ordinal) && n != "IntroOverlay")
                ?? DesignRoot;

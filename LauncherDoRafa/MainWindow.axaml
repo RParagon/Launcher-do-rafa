@@ -3061,6 +3061,7 @@
       <!-- redesign (maquete): MODS com os perfis em abas no cabeçalho, o aviso numa pílula e os mods em cartões de arte
            com a chave de ligar; clicar no cartão abre os detalhes (versão, teclas, remover, página do mod) -->
       <Border x:Name="ExtraModsOverlay" IsVisible="False" Background="#8C07050E">
+        <Grid>
         <DockPanel Margin="16,4,16,14">
           <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,10">
             <TextBlock Text="MODS" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="40" Foreground="White" VerticalAlignment="Center" Margin="0,0,0,-4"
@@ -3092,11 +3093,16 @@
               <!-- o port aberto não carrega mods de fora: a página diz isso aqui em cima e sugere um que carrega -->
               <TextBlock x:Name="ExtraModsPortNote" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFD166" TextWrapping="Wrap" Margin="2,0,10,12"
                          IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <!-- as categorias, como as do PortWatch: Todos, Mod menus, Diversão... (cada uma com quantos tem) -->
+              <WrapPanel x:Name="ExtraModsCats" Orientation="Horizontal" Margin="0,0,0,10"/>
               <UniformGrid x:Name="ExtraModsGrid" Columns="4"/>
               <StackPanel x:Name="ExtraModsList" Spacing="10"/>
             </StackPanel>
           </ScrollViewer>
         </DockPanel>
+        <!-- os detalhes de um mod (clique no cartão): por cima da página, com a imagem, o texto todo, as teclas e o PortWatch -->
+        <Border x:Name="ModDetailOverlay" IsVisible="False" Background="#CC07050E"/>
+        </Grid>
       </Border>
       <!-- ===================== CONFIGURAÇÕES DO LAUNCHER ===================== -->
       <!-- redesign (maquete): três colunas: a busca e as seções à esquerda, as opções no meio e o espaço usado à direita.
