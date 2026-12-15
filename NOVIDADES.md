@@ -12,6 +12,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Janela: o launcher abre de novo no mesmo monitor e do mesmo tamanho em que estava. Quem fechou em tela cheia (F11) volta maximizado, e não mais em tela cheia no monitor errado. Minimizar a partir da tela cheia não faz mais a janela voltar estourada.
 - MODS: abas por categoria, como no PortWatch (Mod menus, Diversão, Visual e câmera, Correções, Base para mods, Multiplayer e Outros). Clicar num mod abre os detalhes dele: imagem, o que ele faz, as teclas, com quais mods não funciona junto e os votos do PortWatch de em qual port ele funciona.
 - TECLAS: as teclas dos mods ligados aparecem junto com as do port (no teclado do truekeys, na cor dos mods). Quando dois usam a mesma tecla, o launcher avisa.
+- Arquivo do jogo estragado ou faltando (XboxBvhBuilder.dll, libHttpClient.GDK.dll, Bink2Scarlett.dll, amd_fidelityfx_loader_xbox.dll e outros): o aviso agora tem o botão CORRIGIR OS ARQUIVOS, que baixa o arquivo certo e troca só ele, sem precisar copiar o jogo de novo.
 
 ## v4.5.18 · 15/12/2026
 

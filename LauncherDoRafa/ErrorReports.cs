@@ -575,6 +575,12 @@ public static class ErrorReports
             // "preparing D:\jogo\amd_fidelityfx_loader_xbox.dll: malformed image: ..." (reports #129 e #131): diz qual arquivo
             var bad = System.Text.RegularExpressions.Regex.Match(text, @"preparing\s+(?<p>.+?\.dll)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             var name = bad.Success ? bad.Groups["p"].Value.Trim().Split('\\', '/')[^1] : null; // a barra do Windows também no Linux (testes)
+            // o painel tem o arquivo certo: o botão baixa e troca só ele (GameRepair), em vez de mandar copiar à mão
+            if (name is { Length: > 0 } ? GameRepair.CanRepair([name]) : GameRepair.CanRepairAny())
+                return new KnownProblem("arquivos_jogo", name is { Length: > 0 }
+                        ? Tr.F("O arquivo do jogo {0} está estragado (veio cortado no download ou na cópia, ou o antivírus mexeu nele), e nenhum port abre assim. Clique em CORRIGIR: o launcher baixa o arquivo certo e troca só ele.", name)
+                        : Tr.T("Um arquivo do jogo está vazio ou corrompido (veio cortado no download ou na cópia, ou o antivírus mexeu nele). Clique em CORRIGIR: o launcher confere os arquivos do jogo e troca os estragados pelos certos."),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"));
             return new KnownProblem("arquivos_jogo", name is { Length: > 0 }
                     ? Tr.F("O arquivo do jogo {0} está estragado (veio cortado no download ou na cópia), e nenhum port abre assim. Copie esse arquivo de novo da sua cópia original do jogo para a pasta do jogo (ou copie a pasta inteira de novo). O botão abaixo confere todos os arquivos do jogo e mostra se falta algum.", name)
                     : Tr.T("Um arquivo do jogo está vazio ou corrompido (veja o nome no erro: libHttpClient.GDK.dll, XboxBvhBuilder.dll...). Copie a pasta do jogo de novo, inteira, de uma cópia só. O botão abaixo confere todos os arquivos do jogo."),
@@ -623,8 +629,11 @@ public static class ErrorReports
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         // as DLLs do próprio jogo não estão na pasta (a pasta escolhida não é a do jogo, ou a cópia veio pela metade)
         if (t.Contains("own dlls are missing") || t.Contains("the package is incomplete"))
-            return new KnownProblem("arquivos_jogo", Tr.T("Faltam arquivos do jogo na pasta escolhida (libHttpClient.GDK.dll, XboxBvhBuilder.dll, Bink2Scarlett.dll...): ela não é a pasta do jogo inteira, ou a cópia veio pela metade. Escolha a pasta que tem o game_scarlett_master.exe e todas as DLLs do jogo."),
-                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+            return GameRepair.CanRepair(GameLocator.RequiredFiles)
+                ? new KnownProblem("arquivos_jogo", Tr.T("Faltam arquivos do jogo na pasta escolhida (libHttpClient.GDK.dll, XboxBvhBuilder.dll, Bink2Scarlett.dll...): a cópia veio pela metade ou o antivírus apagou. Clique em CORRIGIR: o launcher baixa os que faltam. Se a pasta escolhida não for a do jogo, escolha a certa em ALTERAR."),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"))
+                : new KnownProblem("arquivos_jogo", Tr.T("Faltam arquivos do jogo na pasta escolhida (libHttpClient.GDK.dll, XboxBvhBuilder.dll, Bink2Scarlett.dll...): ela não é a pasta do jogo inteira, ou a cópia veio pela metade. Escolha a pasta que tem o game_scarlett_master.exe e todas as DLLs do jogo."),
+                    FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         // a DLL do FSR da pasta do port não carregou: faltando (o antivírus apaga) ou de outra versão
         if (t.Contains("fidelityfx") && (t.Contains("did not load") || t.Contains("os error 126")))
             return new KnownProblem("port_incompleto", Tr.T("Falta um arquivo do port (as DLLs do FSR, na pasta fidelityfx): o antivírus costuma apagar. Adicione a pasta do jogo nas exclusões do antivírus e reinstale o port em VERSÕES (a mesma versão serve)."),

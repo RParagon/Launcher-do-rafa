@@ -405,12 +405,55 @@ public partial class MainWindow
         if (known is not null) PreloadErrorText.Text = (error ?? "") + "\n\n" + known.Advice;
     }
 
+    private bool _repairingGame;
+
+    /// <summary>
+    /// O CORRIGIR dos arquivos do jogo: confere a pasta (SHA-256) e troca o que falta ou está estragado pelo arquivo certo
+    /// publicado no painel. Diz o que trocou e o que não deu; o SEU PC ESTÁ PRONTO? aberto confere de novo.
+    /// </summary>
+    private async Task RepairGameFilesAsync()
+    {
+        if (_repairingGame || !HasFolder) return;
+        if (_gameWatch is not null || SaveBackups.GameRunning()) { SetStatus(T("Feche o jogo para corrigir os arquivos dele."), Yellow); return; }
+        _repairingGame = true;
+        PcCheckOverlay.IsVisible = false;
+        SetBusy(T("Conferindo e corrigindo os arquivos do jogo…"), indeterminate: true);
+        try
+        {
+            var game = _settings.GamePath;
+            var r = await Task.Run(() => GameRepair.RepairAsync(_cfg, game, _cts.Token));
+            SetReady(T("Pronto para jogar!"));
+            if (r.Fixed.Count > 0 && r.NotFixable.Count == 0)
+                SetStatus(F("✓ Corrigido: {0}. Agora é só jogar.", string.Join(", ", r.Fixed)), Green);
+            else if (r.Fixed.Count > 0)
+                SetStatus(F("✓ Corrigido: {0}. Estes ainda não batem e o launcher não tem como trocar: {1}. Copie esses da sua cópia do jogo.", string.Join(", ", r.Fixed), string.Join(", ", r.NotFixable)), Yellow);
+            else if (r.Offline)
+                SetStatus(T("Não deu para falar com o servidor do launcher para baixar os arquivos. Confira a internet e tente de novo."), Yellow);
+            else if (r.NotFixable.Count > 0)
+                SetStatus(F("Estes arquivos não batem com a versão 1.0.2.1 e o launcher não tem como trocar: {0}. Copie esses da sua cópia original do jogo (ou copie a pasta inteira de novo).", string.Join(", ", r.NotFixable)), Yellow);
+            else
+                SetStatus(T("✓ Os arquivos do jogo conferem com a versão 1.0.2.1: nada para corrigir."), Green);
+            _ = RunPcCheckAsync(); // o item dos arquivos do jogo volta verde
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            SetReady(T("Pronto para jogar!"));
+            SetStatus(F("Não deu para corrigir os arquivos do jogo: {0}. Se o antivírus estiver bloqueando, adicione a pasta do jogo nas exclusões e tente de novo.", ex.Message), Yellow);
+            ShowStatusAction(FixAction.RepairGameFiles, T("TENTAR DE NOVO"));
+        }
+        finally { _repairingGame = false; }
+    }
+
     private async Task DoFixAsync(FixAction fix, string? portTarget = null)
     {
         switch (fix)
         {
             case FixAction.CheckGameFiles: // arquivo do jogo estragado: abre o SEU PC ESTÁ PRONTO?, que confere cada um (SHA-256)
                 OpenPcCheck(beforePlay: false);
+                break;
+            case FixAction.RepairGameFiles: // arquivo do jogo estragado ou faltando: baixa do painel o certo (GameRepair)
+                await RepairGameFilesAsync();
                 break;
             case FixAction.Retry: // sem conexão: confere de novo, sem fechar nada
                 await CheckAndUpdateAsync(installNew: false);
