@@ -187,6 +187,23 @@
   "group": "main"
  },
  {
+  "key": "kovak",
+  "name": "Project Kovak",
+  "by": "wagnur",
+  "url": "https://github.com/wagnur/Project-Kovak",
+  "vendor": "nvidia",
+  "tags": [
+   "NVIDIA RTX",
+   "DLSS",
+   "Ray tracing",
+   "Ultrawide"
+  ],
+  "desc": "O VODKA reorganizado e renomeado pelo wagnur: teclado e mouse próprio, o VI-Ultrawide embutido, câmera em primeira pessoa e uma pasta de mods. Testado nas NVIDIA RTX; nas Radeon ainda é experimental.",
+  "color": "#8CFF00",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
   "name": "ReVIve",
   "by": "VictoryX-dev",

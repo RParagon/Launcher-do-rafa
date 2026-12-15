@@ -34,6 +34,7 @@ public partial class MainWindow
         Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.GellhornKey or Larp.Coop4Key or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
         Larp.Sixmoon3Key => ["SIXMOON_"],
         Larp.ClancyKey => ["CLANCY_", "MIMALLOC_"],
+        Larp.KovakKey => ["KOVAK_", "MIMALLOC_"], // o Project Kovak lê KOVAK_* (nenhuma LARP_*)
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
         LarpXmem.Key => null, // as opções vão pelo CONFIGURAR (o run.sh só recebe as LARP_* que o launcher escolhe)
         "xmem" => null, // o run.sh dele tira as VICTORY_* que herda: as opções vão pelo CONFIGURAR (VAR=valor)

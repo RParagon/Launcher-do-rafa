@@ -603,6 +603,39 @@ static class PortwatchTests
         check(rdsrc.MirrorOnly && rdsrc.SubDir == "vodka-rdna" && rdsrc.ExeName == "vodka.exe" && rdsrc.MirrorPrefix == "vodkardna-"
               && !rdsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix + "v", StringComparison.Ordinal), "VODKA RDNA: installs from its own backups");
 
+        // Project Kovak (wagnur/Project-Kovak): o VODKA renomeado, kovak.exe na raiz, e todas as variáveis KOVAK_* (nenhuma LARP_*)
+        var kv = Larp.Of(Larp.KovakKey);
+        check(Larp.Is(Larp.KovakKey) && kv == Larp.KovakPort && kv.Vodka && kv.Kovak && kv.Nvidia && !kv.VodkaRdna && !kv.Whiskey && kv.ExeFile == "kovak.exe"
+              && Path.GetFileName(kv.DefaultHome) == "kovak" && kv.Options == Larp.KovakOptions && TrueKeys.UsesVodkaEngine(Larp.KovakKey) && kv.Var("FRAME_GENERATION") == "KOVAK_FRAME_GENERATION",
+              "Project Kovak: its own port on the VODKA engine, kovak.exe, %LOCALAPPDATA%\\kovak, KOVAK_* names");
+        check(kv.Options.Any(o => o.Var == "LP_KBM") && kv.Options.Any(o => o.Var == "LP_DSSDL") && kv.Options.Any(o => o.Var == "LP_PADCURSOR") && kv.Options.Any(o => o.Var == "LP_ULTRAWIDE")
+              && kv.Options.First(o => o.Var == "LP_CONSOLE").Values.Select(v => v.Value).SequenceEqual(["", "x"]) && Larp.VodkaOptions.All(o => o.Var != "LP_PADCURSOR"),
+              "Project Kovak: VODKA's options, Series S by default like its launcher, plus the pad cursor");
+        var kvexe = Path.Combine(game, "kovak", "kovak.exe");
+        Put(game, "kovak/kovak.exe", "x");
+        check(kv.Exe(game, null) == kvexe, "Project Kovak: finds kovak\\kovak.exe (not the VODKA beside it)");
+        var kvp = kv.PlayInfo(kvexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own", ["LP_DSSDL"] = "1", ["LP_PADCURSOR"] = "1", ["LP_CONSOLE"] = "" });
+        var kvEnv = kvp.Environment.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!);
+        check(kvp.ArgumentList[0] == "run" && kvp.ArgumentList[1] == Path.Combine(game, "game_scarlett_master.exe") && kvp.ArgumentList[2] == "--execute"
+              && kvp.ArgumentList.SkipWhile(a => a != "--console").Skip(1).FirstOrDefault() == "series-s" && kvp.ArgumentList.Contains("-skipToIIS"),
+              "Project Kovak: run <game> --execute --console series-s -- -skipToIIS, like its launcher");
+        check(!kvEnv.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal))
+              && kvEnv["KOVAK_DATA_DIR"] == kv.DataDir && kvEnv["KOVAK_CACHE_DIR"] == kv.CacheDir && kvEnv["KOVAK_GAME_DIR"] == game.TrimEnd('\\', '/')
+              && kvEnv["KOVAK_RT"] == "hardware" && kvEnv["KOVAK_MNK"] == "1" && kvEnv["KOVAK_DS_SDL"] == "1" && kvEnv["KOVAK_DUALSENSE"] == "auto"
+              && kvEnv["KOVAK_HIDE_PAD_CURSOR"] == "1" && kvEnv["KOVAK_FSR_PATH"] == Path.Combine(game, "kovak", "fsr") && kvEnv["KOVAK_DLSS_PATH"] == Path.Combine(game, "kovak", "dlss")
+              && kvEnv["NO_COLOR"] == "1", "Project Kovak: every variable the launcher sets goes as KOVAK_* (it reads no LARP_*)");
+        var kvx = kv.PlayInfo(kvexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x" });
+        check(kvx.ArgumentList.SkipWhile(a => a != "--console").Skip(1).FirstOrDefault() == "series-x" && !kvx.Environment.ContainsKey("KOVAK_DUALSENSE")
+              && !kvx.Environment.ContainsKey("KOVAK_HIDE_PAD_CURSOR"), "Project Kovak: Series X only when chosen; SDL and the pad cursor only when chosen");
+        // uma LARP_* que ficou no Windows não chega ao Kovak, e uma KOVAK_* não chega a outro port
+        var kvClean = new System.Diagnostics.ProcessStartInfo("x");
+        kvClean.Environment["KOVAK_RT"] = "off";
+        PortEnv.Clean(kvClean, Larp.VodkaKey);
+        check(!kvClean.Environment.ContainsKey("KOVAK_RT"), "Project Kovak: its KOVAK_* variables are cleaned from other ports");
+        var kvsrc = PortSource.Kovak(new Config());
+        check(kvsrc.MirrorOnly && kvsrc.SubDir == "kovak" && kvsrc.ExeName == "kovak.exe" && kvsrc.MirrorPrefix == "kovak-" && new Config().KovakOwner == "wagnur"
+              && new Config().KovakRepo == "Project-Kovak", "Project Kovak: installs from its own backups");
+
         // Port Gellhorn (luannzin/port-gellhorn): o larp.exe na raiz, com o preset do pacote, como o play.rs deles
         var gh = Larp.Of(Larp.GellhornKey);
         check(Larp.Is(Larp.GellhornKey) && gh == Larp.GellhornPort && gh.Gellhorn && !gh.Nvidia && gh.ExeFile == "larp.exe" && Path.GetFileName(gh.DefaultHome) == "port-gellhorn",
