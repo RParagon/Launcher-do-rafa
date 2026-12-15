@@ -296,7 +296,7 @@ public static class GameSplash
 
     private static Process[] SafeProcesses(string name)
     {
-        try { return Process.GetProcessesByName(name); }
+        try { return SaveBackups.ProcessesNamed(name); }
         catch { return []; }
     }
 

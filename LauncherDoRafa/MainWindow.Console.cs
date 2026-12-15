@@ -351,6 +351,16 @@ public partial class MainWindow
         try { _lastCommand = CommandLine.Describe(psi); } catch { _lastCommand = ""; }
         ConsoleCmdBtn.IsVisible = _lastCommand.Length > 0;
         ToolTip.SetTip(ConsoleCmdBtn, _lastCommand);
+        // no Linux, um port de Windows (a família do larp) roda pelo Proton da Steam, com a saída no log da partida
+        if (OperatingSystem.IsLinux() && Proton.IsWindowsProgram(psi.FileName))
+        {
+            var proton = Proton.Pick() ?? throw new InvalidOperationException(T(Proton.Missing));
+            var wrapped = Proton.Wrap(psi, port, proton);
+            try { _lastCommand = CommandLine.Describe(wrapped); } catch { /* fica o de antes */ }
+            ToolTip.SetTip(ConsoleCmdBtn, _lastCommand);
+            Debug.WriteLine($"{port}: pelo {proton.Name} ({proton.Dir}), prefixo {Proton.PrefixOf(port)}");
+            return StartToLog(wrapped, GameLogFile(port));
+        }
         // no Linux (VIctory xmem) não há cmd.exe nem CreateProcessW: o run.sh já grava a partida no log dele e não abre
         // janela preta, então abre direto (report #45: "An error occurred trying to start process 'cmd.exe'")
         if (!_settings.HideConsoleWindows || !OperatingSystem.IsWindows()) return Process.Start(psi);
@@ -363,6 +373,24 @@ public partial class MainWindow
         }
         catch { /* não abriu: segue pelo cmd */ }
         return Process.Start(HiddenRun.ToFile(psi, GameLogFile(port)));
+    }
+
+    /// <summary>Abre com a saída (a do Proton e a do port) indo para o log da partida, como no Windows.</summary>
+    private static Process? StartToLog(ProcessStartInfo psi, string log)
+    {
+        psi.RedirectStandardOutput = true;
+        psi.RedirectStandardError = true;
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(log)!);
+        var writer = new StreamWriter(new FileStream(log, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
+        var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        void Line(object _, DataReceivedEventArgs e) { if (e.Data is { } d) lock (writer) writer.WriteLine(d); }
+        p.OutputDataReceived += Line;
+        p.ErrorDataReceived += Line;
+        p.Exited += (_, _) => { try { p.WaitForExit(); lock (writer) writer.Dispose(); } catch { /* já fechou */ } };
+        if (!p.Start()) { writer.Dispose(); return null; }
+        p.BeginOutputReadLine();
+        p.BeginErrorReadLine();
+        return p;
     }
 
     /// <summary>Os arquivos que o JOGAR de cada port escreve (o terminal mostra estes).</summary>
