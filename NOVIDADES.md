@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.13 · 14/12/2026
+
 - Saves: no JOGAR, o launcher arruma os saves da pasta do jogo no formato que o port lê. Um save copiado à mão (ou trazido por fora do launcher) aparecia em SAVES mas não no "Carregar jogo"; agora aparece nos dois.
 
 ## v4.5.12 · 14/12/2026
