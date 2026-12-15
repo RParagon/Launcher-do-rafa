@@ -1,0 +1,139 @@
+# Backup do Yotikz (github.com/Kosko4578/yotikz, o larp do Kosko4578 com app próprio): confere as últimas releases da
+# origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem, já com as bibliotecas:
+#   tag v2.7, yotikz-v2.7-windows-x64.zip  ->  release "yotikz-v2.7", yotikz-windows.zip
+#
+# O zip deles traz o app (Yotikz.exe, na raiz) e a camada em bin\ (yotikz.exe, D3D12, SDL3, shader-replace,
+# pipeline-lists), mas não o DLSS, o Streamline e o FSR: o app deles baixa na primeira vez. Aqui o
+# .github/scripts/yotikz_pacote.py baixa os mesmos arquivos, pelos endereços e SHA-256 fixados no
+# apps/launcher/src/libraries.rs daquela tag, e põe em bin\dlss, bin\streamline e bin\fsr. O app deles sai do pacote
+# (quem abre o jogo é o Launcher do Rafa). O pacote também é conferido pelo .sha256 da release deles.
+#
+# Só as tags vX.Y (as antigas v2026.xx.xx.xx eram de antes do nome Yotikz). Cada backup leva o pacote e o código-fonte
+# daquela tag (o repositório inteiro fica no backup-codigo.yml). Nenhum arquivo do jogo. Limpeza: rode à mão com
+# "manter" = quantos backups guardar.
+name: Backup do Yotikz
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-yotikz.yml', '.github/scripts/yotikz_pacote.py']
+  schedule:
+    - cron: '31 * * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: Kosko4578/yotikz
+  PREFIX: yotikz-
+  PACKAGE: yotikz-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do Yotikz não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          jq -r '.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]{1,2}([.][0-9]+){1,2}$")) | . as $r
+            | [.assets[] | select(.name | test("^yotikz-.*-windows-x64[.]zip$"))][0] | select(. != null)
+            | [$r.tag_name, ($r.prerelease|tostring), .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" pre="$2" name="$3" size="$4" sha="$5" mine="$PREFIX$1"
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
+            fi
+            work=$(mktemp -d)
+            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
+            # e pelo .sha256 que vem ao lado do zip (só o hash, em maiúsculas)
+            if gh release download "$tag" -R "$UPSTREAM" -p "$name.sha256" -O "$work/upstream.sha256" 2>/dev/null; then
+              want=$(tr -d '\r' < "$work/upstream.sha256" | awk 'NF {print tolower($1); exit}')
+              echo "$want  $work/$name" | sha256sum -c -
+            fi
+            # o libraries.rs daquela tag: os endereços e SHA-256 do DLSS, do Streamline e do FSR
+            gh api "repos/$UPSTREAM/contents/apps/launcher/src/libraries.rs?ref=$tag" -H "Accept: application/vnd.github.raw" > "$work/libraries.rs"
+            python3 -I .github/scripts/yotikz_pacote.py "$work/$name" "$work/libraries.rs" "$work/$PACKAGE"
+            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [Yotikz](https://github.com/$UPSTREAM) do Kosko4578 (feito sobre o larp), feito pelo Launcher do Rafa. O"
+              echo "> pacote é o \`$name\` deles sem o app (Yotikz.exe), com o DLSS, o Streamline e o FSR que esse app baixaria,"
+              echo "> conferidos pelos SHA-256 do \`libraries.rs\` daquela versão (cada pasta com a licença do autor dela, quando"
+              echo "> ele publica uma). O código-fonte desta versão está anexado. Nenhum arquivo do jogo está incluído: você"
+              echo "> precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            extra=()
+            if [ "$pre" = true ]; then extra+=(--prerelease); fi
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" "${extra[@]}" --title "Yotikz ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag pre name size sha; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh yotikz- yotikz-windows.zip

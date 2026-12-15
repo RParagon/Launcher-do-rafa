@@ -20,7 +20,7 @@ namespace LauncherDoRafa;
 /// </summary>
 public static class PortEnv
 {
-    private static readonly string[] Prefixes = ["VICTORY_", "JAXE_", "SIXMOON_", "DONNIE_", "DARNER_", "XEN_", "COOLFOX_", "LEONIDA_", "SCARLETT_", "WHIPLASH_", "LEILA_", "LARP_", "BOGDY_", "CLANCY_", "KOVAK_", "VICTORYX_"]; // KOVAK_: o Project Kovak; VICTORYX_: o ReVIve; LEILA_: o Leila v2; JAXE_: o VIctory AMD; LEONIDA_: o mandy; SCARLETT_: o ScarlettPort
+    private static readonly string[] Prefixes = ["VICTORY_", "JAXE_", "SIXMOON_", "DONNIE_", "DARNER_", "XEN_", "COOLFOX_", "LEONIDA_", "SCARLETT_", "WHIPLASH_", "LEILA_", "LARP_", "BOGDY_", "CLANCY_", "KOVAK_", "YOTIKZ_", "VICTORYX_"]; // KOVAK_: o Project Kovak; VICTORYX_: o ReVIve; LEILA_: o Leila v2; JAXE_: o VIctory AMD; LEONIDA_: o mandy; SCARLETT_: o ScarlettPort
 
     public static void Clean(ProcessStartInfo psi, string port)
     {
@@ -32,6 +32,8 @@ public static class PortEnv
             Darner.Key => k => k.StartsWith("DARNER_", StringComparison.OrdinalIgnoreCase),
             // o ScarlettPort lê SCARLETT_* (e as VICTORY_* antigas quando falta a SCARLETT_: essas saem)
             "scarlett" => k => k.StartsWith("SCARLETT_", StringComparison.OrdinalIgnoreCase),
+            // o Yotikz: como o app deles (play.rs, MEASURES), só as de medir que a pessoa pôs no Windows
+            Larp.YotikzKey => k => k.ToUpperInvariant() is "YOTIKZ_CARD_TIMES" or "YOTIKZ_LOG" or "YOTIKZ_PERF_OVERLAY" or "YOTIKZ_SUBRENDER_WORKERS",
             _ => _ => false,
         };
         foreach (var name in psi.Environment.Keys.ToList())

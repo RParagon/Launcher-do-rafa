@@ -305,7 +305,7 @@ public partial class MainWindow
     private bool InSidebar(Control c) => c.GetVisualAncestors().Contains(Sidebar);
 
     private Button? SelectedPortButton() =>
-        new[] { VendorNvidiaBtn, VendorSixmoonBtn, VendorDonnieBtn, VendorAlphaBtn, VendorDarnerBtn, VendorFoxhoundBtn, VendorAmdBtn, VendorVamdBtn, VendorCoolFoxBtn, VendorMandyBtn, VendorJaxeNvBtn, VendorScarlettBtn, VendorReVictoryBtn, VendorOldWolfBtn, VendorBelobugBtn, VendorReviveBtn, VendorBogdyBtn, VendorLarpBtn, VendorLarpAmdBtn, VendorLarpIceBtn, VendorLarpDilihBtn, VendorVodkaBtn, VendorClancyBtn, VendorGellhornBtn, VendorSherexBtn, VendorWhiskeyBtn, VendorVodkaRdnaBtn, VendorKovakBtn, VendorCoop4Btn, VendorSixmoon3Btn, VendorSandBarBtn, VendorMiniViBtn, VendorTuringBtn, VendorLeilaBtn, VendorWhipAmdBtn, VendorWhipNvBtn, VendorXmemBtn, VendorLarpXmemBtn }
+        new[] { VendorNvidiaBtn, VendorSixmoonBtn, VendorDonnieBtn, VendorAlphaBtn, VendorDarnerBtn, VendorFoxhoundBtn, VendorAmdBtn, VendorVamdBtn, VendorCoolFoxBtn, VendorMandyBtn, VendorJaxeNvBtn, VendorScarlettBtn, VendorReVictoryBtn, VendorOldWolfBtn, VendorBelobugBtn, VendorReviveBtn, VendorBogdyBtn, VendorLarpBtn, VendorLarpAmdBtn, VendorLarpIceBtn, VendorLarpDilihBtn, VendorVodkaBtn, VendorClancyBtn, VendorGellhornBtn, VendorSherexBtn, VendorWhiskeyBtn, VendorVodkaRdnaBtn, VendorKovakBtn, VendorYotikzBtn, VendorCoop4Btn, VendorSixmoon3Btn, VendorSandBarBtn, VendorMiniViBtn, VendorTuringBtn, VendorLeilaBtn, VendorWhipAmdBtn, VendorWhipNvBtn, VendorXmemBtn, VendorLarpXmemBtn }
             .FirstOrDefault(b => b.Classes.Contains("selected") && b.IsEffectivelyVisible);
 
     private static Control PadDefault(List<Control> targets, Visual layer) =>

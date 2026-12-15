@@ -74,6 +74,7 @@ public static class PortWatch
         "victory-nvidia" => "nvidia",
         "razda4a-xen" => "amd",
         "project-kovak" => Larp.KovakKey,
+        "yotikz" => Larp.YotikzKey,
         "vodka-rdna" => Larp.VodkaRdnaKey,
         "clancy-larp" => Larp.ClancyKey,
         "port-gellhorn" => Larp.GellhornKey,

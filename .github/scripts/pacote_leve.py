@@ -16,7 +16,7 @@ import sys
 import zipfile
 
 GRANDE = 1 << 20
-PROGRAMAS = ("larp.exe", "vodka.exe", "clancy.exe", "whiskey.exe", "kovak.exe")
+PROGRAMAS = ("larp.exe", "vodka.exe", "clancy.exe", "whiskey.exe", "kovak.exe", "yotikz.exe")
 
 
 def dividir(pacote, saida):

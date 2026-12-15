@@ -89,6 +89,9 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port em teste na sua placa"), Tr.T("O Project Kovak é testado nas NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) ele ainda é experimental. Comece com o FSR e deixe o que é da NVIDIA desligado. Se cair montando os shaders, o VODKA RDNA é o mesmo motor feito para Radeon."), FixAction.ChangePort, Tr.T("TROCAR PARA O VODKA RDNA")));
         else if (port == Larp.KovakKey && !nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Project Kovak é feito para NVIDIA RTX (e em teste nas Radeon): nas placas Intel ninguém conferiu ainda. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        // o Yotikz: NVIDIA e AMD (o README deles); nas Intel ninguém conferiu
+        else if (port == Larp.YotikzKey && !nvCard && !amdCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Yotikz é feito para placas NVIDIA e AMD: nas placas Intel ninguém conferiu ainda. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.VodkaRdnaKey && nvCard && !amdCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA RDNA é feito para placas AMD (Radeon). Numa NVIDIA, o VODKA original é o mesmo motor, com DLSS."), FixAction.ChangePort, Tr.T("TROCAR PARA NVIDIA")));
         else if (port == Larp.SherexKey && nvCard && !amdCard)
