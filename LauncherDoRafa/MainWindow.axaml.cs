@@ -2766,6 +2766,23 @@ public partial class MainWindow : Window
                 if (!wasSeen && !_launching) SetGameRunning(); // apareceu: CARREGANDO... vira JOGO ABERTO
                 return;
             }
+            // Yotikz: o compilador do driver caiu num shader (as Radeon, reports #178 e #179: amdxc64.dll aos 20 s, cada vez
+            // num shader diferente). O Yotikz pula esse shader na próxima abertura: abre de novo, como o app deles, até 10
+            // vezes, e a partida continua. Os 6 s: o processo novo ainda não apareceu.
+            if (IsYotikz && _yotikzAgain is { } again && _yotikzRestarts < Larp.YotikzDriverRestarts
+                && DateTime.Now - _yotikzRestartAt > TimeSpan.FromSeconds(6) && Larp.YotikzDriverCrashed(CurLarp.CacheDir))
+            {
+                _yotikzRestarts++;
+                _yotikzRestartAt = DateTime.Now;
+                try
+                {
+                    again();
+                    SetStatus(F("O driver da placa de vídeo caiu num shader do jogo: o Yotikz abre de novo sem ele ({0} de {1}).", _yotikzRestarts, Larp.YotikzDriverRestarts), Yellow);
+                }
+                catch (Exception ex) { Debug.WriteLine($"yotikz: não reabriu depois da queda do driver: {ex.Message}"); }
+                if (_gameSeen) _gameGoneSince ??= DateTime.Now;
+                return;
+            }
             // ainda abrindo: até 60 s, ou enquanto o launcher do port (o script do XEN e do cool_fox, o do foxhound e do
             // VIctory AMD) estiver aberto preparando o jogo (até 10 minutos). Antes, um XEN que demorava mais de 60 s
             // para abrir virava "o jogo não abriu" com o jogo abrindo logo depois.
@@ -3700,6 +3717,14 @@ public partial class MainWindow : Window
     /// <summary>O aquecimento do Leila em andamento: a marca que o motor grava antes de fechar (null = sem aquecimento).</summary>
     private string? _leilaWarmupMark;
 
+    /// <summary>
+    /// Yotikz: abre o jogo de novo com o mesmo pedido do JOGAR (null = fora do Yotikz), quantas vezes já abriu nesta
+    /// partida e quando (o processo novo leva uns segundos para aparecer).
+    /// </summary>
+    private Action? _yotikzAgain;
+    private int _yotikzRestarts;
+    private DateTime _yotikzRestartAt;
+
     private void StartLeila(bool afterWarmup = false)
     {
         var exe = LeilaExe ?? throw new InvalidOperationException(T("Não achei o motor do Leila. Clique em tentar de novo para baixar outra vez."));
@@ -3887,6 +3912,9 @@ public partial class MainWindow : Window
         }
         ApplyExtraEnv(psi, lp.Key);
         TrackStarter(StartPort(psi, lp.Key));
+        // o Yotikz numa queda do driver num shader: reabre com o mesmo pedido (o truekeys continua posto até o fim da partida)
+        _yotikzRestarts = 0;
+        _yotikzAgain = lp.Yotikz ? () => TrackStarter(StartPort(psi, lp.Key)) : null;
     }
 
     /// <summary>

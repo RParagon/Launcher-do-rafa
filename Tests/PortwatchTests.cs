@@ -653,6 +653,16 @@ static class PortwatchTests
         var yzexe = Path.Combine(game, "yotikz", "bin", "yotikz.exe");
         check(yz.Exe(game, null) == yzexe && yz.Exe(game, Path.Combine("yotikz", "Yotikz.exe")) == yzexe, "Yotikz: the layer in bin\\, never their app at the root");
         check(ModMenu.PortDir(Larp.YotikzKey, game) == Path.Combine(game, "yotikz", "bin"), "Yotikz: the mod menu goes beside bin\\yotikz.exe, not their app");
+        // a queda no compilador do driver (reports #178 e #179): o slot marcado 2 no compiling.slots, como o app deles lê
+        var slotsDir = Path.Combine(game, "yzcache", "pipelines");
+        Directory.CreateDirectory(slotsDir);
+        var slots = new byte[64 * 128];
+        File.WriteAllBytes(Path.Combine(slotsDir, "compiling.slots"), slots);
+        var calm = !Larp.YotikzDriverCrashed(Path.Combine(game, "yzcache"));
+        slots[5 * 128] = 2;
+        File.WriteAllBytes(Path.Combine(slotsDir, "compiling.slots"), slots);
+        check(calm && Larp.YotikzDriverCrashed(Path.Combine(game, "yzcache")) && !Larp.YotikzDriverCrashed(Path.Combine(game, "nada")) && Larp.YotikzDriverRestarts == 10,
+              "Yotikz: a crash in the driver's compiler is read from compiling.slots (a slot marked 2), up to 10 restarts as their app");
         check(Larp.YotikzMedium(8UL << 30, 32) && Larp.YotikzMedium(12UL << 30, 16) && Larp.YotikzMedium(0, null) && !Larp.YotikzMedium(12UL << 30, 32),
               "Yotikz: MEDIUM up to 9 GB of video memory or 20 GB of RAM, as their app");
         Directory.CreateDirectory(yz.DataDir);
