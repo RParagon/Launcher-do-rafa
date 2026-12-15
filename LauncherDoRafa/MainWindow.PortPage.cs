@@ -467,6 +467,7 @@ public partial class MainWindow
     /// <summary>A posição fixa do port na PortArtOrder (-1 se não está nela).</summary>
     public static int StableArtIndex(string port) => Array.IndexOf(PortArtOrder, port);
     public static string PortArtFileFor(string key) => PortArtFile(key);
+    public static bool IsWindowsPort(string key) => WindowsPorts.Contains(key);
 
     private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", Revive.Key, OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
 

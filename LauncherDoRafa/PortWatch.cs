@@ -73,6 +73,14 @@ public static class PortWatch
         "sixmoon" => "sixmoon",
         "victory-nvidia" => "nvidia",
         "razda4a-xen" => "amd",
+        "project-kovak" => Larp.KovakKey,
+        "vodka-rdna" => Larp.VodkaRdnaKey,
+        "clancy-larp" => Larp.ClancyKey,
+        "port-gellhorn" => Larp.GellhornKey,
+        "victory-sandbar" => SandBar.Key,
+        "victoryx" => Revive.Key,
+        "larp-xmem" => LarpXmem.Key,
+        "whiplash" => vendor == "amd" ? Whiplash.AmdKey : Whiplash.NvidiaKey,
         _ => null,
     };
 

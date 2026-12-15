@@ -171,7 +171,7 @@
   "group": "main"
  },
  {
-  "key": "vodkardna",
+  "key": "vodkardna", "pw": "VGLALALA/vodka-rdna",
   "name": "VODKA RDNA",
   "by": "VGLALALA",
   "url": "https://github.com/VGLALALA/vodka-rdna",
@@ -187,7 +187,7 @@
   "group": "main"
  },
  {
-  "key": "kovak",
+  "key": "kovak", "pw": "wagnur/Project-Kovak",
   "name": "Project Kovak",
   "by": "wagnur",
   "url": "https://github.com/wagnur/Project-Kovak",
@@ -204,7 +204,7 @@
   "group": "main"
  },
  {
-  "key": "revive",
+  "key": "revive", "pw": "VictoryX-dev/Revive",
   "name": "ReVIve",
   "by": "VictoryX-dev",
   "url": "https://github.com/VictoryX-dev/Revive",
@@ -222,7 +222,7 @@
   "aka": "VictoryX"
  },
  {
-  "key": "gellhorn",
+  "key": "gellhorn", "pw": "luannzin/port-gellhorn",
   "name": "Port Gellhorn",
   "by": "luannzin",
   "url": "https://github.com/luannzin/port-gellhorn",
@@ -376,7 +376,7 @@
   "aka": "jaxe"
  },
  {
-  "key": "amd",
+  "key": "amd", "pw": "crossducking/RAZDA4A-XEN",
   "name": "RAZDA4A XEN",
   "by": "crossducking",
   "url": "https://github.com/crossducking/RAZDA4A-XEN",

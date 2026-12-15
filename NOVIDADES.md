@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- RANKING: o Project Kovak, o VODKA RDNA, o clancy, o Gellhorn, o ReVIve, o larp-xmem e o Whiplash agora abrem no launcher (antes o botão mandava para o PortWatch, mesmo com o port já no launcher).
+
 ## v4.5.14 · 15/12/2026
 
 - Port novo: Project Kovak (wagnur), para placas NVIDIA RTX (nas Radeon ainda em teste). É o VODKA renomeado, com teclado e mouse próprio, ultrawide embutido e uma pasta de mods; no launcher tem as mesmas opções do VODKA, mais o cursor escondido no controle, com truekeys, mods e saves separados na pasta kovak.

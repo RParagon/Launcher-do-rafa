@@ -86,6 +86,18 @@ static class RankingTests
             "o LarpCity abre o larp da marca da placa");
         check(PortWatch.LauncherPort("larp-amd", "amd") == Larp.IceKey && PortWatch.LauncherPort("minixs", null) == MiniVi.Key && PortWatch.LauncherPort("gimmzy", null) is null,
             "os ports do launcher e os que ele não tem");
+        // cada port do launcher que o PortWatch acompanha (ids do community.json): sem isso o RANKING manda o jogador
+        // para o PortWatch ("VER NO PORTWATCH") em vez de abrir o port que ele já tem no launcher
+        foreach (var (id, key) in new[]
+        {
+            ("project-kovak", Larp.KovakKey), ("vodka-rdna", Larp.VodkaRdnaKey), ("clancy-larp", Larp.ClancyKey),
+            ("port-gellhorn", Larp.GellhornKey), ("victory-sandbar", SandBar.Key), ("victoryx", Revive.Key),
+            ("larp-xmem", LarpXmem.Key), ("vodka", Larp.VodkaKey), ("razda4a-xen", "amd"),
+        })
+            check(PortWatch.LauncherPort(id, "nvidia") == key && (MainWindow.IsWindowsPort(key) || key is SandBar.Key or LarpXmem.Key),
+                $"o {id} do PortWatch abre o {key} do launcher");
+        check(PortWatch.LauncherPort("whiplash", "amd") == Whiplash.AmdKey && PortWatch.LauncherPort("whiplash", "nvidia") == Whiplash.NvidiaKey,
+            "o Whiplash abre o da placa");
 
         // ---- HISTÓRICO
         var t = new DateTime(2026, 12, 1);
