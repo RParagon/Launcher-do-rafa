@@ -582,8 +582,9 @@ public static class SaveBackups
             .Where(p => deep || p.Prefix.Length == 0)
             .OrderBy(p => p.Depth).ThenByDescending(p => p.Newest).Select(p => p.Prefix).FirstOrDefault();
         if (prefix is not null)
-            return (true, all.Select(a => (a.Entry, Parts.Any(p => a.Name.StartsWith(prefix + p + "/", StringComparison.OrdinalIgnoreCase))
-                ? a.Name[prefix.Length..] : (string?)null)).ToList());
+            // a parte sempre com o nome de sempre ("Saves/" de um zip feito à mão vira "saves/")
+            return (true, all.Select(a => (a.Entry, Parts.FirstOrDefault(p => a.Name.StartsWith(prefix + p + "/", StringComparison.OrdinalIgnoreCase)) is { } part
+                ? part + a.Name[(prefix.Length + part.Length)..] : (string?)null)).ToList());
         // sem pasta "saves": é o conteúdo dela? (uma versão v<N> com manifest, ou o formato antigo com .display). Pela
         // profundidade do save, o que falta na frente: o usuário e a configuração, ou só o usuário, ou nada
         int? Levels(string name)
