@@ -105,7 +105,10 @@ public static class ModMenu
     /// (conferido no .exe publicado; só o winmm.dll e o d3d12.dll são de carga atrasada) e mapeia o jogo como
     /// "vx-image-....dll" pelo LoadLibraryExW (crates/vx-loader). O revive.exe dele só apaga as VICTORYX_* do ambiente,
     /// então a LAUNCHERDORAFA_MODS chega.
-    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, Revive.Key];
+    /// Yotikz (15/12/2026): o bin\yotikz.exe da v2.7 importa o d3dcompiler_47.dll e o LoadLibraryExW (conferido no .exe
+    /// publicado; nada de carga atrasada) e carrega o jogo como "yotikz-image-&lt;hash&gt;.dll" pelo LoadLibraryExW
+    /// (crates/yotikz-loader: prepare.rs e windows.rs). O Yotikz não apaga nada do ambiente, então a LAUNCHERDORAFA_MODS chega.
+    public static readonly string[] Ports = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", JaxeNvidia.Key, "scarlett", Whiplash.AmdKey, Whiplash.NvidiaKey, Leila.Key, "revictory", OldWolf.Key, Belobug.Key, SandBar.Key, MiniVi.Key, Turing.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, Revive.Key, Larp.YotikzKey];
 
     public static bool Supported(string port) => Ports.Contains(port);
 
@@ -132,6 +135,7 @@ public static class ModMenu
         OldWolf.Key => ExeDir(Path.Combine(game, OldWolf.Folder), OldWolf.ExeName),                      // o victory.exe compilado pelo launcher
         Belobug.Key => ExeDir(Path.Combine(game, Belobug.Folder), Belobug.ExeName),                      // o victory.exe compilado pelo launcher
         Bogdy.Key => ExeDir(Path.Combine(game, Bogdy.Folder), Bogdy.ExeName),                            // o victory-amd.exe do pacote
+        Larp.YotikzKey => ExeDir(Path.Combine(game, Larp.YotikzPort.Folder, "bin"), Larp.YotikzExeName), // o bin\yotikz.exe (o Yotikz.exe do app deles, na raiz, tem o mesmo nome no Windows)
         _ when Larp.Is(port) => ExeDir(Path.Combine(game, Larp.Of(port).Folder), Larp.Of(port).ExeFile),       // Larp\bin\larp.exe do pacote
         SandBar.Key => ExeDir(Path.Combine(game, SandBar.Folder), SandBar.ExeName),                      // o victory.exe compilado pelo launcher
         MiniVi.Key => ExeDir(Path.Combine(game, MiniVi.Folder), MiniVi.ExeName),                         // o MiniXS.exe compilado pelo launcher

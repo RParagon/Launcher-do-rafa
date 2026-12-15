@@ -639,13 +639,20 @@ static class PortwatchTests
         // Yotikz (Kosko4578/yotikz): fork do larp com YOTIKZ_* próprias (não um larp renomeado); abre como o Yotikz.exe deles (play.rs)
         var yz = Larp.Of(Larp.YotikzKey);
         check(Larp.Is(Larp.YotikzKey) && yz == Larp.YotikzPort && yz.Yotikz && !yz.Vodka && yz.ExeFile == "yotikz.exe" && Path.GetFileName(yz.DefaultHome) == "yotikz"
-              && yz.Options == Larp.YotikzOptions && yz.Var("SHADER_REPLACE") == "YOTIKZ_SHADER_REPLACE" && !TrueKeys.Ports.Contains(Larp.YotikzKey)
-              && !ModMenu.Ports.Contains(Larp.YotikzKey) && PortWatch.LauncherPort("yotikz", "amd") == Larp.YotikzKey && MainWindow.IsWindowsPort(Larp.YotikzKey),
-              "Yotikz: its own larp-family port, bin\\yotikz.exe, %LOCALAPPDATA%\\yotikz, no truekeys and no mods, in the RANKING");
+              && yz.Options == Larp.YotikzOptions && yz.Var("SHADER_REPLACE") == "YOTIKZ_SHADER_REPLACE"
+              && PortWatch.LauncherPort("yotikz", "amd") == Larp.YotikzKey && MainWindow.IsWindowsPort(Larp.YotikzKey),
+              "Yotikz: its own larp-family port, bin\\yotikz.exe, %LOCALAPPDATA%\\yotikz, in the RANKING");
+        // truekeys e mod menu sim (DLLs da pasta do jogo com DllMain; d3dcompiler_47 + LoadLibraryExW + yotikz-image-); a página MODS não
+        check(TrueKeys.Supported(Larp.YotikzKey, false) && !TrueKeys.UsesVodkaEngine(Larp.YotikzKey)
+              && TrueKeys.Env(Larp.YotikzKey).SequenceEqual([("YOTIKZ_MNK_BINDINGS", "")])
+              && ModMenu.Supported(Larp.YotikzKey) && !ExtraMods.Ports.Contains(Larp.YotikzKey)
+              && Larp.YotikzOptions.Single(o => o.Var == "LP_MNK").Values.Select(v => v.Value).SequenceEqual(["", "own", "off"]),
+              "Yotikz: truekeys takes its own keyboard and mouse out (no YOTIKZ_MNK_BINDINGS), the mod menu loads, no MODS page; LP_MNK truekeys/own/off");
         Put(game, "yotikz/Yotikz.exe", "app");
         Put(game, "yotikz/bin/yotikz.exe", "x");
         var yzexe = Path.Combine(game, "yotikz", "bin", "yotikz.exe");
         check(yz.Exe(game, null) == yzexe && yz.Exe(game, Path.Combine("yotikz", "Yotikz.exe")) == yzexe, "Yotikz: the layer in bin\\, never their app at the root");
+        check(ModMenu.PortDir(Larp.YotikzKey, game) == Path.Combine(game, "yotikz", "bin"), "Yotikz: the mod menu goes beside bin\\yotikz.exe, not their app");
         check(Larp.YotikzMedium(8UL << 30, 32) && Larp.YotikzMedium(12UL << 30, 16) && Larp.YotikzMedium(0, null) && !Larp.YotikzMedium(12UL << 30, 32),
               "Yotikz: MEDIUM up to 9 GB of video memory or 20 GB of RAM, as their app");
         Directory.CreateDirectory(yz.DataDir);

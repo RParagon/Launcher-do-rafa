@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Yotikz: agora com o truekeys e o mod menu (LDR Menu). Em CONFIGURAR > Teclado e mouse dá para voltar ao teclado e mouse do próprio Yotikz (mira 1:1). A página MODS continua de fora: o Yotikz não carrega mods.
+
 ## v4.5.15 · 15/12/2026
 
 - RANKING: o Project Kovak, o VODKA RDNA, o clancy, o Gellhorn, o ReVIve, o larp-xmem e o Whiplash agora abrem no launcher (antes o botão mandava para o PortWatch, mesmo com o port já no launcher).

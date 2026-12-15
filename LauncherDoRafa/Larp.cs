@@ -121,7 +121,8 @@ public sealed class LarpPort
     /// placas de 8 GB e PCs de 16 GB; NVIDIA e AMD. Lê só YOTIKZ_*, com outros nomes que o larp (não é um larp renomeado):
     /// o JOGAR monta tudo à parte, no <see cref="YotikzInfo"/>, como o Yotikz.exe deles (apps\launcher\src\play.rs). O
     /// pacote do backup-yotikz.yml traz bin\yotikz.exe com o DLSS, o Streamline e o FSR em bin\ (o zip deles não traz,
-    /// o app deles baixa) e sem o Yotikz.exe deles (o app: mesmo nome que o yotikz.exe no Windows). Sem mods.
+    /// o app deles baixa) e sem o Yotikz.exe deles (o app: mesmo nome que o yotikz.exe no Windows). Sem a página MODS
+    /// (o núcleo novo dele não carrega mods), mas com o truekeys e o mod menu (o LDR Menu, pelo d3dcompiler_47.dll).
     /// </summary>
     public bool Yotikz { get; init; }
 
@@ -1570,8 +1571,8 @@ public static class Larp
             [("", "Desligado (padrão)"), ("1", "Um pouco"), ("2", "Tudo")]),
         new("LP_SHADERWAIT", "Espera dos shaders no começo", "No padrão, o jogo espera todos os shaders que pede antes de começar (o começo demora, mas nada é montado jogando). \"Só os da tela\" começa antes e monta o resto enquanto você joga (pode engasgar no começo).",
             [("", "Todos (padrão)"), ("needed", "Só os da tela")]),
-        new("LP_MNK", "Teclado e mouse", "O teclado e mouse do Yotikz (o do Darner), com mira 1:1 e o cursor nos menus e no mapa. As teclas ficam no bindings.ini da pasta do Yotikz (PASTAS).",
-            [("", "Ligado (padrão)"), ("off", "Desligado (só controle)")], Section: "CONTROLES"),
+        new("LP_MNK", "Teclado e mouse", "Quem cuida do teclado e do mouse no Yotikz. truekeys: as teclas da tela TECLAS (com o truekeys ligado no launcher; sem ele, vale o do Yotikz). Do Yotikz: o do Darner, com mira 1:1 e o cursor nos menus e no mapa, e as teclas no bindings.ini da pasta do Yotikz (PASTAS). Se o mouse não virar a câmera ou o clique não atirar com o truekeys, use o do Yotikz.",
+            [("", "truekeys (padrão)"), ("own", "Do Yotikz (mira 1:1)"), ("off", "Desligado (só controle)")], Section: "CONTROLES"),
         new("LP_INTRO", "Vídeo de abertura", "O vídeo do começo do jogo. Pular economiza uns segundos.", [("", "Pular (padrão)"), ("1", "Mostrar")], Section: "JOGO"),
         new("LP_OVERLAY", "Painel de desempenho", "O painel do Yotikz (F9) aberto desde o começo, com o FPS e o tempo de cada quadro.", OffDefault),
         new("LP_AMDCOMPAT", "Compatibilidade AMD", "Só nas Radeon: os shaders montados como para a NVIDIA (ondas de 32), com que o compilador da AMD não trava. Desligado, usa as ondas de 64 da AMD.",
