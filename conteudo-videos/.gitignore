@@ -1,0 +1,12 @@
+# gravações de jogadores, dados do painel e vídeos gerados não vão para o repositório
+/brutos/
+/dados/
+/folhas/
+/saida/
+/final/
+estudio/node_modules/
+estudio/public/clips/
+estudio/public/voz/
+estudio/public/audio/
+estudio/src/dados/painel.json
+estudio/out/

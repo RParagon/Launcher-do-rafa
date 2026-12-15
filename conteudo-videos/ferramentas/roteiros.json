@@ -1,0 +1,66 @@
+{
+  "boletim": [
+    "Boletim dos Ports.",
+    "Os números reais de quem joga pelo Launcher do Rafa.",
+    "Nas últimas vinte e quatro horas, [2.255|dois mil, duzentos e cinquenta e cinco] PCs jogaram.",
+    "Foram quase oito mil partidas, e mais de quatro mil horas de jogo, somando todo mundo.",
+    "No pico, [939|novecentas e trinta e nove] pessoas estavam online, ao mesmo tempo.",
+    "O port do dia foi o [VODKA|Vodka]: [1.185|mil, cento e oitenta e cinco] PCs, com [26|vinte e seis] quadros por segundo de média.",
+    "As placas que mais jogaram foram a [RX 7600|RX setenta e seis], a [RTX 3060|RTX trinta sessenta] e a [RTX 5060|RTX cinquenta sessenta].",
+    "No mês, já são mais de onze mil PCs, e [191 mil|cento e noventa e um mil] partidas medidas.",
+    "E a semana trouxe dois ports novos: Yotikz e Project Kovak.",
+    "Launcher do Rafa. Seu port, sempre atualizado."
+  ],
+  "rtx4060": [
+    "Tem uma [RTX 4060|RTX quarenta sessenta]? Esse vídeo é pra você.",
+    "Nos últimos trinta dias, quase onze mil partidas foram jogadas com essa placa, pelo launcher.",
+    "E os números mostram um pódio claro.",
+    "Em terceiro, o Donnie Alpha, com [20,5|vinte vírgula cinco] quadros por segundo, de média.",
+    "Em segundo, o larp, com [20,6|vinte vírgula seis]. E é o mais jogado nessa placa: [341|trezentos e quarenta e um] PCs.",
+    "E em primeiro, o [VODKA|Vodka]: quase vinte e quatro quadros por segundo, e partidas de mais de meia hora.",
+    "Não é simulação. Esses são jogadores de verdade, com [RTX 4060|RTX quarenta sessenta].",
+    "Fica a dica: nessa placa, os ports da família larp são os que mais rendem.",
+    "Baixe o Launcher do Rafa, e escolha o seu."
+  ],
+  "pediram": [
+    "Vocês pediram. A gente ouviu.",
+    "Dez de dezembro. O Mano Chorão escreveu no mural:",
+    "Pouco depois, o [VODKA|Vodka] chegou. E ontem, foi o port mais jogado do launcher, em mais de mil PCs.",
+    "Dois de dezembro. O Tasca desafiou:",
+    "Hoje, o Old Wolf roda na [RX 580|RX quinhentos e oitenta]. No limite, mas roda.",
+    "Primeiro de dezembro. O Allan sonhou com trinta quadros, na [RTX 3060|RTX trinta sessenta].",
+    "Ainda não chegamos lá. Mas hoje, nessa placa, o [VODKA|Vodka] já passa dos vinte e dois.",
+    "São [138|cento e trinta e oito] recados no mural. Cada um vira uma ideia, um teste, uma versão nova.",
+    "Continue mandando. Launcher do Rafa."
+  ],
+  "autopsia": [
+    "O jogo caiu. E agora?",
+    "Num port em desenvolvimento, queda faz parte. Por isso, o launcher acompanha cada partida.",
+    "Quando o jogo fecha do nada, ele lê o log, e procura a assinatura do erro.",
+    "Essa linha apareceu [69|sessenta e nove] vezes no Old Wolf. Tradução: o PC ficou sem memória.",
+    "E o launcher não só avisa. Ele explica o motivo, e já oferece o conserto, num botão.",
+    "Entre os erros mais comuns do mês, metade já tem causa conhecida, e explicação pronta.",
+    "E quando alguém fecha o jogo cedo, o launcher pergunta por quê. Tela preta? Travou? Ou só testando?",
+    "Cada resposta vira dado. E cada dado, vira correção."
+  ],
+  "arvore": [
+    "De onde vêm os ports?",
+    "Quase todos descendem de dois troncos.",
+    "O primeiro é o [VIctory|Victory]. Dele saíram o [VIctory AMD|Victory A M D], o Old Wolf para placas antigas, o Turing, o Bogdy, o ReVIctory, e o Darner.",
+    "O segundo tronco é o larp. E esse virou uma família enorme.",
+    "Do larp vieram o larp AMD, o [MiniXS|Mini X S], o Yotikz, o [DILIH|Dilí], o Donnie Alpha, e o [VODKA|Vodka].",
+    "O [VODKA|Vodka], por sua vez, já tem filhos: Whiskey, Project Kovak, Sherex AMD, e [VODKA RDNA|Vodka R D N A].",
+    "Hoje, o launcher reúne mais de quarenta ports.",
+    "Launcher do Rafa. A árvore inteira, num lugar só."
+  ],
+  "rtx3060": [
+    "Mesma placa. Três ports.",
+    "Três jogadores, todos com [RTX 3060|RTX trinta sessenta], gravaram o jogo pelo launcher.",
+    "No Victory NVIDIA, o primeiro port de todos: treze quadros por segundo.",
+    "No larp: vinte e dois.",
+    "No [VODKA|Vodka]: dezenove, nessa gravação.",
+    "Mas um vídeo é um PC só. Somando todos os jogadores com [RTX 3060|RTX trinta sessenta], a média fica assim.",
+    "Com a mesma placa, trocar de port pode dobrar os seus quadros.",
+    "Launcher do Rafa. Teste todos, fique com o melhor."
+  ]
+}
