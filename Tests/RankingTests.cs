@@ -96,6 +96,10 @@ static class RankingTests
         })
             check(PortWatch.LauncherPort(id, "nvidia") == key && (MainWindow.IsWindowsPort(key) || key is SandBar.Key or LarpXmem.Key),
                 $"o {id} do PortWatch abre o {key} do launcher");
+        var votes = PortVotes.Parse("""{"votos":{"yotikz":12,"kestrel":3},"meus":["yotikz"],"max":5}""");
+        check(votes is { Max: 5 } && votes.Votes["yotikz"] == 12 && votes.Mine.Contains("yotikz") && !votes.Mine.Contains("kestrel"),
+            "os votos do RANKING: quantos pediram e os deste PC");
+        check(PortVotes.Parse("""{"erro":"x"}""") is null && PortVotes.Parse("<html>") is null, "servidor sem os votos: o botão não aparece");
         check(PortWatch.LauncherPort("whiplash", "amd") == Whiplash.AmdKey && PortWatch.LauncherPort("whiplash", "nvidia") == Whiplash.NvidiaKey,
             "o Whiplash abre o da placa");
 

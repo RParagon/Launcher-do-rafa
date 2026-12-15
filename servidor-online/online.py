@@ -40,6 +40,8 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET  /api/mural · /api/mural/ocultar?pid=&oculto=1|0 (senha)          moderar o mural
     GET  /ranking/jogadores?dias=7|30|0&pc= · POST /ranking/apelido {"pc", "apelido", "mostrar"}   ranking de horas (jogadores.py)
     GET  /api/ranking?dias= · /api/ranking/ocultar?id=&oculto=1|0 (senha)  o ranking de jogadores no painel (horas, posição, moderar)
+    GET  /ranking/votos?pc= · POST /ranking/voto {"pc", "port", "voto"}   os ports do PortWatch que o pessoal quer no launcher (votos.py)
+    GET  /api/votos (senha)                               os ports mais pedidos no painel
     POST /reportes/enviar · POST /reportes/print?id=&token=&n= · GET /reportes/meus?uid=   reports com prints (reportes.py)
     GET  /api/reportes · /api/reportes/print?id=&n= · /api/reportes/log?id= · /api/reportes/status?id=&status=
          /api/reportes/lido?id= · /api/reportes/apagar?id= · /api/reportes/bloquear?id=&on=1|0 · /api/reportes/liberar?pc=
@@ -83,6 +85,7 @@ import jogadores
 import paypal
 import reportes
 import videos
+import votos
 import whiplash
 import relatorios
 import sitestats
@@ -540,6 +543,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 dias = 7
             self.reply(200, jogadores.board(dias, q.get("pc", [""])[0][:64]))
+        elif url.path == "/ranking/votos":
+            self.reply(200, votos.board(parse_qs(url.query).get("pc", [""])[0][:64]))
         elif url.path == "/extras":
             self.reply(200, extras.public_list())
         elif url.path == "/reportes/meus":
@@ -750,6 +755,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 dias = 30
             self.reply(200, jogadores.admin_list(dias))
+        elif path == "/api/votos":
+            self.reply(200, votos.admin_list())
         elif path == "/api/ranking/ocultar":
             self.reply(*jogadores.admin_hide(q.get("id", [""])[0], q.get("oculto", ["1"])[0] == "1"))
         elif path == "/api/whiplash":
@@ -877,6 +884,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(400, {"erro": "pedido inválido"})
                 return
             self.reply(*jogadores.save_name(data.get("pc"), data.get("apelido"), data.get("mostrar", True), self.client_ip()))
+            return
+        if path == "/ranking/voto":
+            data = self.read_json(1024)
+            if data is None:
+                self.reply(400, {"erro": "pedido inválido"})
+                return
+            self.reply(*votos.vote(data.get("pc"), data.get("port"), bool(data.get("voto", True)), self.client_ip()))
             return
         if path == "/doar/mensagem":
             data = self.read_json(2048)

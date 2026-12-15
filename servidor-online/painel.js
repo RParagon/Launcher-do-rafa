@@ -232,7 +232,7 @@ function live() {
 
 let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
 // as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
-const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], ranking: () => viewRanking(), videos: () => viewVideos(),
+const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], ranking: () => [viewRanking(), viewVotos()], videos: () => viewVideos(),
                    extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
                    site: () => viewSite() };
 
@@ -828,6 +828,31 @@ function viewRanking() {
       : el("p", { class: "small muted", text: "Ninguém escolheu apelido ainda." });
     body.replaceChildren(kpis, table);
   }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar o ranking." })));
+  return card;
+}
+
+/**
+ * Ports pedidos (RANKING > PORTS do launcher, votos.py): os ports do PortWatch que ainda não estão no launcher, com
+ * quantos PCs votaram para trazer. Cada PC vota em até 5 e pode tirar o voto.
+ */
+function viewVotos() {
+  const card = el("section", { class: "card" }, el("h2", { text: "PORTS PEDIDOS" }),
+    el("p", { class: "small muted", text: "Votos do RANKING do launcher: os ports do PortWatch que o pessoal quer no launcher. Cada PC vota em até 5 (só quem já jogou uma partida pelo launcher) e pode tirar o voto." }));
+  const body = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
+  card.append(body);
+  fetch("/api/votos", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()).then(d => {
+    const rows = d.ports || [];
+    const table = rows.length ? el("div", { class: "tablewrap" }, el("table", { class: "zebra" },
+      el("thead", {}, el("tr", {}, ["#", "Port (PortWatch)", "Votos", "Últimos 7 dias", "Último voto"].map((t, i) => el("th", { class: [0, 2, 3].includes(i) ? "n" : null, text: t })))),
+      el("tbody", {}, rows.map((x, i) => el("tr", {},
+        el("td", { class: "n", text: `${i + 1}º` }),
+        el("td", {}, el("a", { href: `https://portwatch-vi.xyz/#${encodeURIComponent(x.port)}`, target: "_blank", rel: "noopener", text: x.port })),
+        el("td", { class: "n" }, el("b", { text: fmt(x.votos) })),
+        el("td", { class: "n", text: x.semana ? `+${fmt(x.semana)}` : "—" }),
+        el("td", { class: "small muted", text: ago(x.ultimo) }))))))
+      : el("p", { class: "small muted", text: "Ninguém votou ainda." });
+    body.replaceChildren(el("p", { class: "small", text: `${fmt(d.pcs || 0)} PCs votaram.` }), table);
+  }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar os votos." })));
   return card;
 }
 
