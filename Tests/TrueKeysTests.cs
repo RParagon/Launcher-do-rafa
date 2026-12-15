@@ -137,10 +137,14 @@ static class TrueKeysTests
               && !TrueKeys.Supported(Larp.Coop4Key, false), "Sherex (VODKA engine), Gellhorn and Clancy get truekeys; the co-op (one controller per player) does not");
         // o modo de teclado do VODKA briga com o truekeys: em todo port do motor dele ele fica desligado, e em nenhum port o
         // launcher força um modo de teclado com LARP_MNK=1 junto do truekeys (Discord, 13/12: mirar e atirar não iam)
-        check(TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).OrderBy(p => p).SequenceEqual(new[] { Larp.SherexKey, Larp.VodkaKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey }.OrderBy(p => p))
-              && TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).All(p => TrueKeys.Env(p).Contains(("LARP_MNK", "0")) && TrueKeys.Env(p).Contains(("LARP_MOUSE_RAW_THREAD", "0")))
-              && TrueKeys.Ports.All(p => !TrueKeys.Env(p).Contains(("LARP_MNK", "1")) && (TrueKeys.Env(p).Length > 0 || Whiplash.IsWhiplash(p) || p == Revive.Key)),
+        check(TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).OrderBy(p => p).SequenceEqual(new[] { Larp.SherexKey, Larp.VodkaKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey }.OrderBy(p => p))
+              && TrueKeys.Ports.Where(TrueKeys.UsesVodkaEngine).All(p => TrueKeys.Env(p).Contains((Larp.Of(p).Var("MNK"), "0")) && TrueKeys.Env(p).Contains((Larp.Of(p).Var("MOUSE_RAW_THREAD"), "0")))
+              && TrueKeys.Ports.All(p => !TrueKeys.Env(p).Contains(("LARP_MNK", "1")) && !TrueKeys.Env(p).Contains(("KOVAK_MNK", "1")) && (TrueKeys.Env(p).Length > 0 || Whiplash.IsWhiplash(p) || p == Revive.Key)),
               "Every VODKA-engine port runs with VODKA's own keyboard mode off under truekeys, and no port forces LARP_MNK=1 with it");
+        // o Project Kovak lê só KOVAK_*: as do truekeys chegam com o nome dele (KOVAK_MNK=0 e KOVAK_MOUSE_RAW_THREAD=0, como o launcher deles faz)
+        check(TrueKeys.Env(Larp.KovakKey).SequenceEqual([("KOVAK_CONTROLS", "mnk"), ("KOVAK_MNK", "0"), ("KOVAK_PROMPTS", "xbox"), ("KOVAK_MOUSE_RAW_THREAD", "0")])
+              && TrueKeys.Env(Larp.KovakKey, "v0.2.2").All(e => e.Name.StartsWith("KOVAK_", StringComparison.Ordinal) && e.Name != "KOVAK_MNK")
+              && TrueKeys.Supported(Larp.KovakKey, false), "Project Kovak: truekeys with the KOVAK_* names");
         // 13/12 (report #145, Discord): com um truekeys antigo (0.2.2, baixado dias antes) e o LARP_MNK=0, o VODKA ficava sem teclado
         check(TrueKeys.Env(Larp.VodkaKey, "v0.4.4").Contains(("LARP_MNK", "0")) && TrueKeys.Env(Larp.SherexKey, "v0.4.2").Contains(("LARP_MNK", "0"))
               && TrueKeys.Env(Larp.VodkaKey, "v0.2.2").All(e => e.Name != "LARP_MNK") && TrueKeys.Env(Larp.SherexKey, "v0.4.1").All(e => e.Name != "LARP_MNK")

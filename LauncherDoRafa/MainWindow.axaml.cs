@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     private readonly Updater _sherex;
     private readonly Updater _whiskey;
     private readonly Updater _vodkaRdna;
+    private readonly Updater _kovak;
     private readonly Updater _coop4;
     private readonly Updater _donnieAlpha;
     private readonly Updater _donnieAlphaAmd;
@@ -114,6 +115,7 @@ public partial class MainWindow : Window
         _sherex = new Updater(_cfg, PortSource.Sherex(_cfg));
         _whiskey = new Updater(_cfg, PortSource.Whiskey(_cfg));
         _vodkaRdna = new Updater(_cfg, PortSource.VodkaRdna(_cfg));
+        _kovak = new Updater(_cfg, PortSource.Kovak(_cfg));
         _coop4 = new Updater(_cfg, PortSource.Coop4(_cfg));
         _donnieAlpha = new Updater(_cfg, PortSource.DonnieAlpha(_cfg));
         _donnieAlphaAmd = new Updater(_cfg, PortSource.DonnieAlphaAmd(_cfg));
@@ -138,7 +140,7 @@ public partial class MainWindow : Window
             _settings.Gpu = replacement;
             _settings.Save();
         }
-        if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Revive.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.ClancyKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.GellhornKey or Larp.Coop4Key or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem" or LarpXmem.Key))
+        if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Revive.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.ClancyKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.KovakKey or Larp.GellhornKey or Larp.Coop4Key or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem" or LarpXmem.Key))
         {
             // primeira vez: sugere pela placa (dá para trocar no seletor NVIDIA | AMD)
             _settings.Gpu = SuggestedGpu() ?? "nvidia";
@@ -178,6 +180,7 @@ public partial class MainWindow : Window
         VendorSherexBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.SherexKey);
         VendorWhiskeyBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.WhiskeyKey);
         VendorVodkaRdnaBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.VodkaRdnaKey);
+        VendorKovakBtn.Click += async (_, _) => await SwitchVendorAsync(Larp.KovakKey);
         VendorCoop4Btn.Click += async (_, _) => await SwitchVendorAsync(Larp.Coop4Key);
         VendorSixmoon3Btn.Click += async (_, _) => await SwitchVendorAsync(Larp.Sixmoon3Key);
         VendorSandBarBtn.Click += async (_, _) => await SwitchVendorAsync(SandBar.Key);
@@ -580,6 +583,7 @@ public partial class MainWindow : Window
     private bool IsSherex => _settings.Gpu == Larp.SherexKey;
     private bool IsWhiskey => _settings.Gpu == Larp.WhiskeyKey;
     private bool IsVodkaRdna => _settings.Gpu == Larp.VodkaRdnaKey;
+    private bool IsKovak => _settings.Gpu == Larp.KovakKey;
     /// <summary>4 Players Co-op (vyksav/4PlayersCoop): o co-op na mesma tela, sobre o larp v1.2.4, com o larp-coop.exe.</summary>
     private bool IsCoop4 => _settings.Gpu == Larp.Coop4Key;
     /// <summary>O Donnie Alpha (NVIDIA ou AMD): um port sobre o larp, com a marca do Donnie.</summary>
@@ -641,7 +645,7 @@ public partial class MainWindow : Window
         : IsAmd ? _xen.GetLatestAsync(ct) : PortUpdater!.GetLatestAsync(ct);
 
     /// <summary>O atualizador do port escolhido (null no XEN, que não sai em releases).</summary>
-    private Updater? PortUpdater => IsAmd || IsLinuxPort ? null : IsSixmoon ? _sixmoon : IsDonnie ? _donnie : IsDonnieAmd ? _donnieAmd : IsDarner ? _darner : IsCoolFox ? _coolfox : IsFoxhound ? _foxhound : IsVamd ? _vamd : IsMandy ? _mandy : IsJaxeNv ? _jaxeNv : IsScarlett ? _scarlett : IsReVictory ? _revictory : IsOldWolf ? _oldwolf : IsBelobug ? _belobug : IsRevive ? _revive : IsBogdy ? _bogdy : IsLarp ? _larp : IsLarpAmd ? _larpAmd : IsLarpIce ? _larpIce : IsLarpDilih ? _larpDilih : IsVodka ? _vodka : IsClancy ? _clancy : IsGellhorn ? _gellhorn : IsSherex ? _sherex : IsWhiskey ? _whiskey : IsVodkaRdna ? _vodkaRdna : IsCoop4 ? _coop4 : IsSixmoon3 ? _sixmoon3 : IsAlphaAmd ? _donnieAlphaAmd : IsAlpha ? _donnieAlpha : IsSandBar ? _sandbar : IsMiniVi ? _minivi : IsTuring ? _turing : IsLeila ? _leila : IsWhiplash ? (IsWhipNv ? _whipNv : _whipAmd) : _updater;
+    private Updater? PortUpdater => IsAmd || IsLinuxPort ? null : IsSixmoon ? _sixmoon : IsDonnie ? _donnie : IsDonnieAmd ? _donnieAmd : IsDarner ? _darner : IsCoolFox ? _coolfox : IsFoxhound ? _foxhound : IsVamd ? _vamd : IsMandy ? _mandy : IsJaxeNv ? _jaxeNv : IsScarlett ? _scarlett : IsReVictory ? _revictory : IsOldWolf ? _oldwolf : IsBelobug ? _belobug : IsRevive ? _revive : IsBogdy ? _bogdy : IsLarp ? _larp : IsLarpAmd ? _larpAmd : IsLarpIce ? _larpIce : IsLarpDilih ? _larpDilih : IsVodka ? _vodka : IsClancy ? _clancy : IsGellhorn ? _gellhorn : IsSherex ? _sherex : IsWhiskey ? _whiskey : IsVodkaRdna ? _vodkaRdna : IsKovak ? _kovak : IsCoop4 ? _coop4 : IsSixmoon3 ? _sixmoon3 : IsAlphaAmd ? _donnieAlphaAmd : IsAlpha ? _donnieAlpha : IsSandBar ? _sandbar : IsMiniVi ? _minivi : IsTuring ? _turing : IsLeila ? _leila : IsWhiplash ? (IsWhipNv ? _whipNv : _whipAmd) : _updater;
 
     /// <summary>A versão fixada do port escolhido (tela VERSÕES; no XEN, uma wave). null = sempre a mais recente.</summary>
     private string? PinnedTag => _settings.PinnedVersion.GetValueOrDefault(_settings.Gpu) is { Length: > 0 } t ? t : null;
@@ -939,6 +943,7 @@ public partial class MainWindow : Window
                 : IsSherex ? await _sherex.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsWhiskey ? await _whiskey.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsVodkaRdna ? await _vodkaRdna.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
+                : IsKovak ? await _kovak.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsCoop4 ? await _coop4.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsSixmoon3 ? await _sixmoon3.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsAlphaAmd ? await _donnieAlphaAmd.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
@@ -997,6 +1002,7 @@ public partial class MainWindow : Window
                 : IsSherex ? await _sherex.GetMirrorOfAsync(rel.Tag, _cts.Token)
                 : IsWhiskey ? await _whiskey.GetMirrorOfAsync(rel.Tag, _cts.Token)
                 : IsVodkaRdna ? await _vodkaRdna.GetMirrorOfAsync(rel.Tag, _cts.Token)
+                : IsKovak ? await _kovak.GetMirrorOfAsync(rel.Tag, _cts.Token)
                 : IsCoop4 ? await _coop4.GetMirrorOfAsync(rel.Tag, _cts.Token)
                 : IsSixmoon3 ? await _sixmoon3.GetMirrorOfAsync(rel.Tag, _cts.Token)
                 : IsAlphaAmd ? await _donnieAlphaAmd.GetMirrorOfAsync(rel.Tag, _cts.Token)
@@ -1174,6 +1180,7 @@ public partial class MainWindow : Window
         VendorSherexBtn.Classes.Set("selected", IsSherex);
         VendorWhiskeyBtn.Classes.Set("selected", IsWhiskey);
         VendorVodkaRdnaBtn.Classes.Set("selected", IsVodkaRdna);
+        VendorKovakBtn.Classes.Set("selected", IsKovak);
         VendorCoop4Btn.Classes.Set("selected", IsCoop4);
         VendorSixmoon3Btn.Classes.Set("selected", IsSixmoon3);
         VendorAlphaBtn.Classes.Set("selected", IsAlpha);
@@ -1192,7 +1199,7 @@ public partial class MainWindow : Window
         VendorDonnieBtn.Classes.Set("selected", don);
         VendorDarnerBtn.Classes.Set("selected", dar);
         VendorCoolFoxBtn.Classes.Set("selected", fox);
-        HeroTitle.Text = amd ? "RAZDA4A" : six ? "SIXMOON" : don || IsAlpha ? "DONNIE" : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : mandy ? "MANDY" : jnv ? "JAXE" : scarlett ? "SCARLETT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : revive ? "REVIVE" : bogdy ? "BOGDY" : IsVodka || IsVodkaRdna ? "VODKA" : IsWhiskey ? "WHISKEY" : IsClancy ? "CLANCY" : IsGellhorn ? "GELLHORN" : IsSherex ? "SHEREX" : IsCoop4 ? "CO-OP" : IsSixmoon3 ? "SIXMOON" : larp ? "LARP" : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? "WHIPLASH" : "VICTORY";
+        HeroTitle.Text = amd ? "RAZDA4A" : six ? "SIXMOON" : don || IsAlpha ? "DONNIE" : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : mandy ? "MANDY" : jnv ? "JAXE" : scarlett ? "SCARLETT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : revive ? "REVIVE" : bogdy ? "BOGDY" : IsVodka || IsVodkaRdna ? "VODKA" : IsWhiskey ? "WHISKEY" : IsKovak ? "KOVAK" : IsClancy ? "CLANCY" : IsGellhorn ? "GELLHORN" : IsSherex ? "SHEREX" : IsCoop4 ? "CO-OP" : IsSixmoon3 ? "SIXMOON" : larp ? "LARP" : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? "WHIPLASH" : "VICTORY";
         HeroLogo.Source = mandy ? MandyLogo() : null;
         HeroLogo.IsVisible = mandy && HeroLogo.Source is not null;
         // o Donnie com a arte dele no banner; o nome continua embaixo, como nos outros ports (Discord, 08/12: "no donnie não
@@ -1204,9 +1211,9 @@ public partial class MainWindow : Window
         ScheduleTrim();
         HeroTitle.IsVisible = true;
         HeroTitle.FontSize = hound || vamd || jnv || scarlett || rev || wolf || belo || revive || sand || whip ? 110 : amd || fox ? 121 : 132;
-        HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || revive || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka || IsClancy || IsWhiskey ? "" : IsVodkaRdna ? "RDNA" : IsGellhorn ? "AMD" : IsSherex ? "AMD" : IsCoop4 ? T("MESMA TELA") : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : lxmem ? "LINUX" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
+        HeroSub.Text = amd ? "XEN" : IsAlpha ? (IsAlphaAmd ? "ALPHA AMD" : "ALPHA") : vamd || belo || revive || bogdy || IsLarpAmd || IsLarpIce ? "AMD" : jnv || IsLarp ? "NVIDIA" : IsLarpDilih ? "DILIH" : IsVodka || IsClancy || IsWhiskey || IsKovak ? "" : IsVodkaRdna ? "RDNA" : IsGellhorn ? "AMD" : IsSherex ? "AMD" : IsCoop4 ? T("MESMA TELA") : IsSixmoon3 ? "3" : don ? (donAmd ? "AMD" : "BETA") : scarlett ? "PORT" : xmem ? "XMEM" : lxmem ? "LINUX" : whip ? (whipNv ? "NVIDIA" : "AMD") : "";
         HeroSub.IsVisible = amd || vamd || belo || revive || bogdy || larp || jnv || (don && donAmd) || scarlett || xmem || lxmem || whip; // Donnie: a etiqueta BETA basta
-        VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : revive ? "REVIVE" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsVodkaRdna ? "VODKA RDNA" : IsWhiskey ? "WHISKEY" : IsClancy ? "CLANCY" : IsGellhorn ? "GELLHORN" : IsSherex ? "SHEREX" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : lxmem ? "LARP-XMEM" : "VICTORY";
+        VersionLabel.Text = amd ? "RAZDA4A XEN" : six ? "SIXMOON" : don ? (donAmd ? "DONNIE AMD" : "DONNIE") : dar ? "DARNER" : fox ? "COOL FOX" : hound ? "FOXHOUND" : vamd ? "VICTORY AMD" : mandy ? "MANDY" : jnv ? "JAXE NVIDIA" : scarlett ? "SCARLETTPORT" : rev ? "REVICTORY" : wolf ? "OLD WOLF" : belo ? "BELOBUG" : revive ? "REVIVE" : bogdy ? "VICTORY BOGDY" : larp ? (IsAlphaAmd ? "DONNIE ALPHA AMD" : IsAlpha ? "DONNIE ALPHA" : IsLarpAmd ? "LARP AMD" : IsLarpIce ? "LARP ICEBOERG" : IsLarpDilih ? "LARP DILIH" : IsVodka ? "VODKA" : IsVodkaRdna ? "VODKA RDNA" : IsWhiskey ? "WHISKEY" : IsKovak ? "PROJECT KOVAK" : IsClancy ? "CLANCY" : IsGellhorn ? "GELLHORN" : IsSherex ? "SHEREX" : IsCoop4 ? "4 PLAYERS CO-OP" : IsSixmoon3 ? "SIXMOON 3" : "LARP") : sand ? "SANDBAR" : mini ? "MINIXS" : turing ? "TURING" : leila ? "LEILA" : whip ? (whipNv ? "WHIPLASH NVIDIA" : "WHIPLASH AMD") : xmem ? "VICTORY XMEM" : lxmem ? "LARP-XMEM" : "VICTORY";
         VersionLabel.Text = T("VERSÃO"); // o nome do port já está no título
         SettingsHintText.Text = IsWhipNv && IsWhiplashV2 ? T("F10 no jogo, ou configure a abertura aqui:") : IsDarnerNew ? T("As opções do Darner ficam no F1, dentro do jogo:") : amd || vlike ? T("F2 ou ~ liga o mouse. Ou configure:") : fox ? T("Escolha o perfil da sua placa:") : T("F1 no jogo, ou configure já aqui:");
         ToolTip.SetTip(SettingsHintBtn, amd ? T("Perfil, geração de quadros e as opções do XEN") : T("Abre as mesmas opções do F1 (também na engrenagem lá em cima)"));
@@ -2225,6 +2232,7 @@ public partial class MainWindow : Window
             new("Sherex AMD", Larp.SherexPort.Home, new SolidColorBrush(Color.Parse("#FF7A59")), Larp.SherexPort.CacheDir, Larp.SherexKey),
             new("Whiskey", Larp.WhiskeyPort.Home, new SolidColorBrush(Color.Parse("#D9A441")), Larp.WhiskeyPort.CacheDir, Larp.WhiskeyKey),
             new("VODKA RDNA", Larp.VodkaRdnaPort.Home, new SolidColorBrush(Color.Parse("#E0457B")), Larp.VodkaRdnaPort.CacheDir, Larp.VodkaRdnaKey),
+            new("Project Kovak", Larp.KovakPort.Home, new SolidColorBrush(Color.Parse("#8CFF00")), Larp.KovakPort.CacheDir, Larp.KovakKey),
             new("4 Players Co-op", Larp.Coop4Port.Home, new SolidColorBrush(Color.Parse("#F58C1A")), Larp.Coop4Port.CacheDir, Larp.Coop4Key),
             new("sixmoon 3", Larp.Sixmoon3Port.Home, new SolidColorBrush(Color.Parse("#C9B8FF")), Larp.Sixmoon3Port.CacheDir, Larp.Sixmoon3Key),
             new("Donnie Alpha", Larp.AlphaPort.Home, new SolidColorBrush(Color.Parse("#7A3FFF")), Larp.AlphaPort.CacheDir, Larp.AlphaKey),
@@ -3004,7 +3012,7 @@ public partial class MainWindow : Window
         _onlineShort = (c.Playing > 0 ? c.Playing : c.Online).ToString("N0", Tr.Culture); // sem espaço na barra: só o número
         OnlineText.Text = _topBarLevel >= 1 ? _onlineShort : _onlineLong;
         Avalonia.Threading.Dispatcher.UIThread.Post(FitTopBar);
-        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
+        string Name(string p) => p switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.KovakKey => "Project Kovak", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
         var lines = c.Ports.Where(p => p.Value.Online > 0).OrderByDescending(p => p.Value.Online)
                      .Select(p => F("{0}: {1} online, {2} jogando", Name(p.Key), p.Value.Online, p.Value.Playing));
         ToolTip.SetTip(OnlineBox, string.Join("\n", new[] { T("Com o Launcher do Rafa aberto agora") }.Concat(lines)));
@@ -3421,7 +3429,7 @@ public partial class MainWindow : Window
                 if (log is null || !had || File.GetLastWriteTime(log) <= until) continue; // primeira vez: só marca, não manda o passado
                 if (ErrorReports.CrashLine(log) is not { } crash) continue;
                 var rec = _settings.InstalledFor(_settings.GamePath, port);
-                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
+                var name = port switch { "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.KovakKey => "Project Kovak", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA" };
                 var portName = rec?.Tag is { Length: > 0 } t ? $"{name} {t}" : name;
                 var known = LarpAdvice(port, ErrorReports.ForPort(port, GpuInfo.Current, crash, ErrorReports.Classify(crash, log)), log);
                 var session = new SessionReport("caiu", port, rec?.Tag ?? "", 0, null, null, known?.Code);
@@ -3857,7 +3865,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                if (await Task.Run(() => lp.ShadowlessReplaceDir(exe)) is { } noShadow) psi.Environment["LARP_SHADER_REPLACE"] = noShadow;
+                if (await Task.Run(() => lp.ShadowlessReplaceDir(exe)) is { } noShadow) psi.Environment[lp.Var("SHADER_REPLACE")] = noShadow;
             }
             catch (Exception ex) { Debug.WriteLine($"larp: a cópia dos shaders sem a sombra falhou: {ex.Message}"); }
         }
@@ -4749,6 +4757,7 @@ public partial class MainWindow : Window
             : IsAlpha ? T("O port do Launcher do Rafa na base do larp, com as correções das quedas mais comuns que o painel mostrou. Configurações dentro do jogo: aperte F10. A primeira partida demora: ele monta os shaders.")
             : IsCoop4 ? T("De 2 a 4 pessoas na mesma tela. No jogo, aperte F8 (ou RB + seta esquerda, ou L3 + R3) para criar os clones e dar um controle a cada um. Roda sobre o larp v1.2.4.")
             : IsWhiskey ? T("Só para NVIDIA RTX: o VODKA feito para 4K nativo com ray tracing. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros). A primeira partida demora: ele monta os shaders.")
+            : IsKovak ? T("Feito para NVIDIA RTX (nas Radeon, em teste): o VODKA renomeado pelo wagnur, com teclado e mouse próprio e o ultrawide embutido. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros); F9 mostra o desempenho. A primeira partida demora: ele monta os shaders.")
             : IsVodkaRdna ? T("Para placas AMD Radeon (testado numa RX 7900 XTX): o VODKA com FSR e ray tracing. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros). A primeira partida demora de 10 a 25 minutos: ele monta os shaders.")
             : IsSherex ? T("Para Radeon RX 6000 ou mais nova: o motor do VODKA com os shaders do larp AMD. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros). A primeira partida demora: ele monta os shaders.")
             : IsGellhorn ? T("Para PC fraco com placa AMD de 8 GB: o larp AMD com os ajustes medidos numa RX 7600. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros, limite de fps). A primeira partida demora: ele monta os shaders.")
@@ -7130,7 +7139,7 @@ public partial class MainWindow : Window
 
     private string PortName(string port) => port switch
     {
-        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA",
+        "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.KovakKey => "Project Kovak", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA",
     };
 
     /// <summary>
@@ -8585,7 +8594,7 @@ public partial class MainWindow : Window
             : IsAlpha ? T("No Donnie Alpha, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (DLSS, FSR, geração de quadros, idioma), F9 o painel de desempenho e F7 a primeira pessoa. Para trocar teclas, copie o controls.example.ini para controls.ini, na pasta do port, e edite.")
             : IsSixmoon3 ? T("No sixmoon 3, teclado e mouse funcionam direto, junto com o controle. No jogo: F1 abre o menu dele (imagem, luz, controles) e F4 os cheats, que tiram as conquistas.")
             : IsCoop4 ? T("No 4 Players Co-op, F8 (ou RB + seta esquerda, ou L3 + R3) abre o menu do co-op: crie o Clone 1, 2 e 3, escolha o aparelho de cada jogador (controle ou teclado e mouse) e ligue a câmera dinâmica. Y entra e sai do veículo, LB troca a arma do clone, LB/RB trocam o alvo da mira. Para jogar de longe, quem abre o jogo chama os amigos no Parsec e libera um controle para cada um.")
-            : IsWhiskey || IsVodkaRdna ? F("No {0}, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele e F9 o painel de desempenho.", PortName(PortKey))
+            : IsWhiskey || IsVodkaRdna || IsKovak ? F("No {0}, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele e F9 o painel de desempenho.", PortName(PortKey))
             : IsSherex ? T("No Sherex AMD, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (FSR, geração de quadros, idioma) e F9 o painel de desempenho.")
             : IsGellhorn ? T("No Port Gellhorn, o padrão é teclado e mouse (o W e o S dirigem); o controle funciona junto. No jogo: F10 abre o menu do larp (FSR, geração de quadros, limite de fps).")
             : IsClancy ? T("No Clancy, teclado e mouse funcionam direto, junto com o controle. No jogo: F10 abre o menu dele (FSR, DLSS, geração de quadros, idioma) e F9 o painel de desempenho.")
@@ -9124,7 +9133,7 @@ public partial class MainWindow : Window
         var don = state.StartsWith("donnie", StringComparison.Ordinal); // "donnie": a tela com o Donnie escolhido
         var dar = state.StartsWith("darner", StringComparison.Ordinal); // "darner": a tela com o Darner escolhido
         var fox = state.StartsWith("coolfox", StringComparison.Ordinal); // "coolfox": a tela com o cool_fox escolhido
-        _settings.Gpu = state.StartsWith("whipamd", StringComparison.Ordinal) ? Whiplash.AmdKey : state.StartsWith("whipnv", StringComparison.Ordinal) ? Whiplash.NvidiaKey : amd ? "amd" : six ? "sixmoon" : don ? (donAmd ? Donnie.AmdKey : Donnie.Key) : dar ? Darner.Key : fox ? "coolfox" : state.StartsWith("foxhound", StringComparison.Ordinal) || state == "streamline" ? "foxhound" : state.StartsWith("vamd", StringComparison.Ordinal) ? "vamd" : state.StartsWith("mandy", StringComparison.Ordinal) ? "mandy" : state.StartsWith("jaxenv", StringComparison.Ordinal) ? JaxeNvidia.Key : state.StartsWith("scarlett", StringComparison.Ordinal) ? "scarlett" : state.StartsWith("revictory", StringComparison.Ordinal) ? "revictory" : state.StartsWith("oldwolf", StringComparison.Ordinal) ? OldWolf.Key : state.StartsWith("belobug", StringComparison.Ordinal) ? Belobug.Key : state.StartsWith("revive", StringComparison.Ordinal) ? Revive.Key : state.StartsWith("bogdy", StringComparison.Ordinal) ? Bogdy.Key : state.StartsWith("larpamd", StringComparison.Ordinal) ? Larp.AmdKey : state.StartsWith("larpice", StringComparison.Ordinal) ? Larp.IceKey : state.StartsWith("larpdilih", StringComparison.Ordinal) ? Larp.DilihKey : state.StartsWith("vodka", StringComparison.Ordinal) ? Larp.VodkaKey : state.StartsWith("rdnavodka", StringComparison.Ordinal) ? Larp.VodkaRdnaKey : state.StartsWith("whiskey", StringComparison.Ordinal) ? Larp.WhiskeyKey : state.StartsWith("clancy", StringComparison.Ordinal) ? Larp.ClancyKey : state.StartsWith("gellhorn", StringComparison.Ordinal) ? Larp.GellhornKey : state.StartsWith("sherex", StringComparison.Ordinal) ? Larp.SherexKey : state.StartsWith("mesmopc", StringComparison.Ordinal) ? Larp.Coop4Key : state.StartsWith("smtres", StringComparison.Ordinal) ? Larp.Sixmoon3Key : state.StartsWith("larp", StringComparison.Ordinal) ? Larp.Key : state.StartsWith("sandbar", StringComparison.Ordinal) ? SandBar.Key : state.StartsWith("minivi", StringComparison.Ordinal) ? MiniVi.Key : state.StartsWith("turing", StringComparison.Ordinal) ? Turing.Key : state.StartsWith("leila", StringComparison.Ordinal) ? Leila.Key : state.StartsWith("xmem", StringComparison.Ordinal) ? "xmem" : "nvidia";
+        _settings.Gpu = state.StartsWith("whipamd", StringComparison.Ordinal) ? Whiplash.AmdKey : state.StartsWith("whipnv", StringComparison.Ordinal) ? Whiplash.NvidiaKey : amd ? "amd" : six ? "sixmoon" : don ? (donAmd ? Donnie.AmdKey : Donnie.Key) : dar ? Darner.Key : fox ? "coolfox" : state.StartsWith("foxhound", StringComparison.Ordinal) || state == "streamline" ? "foxhound" : state.StartsWith("vamd", StringComparison.Ordinal) ? "vamd" : state.StartsWith("mandy", StringComparison.Ordinal) ? "mandy" : state.StartsWith("jaxenv", StringComparison.Ordinal) ? JaxeNvidia.Key : state.StartsWith("scarlett", StringComparison.Ordinal) ? "scarlett" : state.StartsWith("revictory", StringComparison.Ordinal) ? "revictory" : state.StartsWith("oldwolf", StringComparison.Ordinal) ? OldWolf.Key : state.StartsWith("belobug", StringComparison.Ordinal) ? Belobug.Key : state.StartsWith("revive", StringComparison.Ordinal) ? Revive.Key : state.StartsWith("bogdy", StringComparison.Ordinal) ? Bogdy.Key : state.StartsWith("larpamd", StringComparison.Ordinal) ? Larp.AmdKey : state.StartsWith("larpice", StringComparison.Ordinal) ? Larp.IceKey : state.StartsWith("larpdilih", StringComparison.Ordinal) ? Larp.DilihKey : state.StartsWith("vodka", StringComparison.Ordinal) ? Larp.VodkaKey : state.StartsWith("rdnavodka", StringComparison.Ordinal) ? Larp.VodkaRdnaKey : state.StartsWith("whiskey", StringComparison.Ordinal) ? Larp.WhiskeyKey : state.StartsWith("kovak", StringComparison.Ordinal) ? Larp.KovakKey : state.StartsWith("clancy", StringComparison.Ordinal) ? Larp.ClancyKey : state.StartsWith("gellhorn", StringComparison.Ordinal) ? Larp.GellhornKey : state.StartsWith("sherex", StringComparison.Ordinal) ? Larp.SherexKey : state.StartsWith("mesmopc", StringComparison.Ordinal) ? Larp.Coop4Key : state.StartsWith("smtres", StringComparison.Ordinal) ? Larp.Sixmoon3Key : state.StartsWith("larp", StringComparison.Ordinal) ? Larp.Key : state.StartsWith("sandbar", StringComparison.Ordinal) ? SandBar.Key : state.StartsWith("minivi", StringComparison.Ordinal) ? MiniVi.Key : state.StartsWith("turing", StringComparison.Ordinal) ? Turing.Key : state.StartsWith("leila", StringComparison.Ordinal) ? Leila.Key : state.StartsWith("xmem", StringComparison.Ordinal) ? "xmem" : "nvidia";
         if (alpha is not null) _settings.Gpu = alpha;
         if (state.StartsWith("scarlett", StringComparison.Ordinal)) state = state.Length > 8 ? state[8..] : "scarlett";
         if (state.StartsWith("revictory", StringComparison.Ordinal)) state = state.Length > 9 ? state[9..] : "revictory";
@@ -9138,6 +9147,7 @@ public partial class MainWindow : Window
         if (state.StartsWith("sherex", StringComparison.Ordinal)) state = state.Length > 6 ? state[6..] : "ready";
         if (state.StartsWith("whiskey", StringComparison.Ordinal)) state = state.Length > 7 ? state[7..] : "ready";
         if (state.StartsWith("rdnavodka", StringComparison.Ordinal)) state = state.Length > 9 ? state[9..] : "ready";
+        if (state.StartsWith("kovak", StringComparison.Ordinal)) state = state.Length > 5 ? state[5..] : "ready";
         if (state.StartsWith("mesmopc", StringComparison.Ordinal)) state = state.Length > 7 ? state[7..] : "ready";
         if (state.StartsWith("smtres", StringComparison.Ordinal)) state = state.Length > 6 ? state[6..] : "ready"; // "smtres": o sixmoon 3
         if (state.StartsWith("larpdilih", StringComparison.Ordinal)) state = state.Length > 9 ? state[9..] : "ready";

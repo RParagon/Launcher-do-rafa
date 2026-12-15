@@ -234,6 +234,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v1.4.0 vira vodkardna-v1.4.0).</summary>
     public string VodkaRdnaMirrorTagPrefix { get; set; } = "vodkardna-";
 
+    // ---- Project Kovak (wagnur/Project-Kovak, o VODKA renomeado): o backup-kovak.yml guarda aqui o pacote com os runtimes
+    public string KovakOwner { get; set; } = "wagnur";
+    public string KovakRepo { get; set; } = "Project-Kovak";
+    public string KovakAssetName { get; set; } = "kovak-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v0.8.0 vira kovak-v0.8.0).</summary>
+    public string KovakMirrorTagPrefix { get; set; } = "kovak-";
+
     // ---- Port Gellhorn (luannzin/port-gellhorn, o larp AMD para PC fraco): o backup-gellhorn.yml guarda aqui o motor
     // deles (engine-v<versão>) com o D3D12 da Microsoft, que o zip deles não traz (o launcher deles baixa do nuget.org)
     public string GellhornOwner { get; set; } = "luannzin";

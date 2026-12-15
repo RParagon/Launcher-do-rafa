@@ -360,6 +360,7 @@
  "O motor do VODKA trazido para placa AMD: os ganhos de quadros do VODKA com o tradutor de shaders do larp AMD e a trava em Radeon corrigida. Feito numa RX 6600 de 8 GB, com FSR 4 e geração de quadros.",
  "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.",
  "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.",
+ "O VODKA reorganizado e renomeado pelo wagnur: teclado e mouse próprio, o VI-Ultrawide embutido, câmera em primeira pessoa e uma pasta de mods. Testado nas NVIDIA RTX; nas Radeon ainda é experimental.",
  "4K",
  "AMD Radeon",
  "O Project ReVIve (antes VictoryX), da família do VIctory, feito numa RX 9070 XT: uns 38 fps em 4K com FSR 4 e ray tracing. Tem o launcher dele, com o melhor preset para o seu PC, e compila tudo na primeira partida para não travar depois.",

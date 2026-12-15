@@ -53,7 +53,7 @@ public static class TrueKeys
          // 13/12: os que chegaram depois do truekeys e ficaram sem (a tela TECLAS deles abria vazia). O Sherex é o motor do
          // VODKA; o Gellhorn, o larp AMD com um patch; o Clancy, o larp do iceboerg renomeado: as mesmas variáveis deles.
          // O 4 Players Co-op fica de fora: o truekeys ignora o controle, e o co-op precisa de um controle por jogador.
-         Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.GellhornKey, Larp.ClancyKey];
+         Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.ClancyKey];
 
     /// <summary>O Whiplash só na v2 (a que o autor testou).</summary>
     public static bool Supported(string port, bool whiplashV2) => Ports.Contains(port) && (!Whiplash.IsWhiplash(port) || whiplashV2);
@@ -64,6 +64,11 @@ public static class TrueKeys
     /// truekeys que entende o VODKA (veja <see cref="KnowsVodka"/>); sem a versão, vale a regra de agora.
     /// </summary>
     public static (string Name, string Value)[] Env(string port, string? tag = null) =>
+        // o Project Kovak é o VODKA com as variáveis KOVAK_* (não lê nenhuma LARP_*): as mesmas, com o nome dele
+        port == Larp.KovakKey ? [.. EnvOf(port, tag).Select(e => (e.Name.StartsWith("LARP_", StringComparison.Ordinal) ? Larp.KovakPort.Var(e.Name["LARP_".Length..]) : e.Name, e.Value))]
+        : EnvOf(port, tag);
+
+    private static (string Name, string Value)[] EnvOf(string port, string? tag) =>
         UsesVodkaEngine(port) ? (tag is null || KnowsVodka(tag) ? VodkaEnv : VodkaOldEnv) : port switch
     {
         Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.AlphaKey or Larp.AlphaAmdKey or MiniVi.Key or Larp.GellhornKey or Larp.ClancyKey => [("LARP_CONTROLS", "mnk"), ("LARP_PROMPTS", "xbox")],

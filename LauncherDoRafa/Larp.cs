@@ -103,9 +103,19 @@ public sealed class LarpPort
     /// v0.6.1, D3D12, FSR, SDL3), como o play.ps1 deles faz na primeira vez.
     /// </summary>
     public bool VodkaRdna => Vodka && !Nvidia;
+    /// <summary>
+    /// O Project Kovak (github.com/wagnur/Project-Kovak, GPL-3.0-or-later): o VODKA com tudo renomeado para Kovak (o
+    /// kovak.exe, os comandos iguais: "run ... --execute --console", "nvprofile", "prepare-shaders") e as variáveis
+    /// KOVAK_* no lugar das LARP_*. Tudo o mais é o VODKA (Vodka = true): as LARP_* que o launcher põe viram KOVAK_* no
+    /// fim do PlayInfo (RenameLarpVars), e o que vem depois dele usa o Var. O pacote (kovak-win64.zip) traz o kovak.exe
+    /// na raiz com a shader-replace; os runtimes o backup-kovak.yml junta pelo scripts\get-runtimes.ps1 do pacote. Abre
+    /// como o launcher deles (process.rs): Series S a não ser o Series X escolhido, a pasta do jogo (KOVAK_GAME_DIR) e o
+    /// ray tracing em hardware (KOVAK_RT=hardware). Feito para NVIDIA RTX; nas Radeon (RDNA 2 em diante) é experimental.
+    /// </summary>
+    public bool Kovak { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -136,10 +146,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -232,6 +242,8 @@ public sealed class LarpPort
             if (V("LP_ZERO") == "1") psi.Environment["DONNIE_ALPHA_ZERO_LOOPS"] = "1";
             if (V("LP_GUARD") == "1") psi.Environment["DONNIE_ALPHA_COMPILE_GUARD"] = "1";
         }
+        // o Project Kovak: a pasta do jogo, como o launcher deles passa sempre (vira KOVAK_GAME_DIR)
+        if (Kovak) psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
         if (Clancy)
         {
             // como o launcher deles: a pasta do jogo e a imagem no tamanho do monitor (sem isso ela sai em 4K esticado)
@@ -273,7 +285,8 @@ public sealed class LarpPort
         else if (!Sherex && !Gellhorn) psi.Environment["LARP_TRAINER"] = "1";
         if (V("LP_HDR") == "1") psi.Environment["LARP_HDR"] = "1";
         // o VODKA RDNA: o ray tracing em hardware, como o launcher deles abre sempre (process.rs: LARP_RT=hardware)
-        if (VodkaRdna) psi.Environment["LARP_RT"] = "hardware";
+        // (o Project Kovak também: process.rs, KOVAK_RT=hardware)
+        if (VodkaRdna || Kovak) psi.Environment["LARP_RT"] = "hardware";
         if (Vodka || Sherex)
         {
             // o que o launcher do VODKA passa só na abertura (o F10 não tem): só valores da lista, nunca texto solto
@@ -292,10 +305,11 @@ public sealed class LarpPort
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         if (!Sixmoon3) psi.ArgumentList.Add("--execute");
-        if (Clancy || Sherex || Gellhorn)
+        if (Clancy || Sherex || Gellhorn || Kovak)
         {
             // o launcher deles diz sempre o console (sem dizer, vale o do F10); o Sherex: Series S, como o .cmd deles (o
-            // Series X só se a pessoa escolher); o Gellhorn também (o settings.rs dele: series-s, a não ser o escolhido)
+            // Series X só se a pessoa escolher); o Gellhorn também (o settings.rs dele: series-s, a não ser o escolhido); o
+            // Project Kovak também (o config.rs do launcher dele: series-s; o process.rs passa sempre o --console)
             psi.ArgumentList.Add("--console");
             psi.ArgumentList.Add((Clancy ? IceSeriesS(o) : V("LP_CONSOLE") != "x") ? "series-s" : "series-x");
         }
@@ -324,6 +338,7 @@ public sealed class LarpPort
         if (Sixmoon3) ToSixmoonNames(psi);
         if (!Alpha && !Coop4) OpenEnvironment(psi, o, exe); // o Donnie Alpha e o 4 Players Co-op ficam como estão
         if (Clancy) RenameLarpVars(psi, "CLANCY_");
+        if (Kovak) RenameLarpVars(psi, "KOVAK_"); // o Kovak não lê nenhuma LARP_* (o 0.8.0 trocou todas por KOVAK_*)
         // o Sherex, o Gellhorn e o 4 Players Co-op abrem sem mods (o .cmd, o preset e o script deles), mas o carregador do
         // larp continua no .exe: com um mod da página MODS ligado neles, a pasta mods volta a valer (como o VICTORY_MODS=1
         // que o ReVIctory recebe). Sem mod, fica como eles abrem.
@@ -415,6 +430,9 @@ public sealed class LarpPort
         // report #171: no automático o VODKA deixa o controle de PlayStation só para o leitor dele; se esse leitor não abre
         // o controle (outro programa com ele, um DualSense que não responde), o controle some. Pelo SDL, ele entra.
         if (V("LP_DSSDL") == "1") e["LARP_DS_SDL"] = "1";
+        // no Kovak o leitor próprio dele ganha do SDL: o launcher deles pede o SDL com KOVAK_DUALSENSE=auto junto (process.rs)
+        if (Kovak && V("LP_DSSDL") == "1") e["LARP_DUALSENSE"] = "auto";
+        if (V("LP_PADCURSOR") == "1") e["LARP_HIDE_PAD_CURSOR"] = "1"; // só o Kovak tem (vira KOVAK_HIDE_PAD_CURSOR)
         if (V("LP_SDL") == "1" && File.Exists(Path.Combine(bin, "sdl", "SDL3.dll"))) e["LARP_SDL_PATH"] = Path.Combine(bin, "sdl");
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
         // o modo de teclado e mouse do próprio motor do VODKA (o truekeys fica de fora: OwnKeyboardMouse); ganha do LARP_MNK=0 do Sherex
@@ -485,8 +503,8 @@ public sealed class LarpPort
         }
     }
 
-    /// <summary>O nome da variável neste port: LARP_X, ou CLANCY_X no Clancy (para o que o launcher põe depois do PlayInfo).</summary>
-    public string Var(string name) => (Clancy ? "CLANCY_" : "LARP_") + name;
+    /// <summary>O nome da variável neste port: LARP_X, CLANCY_X no Clancy ou KOVAK_X no Project Kovak (para o que o launcher põe depois do PlayInfo).</summary>
+    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : "LARP_") + name;
 
     /// <summary>
     /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
@@ -915,6 +933,9 @@ public static class Larp
     public const string VodkaKey = "vodka";
     public const string VodkaExeName = "vodka.exe";
     public const string WhiskeyExeName = "whiskey.exe";
+    /// <summary>O Project Kovak (github.com/wagnur/Project-Kovak), guardado pelo backup-kovak.yml com os runtimes.</summary>
+    public const string KovakKey = "kovak";
+    public const string KovakExeName = "kovak.exe";
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
@@ -943,6 +964,7 @@ public static class Larp
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
     public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
     public static readonly LarpPort WhiskeyPort = new() { Key = WhiskeyKey, Folder = "whiskey", Name = "Whiskey", Nvidia = true, Vodka = true, Whiskey = true };
+    public static readonly LarpPort KovakPort = new() { Key = KovakKey, Folder = "kovak", Name = "Project Kovak", Nvidia = true, Vodka = true, Kovak = true };
     public static readonly LarpPort VodkaRdnaPort = new() { Key = VodkaRdnaKey, Folder = "vodka-rdna", Name = "VODKA RDNA", Nvidia = false, Vodka = true };
     public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
@@ -951,10 +973,10 @@ public static class Larp
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
     public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
-                                             VodkaRdnaPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
+                                             VodkaRdnaPort, KovakPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -965,6 +987,7 @@ public static class Larp
         SherexKey => SherexPort,
         WhiskeyKey => WhiskeyPort,
         VodkaRdnaKey => VodkaRdnaPort,
+        KovakKey => KovakPort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1356,6 +1379,26 @@ public static class Larp
         ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+
+    /// <summary>
+    /// As do Project Kovak: as do VODKA (o motor é o mesmo, com os nomes KOVAK_*), com o console no Series S como o launcher
+    /// deles abre, o controle de PlayStation pelo SDL como a opção "PlayStation input: SDL" deles (KOVAK_DUALSENSE=auto e
+    /// KOVAK_DS_SDL=1) e o cursor do mouse escondido enquanto se joga no controle (KOVAK_HIDE_PAD_CURSOR, do runtime.md deles).
+    /// </summary>
+    public static readonly VictoryOption[] KovakOptions = Assemble(
+        [.. VodkaOptions,
+         VodkaBase.First(o => o.Var == "LP_CONSOLE") with
+         {
+             Help = "O Series S pede menos da placa (1080p, menos memória de vídeo); o Series X é mais nítido e mais pesado. O Project Kovak abre no Series S, como o launcher dele.",
+             Values = [("", "Series S (padrão)"), ("x", "Series X")],
+         },
+         PlayStationSdlOption with { Help = "Se o controle de PS4 ou PS5 não funciona no jogo, ligue: o jogo lê o controle pelo SDL (como a opção SDL do launcher do Project Kovak). Os gatilhos adaptáveis e a luz podem parar de funcionar com ele." },
+         new("LP_PADCURSOR", "Esconder o cursor no controle", "Se a seta do mouse fica no meio da tela enquanto você joga no controle, ligue.", OffDefault)],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_PADCURSOR", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
 
     /// <summary>

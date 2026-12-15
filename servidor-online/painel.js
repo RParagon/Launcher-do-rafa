@@ -30,6 +30,7 @@ const PORTS = [
   { key: "sherex", name: "Sherex AMD", color: "var(--p-sherex)" },
   { key: "whiskey", name: "Whiskey", color: "var(--p-whiskey)" },
   { key: "vodkardna", name: "VODKA RDNA", color: "var(--p-vodkardna)" },
+  { key: "kovak", name: "Project Kovak", color: "var(--p-kovak)" },
   { key: "coop4", name: "4 Players Co-op", color: "var(--p-coop4)" },
   { key: "sixmoon3", name: "sixmoon 3", color: "var(--p-sixmoon3)" },
   { key: "donniealpha", name: "Donnie Alpha", color: "var(--p-donniealpha)" },

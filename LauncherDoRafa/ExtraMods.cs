@@ -225,7 +225,7 @@ public static class ExtraMods
 
     public static readonly string[] Ports =
     [
-        Donnie.Key, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.ClancyKey, Larp.VodkaKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey,
+        Donnie.Key, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.ClancyKey, Larp.VodkaKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey,
         Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, MiniVi.Key, Darner.Key, "vamd", JaxeNvidia.Key, "revictory", SandBar.Key, Turing.Key, "sixmoon", Revive.Key,
     ];
     public static bool Supported(string port) => Ports.Contains(port);
@@ -304,7 +304,7 @@ public static class ExtraMods
         if (!Larp.Is(port) || !Has(Larp.Of(port).ExeFile)) return null;
         // VODKA, Sherex, sixmoon 3 e Gellhorn: o .exe na raiz do pacote, e a "mods" ao lado dele (o sixmoon 3 também lê a de
         // cima e a dele: a loja de mods dele põe em %LOCALAPPDATA%\sixmoon2\mods)
-        if (port is Larp.VodkaKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.Sixmoon3Key or Larp.GellhornKey) return new Folders(bin, Path.Combine(bin, "mods"), bin);
+        if (port is Larp.VodkaKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.KovakKey or Larp.Sixmoon3Key or Larp.GellhornKey) return new Folders(bin, Path.Combine(bin, "mods"), bin);
         // larp, Donnie Alpha, Clancy e 4 Players Co-op: a "mods" ao lado da "bin" (a primeira que eles leem; o carregador do
         // Kerosene procura essa)
         if (!Path.GetFileName(bin).Equals("bin", StringComparison.OrdinalIgnoreCase)) return null;
