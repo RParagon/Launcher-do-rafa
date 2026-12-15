@@ -5255,6 +5255,9 @@ public partial class MainWindow : Window
             // dá para abrir assim mesmo (vai que um port novo traga o que falta), mas avisa antes do jogo cair num erro
             SetStatus(problem, Yellow);
             SetPrimary(T("JOGAR MESMO ASSIM"), PlayIcon, PlayAction);
+            // um arquivo do jogo faltando ou estragado que o painel tem na versão certa: o CORRIGIR baixa e troca
+            var bad = GameLocator.MissingFiles(_cfg, _settings.GamePath).Concat(GameLocator.BrokenDlls(_cfg, _settings.GamePath));
+            if (GameRepair.CanRepair(bad)) ShowStatusAction(FixAction.RepairGameFiles, T("CORRIGIR OS ARQUIVOS"));
             return;
         }
         // a pasta acabou de ser escolhida dentro do OneDrive: avisa uma vez, com o botão para escolher outra (report #113)

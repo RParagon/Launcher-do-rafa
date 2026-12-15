@@ -109,6 +109,12 @@ public static class GameHashCheck
         if (r.Ok) return new PcItem("game-hash", PcItem.Ok, Tr.T("Arquivos do jogo conferidos"), Tr.T("O game_scarlett_master.exe e as DLLs batem com a versão 1.0.2.1 (SHA-256)."));
         if (r.Missing.Contains("game_scarlett_master.exe"))
             return null; // sem o jogo nem a pasta é a certa: o aviso da pasta do jogo já diz isso
+        // o painel tem os arquivos certos: CORRIGIR baixa e troca os que faltam ou não batem (GameRepair)
+        var wrong = r.Missing.Concat(r.Different).Where(f => f != "game_scarlett_master.exe").ToList();
+        if (wrong.Count > 0 && GameRepair.CanRepair(wrong))
+            return new PcItem("game-hash", PcItem.Bad, r.Missing.Count > 0 ? Tr.T("Faltam arquivos do jogo") : Tr.T("Arquivo do jogo estragado"),
+                Tr.F("Faltam ou não batem com os do jogo (versão 1.0.2.1): {0}. Vieram cortados no download ou na cópia, ou o antivírus mexeu neles, e o jogo fecha ao abrir. Clique em CORRIGIR: o launcher baixa os arquivos certos e troca só esses.", string.Join(", ", wrong)),
+                FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"));
         if (r.Missing.Count > 0)
             return new PcItem("game-hash", PcItem.Bad, Tr.T("Faltam arquivos do jogo"),
                 Tr.F("Não estão na pasta do jogo: {0}. O dump está incompleto: copie a pasta inteira de novo.", string.Join(", ", r.Missing)), FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));

@@ -60,8 +60,12 @@ public static class ServerExtras
             if (sha.Length != 64 || path.Length == 0) continue;
             list.Add(new Entry(path, a.TryGetProperty("tamanho", out var t) ? t.GetInt64() : 0, sha));
         }
+        Last = list;
         return list;
     }
+
+    /// <summary>A última lista publicada que chegou (null = ainda não chegou nenhuma nesta abertura): o GameRepair usa.</summary>
+    public static IReadOnlyList<Entry>? Last { get; set; }
 
     private static string Sha(string file)
     {
@@ -69,7 +73,7 @@ public static class ServerExtras
         return Convert.ToHexString(SHA256.HashData(f)).ToLowerInvariant();
     }
 
-    private static async Task DownloadAsync(Config cfg, Entry e, string dest, CancellationToken ct)
+    internal static async Task DownloadAsync(Config cfg, Entry e, string dest, CancellationToken ct)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dest)!);
         var part = dest + ".extra_tmp";

@@ -143,6 +143,7 @@ try
     RankingTests.Run(Check);
     ProtonTests.Run(Path.Combine(root, "proton"), Check);
     ModsCatalogTests.Run(Check);
+    GameRepairTests.Run(Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
