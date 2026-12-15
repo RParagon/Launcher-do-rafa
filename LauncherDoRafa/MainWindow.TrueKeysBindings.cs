@@ -207,9 +207,13 @@ public partial class MainWindow
         return (cut > 0 ? label[..cut] : label).Trim();
     }
 
+    /// <summary>As teclas dos mods ligados no port (no teclado desenhado), refeitas a cada BuildTrueKeysList.</summary>
+    private Dictionary<string, List<string>> _modKeysOnBoard = [];
+
     private void BuildTrueKeysList()
     {
         BindingsList.Children.Clear();
+        _modKeysOnBoard = ModHotkeysOnKeyboard();
         // a sensibilidade vai para o fim: o teclado desenhado fica logo embaixo das abas
 
         // as situações (como as abas do mapa do truekeys) e a legenda das cores
@@ -250,6 +254,7 @@ public partial class MainWindow
                 BorderThickness = new Thickness(1), Child = list,
             });
         }
+        if (ModKeysCard() is { } modsCard) cards.Children.Add(modsCard); // as teclas dos mods da página MODS ligados neste port
         BindingsList.Children.Add(cards);
         if (!vehicleTab && AutoCenterRow() is { } center) BindingsList.Children.Add(center);
     }
@@ -369,16 +374,18 @@ public partial class MainWindow
         var on = key is null ? [] : OnKey(key);
         var waiting = _capture is { } c && on.Any(o => o.Action?.Id == c.Action);
         var main = on.FirstOrDefault();
-        var color = main is null ? Color.Parse("#40FFFFFF") : KindColor(main.Entry.Kind);
+        var mods = key is null ? null : _modKeysOnBoard.GetValueOrDefault(key);
+        var color = main is null ? (mods is null ? Color.Parse("#40FFFFFF") : Color.Parse("#FF7AA2")) : KindColor(main.Entry.Kind);
         var changed = on.Any(o => o.Action is { } a && !_tkKeys[a.Id].Equals(a.Default, StringComparison.OrdinalIgnoreCase));
         var panel = new StackPanel { Spacing = 1 };
         panel.Children.Add(new TextBlock
         {
-            Text = T(cap), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(main is null ? Color.Parse("#59FFFFFF") : color),
+            Text = T(cap), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(main is null && mods is null ? Color.Parse("#59FFFFFF") : color),
         });
-        if (on.Count > 0)
+        if (on.Count > 0 || mods is not null)
         {
-            var words = waiting ? T("aperte…") : string.Join(" / ", on.Select(o => KeyText(T(o.Entry.Label))).Distinct().Take(2));
+            var words = waiting ? T("aperte…") : on.Count > 0 ? string.Join(" / ", on.Select(o => KeyText(T(o.Entry.Label))).Distinct().Take(2))
+                : string.Join(" / ", mods!.Select(m => m[..m.IndexOf(':')]).Distinct().Take(2)); // a tecla de um mod: o nome dele
             // quebra só entre as palavras (no meio da palavra fica ilegível): a caixa do texto tem a largura da palavra mais
             // longa, e o conjunto encolhe para caber na tecla
             var room = width - 10;
@@ -398,13 +405,17 @@ public partial class MainWindow
         {
             Width = width, Height = height, Padding = new Thickness(5, 3), Content = panel, CornerRadius = new CornerRadius(6),
             HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Top,
-            BorderThickness = new Thickness(main is null ? 1 : 1.5),
-            Background = new SolidColorBrush(waiting ? Color.Parse("#66FF2A6D") : main is null ? Color.Parse("#0AFFFFFF") : Color.FromArgb(0x26, color.R, color.G, color.B)),
-            BorderBrush = new SolidColorBrush(waiting ? Color.Parse("#FF2A6D") : changed ? Color.Parse("#FFD166") : main is null ? Color.Parse("#1FFFFFFF") : color),
+            BorderThickness = new Thickness(main is null && mods is null ? 1 : 1.5),
+            Background = new SolidColorBrush(waiting ? Color.Parse("#66FF2A6D") : main is null && mods is null ? Color.Parse("#0AFFFFFF") : Color.FromArgb(0x26, color.R, color.G, color.B)),
+            BorderBrush = new SolidColorBrush(waiting ? Color.Parse("#FF2A6D") : changed || (main is not null && mods is not null) ? Color.Parse("#FFD166")
+                : main is null && mods is null ? Color.Parse("#1FFFFFFF") : color),
             IsEnabled = key is not null, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
         };
         b.Classes.Add("tkkey");
-        if (on.Count > 0) ToolTip.SetTip(b, string.Join("\n", on.Select(o => T(o.Entry.Label) + (o.Action is null ? " · " + T("fixa (troca no ARQUIVO COMPLETO)") : ""))));
+        var tips = on.Select(o => T(o.Entry.Label) + (o.Action is null ? " · " + T("fixa (troca no ARQUIVO COMPLETO)") : ""))
+            .Concat((mods ?? []).Select(m => T("Mod") + " " + m)).ToList();
+        if (on.Count > 0 && mods is not null) tips.Add("⚠ " + T("O truekeys e um mod usam esta tecla: os dois respondem juntos."));
+        if (tips.Count > 0) ToolTip.SetTip(b, string.Join("\n", tips));
         if (key is not null) b.Click += (_, _) => KeyClicked(b, key, on);
         return b;
     }

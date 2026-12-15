@@ -1,0 +1,131 @@
+namespace LauncherDoRafa;
+
+/// <summary>
+/// O que a página MODS mostra de cada mod além da receita: a categoria (as abas, como as do PortWatch), o texto completo dos
+/// detalhes e as teclas (para os detalhes e para a tela TECLAS do port, junto com as do port). Os textos saem do README de
+/// cada autor (conferidos em 15/12/2026).
+/// </summary>
+public static partial class ExtraMods
+{
+    /// <summary>Uma linha das teclas: o que faz, as teclas (os nomes da tela TECLAS) e uma dica (o controle, onde fica).</summary>
+    public sealed record KeyRow(string Label, string[] Keys, string Hint = "");
+
+    /// <summary>As categorias, na ordem das abas (as do PortWatch, sem a de launchers).</summary>
+    public static readonly (string Key, string Label, string Blurb)[] Categories =
+    [
+        ("menus", "Mod menus", "Menus e trainers do modo história"),
+        ("diversao", "Diversão", "Poderes, carreiras, personagens e coisas malucas"),
+        ("visual", "Visual e câmera", "Câmeras, luzes e o jeito que o jogo aparece"),
+        ("correcoes", "Correções", "Desempenho, controles e consertos"),
+        ("base", "Base para mods", "O que outros mods precisam para rodar"),
+        ("multiplayer", "Multiplayer", "Co-op e servidores"),
+        ("outros", "Outros", "Rádio, conquistas e o resto"),
+    ];
+
+    /// <summary>As categorias do mod, a principal primeiro (um mod de menu com co-op fica nas duas abas, como no PortWatch).</summary>
+    public static string[] CategoriesOf(string id) => id switch
+    {
+        "kerosene" or "vimenu" => ["menus"],
+        "menyoo" => ["menus", "multiplayer"],
+        "vise" => ["base", "menus"],
+        "protagonist-swap" or "larpfpv" or "flying-cars" or "hvt-contracts" or "quicksilver" or "prone-firing"
+            or "open-all-interiors" or "modmee" => ["diversao"],
+        "vicecam" or "fp-drivecam" => ["visual"],
+        "lightbar" => ["visual", "diversao"],
+        "vicemon" => ["correcoes"],
+        "truekeys" => ["correcoes"],
+        "coop" or Sixm.ModId => ["multiplayer"],
+        _ => ["outros"], // os rádios, as conquistas e os importados
+    };
+
+    public static string CategoryLabel(string key) => Categories.FirstOrDefault(c => c.Key == key).Label ?? key;
+
+    /// <summary>O texto completo dos detalhes (o Summary é a frase do cartão).</summary>
+    public static string About(string id) => id switch
+    {
+        "kerosene" => "O mod menu mais usado do modo história. Tem carros (criar, consertar, mudar a cor), pedestres e guarda-costas, armas e munição infinita, teleporte para o marcador e para lugares salvos, clima e hora, câmera livre, noclip, primeira pessoa e addons de outros autores. Ele traz o ViceHook, a base que vários mods usam.",
+        "protagonist-swap" => "Troca a Lucia ou o Jason por outro personagem do jogo durante a história inteira: rosto, corpo, cabelo e roupas. As cenas e as missões seguem normais, só com o personagem escolhido.",
+        "vise" => "O VI Script Extender: um mod menu (F4) com carros, objetos, roupas, troca de personagem, armas e teleportes, e o carregador de scripts .asi e Luau que muitos mods novos usam (Flying Cars, Modmee, Open All Interiors, Lightbar...). Se um mod desta página pede o VISE, instale ele primeiro.",
+        "menyoo" => "Mod menu com co-op próprio pela internet, além de carros, dinheiro, primeira pessoa, editor de objetos e câmera de 6 eixos. A interface é grande e fica bonita até em 4K.",
+        "vimenu" => "Mod menu simples e leve: invencível, super pulo, criar carros, armas, clima, hora e teleportes. Bom para quem quer só o básico.",
+        "vicecam" => "Câmera livre para tirar fotos e gravar vídeos: solta a câmera do personagem, anda pelo mapa com ela e teleporta o personagem para onde a câmera está. Tem também um teste de desempenho.",
+        "vicemon" => "Um painel pequeno num canto da tela com o FPS, o tempo de cada quadro e a memória de vídeo usada. Grava testes de desempenho num arquivo CSV, como o FrameView, para comparar ports e ajustes.",
+        "larpfpv" => "Um drone FPV de corrida pela cidade, com a física e a tela do Betaflight. Dá para pilotar no controle ou com um rádio de drone de verdade ligado no PC.",
+        "fp-drivecam" => "Uma câmera de primeira pessoa nova dentro do carro, que balança com as curvas e as freadas e olha para onde o carro vai.",
+        "spotify-radio" => "Um addon do Kerosene: a música que toca no seu PC (Spotify, YouTube, qualquer player) sai no rádio do carro, com a capa e o nome da faixa na tela. Precisa do Kerosene.",
+        "flying-cars" => "O truque dos carros voadores do San Andreas no GTA VI: ligue pelo celular, ligando para \"Carl Johnson\", acelere e levante o nariz do carro para decolar.",
+        "hvt-contracts" => "Contratos de assassino de aluguel pelo celular: alvos importantes espalhados por Leonida, bônus por matar em silêncio ou de longe, reputação que sobe a cada contrato e pagamento no banco do jogo.",
+        "quicksilver" => "A supervelocidade do Quicksilver: o mundo fica até 20 vezes mais lento e você continua na velocidade normal. Dá para correr, lutar e atirar enquanto tudo em volta quase para.",
+        "prone-firing" => "Deitar no chão e atirar deitado, como num jogo de tiro tático. Bom para se esconder atrás de muretas e acertar de longe.",
+        "open-all-interiors" => "Abre as portas quando você chega perto e libera 733 interiores que a história deixa trancados. Também deixa usar armas dentro deles.",
+        "lightbar" => "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo: um toque liga só as luzes, outro liga a sirene e o terceiro desliga.",
+        "vi-radio" => "O seu Spotify vira uma estação de verdade na roda de rádios do carro, no volume do jogo, com o nome da música e a capa. Precisa do Spotify aberto no PC.",
+        "local-achievements" => "Conquistas do jogo no PC: um aviso com som quando você desbloqueia uma e a lista com o progresso de cada uma. Tudo fica salvo no seu PC.",
+        "modmee" => "Editor de personagem completo: corpo (com os nomes do próprio jogo), rosto, altura, cabelo e roupas do Jason, da Lucia ou de qualquer pessoa, com personagens salvos para usar de novo.",
+        Sixm.ModId => "Multiplayer com servidores de verdade: entre nos servidores da página SERVIDORES e jogue com outras pessoas, de carro, a pé e no tiro.",
+        _ => "",
+    };
+
+    /// <summary>As teclas do mod neste port (a receita do Darner às vezes usa outra tecla). Vazio = sem tecla própria.</summary>
+    public static KeyRow[] KeysOf(string id, string port) => id switch
+    {
+        "kerosene" => [new("Abrir o menu", [VictoryLike(port) ? "F6" : "F5"], "Controle: RB + seta esquerda")],
+        "protagonist-swap" => [new("Abrir o menu do personagem", ["F5"], "Controle: RB + seta direita")],
+        "vise" => [new("Abrir o menu do VISE", ["F4", "Insert"], "Controle: RB + seta esquerda")],
+        "menyoo" => [new("Abrir o menu", ["F7"], "Controle: RB + seta para baixo. O co-op fica em Online.")],
+        "vimenu" => [new("Abrir o menu", ["F8"])],
+        "vicecam" => [new("Câmera livre", ["F3"])],
+        "vicemon" => [new("Trocar o modo do painel", ["Ctrl+F1"]), new("Gravar um teste de desempenho", ["Ctrl+F2"])],
+        "larpfpv" => [new("Decolar o drone / voltar ao personagem", ["F2"]), new("Ajustes do drone", ["F4"])],
+        "fp-drivecam" => [new("Alternar a câmera normal e a DriveCam", [], "No carro, em primeira pessoa: o botão de trocar a câmera do jogo")],
+        "spotify-radio" => [new("Ligar a rádio", [], "No menu do Kerosene: Addons > Spotify Radio > Enabled")],
+        "flying-cars" => [new("Ligar os carros voadores", ["Ctrl+Shift+U"], "Ou ligue para \"Carl Johnson\" no celular")],
+        "hvt-contracts" => [new("Abrir os contratos", ["F10"], "Ou o app Contracts no celular, com um save carregado")],
+        "quicksilver" => [new("Ligar e desligar a supervelocidade", ["E"]), new("Mais rápido / mais lento", ["T", "G"])],
+        "prone-firing" => [new("Deitar e levantar", ["F3"], "Controle: segure A e aperte L3")],
+        "open-all-interiors" => [new("Ajustes", [], "No menu do VISE: Extensions > Open Access")],
+        "lightbar" => [new("Luzes e sirene", [], "Num carro de polícia, o botão da sirene do jogo: luzes, sirene, desliga")],
+        "vi-radio" => [new("Estação Spotify", [], "Na roda de rádios do carro, com o Spotify aberto no PC")],
+        "local-achievements" => [new("Lista de conquistas", ["F7"], "Controle: botão Xbox")],
+        "modmee" => [new("Abrir o editor", ["F5"], "Controle: segure RB e aperte a seta para a direita")],
+        Sixm.ModId => [new("Servidores", ["F8"]), new("Console", ["F9"])],
+        _ => [],
+    };
+
+    /// <summary>
+    /// As teclas de função que o próprio port usa (o menu e o painel dele), para avisar quando um mod usa a mesma. Só as dos
+    /// ports com carregador de mods.
+    /// </summary>
+    public static KeyRow[] PortHotkeys(string port)
+    {
+        if (Larp.Is(port))
+        {
+            var rows = new List<KeyRow> { new("Menu do port", ["F10"]), new("Painel de desempenho", ["F9"]) };
+            if (port is Larp.Key or Larp.AmdKey or Larp.AlphaKey or Larp.AlphaAmdKey) rows.Add(new("Primeira pessoa", ["F7"]));
+            return [.. rows];
+        }
+        return port switch
+        {
+            Darner.Key or "vamd" or JaxeNvidia.Key or "revictory" or SandBar.Key or Turing.Key or Donnie.Key or "sixmoon" => [new("Menu do port", ["F1"])],
+            MiniVi.Key => [new("Menu do port", ["F10", "F1"]), new("Painel de desempenho", ["F3"])],
+            Revive.Key => [new("Menu do port", ["F10"]), new("Painel de desempenho", ["F9"])],
+            _ => [],
+        };
+    }
+
+    /// <summary>
+    /// As teclas que mais de um usa (mods ligados e o port): tecla → quem usa. Duas coisas na mesma tecla abrem juntas
+    /// (ou uma some), e é a primeira coisa a conferir quando "o menu não abre".
+    /// </summary>
+    public static Dictionary<string, List<string>> KeyClashes(IEnumerable<(string Who, KeyRow[] Rows)> users)
+    {
+        var by = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (who, rows) in users)
+            foreach (var key in rows.SelectMany(r => r.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!by.TryGetValue(key, out var list)) by[key] = list = [];
+                if (!list.Contains(who)) list.Add(who);
+            }
+        return by.Where(kv => kv.Value.Count > 1).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+    }
+}

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -30,6 +31,7 @@ public partial class MainWindow
         };
         ExtraModsNoneBtn.Click += (_, _) => { if (_extraModsPort is { } p) _ = ApplyModSetAsync(p, [], T("SEM MODS")); };
         ExtraModsImportBtn.Click += (_, _) => { if (_extraModsPort is { } p) _ = ImportExtraModAsync(p); };
+        InitModDetail();
     }
 
     private ExtraMods.Folders? ExtraModsFolders(string port) =>
@@ -132,10 +134,12 @@ public partial class MainWindow
         ExtraModsNoneBtn.IsVisible = false;
         ExtraModsList.Children.Clear();
         ExtraModsGrid.Children.Clear();
+        _modsTiles.Clear();
+        ExtraModsCats.Children.Clear();
         ExtraModsTabs.Children.Clear();
         ExtraModsImportBtn.IsEnabled = false;
-        if (PreviewMode || OperatingSystem.IsWindows()) ExtraModsGrid.Children.Add(TrueKeysTile()); // vale para quase todos os ports
-        if (CoopHereTile() is { } coopTile) ExtraModsGrid.Children.Add(coopTile); // o co-op na mesma tela, pelo Carregador do Rafa
+        if (PreviewMode || OperatingSystem.IsWindows()) AddModTile(TrueKeysTile(), "truekeys"); // vale para quase todos os ports
+        if (CoopHereTile() is { } coopTile) AddModTile(coopTile, "coop"); // o co-op na mesma tela, pelo Carregador do Rafa
         var ports = ExtraMods.Ports.Where(p => ExtraModsFolders(p) is not null).ToList();
         // o port aberto não carrega mods de fora: dizer com todas as letras (antes a página só mostrava outro port, sem explicar)
         ExtraModsPortNote.Text = ExtraMods.Supported(PortKey) ? ""
@@ -144,6 +148,7 @@ public partial class MainWindow
         if (_extraModsPort is not { } port || ExtraModsFolders(port) is not { } folders)
         {
             ShowModsCatalog(ports);
+            FillModsGrid();
             return;
         }
         // o seletor de port (eram dez botões em duas linhas)
@@ -165,10 +170,61 @@ public partial class MainWindow
             catch (Exception ex) { ExtraModsNote.Foreground = Red; ExtraModsNote.Text = ex.Message; return; }
         ExtraModsImportBtn.IsEnabled = !_extraModsBusy;
         if (have.Count > 0) ModProfileTabs(port, have);
-        foreach (var mod in ExtraMods.All.Where(m => ExtraModShown(m, port))) ExtraModsGrid.Children.Add(ExtraModTile(mod, port, folders, have));
+        foreach (var mod in ExtraMods.All.Where(m => ExtraModShown(m, port))) AddModTile(ExtraModTile(mod, port, folders, have), mod.Id);
         var imported = PreviewMode ? new() { ["import:meu-mod"] = new() { Version = "v1.0", Name = "Meu-Mod" } }
             : have.Where(h => ExtraMods.IsImported(h.Key)).ToDictionary();
-        foreach (var (id, record) in imported) ExtraModsGrid.Children.Add(ImportedTile(id, record, port));
+        foreach (var (id, record) in imported) AddModTile(ImportedTile(id, record, port), id);
+        FillModsGrid();
+        RefreshModDetail(port, folders, have);
+    }
+
+    // ------------------------------------------------------------------ as categorias (abas como as do PortWatch)
+
+    /// <summary>A categoria aberta ("" = Todos). Fica a mesma ao trocar de port e ao voltar à página.</summary>
+    private string _extraModsCat = "";
+    /// <summary>Os cartões desta vez, com as categorias de cada um (a grade mostra só os da categoria aberta).</summary>
+    private readonly List<(Control Tile, string[] Cats)> _modsTiles = [];
+
+    private void AddModTile(Control tile, string id) => _modsTiles.Add((tile, ExtraMods.CategoriesOf(id)));
+
+    /// <summary>As abas (Todos e as categorias que têm algum mod, cada uma com quantos tem) e a grade da aberta.</summary>
+    private void FillModsGrid()
+    {
+        ExtraModsCats.Children.Clear();
+        ExtraModsGrid.Children.Clear();
+        var shown = ExtraMods.Categories.Where(c => _modsTiles.Any(t => t.Cats.Contains(c.Key))).ToList();
+        if (_extraModsCat.Length > 0 && shown.All(c => c.Key != _extraModsCat)) _extraModsCat = "";
+        void Tab(string key, string label, int count, string tip)
+        {
+            var b = new Button
+            {
+                Classes = { "libfilter" }, Margin = new Thickness(0, 0, 6, 6),
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 6,
+                    Children =
+                    {
+                        new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = count.ToString(CultureInfo.InvariantCulture), FontWeight = FontWeight.Bold, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center },
+                    },
+                },
+            };
+            b.Classes.Set("selected", _extraModsCat == key);
+            ToolTip.SetTip(b, tip);
+            b.Click += (_, _) => { _extraModsCat = key; FillModsGrid(); };
+            ExtraModsCats.Children.Add(b);
+        }
+        if (shown.Count > 1)
+        {
+            Tab("", T("Todos"), _modsTiles.Count, T("Todos os mods deste port"));
+            foreach (var (key, label, blurb) in shown) Tab(key, T(label), _modsTiles.Count(t => t.Cats.Contains(key)), T(blurb));
+        }
+        foreach (var (tile, cats) in _modsTiles)
+            if (_extraModsCat.Length == 0 || cats.Contains(_extraModsCat))
+            {
+                if (tile.Parent is Panel old) old.Children.Remove(tile);
+                ExtraModsGrid.Children.Add(tile);
+            }
     }
 
     /// <summary>
@@ -205,10 +261,10 @@ public partial class MainWindow
         foreach (var mod in ExtraMods.All.Where(m => ExtraModShown(m, port)))
         {
             var latest = _extraModsLatest.GetValueOrDefault(mod.Id + "|" + port);
-            ExtraModsGrid.Children.Add(ModTile(mod.Name, FirstClause(T(mod.Summary)), mod.Author + (latest is { Length: > 0 } ? " · " + latest : ""),
+            AddModTile(ModTile(mod.Name, FirstClause(T(mod.Summary)), mod.Author + (latest is { Length: > 0 } ? " · " + latest : ""),
                 T("não instalado"), "n", false,
                 _ => { ExtraModsNote.Foreground = Yellow; ExtraModsNote.Text = F("Para ligar o {0}: {1}", mod.Name, need); RefreshExtraMods(); },
-                null, PortArtCount + 8 + ExtraModsGrid.Children.Count * 3));
+                null, PortArtCount + 8 + _modsTiles.Count * 3, open: () => OpenModDetail(mod, port, null, [])), mod.Id);
         }
     }
 
@@ -224,7 +280,7 @@ public partial class MainWindow
     /// Um cartão de mod da maquete: a faixa de arte com o nome em Bebas, a frase curta, o autor e a versão, e embaixo a
     /// pílula (ligado / desligado) com a chave. Clicar na arte abre os detalhes (o cartão antigo, com tudo).
     /// </summary>
-    private Control ModTile(string title, string summary, string sub, string pill, string pillKind, bool? on, Action<bool>? toggle, Control? details, int art, string? tip = null)
+    private Control ModTile(string title, string summary, string sub, string pill, string pillKind, bool? on, Action<bool>? toggle, Control? details, int art, string? tip = null, Action? open = null)
     {
         var banner = new Grid { Height = 76 };
         banner.Children.Add(new Image { Source = ArtThumbAt(art, 360), Stretch = Stretch.UniformToFill }); // faixa de 76 px: a arte inteira (1280) pesava ~4 MB por cartão
@@ -254,7 +310,8 @@ public partial class MainWindow
             Content = new StackPanel { Children = { banner, texts } },
         };
         top.Classes.Add("plain");
-        if (details is not null)
+        if (open is not null) top.Click += (_, _) => open();
+        else if (details is not null)
             top.Flyout = new Flyout { Placement = PlacementMode.RightEdgeAlignedTop, Content = new Border { Width = 360, Child = details } };
         ToolTip.SetTip(top, tip ?? T("Clique para ver os detalhes"));
         var (bg, fg) = pillKind switch { "ok" => ("#243DDC97", "#7CF0BE"), "y" => ("#24FFD166", "#FFD166"), "r" => ("#2BFF2A6D", "#FF8AB0"), _ => ("#14FFFFFF", "#D7D0E3") };
@@ -330,8 +387,8 @@ public partial class MainWindow
             : v => _ = ToggleExtraModAsync(mod.Id, mod.Name, port, v);
         var version = record?.Version ?? latest;
         return ModTile(mod.Name, FirstClause(T(mod.Summary)), mod.Author + (version is { Length: > 0 } ? " · " + version : ""), pill, kind,
-            record is not null && !off, toggle, ExtraModCard(mod, port, folders, have), PortArtCount + 8 + ExtraModsGrid.Children.Count * 3,
-            why);
+            record is not null && !off, toggle, null, PortArtCount + 8 + _modsTiles.Count * 3,
+            why, open: () => OpenModDetail(mod, port, folders, have));
     }
 
     private Control ImportedTile(string id, ExtraMods.ModRecord record, string port)
@@ -342,7 +399,7 @@ public partial class MainWindow
         remove.Click += (_, _) => _ = ChangeExtraModAsync(ExtraMods.Imported(id, record), port, install: false);
         return ModTile(name, T("Importado por você"), T("importado") + (record.Version is { Length: > 0 } v && v != "importado" ? " · " + v : ""),
             record.Off ? T("desligado") : T("ligado"), record.Off ? "n" : "ok", !record.Off, v => _ = ToggleExtraModAsync(id, name, port, v), remove,
-            PortArtCount + 30 + ExtraModsGrid.Children.Count * 2);
+            PortArtCount + 30 + _modsTiles.Count * 2);
     }
 
     /// <summary>
@@ -486,52 +543,6 @@ public partial class MainWindow
             _extraModsBusy = false;
             RefreshExtraMods();
         }
-    }
-
-    private Border ExtraModCard(ExtraMods.Mod mod, string port, ExtraMods.Folders folders, Dictionary<string, ExtraMods.ModRecord> have)
-    {
-        have.TryGetValue(mod.Id, out var record);
-        var latest = PreviewMode ? "v0.10.0-alpha" : _extraModsLatest.GetValueOrDefault(mod.Id + "|" + port);
-        var off = record is { Off: true };
-        var broken = record is not null && !off && !PreviewMode && !ExtraMods.Complete(mod, port, folders);
-        var newer = record is not null && latest is not null && latest != record.Version;
-        var blocker = ExtraMods.All.FirstOrDefault(m => mod.Conflicts.Contains(m.Id) && have.TryGetValue(m.Id, out var other) && !other.Off);
-        var missing = ExtraMods.All.FirstOrDefault(m => mod.Needs.Contains(m.Id) && !have.ContainsKey(m.Id));
-
-        var soft = new SolidColorBrush(Color.Parse("#A6FFFFFF"));
-        TextBlock Line(string text, IBrush brush, double size = 11) => new() { Text = text, FontSize = size, Foreground = brush, TextWrapping = TextWrapping.Wrap };
-        var text = new StackPanel { Spacing = 5 };
-        text.Children.Add(new TextBlock { Text = mod.Name.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 30, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, -6) });
-        text.Children.Add(Line(F("por {0}", mod.Author) + ((record?.Version ?? latest) is { } version ? "  ·  " + version : ""), soft, 10.5));
-        text.Children.Add(Line(T(mod.Summary), Brushes.White, 12));
-        text.Children.Add(Line(T(mod.For(port).Keys), soft));
-        if (mod.Warning.Length > 0) text.Children.Add(Line(T(mod.Warning), Yellow));
-        if (broken) text.Children.Add(Line(T("⚠ Faltam arquivos deste mod (o antivírus pode ter tirado). Instale de novo ou remova."), Yellow));
-        else if (off) text.Children.Add(Line(T("⏸ Desligado: os arquivos ficam guardados e o mod não liga com o jogo. LIGAR põe de volta."), soft));
-        else if (record is not null) text.Children.Add(Line(newer ? F("✓ Instalado. Saiu a {0}.", latest!) : T("✓ Instalado: liga junto com o jogo."), Green));
-        else if (blocker is not null) text.Children.Add(Line(F("Não funciona junto com o {0}: remova ele antes.", blocker.Name), Yellow));
-        else if (missing is not null) text.Children.Add(Line(F("Precisa do {0}: instale ele antes, nesta mesma página.", missing.Name), Yellow));
-
-        var buttons = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        Button Add(string label, bool main, Action click)
-        {
-            var b = new Button { Content = label, Margin = new Thickness(0, 0, 6, 6), IsEnabled = !_extraModsBusy };
-            b.Classes.Add(main ? "mk1" : "mk2"); b.Classes.Add("sm");
-            b.Click += (_, _) => click();
-            buttons.Children.Add(b);
-            return b;
-        }
-        if (record is null) Add(T("INSTALAR"), true, () => _ = ChangeExtraModAsync(mod, port, install: true)).IsEnabled = !_extraModsBusy && blocker is null && missing is null;
-        else
-        {
-            if (broken || newer) Add(broken ? T("INSTALAR DE NOVO") : T("ATUALIZAR"), true, () => _ = ChangeExtraModAsync(mod, port, install: true));
-            Add(off ? T("LIGAR") : T("DESLIGAR"), off, () => _ = ToggleExtraModAsync(mod.Id, mod.Name, port, off));
-            Add(T("REMOVER"), false, () => _ = ChangeExtraModAsync(mod, port, install: false));
-        }
-        Add(T("PÁGINA DO MOD"), false, () => OpenUrl(mod.Page));
-
-        text.Children.Add(buttons);
-        return new Border { Child = text, Padding = new Thickness(6, 4) };
     }
 
     private async Task ChangeExtraModAsync(ExtraMods.Mod mod, string port, bool install)

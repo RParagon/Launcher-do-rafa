@@ -46,7 +46,7 @@ namespace LauncherDoRafa;
 /// mandy, ScarlettPort, Whiplash, Leila, Old Wolf, Belobug, Bogdy, xmem e larp-xmem. O Yotikz também: o núcleo novo dele
 /// ("Yotikz layer: new core") não tem o mods.rs do larp (conferido na v2.7); o LDR Menu vai pelo carregador do mod menu.
 /// </summary>
-public static class ExtraMods
+public static partial class ExtraMods
 {
     public const string RecordFile = "ldr-mods.json";
     private const string BackupSuffix = ".antes-do-mod";

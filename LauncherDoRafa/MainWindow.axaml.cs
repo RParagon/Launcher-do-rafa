@@ -470,6 +470,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && InstallOverlay.IsVisible) CloseInstall();
             else if (e.Key == Key.Escape && FoldersOverlay.IsVisible) CloseFolders();
             else if (e.Key == Key.Escape && SavesOverlay.IsVisible) SavesOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && ModDetailOverlay.IsVisible) CloseModDetail(); // os detalhes de um mod: volta para a lista
             else if (e.Key == Key.Escape && ExtraModsOverlay.IsVisible) ExtraModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ReportsOverlay.IsVisible) ReportsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && CoopOverlay.IsVisible) CoopOverlay.IsVisible = false;
@@ -8871,6 +8872,7 @@ public partial class MainWindow : Window
             row.Children.Add(chips);
             BindingsList.Children.Add(row);
         }
+        AppendModKeys();
     }
 
     private void CloseBindings()
@@ -8952,6 +8954,7 @@ public partial class MainWindow : Window
             row.Children.Add(keys);
             BindingsList.Children.Add(row);
         }
+        AppendModKeys();
     }
 
     /// <summary>Uma tecla (clique para trocar). key null = esperando a tecla nova.</summary>
@@ -9769,12 +9772,14 @@ public partial class MainWindow : Window
                             m.Open(more);
                     }, Avalonia.Threading.DispatcherPriority.Background);
                 break;
-            case "extramods" or "modssempasta": // modssempasta: a página MODS sem port com carregador instalado (o catálogo)
+            case "extramods" or "modssempasta" or "modscategoria" or "modsdetalhe": // modssempasta: a página MODS sem port com carregador instalado (o catálogo)
                 _demoModsNoFolder = state == "modssempasta";
+                if (state == "modscategoria") _extraModsCat = "diversao";
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 OpenPage(ExtraModsOverlay, OpenExtraMods);
+                if (state == "modsdetalhe") DemoModDetail();
                 break;
             case "keys": // "amdkeys": as teclas fixas do XEN
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

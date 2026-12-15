@@ -46,8 +46,8 @@ public static partial class Tr
     {
         if (Lang == "pt") return pt;
         // persa: a tradução dele; o que ainda não tem tradução sai em inglês (que o pessoal de lá lê), não em português
-        if (Lang == "fa") return Fa.TryGetValue(pt, out var fa) ? fa : D.TryGetValue(pt, out var en) ? en.En : pt;
-        if (!D.TryGetValue(pt, out var t)) return pt;
+        if (Lang == "fa") return Fa.TryGetValue(pt, out var fa) || FaMods.TryGetValue(pt, out fa) ? fa : D.TryGetValue(pt, out var en) || DMods.TryGetValue(pt, out en) ? en.En : pt;
+        if (!D.TryGetValue(pt, out var t) && !DMods.TryGetValue(pt, out t)) return pt;
         return Lang switch { "en" => t.En, "es" => t.Es, "ru" => t.Ru, _ => pt };
     }
 

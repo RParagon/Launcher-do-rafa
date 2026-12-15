@@ -142,6 +142,7 @@ try
     PastasTests.Run(Path.Combine(root, "pastas"), Check);
     RankingTests.Run(Check);
     ProtonTests.Run(Path.Combine(root, "proton"), Check);
+    ModsCatalogTests.Run(Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
