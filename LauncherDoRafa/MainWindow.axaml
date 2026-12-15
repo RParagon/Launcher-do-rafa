@@ -3340,6 +3340,8 @@
             <WrapPanel Grid.Column="2" x:Name="HistoryFilters" VerticalAlignment="Center"/>
           </Grid>
           <Grid DockPanel.Dock="Top" x:Name="HistoryStats" ColumnDefinitions="*,*,*,*" Margin="0,0,0,12"/>
+          <!-- o perfil no ranking de jogadores (MainWindow.HistoryProfile.cs): o apelido, a posição, as horas e VER NO RANKING -->
+          <Border DockPanel.Dock="Top" x:Name="HistoryProfile" IsVisible="False" Margin="0,0,0,12"/>
           <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
             <TextBlock x:Name="HistoryNote" FontSize="10.5" Foreground="#A79FB7" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,12,0"/>
             <Button Grid.Column="1" x:Name="HistoryClearBtn" Classes="mklk" Content="Apagar o histórico"/>

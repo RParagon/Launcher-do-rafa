@@ -89,6 +89,33 @@ public static class PlayersRank
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return (false, Tr.T("Sem internet: não deu para salvar.")); }
     }
 
+    /// <summary>
+    /// O cartão do perfil no HISTÓRICO (7 dias): o título (o apelido) e a linha de baixo (as horas, a posição entre todos
+    /// os PCs, o port mais jogado e, para quem não aparece, como entrar na lista).
+    /// </summary>
+    public static (string Title, string Line) Profile(PlayerRankMe? me, int players, bool loading, bool failed)
+    {
+        if (loading) return (Tr.T("Seu perfil"), Tr.T("Carregando…"));
+        if (failed) return (Tr.T("Seu perfil"), Tr.T("Não deu para carregar o ranking agora. Confira a internet."));
+        var title = me is { Name.Length: > 0 } ? me.Name : Tr.T("Sem apelido");
+        var parts = new List<string>();
+        if (me is { Hours: > 0 })
+        {
+            parts.Add(Tr.F("{0} nos últimos 7 dias", Hours(me.Hours)));
+            if (me.PlaceAll is { } all) parts.Add(players > 0 ? Tr.F("#{0} de {1} PCs", all, players.ToString("N0", Tr.Culture)) : "#" + all);
+            if (me.PortName.Length > 0) parts.Add(Tr.F("mais jogado: {0}", me.PortName));
+        }
+        else parts.Add(Tr.T("Nenhuma partida nos últimos 7 dias"));
+        var line = string.Join(" · ", parts);
+        if (me is not { Shown: true } && me is not { Hidden: true })
+            line += ". " + Tr.T("Você não aparece na lista: escolha um apelido e marque \"Aparecer no ranking\".");
+        return (title, line);
+    }
+
+    /// <summary>A letra do círculo do perfil: a primeira do apelido, ou "?" sem apelido.</summary>
+    public static string Initial(string? name) =>
+        Clean(name) is { Length: > 0 } n ? char.ToUpper(n[0], Tr.Culture).ToString() : "?";
+
     /// <summary>"12,5 h", "45 min".</summary>
     public static string Hours(double h) =>
         h < 1 ? Tr.F("{0} min", Math.Round(h * 60)) : Tr.F("{0} h", h.ToString(h >= 100 ? "N0" : "0.#", Tr.Culture));
