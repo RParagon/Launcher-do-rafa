@@ -243,6 +243,7 @@ static class SaveLayoutTests
             ("Meu Save/saves (pasta a mais)", [($"Meu Save/saves/{User}/outra/{Sarc1}/v3/0", "fundo"), ($"Meu Save/saves/{User}/outra/{Sarc1}/v3/manifest", m)]),
             ("só o conteúdo de saves", [($"{User}/{Scid}/{Sarc1}/v1/0", "fundo"), ($"{User}/{Scid}/{Sarc1}/v1/manifest", m)]),
             ("formato antigo, sem saves", [("SARC0001/data", "fundo"), ("SARC0001/.display", "Slot")]),
+            ("Saves/ com S maiúsculo e \\ nos nomes (zips do ViceLauncher)", [($"Saves\\{User}\\{Scid}\\{Sarc1}\\v1\\0", "fundo"), ($"Saves\\{User}\\{Scid}\\{Sarc1}\\v1\\manifest", m)]),
         };
         var i = 0;
         foreach (var (label, files) in cases)
