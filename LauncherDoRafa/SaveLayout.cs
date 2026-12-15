@@ -281,6 +281,21 @@ public static class SaveLayout
         _ => Policy.IfAlreadyUsed,
     };
 
+    /// <summary>
+    /// No JOGAR (com o jogo fechado): os saves da pasta que o jogo vai ler, no formato exato dele. Um save copiado à mão
+    /// ou trazido por fora do launcher aparecia em SAVES (que lê qualquer formato) e não no "Carregar jogo" (Discord,
+    /// 15/12, Port Gellhorn). Só nos ports conferidos (<see cref="Policy.Always"/>); a configuração que o port já usa fica.
+    /// null = não mexeu (sem saves, outro port, ou não deu).
+    /// </summary>
+    public static Result? FixForPlay(string port, string? folder)
+    {
+        if (PolicyFor(port) != Policy.Always || string.IsNullOrWhiteSpace(folder)) return null;
+        var saves = Path.Combine(folder, "saves");
+        if (!Directory.Exists(saves) || Scan(saves).Count == 0) return null;
+        try { return Normalize(saves, ConfigFolderOf(saves)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>O resultado de <see cref="Normalize"/>: quantos saves o port lê agora, quantos da história, e se mudou algo.</summary>
     public sealed record Result(string Config, int Containers, int Story, bool Changed);
 

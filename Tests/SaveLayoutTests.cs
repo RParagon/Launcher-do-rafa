@@ -157,6 +157,17 @@ static class SaveLayoutTests
               && SaveLayout.PolicyFor(Donnie.Key) == SaveLayout.Policy.Always && SaveLayout.PolicyFor(MiniVi.Key) == SaveLayout.Policy.Always
               && SaveLayout.PolicyFor(Darner.Key) == SaveLayout.Policy.IfAlreadyUsed, "save layout: quais ports têm o formato conferido");
 
+        // no JOGAR (Discord, 15/12, Port Gellhorn: o save aparecia em SAVES e não no "Carregar jogo"): um save copiado à mão
+        // fora do formato é arrumado na pasta que o jogo lê; só nos ports conferidos, e sem save nada muda
+        var hand = Path.Combine(root, "jogar");
+        Version(Path.Combine(hand, "saves", "0009000000000002", "copiado", "SARC0001"), 1, "SARC0001", At(1), ("data", "a mao"));
+        check(SaveLayout.ReadableByPort(Path.Combine(hand, "saves")).Count == 0, "no JOGAR: antes, o port não lia o save copiado à mão");
+        check(SaveLayout.FixForPlay(Darner.Key, hand) is null && SaveLayout.ReadableByPort(Path.Combine(hand, "saves")).Count == 0, "no JOGAR: port sem o formato conferido: não mexe");
+        check(SaveLayout.FixForPlay(Larp.GellhornKey, hand) is { Changed: true, Story: 1 } && Read(Path.Combine(hand, "saves"), Sarc1, "0") == "a mao",
+              "no JOGAR: o save copiado à mão vai para o formato que o port lê");
+        check(SaveLayout.FixForPlay(Larp.GellhornKey, hand) is { Changed: false } && SaveLayout.FixForPlay(Larp.GellhornKey, Path.Combine(root, "nada")) is null
+              && SaveLayout.FixForPlay(Larp.GellhornKey, null) is null, "no JOGAR: já no formato, ou sem pasta: nada muda");
+
         BringBetweenPorts(Path.Combine(root, "trazer"), check);
     }
 
