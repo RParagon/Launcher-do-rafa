@@ -1135,6 +1135,7 @@ public partial class MainWindow : Window
     /// <summary>Tudo o que muda na tela entre NVIDIA e AMD (nomes, seletor, dicas).</summary>
     private void ApplyVendorUi()
     {
+        SyncPortTabs(); // a aba MODS some no Yotikz
         ShowPortPage();
         ShowLastSession();
         RefreshTerminalMode(); // o terminal do port que ficou escolhido (se ele tem algo rodando)

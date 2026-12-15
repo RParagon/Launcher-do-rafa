@@ -102,7 +102,9 @@ public partial class MainWindow
         // (o "run" da base nova não apaga nada e não tem --set: lá elas vão pelo ambiente, e ganham da escolha do F1);
         // o do SandBar e o do Turing, as VICTORY_* (menos as de pasta e poucas outras)
         var setPrefix = psi.ArgumentList.FirstOrDefault() != "play" ? null : port == Darner.Key ? "DARNER_" : port is SandBar.Key or Turing.Key ? "VICTORY_" : null;
-        foreach (var (k, v) in TrueKeysEnv(port).Concat(ParseExtraEnv(port, ExtraEnvText(port)).Ok.Select(p => (p.Key, p.Value))))
+        // uma do truekeys sem valor sai do ambiente (o YOTIKZ_MNK_BINDINGS: o teclado e mouse do Yotikz desligado)
+        foreach (var (k, _) in TrueKeysEnv(port).Where(e => e.Value.Length == 0)) psi.Environment.Remove(k);
+        foreach (var (k, v) in TrueKeysEnv(port).Where(e => e.Value.Length > 0).Concat(ParseExtraEnv(port, ExtraEnvText(port)).Ok.Select(p => (p.Key, p.Value))))
         {
             if (setPrefix is not null && k.StartsWith(setPrefix, StringComparison.OrdinalIgnoreCase)) { psi.ArgumentList.Add("--set"); psi.ArgumentList.Add($"{k}={v}"); }
             else psi.Environment[k] = v;

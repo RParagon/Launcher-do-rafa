@@ -43,7 +43,8 @@ namespace LauncherDoRafa;
 /// Donnie), a do Darner. Nos que só carregam .dll da pasta mods (DllOnly), os mods de .asi solto ficam de fora. O Kerosene
 /// e os addons dele só no larp e no Darner: ele procura as pastas desses dois.
 /// Sem carregador conferido (nada no código, ou o código não está à mão): Victory NVIDIA, RAZDA4A XEN, cool_fox, foxhound, Donnie AMD,
-/// mandy, ScarlettPort, Whiplash, Leila, Old Wolf, Belobug, Bogdy, xmem e larp-xmem.
+/// mandy, ScarlettPort, Whiplash, Leila, Old Wolf, Belobug, Bogdy, xmem e larp-xmem. O Yotikz também: o núcleo novo dele
+/// ("Yotikz layer: new core") não tem o mods.rs do larp (conferido na v2.7); o LDR Menu vai pelo carregador do mod menu.
 /// </summary>
 public static class ExtraMods
 {

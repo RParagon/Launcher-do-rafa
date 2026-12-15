@@ -162,6 +162,9 @@ public partial class MainWindow
             : page == SavesOverlay ? PortTabSaves : page == ExtraModsOverlay ? PortTabMods
             : page is null ? (_videosMode ? PortTabVideos : PortTabPlay) : null;
         PortTabs.IsVisible = PortScroll.IsVisible && !LibraryView.IsVisible && on is not null;
+        // o Yotikz não carrega mods (o núcleo novo não tem o mods.rs do larp): sem a aba MODS. O mod menu fica na chavinha do
+        // JOGAR e o truekeys na aba TECLAS
+        PortTabMods.IsVisible = PortKey != Larp.YotikzKey;
         // maquete: nas telas gerais o título fica na barra de cima, na altura dos botões
         BarTitle.Text = page == MuralOverlay || page == RankingOverlay || page == ReportsOverlay ? T("COMUNIDADE")
             : page == HistoryOverlay ? T("HISTÓRICO")

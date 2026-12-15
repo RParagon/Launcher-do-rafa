@@ -103,10 +103,12 @@ public partial class MainWindow
 
     /// <summary>
     /// VODKA ou Sherex com "Teclado e mouse: do próprio jogo" no CONFIGURAR (LP_KBM = own): o motor cuida do teclado e do
-    /// mouse (LARP_MNK=1, OpenEnvironment) e o truekeys não entra na partida.
+    /// mouse (LARP_MNK=1, OpenEnvironment) e o truekeys não entra na partida. O Yotikz com "Do Yotikz" ou "Desligado" (LP_MNK), também.
     /// </summary>
     private bool OwnKeyboardMouse =>
-        TrueKeys.UsesVodkaEngine(PortKey) && CurLarp.Options.Any(o => o.Var == "LP_KBM") && CurLarp.Store(_settings).GetValueOrDefault("LP_KBM", "") == "own";
+        TrueKeys.UsesVodkaEngine(PortKey) && CurLarp.Options.Any(o => o.Var == "LP_KBM") && CurLarp.Store(_settings).GetValueOrDefault("LP_KBM", "") == "own"
+        // o Yotikz: "Do Yotikz" ou "Desligado" no Teclado e mouse (LP_MNK) deixam o truekeys de fora
+        || PortKey == Larp.YotikzKey && CurLarp.Store(_settings).GetValueOrDefault("LP_MNK", "") is "own" or "off";
 
     private static bool SameFolder(string a, string b) =>
         a.Length > 0 && b.Length > 0
