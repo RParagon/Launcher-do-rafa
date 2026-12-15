@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.18 · 15/12/2026
+
 - Linux: os ports da família do larp (larp, Sherex, VODKA, Yotikz, Kovak, Clancy e os outros) agora aparecem no Linux e abrem pelo Proton da Steam (instale o Proton Experimental na Steam). Cada port tem o seu prefixo, os saves ficam na pasta de sempre e o backup automático funciona. Em teste.
 - 7 saves prontos novos (vindos do ViceLauncher): 20%, 50% e 100% da história, a casa do Jason logo no começo, os dois personagens no capítulo 2, o começo do capítulo 3 e um começo com tudo no máximo. Agora são 12 na tela de saves.
 - Quando o jogo fecha porque a memória do PC acabou (RAM + memória virtual), o launcher agora diz isso e mostra como aumentar a memória virtual.
