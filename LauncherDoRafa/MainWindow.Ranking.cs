@@ -197,12 +197,16 @@ public partial class MainWindow
         btn.Classes.Add("plain");
         ToolTip.SetTip(btn, port is not null ? T("ABRIR NO LAUNCHER") : T("VER NO PORTWATCH"));
         btn.Click += async (_, _) => { if (port is not null) await OpenPortFromPageAsync(port); else OpenUrl(b.Url); };
-        if (port is not null || VoteButton(b, compact: true) is not { } vote) return btn;
-        // o voto fica por cima da arte, fora do botão do card (um clique nele não abre o PortWatch)
-        vote.HorizontalAlignment = HorizontalAlignment.Right;
-        vote.VerticalAlignment = VerticalAlignment.Top;
-        vote.Margin = new Thickness(0, 8, 8, 0);
-        return new Grid { VerticalAlignment = VerticalAlignment.Bottom, Children = { btn, vote } };
+        // o voto no canto da arte: o clique nele para nele (não abre o PortWatch do card)
+        if (port is null && VoteButton(b, compact: true) is { } vote)
+        {
+            vote.HorizontalAlignment = HorizontalAlignment.Right;
+            vote.VerticalAlignment = VerticalAlignment.Top;
+            vote.Margin = new Thickness(0, 8, 8, 0);
+            vote.Click += (_, e) => e.Handled = true;
+            g.Children.Add(vote);
+        }
+        return btn;
     }
 
     /// <summary>
