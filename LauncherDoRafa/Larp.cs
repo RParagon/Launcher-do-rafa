@@ -1493,6 +1493,26 @@ public static class Larp
     /// O preset MEDIUM do app do Yotikz (system.rs, Preset::for_pc): até 9 GB de memória de vídeo ou até 20 GB de RAM, ou
     /// sem saber (o PC não lido conta como o menor). Uma placa vendida como 8 GB mostra uns 8.000 MB; 16 GB de RAM, uns 15,5.
     /// </summary>
+    /// <summary>Quantas vezes um JOGAR reabre o Yotikz depois de o compilador do driver cair num shader (o app deles: 10).</summary>
+    public const int YotikzDriverRestarts = 10;
+
+    /// <summary>
+    /// A última partida do Yotikz terminou no compilador do driver da placa (visto nas Radeon: amdxc64.dll, reports #178 e
+    /// #179)? O Yotikz marca o shader que está montando em cache\pipelines\compiling.slots (64 vagas de 128 bytes, o
+    /// primeiro byte 2 = caiu nele: pipeline/crashed.rs) e, na próxima abertura, pula esse shader. O app deles reabre o jogo
+    /// sozinho (play.rs driver_crashed, até 10 vezes); o launcher faz o mesmo.
+    /// </summary>
+    public static bool YotikzDriverCrashed(string cacheDir)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(cacheDir, "pipelines", "compiling.slots"));
+            for (var i = 0; i + 128 <= bytes.Length; i += 128) if (bytes[i] == 2) return true;
+        }
+        catch { /* sem o arquivo: não caiu num shader */ }
+        return false;
+    }
+
     public static bool YotikzMedium(ulong videoMemory, ulong? ramGb) => videoMemory <= 9UL << 30 || ramGb is not > 20;
 
     /// <summary>Os tamanhos de saída que o Yotikz aceita (options.rs, RESOLUTIONS), com os ultrawide.</summary>

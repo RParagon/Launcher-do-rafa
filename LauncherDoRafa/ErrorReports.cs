@@ -563,7 +563,7 @@ public static class ErrorReports
         // o driver da AMD cai montando um shader do Yotikz: a Compatibilidade AMD (YOTIKZ_HOST_MAX_WAVE=32) existe para isso, e
         // vem ligada. Report #178 (15/12): RX 6600 XT com ela desligada à mão, caiu no amdxc64.dll aos 2 minutos
         if (t.Contains("yotikz:") && t.Contains("amdxc64.dll+"))
-            return new KnownProblem("yotikz_amd_compat", Tr.T("O driver da AMD caiu ao montar um shader do Yotikz. Ligue a Compatibilidade AMD em CONFIGURAR > PLACA AMD (ela vem ligada: com ela os shaders são montados de um jeito em que o driver da AMD não trava) e jogue de novo."));
+            return new KnownProblem("yotikz_amd_compat", Tr.T("O driver da AMD caiu ao montar um shader do Yotikz. O Yotikz pula esse shader na próxima vez, e o launcher já abre o jogo de novo sozinho (até 10 vezes por JOGAR): se parou, clique em JOGAR de novo para continuar de onde ficou. Deixe a Compatibilidade AMD ligada em CONFIGURAR > PLACA AMD e, se continuar caindo, atualize o driver da AMD."));
         // o driver da AMD cai montando um shader do larp: corrigido por eles na v1.2.3-amd.1, só no pacote de AMD
         if (t.Contains("larp:") && t.Contains("amdxc64.dll+"))
             return new KnownProblem("driver_amd_shader", Tr.T("O driver da AMD caiu ao montar um shader do larp. Os autores corrigiram no larp AMD a partir da v1.2.3-amd.1: use o larp AMD, escolha essa versão ou uma mais nova em VERSÕES e limpe o cache de shaders antes de jogar."),
