@@ -51,7 +51,7 @@ public static class SaveBackups
     private static readonly string[] Parts = ["saves", "storage"];
     public const string AutoPrefix = "auto ";
     public const int KeepAuto = 10;
-    /// <summary>Id do jogo: a pasta do save é &lt;data&gt;952987A (o SCID ...7952987a do save_share.rs do Victory).</summary>
+    /// <summary>Id do jogo: a pasta do save é &lt;data&gt;\7952987A (o SCID ...7952987a do save_share.rs do Victory).</summary>
     public const string TitleId = "7952987A";
 
     /// <summary>Sem o MicrosoftGame.config ao lado do jogo, os ports usam o id 0 (run.rs: "A missing manifest leaves id 0").</summary>
@@ -477,15 +477,20 @@ public static class SaveBackups
 
         using var zip = ZipFile.OpenRead(zipPath);
         var root = Path.GetFullPath(source) + Path.DirectorySeparatorChar;
-        var names = zip.Entries.Select(e => e.FullName.Replace('\\', '/')).ToList();
-        var victory = names.Any(n => n.StartsWith("saves/", StringComparison.OrdinalIgnoreCase));
+        // cada entrada do zip e onde ela vai (null = fica de fora): o save pode vir com saves/ na raiz (o nosso), mais
+        // fundo (7952987A/saves, data/7952987A/saves, uma pasta a mais por cima) ou só com o que fica dentro de saves
+        // (o save mais fundo ou só o conteúdo de saves: só para a pasta de save de um port do formato do Victory)
+        var savesFolder = layout != SaveLayout.Policy.Never
+            && (IsVictoryLayout(source) || Path.GetFileName(Path.GetFullPath(source).TrimEnd('\\', '/')) is { Length: 8 } id && id.All(Uri.IsHexDigit));
+        var (victory, entries) = ZipLayout(zip.Entries, deep: savesFolder);
         // confere tudo antes de apagar qualquer coisa
-        foreach (var n in names)
+        foreach (var (_, n) in entries)
         {
+            if (n is null) continue;
             var full = Path.GetFullPath(Path.Combine(source, n));
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(n);
-            if (victory && !Parts.Any(p => n.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase))) throw new InvalidDataException(n);
         }
+        var names = entries.Select(e => e.To).OfType<string>().ToList();
         Directory.CreateDirectory(source);
         var savesDir = Path.Combine(source, "saves");
         // a pasta de configuração que o port já usa (antes de apagar) e se ele usa mesmo o formato
@@ -517,10 +522,11 @@ public static class SaveBackups
             foreach (var f in Directory.GetFiles(source)) File.Delete(f);
             foreach (var d in Directory.GetDirectories(source)) Directory.Delete(d, recursive: true);
         }
-        foreach (var e in zip.Entries)
+        foreach (var (e, to) in entries)
         {
-            var full = Path.GetFullPath(Path.Combine(source, e.FullName));
-            if (e.FullName.EndsWith('/')) { Directory.CreateDirectory(full); continue; }
+            if (to is null) continue;
+            var full = Path.GetFullPath(Path.Combine(source, to));
+            if (to.EndsWith('/') || to.Length == 0) { Directory.CreateDirectory(full); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             e.ExtractToFile(full, overwrite: true);
         }
@@ -548,6 +554,51 @@ public static class SaveBackups
             }
         }
         return (safetyZip, result);
+    }
+
+    /// <summary>
+    /// Onde cada entrada do zip vai na pasta do save. Formato do Victory (true): o zip tem uma pasta "saves" em algum
+    /// lugar; vale a mais rasa (no empate, a com o save mais novo), e só o saves/ e o storage/ dela entram, sem o que vem
+    /// antes (um backup do programa de saves do Sherex, a pasta "data" inteira zipada, uma pasta a mais por cima). Sem
+    /// pasta "saves", mas com saves dentro (o zip do conteúdo da pasta saves: 0009000000000001/..., SARC0001~...): tudo
+    /// vai para saves/. Senão (false): o zip inteiro, como está (a pasta escolhida à mão de um port de outro formato).
+    /// </summary>
+    /// <param name="deep">false: só o saves/ na raiz conta (o de antes; para pastas de port de outro formato).</param>
+    public static (bool Victory, List<(ZipArchiveEntry Entry, string? To)> Entries) ZipLayout(IEnumerable<ZipArchiveEntry> zipEntries, bool deep = true)
+    {
+        var all = zipEntries.Select(e => (Entry: e, Name: e.FullName.Replace('\\', '/').TrimStart('/'))).ToList();
+        // o começo de cada "saves/" que aparece (como pasta: no começo ou depois de uma /)
+        static string? PrefixOf(string name)
+        {
+            for (var at = 0; at <= name.Length - 6; at++)
+                if ((at == 0 || name[at - 1] == '/') && string.Compare(name, at, "saves/", 0, 6, StringComparison.OrdinalIgnoreCase) == 0)
+                    return name[..at];
+            return null;
+        }
+        var prefix = all.Select(a => PrefixOf(a.Name)).OfType<string>()
+            .GroupBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Prefix: g.First(), Depth: g.Key.Count(ch => ch == '/'),
+                Newest: all.Where(a => a.Name.StartsWith(g.Key + "saves/", StringComparison.OrdinalIgnoreCase)).Select(a => a.Entry.LastWriteTime).DefaultIfEmpty().Max()))
+            .Where(p => deep || p.Prefix.Length == 0)
+            .OrderBy(p => p.Depth).ThenByDescending(p => p.Newest).Select(p => p.Prefix).FirstOrDefault();
+        if (prefix is not null)
+            return (true, all.Select(a => (a.Entry, Parts.Any(p => a.Name.StartsWith(prefix + p + "/", StringComparison.OrdinalIgnoreCase))
+                ? a.Name[prefix.Length..] : (string?)null)).ToList());
+        // sem pasta "saves": é o conteúdo dela? (uma versão v<N> com manifest, ou o formato antigo com .display). Pela
+        // profundidade do save, o que falta na frente: o usuário e a configuração, ou só o usuário, ou nada
+        int? Levels(string name)
+        {
+            var parts = name.Split('/');
+            if (parts.Length >= 3 && parts[^1] == SaveLayout.ManifestFile && SaveLayout.VersionNumber(parts[^2]) is not null) return parts.Length - 3;
+            if (parts.Length >= 2 && parts[^1] == ".display") return parts.Length - 2;
+            return null;
+        }
+        if (deep && all.Select(a => Levels(a.Name)).OfType<int>().DefaultIfEmpty(-1).Min() is var depth and >= 0)
+        {
+            var front = "saves/" + (depth switch { 0 => SaveLayout.User + "/" + SaveLayout.DefaultConfig + "/", 1 => SaveLayout.User + "/", _ => "" });
+            return (true, all.Select(a => (a.Entry, (string?)(front + a.Name))).ToList());
+        }
+        return (false, all.Select(a => (a.Entry, (string?)a.Name)).ToList());
     }
 
     /// <summary>O save em que o jogo guarda as configurações dele (brilho, HDR, áudio, controles).</summary>

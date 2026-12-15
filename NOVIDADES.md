@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Saves que "vinham mas não abriam" no jogo (Sherex AMD e os outros ports da família do larp): no JOGAR, o launcher agora acha o save que foi parar numa pasta que o jogo não lê (a do programa de saves do Sherex, a outra pasta do id do jogo, a escolhida em ALTERAR) e coloca o mais novo na pasta certa, no formato exato que o jogo lê. Isso vale mesmo com o backup automático desligado. Restaurar um zip de save também funciona quando o zip vem com pastas a mais por cima (como 7952987A\saves ou data\7952987A\saves) ou só com o que fica dentro de saves.
+
 ## v4.5.17 · 15/12/2026
 
 - Yotikz numa placa AMD: quando o driver da placa cai montando um shader, o launcher abre o jogo de novo sozinho (até 10 vezes), como o app do Yotikz. A cada vez o Yotikz pula o shader que derrubou o driver, e o jogo segue.

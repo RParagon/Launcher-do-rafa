@@ -7846,7 +7846,7 @@ public partial class MainWindow : Window
         if (_savesBusy) return;
         // Sempre na pasta que o jogo vai procurar com ESTE dump (a do TitleId do MicrosoftGame.config, ou 00000000 sem
         // ele), mesmo que outra pasta de save tenha sido mexida por último. A escolhida à mão continua valendo.
-        var src = _settings.CustomSaveDir(SavePortKey) is { Length: > 0 } custom ? custom
+        var src = _settings.CustomSaveDir(SavePortKey) is { Length: > 0 } custom && !CustomOutsideGame(PortKey, custom) ? custom
             : GameSaveFolder ?? SaveSource
               ?? (PortDataRoot is { } root ? System.IO.Path.Combine(root, SaveBackups.TitleId) : null);
         if (src is null)
@@ -7918,8 +7918,11 @@ public partial class MainWindow : Window
     private ReadySave? _readyForOthers;
 
     /// <summary>A pasta que o jogo lê com este port (a escolhida à mão, ou a do id deste dump na pasta de dados dele).</summary>
-    private string? SaveTargetOf(string port) =>
-        _settings.CustomSaveDir(port) is { Length: > 0 } custom ? custom
+    private string? SaveTargetOf(string port) => SaveTargetOf(port, port);
+
+    /// <param name="settingsKey">A chave da pasta escolhida à mão (o Whiplash v2 tem a dele).</param>
+    private string? SaveTargetOf(string settingsKey, string port) =>
+        _settings.CustomSaveDir(settingsKey) is { Length: > 0 } custom && !CustomOutsideGame(port, custom) ? custom
         : DataRootFor(port) is { } root && HasFolder ? System.IO.Path.Combine(root, SaveBackups.TitleFolderFor(_settings.GamePath)) : null;
 
     /// <summary>Os outros ports instalados nesta pasta do jogo (cada um com a sua pasta de saves).</summary>
@@ -8062,26 +8065,75 @@ public partial class MainWindow : Window
         RefreshSaves();
     }
 
-    /// <summary>No JOGAR: backup automático (se ligado e se já tem save). Nunca impede de jogar.</summary>
+    /// <summary>
+    /// No JOGAR: backup automático (se ligado e se já tem save) e, ligado ou não, os saves na pasta que o jogo lê, no
+    /// formato que ele lê (com os que a pessoa pôs numa pasta que o jogo não lê). Nunca impede de jogar.
+    /// </summary>
     private async Task AutoBackupSavesAsync()
     {
-        if (!_settings.AutoSaveBackup || SaveSource is not { } src || !SaveBackups.HasSomething(src)) return;
-        try
+        if (_settings.AutoSaveBackup && SaveSource is { } src && SaveBackups.HasSomething(src))
         {
-            var dest = SaveDest;
-            await Task.Run(() => SaveBackups.Create(src, dest, auto: true));
+            try
+            {
+                var dest = SaveDest;
+                await Task.Run(() => SaveBackups.Create(src, dest, auto: true));
+            }
+            catch { /* sem espaço, sem permissão: joga assim mesmo */ }
         }
-        catch { /* sem espaço, sem permissão: joga assim mesmo */ }
         // depois do backup: os saves da pasta que o jogo lê (a escolhida à mão, ou a deste dump) no formato que ele lê
         if (PreviewMode || SaveBackups.GameRunning()) return;
-        var target = _settings.CustomSaveDir(SavePortKey) is { Length: > 0 } custom ? custom : GameSaveFolder;
+        var target = SaveTargetOf(SavePortKey, PortKey);
+        var others = SaveStrays(PortKey, target);
         try
         {
-            if (await Task.Run(() => SaveLayout.FixForPlay(PortKey, target)) is { Changed: true } fixedSaves)
+            if (await Task.Run(() => SaveLayout.FixForPlay(PortKey, target, others)) is { Changed: true } fixedSaves)
+            {
                 Debug.WriteLine($"saves: arrumados para o jogo ler ({fixedSaves.Story} da história)");
+                if (fixedSaves.From.Count > 0)
+                    SetBusy(F("Abrindo o jogo... (o save que estava em {0} veio para a pasta que o jogo lê)", string.Join(", ", fixedSaves.From.Select(f => System.IO.Path.GetDirectoryName(f)))), true);
+            }
         }
         catch { /* nunca impede de jogar */ }
     }
+
+    /// <summary>
+    /// Pastas onde o save da pessoa pode estar e que o jogo do port NÃO lê: as de outro id do jogo na pasta de dados dele
+    /// (data\7952987A e data\00000000: o programa de saves do Sherex grava sempre em 7952987A), a escolhida em ALTERAR
+    /// quando o jogo não lê ela, e as da pasta padrão do port quando a pessoa mudou a pasta dele em PASTAS.
+    /// </summary>
+    private List<string> SaveStrays(string port, string? target)
+    {
+        var list = new List<string>();
+        void Ids(string? data)
+        {
+            if (data is null || !Directory.Exists(data)) return;
+            try
+            {
+                foreach (var d in Directory.GetDirectories(data))
+                    if (System.IO.Path.GetFileName(d) is { Length: 8 } id && id.All(Uri.IsHexDigit) && Directory.Exists(System.IO.Path.Combine(d, "saves")))
+                        list.Add(d);
+            }
+            catch { /* sem acesso */ }
+        }
+        Ids(DataRootFor(port));
+        if (Larp.Is(port) && Larp.Of(port) is { } lp && !SameDir(lp.Home, lp.DefaultHome)) Ids(System.IO.Path.Combine(lp.DefaultHome, "data"));
+        if (CustomSaveFor(port) is { Length: > 0 } custom) list.Add(custom);
+        return list.Where(d => target is null || !SameDir(d, target)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static bool SameDir(string a, string b)
+    {
+        try { return string.Equals(System.IO.Path.GetFullPath(a).TrimEnd('\\', '/'), System.IO.Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Nos ports da família do larp, a pasta de dados é do launcher (LARP_DATA_DIR): o jogo lê só data\&lt;id&gt;\saves
+    /// dela. Uma pasta escolhida em ALTERAR fora dela o jogo nunca lê: restaurar ali não chegava no jogo.
+    /// </summary>
+    private bool CustomOutsideGame(string port, string custom) =>
+        Larp.Is(port) && DataRootFor(port) is { } root
+        && !System.IO.Path.GetFullPath(custom).StartsWith(System.IO.Path.GetFullPath(root).TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     // ------------------------------------------------------------------ estrelas no GitHub (6 estrelas de "procurado")
 

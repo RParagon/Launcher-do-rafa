@@ -152,6 +152,9 @@ public static class SaveLayout
             byte[] bytes;
             try { bytes = File.ReadAllBytes(Path.Combine(version, ManifestFile)); } catch { continue; }
             if (ParseManifest(bytes) is not { } names || names[0].Length == 0) continue;
+            // o port (Sherex 2.x, larp #528) grava a quantidade de blobs antes do manifest: se o arquivo "blobs" existe e
+            // não bate, o manifest foi cortado e a versão não vale (vale a anterior)
+            if (!BlobCountMatches(version, names.Count - 2)) continue;
             if (matchFolder && !string.Equals(Path.GetFileName(dir), ContainerFolder(names[0]), StringComparison.OrdinalIgnoreCase)) continue;
             var blobs = names.Skip(2).Select((b, i) => (b, Path.Combine(version, i.ToString()))).ToList();
             if (!blobs.All(b => File.Exists(b.Item2))) continue; // versão rasgada: vale a anterior
@@ -159,6 +162,23 @@ public static class SaveLayout
             return new Container(names[0], names[1], blobs, newest, dir, n);
         }
         return null;
+    }
+
+    /// <summary>O arquivo da quantidade de blobs ("blobs", u32 LE): sem ele, vale (as versões antigas não têm).</summary>
+    public const string BlobCountFile = "blobs";
+
+    private static bool BlobCountMatches(string version, int count)
+    {
+        var path = Path.Combine(version, BlobCountFile);
+        if (!File.Exists(path)) return true;
+        try { return File.ReadAllBytes(path).AsSpan().SequenceEqual(BitConverter.GetBytes((uint)count)); }
+        catch { return false; }
+    }
+
+    /// <summary>Um link ou ponto de nova análise (atalho, arquivo só na nuvem do OneDrive): o port não lê save assim.</summary>
+    private static bool Linked(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; } catch { return false; }
     }
 
     /// <summary>Um save no formato antigo: arquivos com o nome do blob codificado e um .display, na pasta com o nome do save.</summary>
@@ -220,7 +240,8 @@ public static class SaveLayout
     private static bool IsCanonical(Container c, string saves, string config) =>
         !c.Flat
         && string.Equals(Path.GetFileName(c.Dir), ContainerFolder(c.Name), StringComparison.Ordinal)
-        && SamePath(Path.GetDirectoryName(c.Dir), Path.Combine(saves, User, config));
+        && SamePath(Path.GetDirectoryName(c.Dir), Path.Combine(saves, User, config))
+        && !Linked(c.Dir) && !c.Blobs.Any(b => Linked(b.Path)) && !Linked(Path.Combine(c.Dir, "v" + c.Version, ManifestFile));
 
     private static bool SamePath(string? a, string? b) =>
         a is not null && b is not null && string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.Ordinal);
@@ -285,19 +306,50 @@ public static class SaveLayout
     /// No JOGAR (com o jogo fechado): os saves da pasta que o jogo vai ler, no formato exato dele. Um save copiado à mão
     /// ou trazido por fora do launcher aparecia em SAVES (que lê qualquer formato) e não no "Carregar jogo" (Discord,
     /// 15/12, Port Gellhorn). Só nos ports conferidos (<see cref="Policy.Always"/>); a configuração que o port já usa fica.
+    ///
+    /// <paramref name="others"/>: outras pastas onde o save da pessoa pode ter ido parar e que o jogo NÃO lê (cada uma com
+    /// "saves" dentro): a do outro id do jogo (data\7952987A x data\00000000: o programa de saves do Sherex grava sempre
+    /// em 7952987A, e o jogo sem o MicrosoftGame.config lê 00000000), a escolhida em ALTERAR, a pasta padrão do port
+    /// quando a pessoa mudou a pasta dele em PASTAS. Discord, 16/12 (Sherex): "fiz o backup tudo certinho, mas o save não
+    /// abre". Uma delas só entra se tem save mais novo que o último da pasta do jogo (alguém pôs ali depois da última
+    /// partida); aí o mais novo de cada nome vem para a pasta do jogo, e a outra fica como está.
     /// null = não mexeu (sem saves, outro port, ou não deu).
     /// </summary>
-    public static Result? FixForPlay(string port, string? folder)
+    public static Result? FixForPlay(string port, string? folder, IEnumerable<string?>? others = null)
     {
         if (PolicyFor(port) != Policy.Always || string.IsNullOrWhiteSpace(folder)) return null;
         var saves = Path.Combine(folder, "saves");
-        if (!Directory.Exists(saves) || Scan(saves).Count == 0) return null;
-        try { return Normalize(saves, ConfigFolderOf(saves)); }
+        var mine = Scan(saves);
+        var newest = mine.Count == 0 ? DateTime.MinValue : mine.Max(c => c.Modified);
+        var pulled = new List<string>();
+        foreach (var other in (others ?? []).OfType<string>().Select(o => Path.Combine(o, "saves")).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (SamePathIgnoreCase(other, saves) || pulled.Any(p => SamePathIgnoreCase(p, other))) continue;
+            var theirs = Scan(other);
+            if (theirs.Count > 0 && theirs.Max(c => c.Modified) > newest) pulled.Add(other);
+        }
+        if (mine.Count == 0 && pulled.Count == 0) return null;
+        try
+        {
+            var config = ConfigFolderOf(saves);
+            var result = Normalize(saves, config, pulled);
+            return result with { From = pulled.Count > 0 && result.Changed ? pulled : [] };
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    private static bool SamePathIgnoreCase(string a, string b)
+    {
+        try { return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
+
     /// <summary>O resultado de <see cref="Normalize"/>: quantos saves o port lê agora, quantos da história, e se mudou algo.</summary>
-    public sealed record Result(string Config, int Containers, int Story, bool Changed);
+    public sealed record Result(string Config, int Containers, int Story, bool Changed)
+    {
+        /// <summary>As pastas de fora de onde veio save (no <see cref="FixForPlay"/>); vazio = nenhuma.</summary>
+        public IReadOnlyList<string> From { get; init; } = [];
+    }
 
     /// <summary>Os saves que o port lê numa configuração.</summary>
     public static Result Summary(string saves, string config, bool changed = false)
@@ -313,7 +365,8 @@ public static class SaveLayout
     /// como estava. Já estando tudo no formato, não mexe em nada.
     /// </summary>
     /// <param name="config">A pasta de configuração que o port já usa (<see cref="ConfigFolderOf"/> de antes); null = a de sempre.</param>
-    public static Result Normalize(string saves, string? config = null)
+    /// <param name="extra">Outras pastas "saves" de onde também vem save (o mais novo de cada nome ganha); elas não mudam.</param>
+    public static Result Normalize(string saves, string? config = null, IEnumerable<string>? extra = null)
     {
         config ??= DefaultConfig;
         var full = Path.GetFullPath(saves).TrimEnd('\\', '/');
@@ -322,6 +375,8 @@ public static class SaveLayout
         // uma troca que parou no meio (o PC desligou entre as duas mudanças de nome): a pasta velha volta antes de tudo
         if (!Directory.Exists(full) && Directory.Exists(old)) Directory.Move(old, full);
         var all = Scan(saves);
+        foreach (var more in extra ?? []) all.AddRange(Scan(more));
+        if (all.Count > 0) Directory.CreateDirectory(full);
         if (all.Count == 0) return Summary(saves, config);
         var best = Newest(all, saves, config);
         if (all.Count == best.Count && best.All(c => IsCanonical(c, saves, config))) return Summary(saves, config);

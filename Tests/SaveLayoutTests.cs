@@ -169,6 +169,101 @@ static class SaveLayoutTests
               && SaveLayout.FixForPlay(Larp.GellhornKey, null) is null, "no JOGAR: já no formato, ou sem pasta: nada muda");
 
         BringBetweenPorts(Path.Combine(root, "trazer"), check);
+        StrayFolders(Path.Combine(root, "perdidos"), check);
+        DeepZips(Path.Combine(root, "zips"), check);
+    }
+
+    /// <summary>
+    /// Discord, 16/12 (Sherex AMD): "fiz o backup pelo programinha tudo certinho, mas o save não abre". O save foi para
+    /// uma pasta que o jogo não lê (data\7952987A com o jogo lendo data\00000000): no JOGAR ele vem para a do jogo.
+    /// </summary>
+    static void StrayFolders(string root, Action<bool, string> check)
+    {
+        var data = Path.Combine(root, "sherex-amd", "data");
+        var game = Path.Combine(data, "00000000"); // o jogo sem MicrosoftGame.config
+        var stray = Path.Combine(data, "7952987A"); // onde o programa de saves do Sherex grava sempre
+        Version(Path.Combine(game, "saves", User, Scid, Settings), 1, "SettingsProfileSettings", At(1), ("cfg", "do jogo"));
+        Version(Path.Combine(stray, "saves", User, Scid, Sarc15), 2, "SARC0015", At(30), ("data", "a historia da pessoa"));
+        Version(Path.Combine(stray, "saves", User, Scid, Settings), 1, "SettingsProfileSettings", At(0), ("cfg", "velho"));
+        var r = SaveLayout.FixForPlay(Larp.SherexKey, game, [stray, null, game]);
+        var saves = Path.Combine(game, "saves");
+        check(r is { Changed: true, Story: 1 } && r.From.Count == 1 && Read(saves, Sarc15, "0") == "a historia da pessoa",
+            $"no JOGAR: o save posto em data\\7952987A vai para data\\00000000, a pasta que o jogo lê ({r})");
+        check(Read(saves, Settings, "0") == "do jogo", "no JOGAR: de cada nome, o mais novo (as configurações do jogo ficaram)");
+        check(File.Exists(Path.Combine(stray, "saves", User, Scid, Sarc15, "v2", "0")), "no JOGAR: a outra pasta fica como estava");
+        check(SaveLayout.FixForPlay(Larp.SherexKey, game, [stray]) is { Changed: false, From.Count: 0 }, "no JOGAR: na segunda vez, nada muda");
+
+        // a pessoa jogou depois: um save velho de outra pasta não volta por cima nem ressuscita
+        Version(Path.Combine(saves, User, Scid, Sarc15), 2, "SARC0015", At(60), ("data", "jogou mais"));
+        Directory.Delete(Path.Combine(saves, User, Scid, Sarc15, "v1"), recursive: true); // o port apaga a versão de antes
+        Version(Path.Combine(stray, "saves", User, Scid, Sarc1), 1, "SARC0001", At(40), ("data", "velho"));
+        check(SaveLayout.FixForPlay(Larp.SherexKey, game, [stray]) is { Changed: false } && File.ReadAllText(Path.Combine(saves, User, Scid, Sarc15, "v2", "0")) == "jogou mais"
+              && !Directory.Exists(Path.Combine(saves, User, Scid, Sarc1)), "no JOGAR: pasta de fora mais velha que o último save do jogo: não entra");
+
+        // o jogo ainda sem pasta de saves nenhuma (nunca abriu com este dump)
+        var fresh = Path.Combine(root, "novo", "data", "00000000");
+        check(SaveLayout.FixForPlay(Larp.SherexKey, fresh, [stray]) is { Changed: true } && Read(Path.Combine(fresh, "saves"), Sarc1, "0") == "velho",
+            "no JOGAR: sem save nenhum na pasta do jogo, o de fora vem");
+        check(SaveLayout.FixForPlay(Darner.Key, fresh, [stray]) is null, "no JOGAR: port sem o formato conferido: não mexe");
+
+        // o "blobs" do Sherex 2.x: uma versão nova com a quantidade errada (manifest cortado) não vale; vale a anterior
+        var torn = Path.Combine(root, "blobs", "saves");
+        var dir = Path.Combine(torn, User, Scid, Sarc1);
+        Version(dir, 1, "SARC0001", At(1), ("data", "inteiro"));
+        Version(dir, 2, "SARC0001", At(2), ("data", "cortado"));
+        File.WriteAllBytes(Path.Combine(dir, "v2", "blobs"), BitConverter.GetBytes(2u));
+        File.WriteAllBytes(Path.Combine(dir, "v1", "blobs"), BitConverter.GetBytes(1u));
+        check(SaveLayout.Containers(torn) is [{ Version: 1 }], "save layout: \"blobs\" que não bate com o manifest: vale a versão anterior, como no port");
+    }
+
+    static string Zip(string path, params (string Name, string Data)[] files)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var (name, data) in files)
+            {
+                using var w = new StreamWriter(zip.CreateEntry(name).Open());
+                w.Write(data);
+            }
+        return path;
+    }
+
+    static string ManifestText(params string[] names) => Encoding.Latin1.GetString(Manifest(names));
+
+    /// <summary>Um zip de save que não tem saves/ na raiz: antes, ia inteiro para a pasta e o jogo nunca via.</summary>
+    static void DeepZips(string root, Action<bool, string> check)
+    {
+        var backups = Path.Combine(root, "backups");
+        var m = ManifestText("SARC0001", "", "data");
+        var cases = new (string Label, (string, string)[] Files)[]
+        {
+            ("7952987A/saves (programa do Sherex)", [($"7952987A/saves/{User}/{Scid}/{Sarc1}/v1/0", "fundo"), ($"7952987A/saves/{User}/{Scid}/{Sarc1}/v1/manifest", m)]),
+            ("data/7952987A + lixo fora", [($"data/7952987A/saves/{User}/{Scid}/{Sarc1}/v1/0", "fundo"), ($"data/7952987A/saves/{User}/{Scid}/{Sarc1}/v1/manifest", m),
+                ("data/7952987A/storage/x", "st"), ("leia-me.txt", "oi"), ("cache/shader.bin", "?")]),
+            ("Meu Save/saves (pasta a mais)", [($"Meu Save/saves/{User}/outra/{Sarc1}/v3/0", "fundo"), ($"Meu Save/saves/{User}/outra/{Sarc1}/v3/manifest", m)]),
+            ("só o conteúdo de saves", [($"{User}/{Scid}/{Sarc1}/v1/0", "fundo"), ($"{User}/{Scid}/{Sarc1}/v1/manifest", m)]),
+            ("formato antigo, sem saves", [("SARC0001/data", "fundo"), ("SARC0001/.display", "Slot")]),
+        };
+        var i = 0;
+        foreach (var (label, files) in cases)
+        {
+            var zip = Zip(Path.Combine(root, $"z{i}.zip"), files);
+            var to = Path.Combine(root, "port" + i++, "data", "00000000");
+            Directory.CreateDirectory(Path.Combine(to, "storage"));
+            File.WriteAllText(Path.Combine(to, "storage", "meu"), "storage da pessoa");
+            var (_, layout) = SaveBackups.RestoreTo(zip, to, backups, SaveLayout.Policy.Always);
+            var saves = Path.Combine(to, "saves");
+            check(layout is { Story: 1 } && Read(saves, Sarc1, "0") == "fundo", $"zip {label}: o jogo lê o save ({layout})");
+            check(!File.Exists(Path.Combine(to, "leia-me.txt")) && !Directory.Exists(Path.Combine(to, "cache")) && !Directory.Exists(Path.Combine(to, "data")) && !Directory.Exists(Path.Combine(to, "7952987A")),
+                $"zip {label}: nada de fora do save entra na pasta");
+            var storage = files.Any(f => f.Item1.Contains("storage/")) ? "x" : "meu";
+            check(File.Exists(Path.Combine(to, "storage", storage)), $"zip {label}: o storage só muda se o zip traz um");
+        }
+        // numa pasta de port de outro formato (restaurar sem o formato do XGameSave): o zip vai inteiro, como antes
+        var plain = Path.Combine(root, "outro-formato");
+        SaveBackups.Restore(Zip(Path.Combine(root, "inteiro.zip"), ("perfil/saves/slot.bin", "x"), ("config.ini", "y")), plain, backups);
+        check(File.Exists(Path.Combine(plain, "perfil", "saves", "slot.bin")) && File.Exists(Path.Combine(plain, "config.ini")),
+            "zip: port de outro formato recebe o zip inteiro, como antes");
     }
 
     /// <summary>O TRAZER de verdade: o zip "do port" (SaveBackups.Create) restaurado na pasta do outro port.</summary>
