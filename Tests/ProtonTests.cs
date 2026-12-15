@@ -6,6 +6,10 @@ static class ProtonTests
 {
     public static void Run(string root, Action<bool, string> check)
     {
+        check(MainWindow.LinuxPorts.Contains(Larp.VodkaKey) && MainWindow.LinuxPorts.Contains(Larp.SherexKey) && MainWindow.LinuxPorts.Contains("xmem")
+            && !MainWindow.LinuxPorts.Contains("whiplash"), "proton: the larp family is offered on Linux, the Windows-only ports are not");
+        if (OperatingSystem.IsWindows()) return; // o resto são caminhos e processos do Linux
+
         if (Directory.Exists(root)) Directory.Delete(root, true);
         var home = Path.Combine(root, "home");
         var steam = Path.Combine(home, ".local", "share", "Steam");
@@ -81,7 +85,5 @@ static class ProtonTests
         // o jogo no Linux: "larp.exe", e cortado em 15 letras
         check(SaveBackups.IsGameProcess("larp.exe") && SaveBackups.IsGameProcess("game_scarlett_m") && SaveBackups.IsGameProcess("larp") && !SaveBackups.IsGameProcess("bash"),
             "proton: the game process is seen under Wine's names");
-        check(MainWindow.LinuxPorts.Contains(Larp.VodkaKey) && MainWindow.LinuxPorts.Contains(Larp.SherexKey) && MainWindow.LinuxPorts.Contains("xmem")
-            && !MainWindow.LinuxPorts.Contains("whiplash"), "proton: the larp family is offered on Linux, the Windows-only ports are not");
     }
 }
