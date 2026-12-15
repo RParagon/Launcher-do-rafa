@@ -16,6 +16,7 @@ import sys
 import zipfile
 
 GRANDE = 1 << 20
+PROGRAMAS = ("larp.exe", "vodka.exe", "clancy.exe", "whiskey.exe", "kovak.exe")
 
 
 def dividir(pacote, saida):
@@ -36,8 +37,10 @@ def dividir(pacote, saida):
                 leve.writestr(zipfile.ZipInfo(nome, item.date_time), dados, zipfile.ZIP_DEFLATED, 9)
     if len({a["caminho"].lower() for a in arquivos}) != len(arquivos):
         raise SystemExit("o pacote tem arquivos repetidos")
-    if not any(a["leve"] and a["caminho"].lower().endswith(("larp.exe", "vodka.exe", "clancy.exe")) for a in arquivos):
-        raise SystemExit("o pacote não tem o larp.exe (nem o vodka.exe ou o clancy.exe)")
+    # o programa de cada port: o Whiskey e o Project Kovak são o VODKA com outro nome (sem eles na lista, o pacote leve
+    # deles nunca saía e o job "leve" falhava a cada backup)
+    if not any(a["leve"] and a["caminho"].lower().endswith(PROGRAMAS) for a in arquivos):
+        raise SystemExit("o pacote não tem o programa do port (" + ", ".join(PROGRAMAS) + ")")
     (saida / "larp-leve.json").write_text(json.dumps({"formato": 1, "arquivos": arquivos}, indent=0), encoding="utf-8")
     return arquivos
 

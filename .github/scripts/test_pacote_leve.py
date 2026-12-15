@@ -30,6 +30,11 @@ class PacoteLeve(unittest.TestCase):
         self.assertEqual({a["caminho"]: a["sha256"] for a in lista["arquivos"]}, {n: hashlib.sha256(d).hexdigest() for n, d in cheio.items()})
         self.assertTrue(all(a["leve"] == (a["caminho"] in leve) for a in lista["arquivos"]))
 
+    def test_vodka_com_outro_nome(self):
+        for exe in ("whiskey.exe", "kovak.exe", "vodka.exe", "clancy.exe"):
+            leve, _ = self.dividir({exe: b"e", "D3D12/D3D12Core.dll": b"d" * GRANDE})
+            self.assertEqual(set(leve), {exe})
+
     def test_recusa(self):
         for ruim in ({"leia.txt": b"x"}, {"../larp.exe": b"x"}, {"a/larp.exe": b"x", "A/larp.exe": b"y"}):
             with self.assertRaises(SystemExit):
