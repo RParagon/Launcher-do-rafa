@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -114,8 +115,18 @@ public sealed class LarpPort
     /// </summary>
     public bool Kovak { get; init; }
 
+    /// <summary>
+    /// O Yotikz (github.com/Kosko4578/yotikz, do yotikz_0, GPL-3.0-or-later): um fork do larp (o yotikz.exe tem os mesmos
+    /// comandos: "run ... --execute --console --stream-budget", "nvprofile") com o teclado e mouse do Darner e feito para
+    /// placas de 8 GB e PCs de 16 GB; NVIDIA e AMD. Lê só YOTIKZ_*, com outros nomes que o larp (não é um larp renomeado):
+    /// o JOGAR monta tudo à parte, no <see cref="YotikzInfo"/>, como o Yotikz.exe deles (apps\launcher\src\play.rs). O
+    /// pacote do backup-yotikz.yml traz bin\yotikz.exe com o DLSS, o Streamline e o FSR em bin\ (o zip deles não traz,
+    /// o app deles baixa) e sem o Yotikz.exe deles (o app: mesmo nome que o yotikz.exe no Windows). Sem mods.
+    /// </summary>
+    public bool Yotikz { get; init; }
+
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -128,12 +139,16 @@ public sealed class LarpPort
     /// <summary>O larp.exe instalado (o que o launcher guardou ao instalar, ou procurado na pasta).</summary>
     public string? Exe(string game, string? installedExe)
     {
-        if (installedExe is { Length: > 0 } && File.Exists(Path.Combine(game, installedExe))) return Path.Combine(game, installedExe);
+        if (installedExe is { Length: > 0 } && File.Exists(Path.Combine(game, installedExe))
+            && (!Yotikz || string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.Combine(game, installedExe))), "bin", StringComparison.OrdinalIgnoreCase)))
+            return Path.Combine(game, installedExe);
         var root = Path.Combine(game, Folder);
         try
         {
             if (!Directory.Exists(root)) return null;
+            // o Yotikz: só o bin\yotikz.exe (no Windows o Yotikz.exe do app deles, na raiz, tem o mesmo nome)
             return Directory.EnumerateFiles(root, ExeFile, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 })
+                .Where(f => !Yotikz || string.Equals(Path.GetFileName(Path.GetDirectoryName(f)), "bin", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(f => f.Length).FirstOrDefault();
         }
         catch { return null; }
@@ -146,10 +161,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -228,6 +243,8 @@ public sealed class LarpPort
     public ProcessStartInfo PlayInfo(string exe, string game, IReadOnlyDictionary<string, string> o)
     {
         if (Sixmoon3) return Sixmoon3Info(exe, game, play: true);
+        if (Yotikz) return YotikzInfo(exe, game, o, GpuInfo.VideoMemory, PcCheck.RamGb(), GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? false
+            : GpuInfo.Current.Contains("AMD", StringComparison.OrdinalIgnoreCase) || GpuInfo.Current.Contains("Radeon", StringComparison.OrdinalIgnoreCase));
         string V(string k) => o.GetValueOrDefault(k, "");
         var bin = Path.GetDirectoryName(exe)!;
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = PackageDir(exe), UseShellExecute = false, CreateNoWindow = true };
@@ -503,8 +520,87 @@ public sealed class LarpPort
         }
     }
 
+    /// <summary>
+    /// O Yotikz como o Yotikz.exe deles abre (play.rs): "yotikz.exe run &lt;jogo&gt; --execute [--console series-s]
+    /// [--stream-budget MB] -- [-skipToIIS]", da pasta do pacote, com só estas YOTIKZ_*. No automático, o preset do app
+    /// deles (system.rs): com até 9 GB de memória de vídeo ou até 20 GB de RAM (ou sem saber), o MEDIUM: Series S,
+    /// 1920x1080, 30 FPS e as sombras, os reflexos e as texturas no baixo (o settings.ini do F10, só se ainda não
+    /// existe); com mais, o HIGH: Series X no tamanho e no ritmo do próprio jogo. A memória para texturas, no automático,
+    /// é a deles: 3000 MB numa placa de menos de 10 GB (2500 com a geração de quadros do F10 ligada). O resto do F10
+    /// (DLSS, FSR, geração de quadros) fica no menu do jogo, como no app deles.
+    /// </summary>
+    public ProcessStartInfo YotikzInfo(string exe, string game, IReadOnlyDictionary<string, string> o, ulong videoMemory, ulong? ramGb, bool amd)
+    {
+        string V(string k) => o.GetValueOrDefault(k, "");
+        var bin = Path.GetDirectoryName(exe)!;
+        var here = PackageDir(exe);
+        game = game.TrimEnd('\\', '/');
+        var psi = new ProcessStartInfo(exe) { WorkingDirectory = here, UseShellExecute = false, CreateNoWindow = true };
+        PortEnv.Clean(psi, Key); // como o app deles: nenhuma YOTIKZ_* de fora
+        try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o yotikz diz por quê */ }
+        // o preset MEDIUM só no automático: quem escolheu o console fica com o resto como escolheu (ou o do jogo)
+        var medium = V("LP_CONSOLE") == "" && Larp.YotikzMedium(videoMemory, ramGb);
+        var seriesS = V("LP_CONSOLE") == "s" || medium;
+        var fps = V("LP_FPS") is "30" or "40" or "50" or "60" ? int.Parse(V("LP_FPS")) : medium ? 30 : 60;
+        var step = fps <= 30 ? 30 : fps <= 40 ? 40 : 60; // o ritmo do jogo: 30, 40 ou 60 (o 50 é o relógio do yotikz)
+        var res = Larp.YotikzResolutions.Contains(V("LP_RES")) ? V("LP_RES") : V("LP_RES") == "" && medium ? "1920x1080" : null;
+
+        psi.Environment["YOTIKZ_CACHE_DIR"] = CacheDir;
+        psi.Environment["YOTIKZ_DATA_DIR"] = DataDir;
+        psi.Environment["YOTIKZ_FRAME_RATE"] = step.ToString(CultureInfo.InvariantCulture);
+        if (step != fps) psi.Environment["YOTIKZ_FRAME_CAP"] = fps.ToString(CultureInfo.InvariantCulture);
+        if (res is not null) psi.Environment["YOTIKZ_RESOLUTION"] = res;
+        psi.Environment["YOTIKZ_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        psi.Environment["YOTIKZ_FSR_PATH"] = Path.Combine(bin, "fsr");
+        if (V("LP_MNK") != "off")
+        {
+            var bindings = Path.Combine(Home, "bindings.ini"); // fora da pasta do pacote: as teclas ficam numa atualização
+            try { if (!File.Exists(bindings)) { Directory.CreateDirectory(Home); File.WriteAllText(bindings, Larp.YotikzBindings); } }
+            catch { /* sem o arquivo, ele fica só no controle */ }
+            if (File.Exists(bindings)) psi.Environment["YOTIKZ_MNK_BINDINGS"] = bindings;
+        }
+        if (V("LP_FASTMATH") is "1" or "2") psi.Environment["YOTIKZ_FAST_MATH"] = V("LP_FASTMATH");
+        if (V("LP_WINDOW") != "window") psi.Environment["YOTIKZ_FULLSCREEN"] = "1";
+        if (V("LP_RT") == "0") psi.Environment["YOTIKZ_RAY_TRACING"] = "0";
+        if (amd && V("LP_AMDCOMPAT") != "off") psi.Environment["YOTIKZ_HOST_MAX_WAVE"] = "32";
+        if (amd) psi.Environment["YOTIKZ_D3D12_DRED"] = "1"; // numa AMD, o log diz onde a placa parou
+        if (V("LP_SHADERWAIT") == "needed") psi.Environment["YOTIKZ_SHADER_WAIT"] = "needed";
+        if (V("LP_OVERLAY") == "1") psi.Environment["YOTIKZ_PERF_OVERLAY"] = "1";
+
+        // o MEDIUM do app deles: as sombras, os reflexos e as texturas no baixo, só num settings.ini que ainda não existe
+        if (medium)
+        {
+            try
+            {
+                var title = Path.Combine(DataDir, SaveBackups.TitleFolderFor(game));
+                var ini = Path.Combine(title, "settings.ini");
+                if (!File.Exists(ini)) { Directory.CreateDirectory(title); File.WriteAllText(ini, Larp.YotikzMediumSettings); }
+            }
+            catch { /* o jogo abre com o padrão dele */ }
+        }
+
+        psi.ArgumentList.Add("run");
+        psi.ArgumentList.Add(Path.Combine(game, "game_scarlett_master.exe"));
+        psi.ArgumentList.Add("--execute");
+        if (seriesS)
+        {
+            psi.ArgumentList.Add("--console");
+            psi.ArgumentList.Add("series-s");
+        }
+        var budget = V("LP_BUDGET") is { Length: > 0 } chosen && chosen.All(char.IsAsciiDigit) ? chosen
+            : videoMemory > 0 && videoMemory < 10UL << 30 ? (FrameGenOn(DataDir) ? "2500" : "3000") : "";
+        if (budget.Length > 0)
+        {
+            psi.ArgumentList.Add("--stream-budget");
+            psi.ArgumentList.Add(budget);
+        }
+        psi.ArgumentList.Add("--");
+        if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
+        return psi;
+    }
+
     /// <summary>O nome da variável neste port: LARP_X, CLANCY_X no Clancy ou KOVAK_X no Project Kovak (para o que o launcher põe depois do PlayInfo).</summary>
-    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : "LARP_") + name;
+    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : Yotikz ? "YOTIKZ_" : "LARP_") + name;
 
     /// <summary>
     /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
@@ -678,7 +774,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && !Yotikz && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -757,7 +853,7 @@ public sealed class LarpPort
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
     public int? HeapWanted(IReadOnlyDictionary<string, string> o) =>
-        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka && !Yotikz ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O README do Clancy: 2048 MB em toda placa NVIDIA (o padrão do driver, 512, dá "Device Lost"). null = outra placa ou "não mexer".</summary>
     public static int? ClancyHeap(string choice)
@@ -784,7 +880,7 @@ public sealed class LarpPort
     /// gravado, 1 falhou, 2 precisa de administrador, 3 nada a fazer. Com <paramref name="elevated"/>, o Windows pede a
     /// permissão (UAC); null = recusou no UAC ou não abriu.
     /// </summary>
-    public static async Task<int?> VodkaProfileAsync(string exe, bool elevated)
+    public static async Task<int?> VodkaProfileAsync(string exe, bool elevated, string port = Larp.VodkaKey)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -795,7 +891,7 @@ public sealed class LarpPort
             Arguments = "nvprofile",
         };
         if (elevated) psi.Verb = "runas";
-        else PortEnv.Clean(psi, Larp.VodkaKey);
+        else PortEnv.Clean(psi, port);
         Process? p;
         try { p = await Task.Run(() => Process.Start(psi)); }
         catch (Win32Exception) { return null; } // recusou no UAC (1223) ou o Windows não abriu
@@ -936,6 +1032,10 @@ public static class Larp
     /// <summary>O Project Kovak (github.com/wagnur/Project-Kovak), guardado pelo backup-kovak.yml com os runtimes.</summary>
     public const string KovakKey = "kovak";
     public const string KovakExeName = "kovak.exe";
+    /// <summary>O Yotikz (github.com/Kosko4578/yotikz), guardado pelo backup-yotikz.yml com o DLSS, o Streamline e o FSR.</summary>
+    public const string YotikzKey = "yotikz";
+    /// <summary>A camada (bin\yotikz.exe), não o app deles (Yotikz.exe na raiz do zip, que o backup tira).</summary>
+    public const string YotikzExeName = "yotikz.exe";
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
@@ -968,15 +1068,16 @@ public static class Larp
     public static readonly LarpPort VodkaRdnaPort = new() { Key = VodkaRdnaKey, Folder = "vodka-rdna", Name = "VODKA RDNA", Nvidia = false, Vodka = true };
     public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
+    public static readonly LarpPort YotikzPort = new() { Key = YotikzKey, Folder = "yotikz", Name = "Yotikz", Nvidia = true, Yotikz = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
     public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
-                                             VodkaRdnaPort, KovakPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
+                                             VodkaRdnaPort, KovakPort, YotikzPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -988,6 +1089,7 @@ public static class Larp
         WhiskeyKey => WhiskeyPort,
         VodkaRdnaKey => VodkaRdnaPort,
         KovakKey => KovakPort,
+        YotikzKey => YotikzPort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1386,6 +1488,96 @@ public static class Larp
     /// deles abre, o controle de PlayStation pelo SDL como a opção "PlayStation input: SDL" deles (KOVAK_DUALSENSE=auto e
     /// KOVAK_DS_SDL=1) e o cursor do mouse escondido enquanto se joga no controle (KOVAK_HIDE_PAD_CURSOR, do runtime.md deles).
     /// </summary>
+    /// <summary>
+    /// O preset MEDIUM do app do Yotikz (system.rs, Preset::for_pc): até 9 GB de memória de vídeo ou até 20 GB de RAM, ou
+    /// sem saber (o PC não lido conta como o menor). Uma placa vendida como 8 GB mostra uns 8.000 MB; 16 GB de RAM, uns 15,5.
+    /// </summary>
+    public static bool YotikzMedium(ulong videoMemory, ulong? ramGb) => videoMemory <= 9UL << 30 || ramGb is not > 20;
+
+    /// <summary>Os tamanhos de saída que o Yotikz aceita (options.rs, RESOLUTIONS), com os ultrawide.</summary>
+    public static readonly string[] YotikzResolutions = ["3840x2160", "2560x1440", "1920x1080", "1664x936", "1280x720", "5120x1440", "3840x1600", "3440x1440", "2560x1080"];
+
+    /// <summary>O settings.ini do MEDIUM (system.rs, MEDIUM_SETTINGS): o que segurou 30 FPS numa RTX 4060 de 8 GB com 15 GB de RAM.</summary>
+    public const string YotikzMediumSettings = "; Written by the launcher for a PC with 8 GB of video memory or 16 GB of RAM. The menu in the\n"
+        + "; game (F10) changes any of it and adds the other options here.\n[untested]\ndirectional_shadow_quality = low\nmirror_quality = low\ntexture_quality = low\n";
+
+    /// <summary>O bindings.ini do pacote do Yotikz (play.rs, DEFAULT_BINDINGS): o teclado e mouse do Darner. O F10 muda.</summary>
+    public const string YotikzBindings = """
+        # Edit while the game is closed, or save for your next launch.
+        # Multiple keys for one button are separated by commas. Mouse1 = left, Mouse2 = right.
+        # A-Z, 0-9, named keys below, or Windows virtual key codes such as 0xA2.
+        # WheelUp and WheelDown are the mouse wheel: each notch is one short press (about 70 ms,
+        # 40 ms apart when queued), e.g. "DpadUp = Up, WheelUp". Bound to nothing by default.
+        # Sensitivity is stick deflection per cursor pixel over an 8 ms polling interval.
+        # LookUp, LookDown, LookLeft and LookRight push the right stick from keys (the mouse still
+        # looks), e.g. "LookUp = I". Bound to nothing by default.
+        Sensitivity = 0.135
+        # NativeAim = 1 aims 1:1 through the game's own camera (raw mouse, no stick acceleration);
+        # 0 uses the right stick as above. AimSensitivity is radians per mouse count (0.00005 to 0.05).
+        # InvertY = 1 swaps up and down for the 1:1 aim.
+        NativeAim = 1
+        AimSensitivity = 0.0015
+        InvertY = 0
+        # MenuMouse = 1 shows the cursor on the game's menus and map: hover selects, left click = A,
+        # right click = B, wheel = up/down; on the map drag to pan, wheel zooms, click sets a waypoint.
+        MenuMouse = 1
+        MoveUp = W
+        MoveDown = S
+        MoveLeft = A
+        MoveRight = D
+        # Sprint: held while moving, sprints as SprintMode says: click (LS clicked once as you start
+        # moving), hold (LS held in), tap (A tapped over and over) or holda (A held).
+        Sprint = Shift
+        SprintMode = click
+        RT = Mouse1
+        LT = Mouse2
+        A = Enter
+        B = R, Backspace
+        X = Space
+        Y = F
+        LB = Tab
+        RB = Q
+        LS = Ctrl
+        RS = Mouse3
+        Menu = Esc
+        View = V
+        DpadUp = Up
+        DpadDown = Down
+        DpadLeft = Left
+        DpadRight = Right
+
+        """;
+
+    /// <summary>
+    /// As do Yotikz: as do options.ini do app deles (options.rs), menos as que o F10 do jogo já tem (DLSS, FSR, geração
+    /// de quadros) e as compras do jogo (YOTIKZ_OWNED). Vazio = o que o app deles faz.
+    /// </summary>
+    public static readonly VictoryOption[] YotikzOptions =
+    [
+        new("LP_CONSOLE", "Perfil do console", "O Series S pede menos da placa (menos memória de vídeo); o Series X tem mais detalhe. No automático, como o app do Yotikz: Series S, 1080p e 30 FPS com até 9 GB de memória de vídeo ou até 20 GB de RAM, e as sombras, os reflexos e as texturas no baixo na primeira vez; Series X com mais.",
+            [("", "Automático (pela placa e pela RAM)"), ("s", "Series S (mais leve)"), ("x", "Series X")], Section: "IMAGEM"),
+        new("LP_RES", "Tamanho da imagem", "O tamanho em que o jogo desenha a tela. No automático: 1920x1080 no Series S do automático e o do próprio jogo nos outros. Tem os ultrawide.",
+            [("", "Automático"), ("3840x2160", "3840x2160 (4K)"), ("2560x1440", "2560x1440"), ("1920x1080", "1920x1080"), ("1664x936", "1664x936"), ("1280x720", "1280x720"),
+             ("5120x1440", "5120x1440 (32:9)"), ("3840x1600", "3840x1600 (21:9)"), ("3440x1440", "3440x1440 (21:9)"), ("2560x1080", "2560x1080 (21:9)")]),
+        new("LP_WINDOW", "Tela cheia", "Tela cheia sem borda desde o começo. Alt+Enter troca dentro do jogo, nos dois.", [("", "Tela cheia (padrão)"), ("window", "Janela")]),
+        new("LP_RT", "Ray tracing", "A luz, as sombras e os reflexos do próprio jogo, pela placa. Desligue numa placa em que o ray tracing trava: esses efeitos deixam de ser desenhados.",
+            [("", "Ligado (padrão)"), ("0", "Desligado")]),
+        new("LP_FPS", "Limite de FPS", "Um limite que o PC sempre alcança deixa o ritmo mais estável. O 50 fica entre os do jogo (o Yotikz segura no relógio dele). No automático: 30 no Series S do automático e 60 nos outros.",
+            [("", "Automático"), ("60", "60"), ("50", "50"), ("40", "40"), ("30", "30")], Section: "DESEMPENHO"),
+        new("LP_BUDGET", "Memória para texturas", "Quanto da memória da placa o jogo usa para texturas e geometria. No automático, como o app do Yotikz: 3000 MB numa placa de menos de 10 GB (2500 com a geração de quadros ligada no F10) e o do jogo nas maiores. Se a memória enche e o jogo trava, baixe.",
+            [("", "Automático"), ("1500", "1500 MB"), ("2000", "2000 MB"), ("2500", "2500 MB"), ("3000", "3000 MB"), ("3500", "3500 MB"), ("4000", "4000 MB"), ("5000", "5000 MB"), ("6000", "6000 MB")]),
+        new("LP_FASTMATH", "Contas rápidas nos shaders", "Os shaders traduzidos usam a conta da própria placa em vez da do console: mais rápido a cada passo, com um ou outro detalhe diferente.",
+            [("", "Desligado (padrão)"), ("1", "Um pouco"), ("2", "Tudo")]),
+        new("LP_SHADERWAIT", "Espera dos shaders no começo", "No padrão, o jogo espera todos os shaders que pede antes de começar (o começo demora, mas nada é montado jogando). \"Só os da tela\" começa antes e monta o resto enquanto você joga (pode engasgar no começo).",
+            [("", "Todos (padrão)"), ("needed", "Só os da tela")]),
+        new("LP_MNK", "Teclado e mouse", "O teclado e mouse do Yotikz (o do Darner), com mira 1:1 e o cursor nos menus e no mapa. As teclas ficam no bindings.ini da pasta do Yotikz (PASTAS).",
+            [("", "Ligado (padrão)"), ("off", "Desligado (só controle)")], Section: "CONTROLES"),
+        new("LP_INTRO", "Vídeo de abertura", "O vídeo do começo do jogo. Pular economiza uns segundos.", [("", "Pular (padrão)"), ("1", "Mostrar")], Section: "JOGO"),
+        new("LP_OVERLAY", "Painel de desempenho", "O painel do Yotikz (F9) aberto desde o começo, com o FPS e o tempo de cada quadro.", OffDefault),
+        new("LP_AMDCOMPAT", "Compatibilidade AMD", "Só nas Radeon: os shaders montados como para a NVIDIA (ondas de 32), com que o compilador da AMD não trava. Desligado, usa as ondas de 64 da AMD.",
+            [("", "Ligado (padrão)"), ("off", "Desligado")], Section: "PLACA AMD"),
+    ];
+
     public static readonly VictoryOption[] KovakOptions = Assemble(
         [.. VodkaOptions,
          VodkaBase.First(o => o.Var == "LP_CONSOLE") with

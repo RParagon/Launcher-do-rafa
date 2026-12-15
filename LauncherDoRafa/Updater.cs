@@ -813,6 +813,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Kovak(Config c) =>
         new(c.KovakOwner, c.KovakRepo, c.KovakAssetName, LauncherDoRafa.Larp.KovakExeName, c.KovakMirrorTagPrefix, LauncherDoRafa.Larp.KovakPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Yotikz fica em &lt;pasta do jogo&gt;\yotikz (o zip traz bin\yotikz.exe com o DLSS, o Streamline e o FSR em bin\).</summary>
+    public static PortSource Yotikz(Config c) =>
+        new(c.YotikzOwner, c.YotikzRepo, c.YotikzAssetName, LauncherDoRafa.Larp.YotikzExeName, c.YotikzMirrorTagPrefix, LauncherDoRafa.Larp.YotikzPort.Folder) { MirrorOnly = true };
+
     /// <summary>O Port Gellhorn fica em &lt;pasta do jogo&gt;\port-gellhorn (o zip traz o larp.exe na raiz, com fsr, shader-replace, presets e D3D12 ao lado).</summary>
     public static PortSource Gellhorn(Config c) =>
         new(c.GellhornOwner, c.GellhornRepo, c.GellhornAssetName, LauncherDoRafa.Larp.ExeName, c.GellhornMirrorTagPrefix, LauncherDoRafa.Larp.GellhornPort.Folder) { MirrorOnly = true };

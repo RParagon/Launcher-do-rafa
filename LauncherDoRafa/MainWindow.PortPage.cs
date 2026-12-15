@@ -78,6 +78,8 @@ public partial class MainWindow
             T("O VODKA RDNA, do VGLALALA: o VODKA feito para rodar nas placas Radeon (no VODKA original, a Radeon cai montando os shaders), com FSR e ray tracing em hardware. Ainda no começo: o autor testou numa RX 7900 XTX; nas RX 6000 e 9000 pode precisar de mais trabalho. A primeira partida demora (10 a 25 minutos montando os shaders), e se o driver reiniciar a placa nela, é só abrir de novo. O launcher instala do backup guardado aqui, já com os shaders do VODKA e os runtimes (D3D12, FSR e SDL3)."), "#E0457B"),
         Larp.KovakKey => new(Larp.KovakKey, "Project Kovak", _cfg.KovakOwner, _cfg.KovakRepo, "GPL-3.0-or-later", ["NVIDIA RTX", "DLSS", "Ray tracing", "Ultrawide", T("NOVO")],
             T("O Project Kovak, do wagnur: o VODKA reorganizado e renomeado (kovak.exe), com teclado e mouse próprio (mira 1:1 e teclas no F10 > Controles), o VI-Ultrawide embutido, câmera em primeira pessoa (F7) e uma pasta de mods ao lado dele. DLSS, geração de quadros, o menu F10 e o painel F9 como no VODKA. Testado nas NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) ainda é experimental. Pede processador com AVX2. O launcher instala do backup guardado aqui, já com os runtimes (D3D12, DLSS, FSR, Streamline e SDL3)."), "#8CFF00"),
+        Larp.YotikzKey => new(Larp.YotikzKey, "Yotikz", _cfg.YotikzOwner, _cfg.YotikzRepo, "GPL-3.0-or-later", ["NVIDIA", "AMD", "8 GB", "DLSS", "FSR", T("NOVO")],
+            T("O Yotikz, do yotikz_0: um fork do larp feito para placas de 8 GB e PCs de 16 GB, com o teclado e mouse do Darner (mira 1:1 e o cursor nos menus e no mapa). Roda nas NVIDIA e nas AMD (as Radeon com um ajuste de compatibilidade já ligado). Na primeira vez, o launcher faz como o app deles: com até 9 GB de memória de vídeo ou 16 GB de RAM, abre no Series S, em 1080p e 30 FPS, com sombras, reflexos e texturas no baixo (tudo muda em CONFIGURAR e no F10). A primeira partida demora (15 a 30 minutos montando os shaders). Não tem mods. O launcher instala do backup guardado aqui, já com o DLSS, o Streamline e o FSR."), "#4FD1FF"),
         Larp.GellhornKey => new(Larp.GellhornKey, "Port Gellhorn", _cfg.GellhornOwner, _cfg.GellhornRepo, "GPL-3.0", ["AMD", "8 GB", "FSR", T("PC FRACO"), T("NOVO")],
             T("O Port Gellhorn, do luannzin: o larp AMD (v1.2.3-amd.2) com um patch próprio e um preset medido num PC fraco (Radeon RX 7600 de 8 GB, Xeon antigo, 16 GB de RAM). Junta correções de outros forks do larp para processadores Intel e para o envio de quadros, abre no Series S com FSR e guarda o resto no menu F10. Para placas AMD de 8 GB; numa RX 7600, entram também os ajustes só dela. O launcher instala do backup guardado aqui, já com o D3D12 da Microsoft."), "#5FB3A1"),
         Larp.Coop4Key => new(Larp.Coop4Key, "4 Players Co-op", _cfg.Coop4Owner, _cfg.Coop4Repo, "GPL-3.0-or-later", [T("MESMA TELA"), T("2 A 4 JOGADORES"), "Parsec", T("NOVO")],
@@ -104,7 +106,7 @@ public partial class MainWindow
 
     /// <summary>Todos os ports do launcher (o mod menu não vale para o mandy, que tem o trainer dele no F4).</summary>
     /// <summary>Os ports de Windows (no Linux não abrem: são programas de Windows).</summary>
-    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", Revive.Key, OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
+    private static readonly string[] WindowsPorts = ["nvidia", "amd", "sixmoon", Donnie.Key, Donnie.AmdKey, Darner.Key, "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", Revive.Key, OldWolf.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.YotikzKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Larp.AlphaKey, Larp.AlphaAmdKey, Bogdy.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey];
 
     /// <summary>
     /// Ports que saíram do launcher (pedido do Rafa, 08/12: quase ninguém jogava; partidas em 14 dias, abertos agora):
@@ -144,7 +146,7 @@ public partial class MainWindow
     /// <summary>As artes do redesign (beta): p01..p79, do projeto "Grand Theft Auto VI" de Luigi Brescacin (Behance),
     /// usadas com a permissão do autor. As 36 primeiras são dos ports; as outras, das telas e dos atalhos.</summary>
     private static readonly string[] PortArtFiles = Enumerable.Range(1, 79).Select(i => "p" + i.ToString("00")).ToArray();
-    private const int PortArtCount = 36;
+    private const int PortArtCount = 37; // uma a mais a cada port novo no fim da PortArtOrder (o 37º: o Yotikz, com a p37)
     /// <summary>A arte de um port pela chave dele: o Victory NVIDIA fica com a primeira; os outros, cada um com a sua,
     /// sem repetir (a mesma chave dá sempre a mesma arte, na página, na lista e na biblioteca).</summary>
     /// <summary>
@@ -237,7 +239,7 @@ public partial class MainWindow
         var buttons = new (Button B, string Port)[]
         {
             (VendorNvidiaBtn, "nvidia"), (VendorSixmoonBtn, "sixmoon"), (VendorDonnieBtn, Donnie.Key), (VendorDarnerBtn, Darner.Key), (VendorFoxhoundBtn, "foxhound"),
-            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorReviveBtn, Revive.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorClancyBtn, Larp.ClancyKey), (VendorGellhornBtn, Larp.GellhornKey), (VendorSherexBtn, Larp.SherexKey), (VendorWhiskeyBtn, Larp.WhiskeyKey), (VendorVodkaRdnaBtn, Larp.VodkaRdnaKey), (VendorKovakBtn, Larp.KovakKey), (VendorCoop4Btn, Larp.Coop4Key), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"), (VendorLarpXmemBtn, LarpXmem.Key),
+            (VendorAmdBtn, "amd"), (VendorVamdBtn, "vamd"), (VendorCoolFoxBtn, "coolfox"), (VendorMandyBtn, "mandy"), (VendorJaxeNvBtn, JaxeNvidia.Key), (VendorScarlettBtn, "scarlett"), (VendorReVictoryBtn, "revictory"), (VendorOldWolfBtn, OldWolf.Key), (VendorBelobugBtn, Belobug.Key), (VendorReviveBtn, Revive.Key), (VendorBogdyBtn, Bogdy.Key), (VendorLarpBtn, Larp.Key), (VendorLarpAmdBtn, Larp.AmdKey), (VendorLarpIceBtn, Larp.IceKey), (VendorLarpDilihBtn, Larp.DilihKey), (VendorVodkaBtn, Larp.VodkaKey), (VendorClancyBtn, Larp.ClancyKey), (VendorGellhornBtn, Larp.GellhornKey), (VendorSherexBtn, Larp.SherexKey), (VendorWhiskeyBtn, Larp.WhiskeyKey), (VendorVodkaRdnaBtn, Larp.VodkaRdnaKey), (VendorKovakBtn, Larp.KovakKey), (VendorYotikzBtn, Larp.YotikzKey), (VendorCoop4Btn, Larp.Coop4Key), (VendorSixmoon3Btn, Larp.Sixmoon3Key), (VendorAlphaBtn, Larp.AlphaKey), (VendorSandBarBtn, SandBar.Key), (VendorMiniViBtn, MiniVi.Key), (VendorTuringBtn, Turing.Key), (VendorLeilaBtn, Leila.Key), (VendorWhipAmdBtn, Whiplash.AmdKey), (VendorWhipNvBtn, Whiplash.NvidiaKey), (VendorXmemBtn, "xmem"), (VendorLarpXmemBtn, LarpXmem.Key),
         };
         foreach (var (b, port) in buttons)
         {
@@ -463,12 +465,13 @@ public partial class MainWindow
     /// (na 4.5.1 o ReVIve deu ao VODKA a arte do larp DILIH). Até o xmem/LarpXmem é a ordem da 4.5.0, a das capas de sempre.
     /// </summary>
     public static readonly string[] PortArtOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key,
-        Revive.Key, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey];
+        Revive.Key, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.YotikzKey];
     /// <summary>A posição fixa do port na PortArtOrder (-1 se não está nela).</summary>
     public static int StableArtIndex(string port) => Array.IndexOf(PortArtOrder, port);
     public static string PortArtFileFor(string key) => PortArtFile(key);
+    public static bool IsWindowsPort(string key) => WindowsPorts.Contains(key);
 
-    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", Revive.Key, OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
+    private static readonly string[] DefaultPortOrder = [Donnie.Key, Donnie.AmdKey, Larp.AlphaKey, Larp.AlphaAmdKey, "nvidia", Darner.Key, "sixmoon", "foxhound", "amd", "vamd", "coolfox", "mandy", JaxeNvidia.Key, "scarlett", "revictory", Revive.Key, OldWolf.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.VodkaKey, Larp.ClancyKey, Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.YotikzKey, Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, Bogdy.Key, SandBar.Key, MiniVi.Key, Turing.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
 
     /// <summary>
     /// Os ports do mais estável para o menos (a parte das partidas que caiu ou não abriu, 14 dias, de quem joga pelo

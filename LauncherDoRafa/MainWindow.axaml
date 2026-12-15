@@ -1372,6 +1372,7 @@
                 <Button x:Name="VendorWhiskeyBtn" Classes="vendor portrow" Content="Whiskey"/>
                 <Button x:Name="VendorVodkaRdnaBtn" Classes="vendor portrow" Content="VODKA RDNA"/>
                 <Button x:Name="VendorKovakBtn" Classes="vendor portrow" Content="Project Kovak"/>
+                <Button x:Name="VendorYotikzBtn" Classes="vendor portrow" Content="Yotikz"/>
                 <Button x:Name="VendorCoop4Btn" Classes="vendor portrow" Content="4 Players Co-op"/>
                 <Button x:Name="VendorSixmoon3Btn" Classes="vendor portrow" Content="sixmoon 3"/>
                 <Button x:Name="VendorSandBarBtn" Classes="vendor portrow" Content="SANDBAR"/>

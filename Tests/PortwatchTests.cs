@@ -636,6 +636,57 @@ static class PortwatchTests
         check(kvsrc.MirrorOnly && kvsrc.SubDir == "kovak" && kvsrc.ExeName == "kovak.exe" && kvsrc.MirrorPrefix == "kovak-" && new Config().KovakOwner == "wagnur"
               && new Config().KovakRepo == "Project-Kovak", "Project Kovak: installs from its own backups");
 
+        // Yotikz (Kosko4578/yotikz): fork do larp com YOTIKZ_* próprias (não um larp renomeado); abre como o Yotikz.exe deles (play.rs)
+        var yz = Larp.Of(Larp.YotikzKey);
+        check(Larp.Is(Larp.YotikzKey) && yz == Larp.YotikzPort && yz.Yotikz && !yz.Vodka && yz.ExeFile == "yotikz.exe" && Path.GetFileName(yz.DefaultHome) == "yotikz"
+              && yz.Options == Larp.YotikzOptions && yz.Var("SHADER_REPLACE") == "YOTIKZ_SHADER_REPLACE" && !TrueKeys.Ports.Contains(Larp.YotikzKey)
+              && !ModMenu.Ports.Contains(Larp.YotikzKey) && PortWatch.LauncherPort("yotikz", "amd") == Larp.YotikzKey && MainWindow.IsWindowsPort(Larp.YotikzKey),
+              "Yotikz: its own larp-family port, bin\\yotikz.exe, %LOCALAPPDATA%\\yotikz, no truekeys and no mods, in the RANKING");
+        Put(game, "yotikz/Yotikz.exe", "app");
+        Put(game, "yotikz/bin/yotikz.exe", "x");
+        var yzexe = Path.Combine(game, "yotikz", "bin", "yotikz.exe");
+        check(yz.Exe(game, null) == yzexe && yz.Exe(game, Path.Combine("yotikz", "Yotikz.exe")) == yzexe, "Yotikz: the layer in bin\\, never their app at the root");
+        check(Larp.YotikzMedium(8UL << 30, 32) && Larp.YotikzMedium(12UL << 30, 16) && Larp.YotikzMedium(0, null) && !Larp.YotikzMedium(12UL << 30, 32),
+              "Yotikz: MEDIUM up to 9 GB of video memory or 20 GB of RAM, as their app");
+        Directory.CreateDirectory(yz.DataDir);
+        var yzIni = Path.Combine(yz.DataDir, SaveBackups.TitleFolderFor(game), "settings.ini");
+        if (File.Exists(yzIni)) File.Delete(yzIni); // o de uma rodada antes
+        var yzMed = yz.YotikzInfo(yzexe, game, new Dictionary<string, string>(), 8UL << 30, 16, amd: false);
+        var yzEnv = yzMed.Environment.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!);
+        check(yzMed.ArgumentList.SequenceEqual(["run", Path.Combine(game, "game_scarlett_master.exe"), "--execute", "--console", "series-s", "--stream-budget", "3000", "--", "-skipToIIS"])
+              && yzMed.WorkingDirectory == Path.Combine(game, "yotikz"),
+              "Yotikz: an 8 GB card, as their app: run <game> --execute --console series-s --stream-budget 3000 -- -skipToIIS, from the package folder");
+        check(yzEnv["YOTIKZ_CACHE_DIR"] == yz.CacheDir && yzEnv["YOTIKZ_DATA_DIR"] == yz.DataDir && yzEnv["YOTIKZ_FRAME_RATE"] == "30" && !yzEnv.ContainsKey("YOTIKZ_FRAME_CAP")
+              && yzEnv["YOTIKZ_RESOLUTION"] == "1920x1080" && yzEnv["YOTIKZ_DLSS_PATH"] == Path.Combine(game, "yotikz", "bin", "dlss")
+              && yzEnv["YOTIKZ_FSR_PATH"] == Path.Combine(game, "yotikz", "bin", "fsr") && yzEnv["YOTIKZ_FULLSCREEN"] == "1"
+              && yzEnv["YOTIKZ_MNK_BINDINGS"] == Path.Combine(yz.Home, "bindings.ini") && File.ReadAllText(yzEnv["YOTIKZ_MNK_BINDINGS"]).Contains("NativeAim = 1")
+              && !yzEnv.ContainsKey("YOTIKZ_HOST_MAX_WAVE") && !yzEnv.ContainsKey("YOTIKZ_OWNED") && !yzEnv.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal)),
+              "Yotikz: MEDIUM's 30 fps and 1920x1080, its folders, DLSS and FSR in bin\\, their bindings, no LARP_*");
+        check(File.Exists(yzIni) && File.ReadAllText(yzIni).Contains("texture_quality = low"), "Yotikz: MEDIUM writes their low shadows, mirrors and textures (a new settings.ini)");
+        File.WriteAllText(yzIni, "[picture]\nresolution = 2560x1440\n");
+        var yzHigh = yz.YotikzInfo(yzexe, game, new Dictionary<string, string> { ["LP_FPS"] = "50", ["LP_RT"] = "0", ["LP_MNK"] = "off", ["LP_WINDOW"] = "window",
+            ["LP_FASTMATH"] = "2", ["LP_SHADERWAIT"] = "needed", ["LP_INTRO"] = "1", ["LP_RES"] = "3440x1440" }, 16UL << 30, 32, amd: true);
+        var yzHEnv = yzHigh.Environment.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!);
+        check(yzHigh.ArgumentList.SequenceEqual(["run", Path.Combine(game, "game_scarlett_master.exe"), "--execute", "--"]) && File.ReadAllText(yzIni).Contains("2560x1440")
+              && yzHEnv["YOTIKZ_FRAME_RATE"] == "60" && yzHEnv["YOTIKZ_FRAME_CAP"] == "50" && yzHEnv["YOTIKZ_RAY_TRACING"] == "0" && !yzHEnv.ContainsKey("YOTIKZ_MNK_BINDINGS")
+              && !yzHEnv.ContainsKey("YOTIKZ_FULLSCREEN") && yzHEnv["YOTIKZ_FAST_MATH"] == "2" && yzHEnv["YOTIKZ_SHADER_WAIT"] == "needed" && yzHEnv["YOTIKZ_RESOLUTION"] == "3440x1440"
+              && yzHEnv["YOTIKZ_HOST_MAX_WAVE"] == "32" && yzHEnv["YOTIKZ_D3D12_DRED"] == "1",
+              "Yotikz: a 16 GB Radeon: Series X, the 50 cap over the game's 60, the choices, AMD compatibility and device-removed data; the settings.ini kept");
+        var yzS = yz.YotikzInfo(yzexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_BUDGET"] = "2000", ["LP_AMDCOMPAT"] = "off" }, 16UL << 30, 32, amd: true);
+        check(yzS.ArgumentList.SkipWhile(a => a != "--console").Skip(1).FirstOrDefault() == "series-s" && yzS.ArgumentList.SkipWhile(a => a != "--stream-budget").Skip(1).FirstOrDefault() == "2000"
+              && !yzS.Environment.ContainsKey("YOTIKZ_HOST_MAX_WAVE") && !yzS.Environment.ContainsKey("YOTIKZ_RESOLUTION") && yzS.Environment["YOTIKZ_FRAME_RATE"] == "60",
+              "Yotikz: Series S and the budget when chosen; AMD compatibility off when chosen");
+        var yzClean = new System.Diagnostics.ProcessStartInfo("x");
+        yzClean.Environment["YOTIKZ_RAY_TRACING"] = "0";
+        yzClean.Environment["YOTIKZ_LOG"] = "debug";
+        yzClean.Environment["LARP_RT"] = "off";
+        PortEnv.Clean(yzClean, Larp.YotikzKey);
+        check(!yzClean.Environment.ContainsKey("YOTIKZ_RAY_TRACING") && yzClean.Environment["YOTIKZ_LOG"] == "debug" && !yzClean.Environment.ContainsKey("LARP_RT"),
+              "Yotikz: from the Windows environment only their measuring switches stay (play.rs MEASURES)");
+        var yzsrc = PortSource.Yotikz(new Config());
+        check(yzsrc.MirrorOnly && yzsrc.SubDir == "yotikz" && yzsrc.ExeName == "yotikz.exe" && yzsrc.MirrorPrefix == "yotikz-" && new Config().YotikzOwner == "Kosko4578"
+              && new Config().YotikzRepo == "yotikz", "Yotikz: installs from its own backups");
+
         // Port Gellhorn (luannzin/port-gellhorn): o larp.exe na raiz, com o preset do pacote, como o play.rs deles
         var gh = Larp.Of(Larp.GellhornKey);
         check(Larp.Is(Larp.GellhornKey) && gh == Larp.GellhornPort && gh.Gellhorn && !gh.Nvidia && gh.ExeFile == "larp.exe" && Path.GetFileName(gh.DefaultHome) == "port-gellhorn",

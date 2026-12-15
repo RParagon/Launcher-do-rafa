@@ -172,6 +172,7 @@
  },
  {
   "key": "vodkardna",
+  "pw": "VGLALALA/vodka-rdna",
   "name": "VODKA RDNA",
   "by": "VGLALALA",
   "url": "https://github.com/VGLALALA/vodka-rdna",
@@ -188,6 +189,7 @@
  },
  {
   "key": "kovak",
+  "pw": "wagnur/Project-Kovak",
   "name": "Project Kovak",
   "by": "wagnur",
   "url": "https://github.com/wagnur/Project-Kovak",
@@ -204,7 +206,27 @@
   "group": "main"
  },
  {
+  "key": "yotikz",
+  "pw": "Kosko4578/yotikz",
+  "name": "Yotikz",
+  "by": "Kosko4578",
+  "url": "https://github.com/Kosko4578/yotikz",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "8 GB",
+   "DLSS",
+   "FSR"
+  ],
+  "desc": "O fork do larp feito para placas de 8 GB e PCs de 16 GB, com o teclado e mouse do Darner (mira 1:1 e cursor nos menus e no mapa). Roda nas NVIDIA e nas AMD; em PC mais fraco já abre no Series S, em 1080p e 30 FPS. É o mais bem avaliado do PortWatch.",
+  "color": "#4FD1FF",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
+  "pw": "VictoryX-dev/Revive",
   "name": "ReVIve",
   "by": "VictoryX-dev",
   "url": "https://github.com/VictoryX-dev/Revive",
@@ -223,6 +245,7 @@
  },
  {
   "key": "gellhorn",
+  "pw": "luannzin/port-gellhorn",
   "name": "Port Gellhorn",
   "by": "luannzin",
   "url": "https://github.com/luannzin/port-gellhorn",
@@ -377,6 +400,7 @@
  },
  {
   "key": "amd",
+  "pw": "crossducking/RAZDA4A-XEN",
   "name": "RAZDA4A XEN",
   "by": "crossducking",
   "url": "https://github.com/crossducking/RAZDA4A-XEN",

@@ -241,6 +241,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v0.8.0 vira kovak-v0.8.0).</summary>
     public string KovakMirrorTagPrefix { get; set; } = "kovak-";
 
+    // ---- Yotikz (Kosko4578/yotikz, fork do larp): o backup-yotikz.yml guarda aqui o pacote com o DLSS, o Streamline e o FSR
+    public string YotikzOwner { get; set; } = "Kosko4578";
+    public string YotikzRepo { get; set; } = "yotikz";
+    public string YotikzAssetName { get; set; } = "yotikz-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v2.7 vira yotikz-v2.7).</summary>
+    public string YotikzMirrorTagPrefix { get; set; } = "yotikz-";
+
     // ---- Port Gellhorn (luannzin/port-gellhorn, o larp AMD para PC fraco): o backup-gellhorn.yml guarda aqui o motor
     // deles (engine-v<versão>) com o D3D12 da Microsoft, que o zip deles não traz (o launcher deles baixa do nuget.org)
     public string GellhornOwner { get; set; } = "luannzin";
