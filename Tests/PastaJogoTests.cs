@@ -196,6 +196,11 @@ static class PastaJogoTests
         File.WriteAllText(exitLog, "INFO compiling\nLLVM ERROR: out of memory\n");
         check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_memoria", Fix: FixAction.VirtualMemory } llvm && llvm.Advice.Contains("30 GB") && llvm.Advice.Contains("Discord"),
             "Exit code only: the shader compiler out of memory");
+        // report #195: o Windows sem recursos (memória virtual pequena), centenas de leituras recusadas e o jogo fecha
+        File.WriteAllText(exitLog, "INFO loading\nWARN victory_hle::modules::dstorage: dstorage: a read of the file failed error=Não existem recursos de sistema suficientes para concluir o serviço solicitado. (os error 1450) offset=472907776 size=332882 done=0 tries=6\n[22:50:04] gta6: script heaps unreadable\n");
+        check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_recursos", Fix: FixAction.VirtualMemory } res && res.Advice.Contains("30 GB"),
+            "Exit code only: os error 1450 (no system resources) points to the virtual memory");
+        check(ErrorReports.Classify("Insufficient system resources exist to complete the requested service. (os error 1450)") is { Code: "sem_recursos" }, "os error 1450 in English too");
         File.WriteAllText(exitLog, "INFO fine\nINFO still fine\n");
         check(ErrorReports.Classify(exitOnly, exitLog) is null && ErrorReports.ExitOnlyCause(exitLog) is null, "Exit code only, nothing in the log: no guess");
         File.WriteAllText(exitLog, "INFO larp: the gpu supports shader model 6.5 and the game needs 6.6\n");

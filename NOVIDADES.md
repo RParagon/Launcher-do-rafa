@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- O jogo fechando com "os error 1450" (o Windows sem recursos, quase sempre a memória virtual pequena) agora é reconhecido: o aviso explica e tem o botão AJUSTAR A MEMÓRIA VIRTUAL.
+
 ## v4.5.21 · 16/12/2026
 
 - CORRIGIR OS ARQUIVOS agora conserta também os arquivos .rpf pelo torrent do jogo: confere pedaço por pedaço e baixa só o que está faltando ou estragado (um appdata0.rpf que falta são uns 16 MB). Nada é apagado e os outros arquivos não são mexidos.
