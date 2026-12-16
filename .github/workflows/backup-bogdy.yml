@@ -1,8 +1,13 @@
-# Backup do VIctory Bogdy (github.com/ByBogdy/victory-bogdy, port para placas Radeon RX 6000 ou mais novas): confere as
-# últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem:
+# Backup do VIctory Bogdy (port para placas Radeon RX 6000 ou mais novas): confere as últimas releases da origem e
+# guarda aqui uma cópia de cada pacote do Windows que ainda não tem:
 #   tag v1.5.0, victory-bogdy-v1.5.0-windows-x64-x86-64-v3.zip  ->  release "bogdy-v1.5.0", victory-bogdy-windows.zip
 # Só as tags "v<números>" da V1 em diante: as "v0.2.0-beta.*" são do motor antigo (outro jeito de abrir, e pedem um
 # arquivo à parte), e as "launcher-v*" são o launcher dele.
+#
+# Origem: o repositório saiu do GitHub (HTTP 451, depois da v2.4.0) e o autor seguiu no GTA HUB
+# (git.gtahub.st/ByBogdy/victory-bogdy, um Forgejo), onde o pacote vem em partes (.zip.001, .zip.002...) por causa do
+# limite de tamanho de lá. O workflow tenta o GitHub e, sem resposta, o GTA HUB: junta as partes na ordem, confere o
+# SHA-256 do SHA256SUMS.txt da release e guarda o zip inteiro com o mesmo nome de sempre (o launcher não muda nada).
 #
 # Cada backup leva o pacote, sem mudanças, e o código-fonte daquela tag (o repositório inteiro fica no
 # backup-codigo.yml). É GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
@@ -29,6 +34,7 @@ concurrency:
 
 env:
   UPSTREAM: ByBogdy/victory-bogdy
+  GTAHUB: ByBogdy/victory-bogdy # onde o autor publica desde que o repositório saiu do GitHub
   PREFIX: bogdy-
   PACKAGE: victory-bogdy-windows.zip
 
@@ -42,17 +48,33 @@ jobs:
           KEEP: ${{ inputs.manter }}
         run: |
           set -euo pipefail
-          if ! gh api "repos/$UPSTREAM/releases?per_page=30" > releases.json 2>upstream-err.txt; then
-            echo "::notice::O GitHub do victory-bogdy não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+          # colunas (vazio = "-", porque o read junta tabs seguidos): tag, pré-lançamento, nome do zip, tamanho, sha256, partes (endereços na ordem; "-" = baixar pelo gh), SHA256SUMS.txt
+          ZIPRE='^victory-bogdy-v[0-9.]+-windows-x64-[a-z0-9-]+[.]zip'
+          if gh api "repos/$UPSTREAM/releases?per_page=30" > releases.json 2>upstream-err.txt; then
+            export SOURCE=github REPO_URL="https://github.com/$UPSTREAM"
+            jq -r --arg re "$ZIPRE\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[1-9][0-9]*([.][0-9]+)+$")) | . as $r
+              | [.assets[] | select(.name | test($re))] | sort_by(.name | endswith("-znver2.zip")) | .[0] | select(. != null)
+              | [$r.tag_name, ($r.prerelease|tostring), .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:") | if . == "" then "-" else . end), "-", "-"] | @tsv' releases.json > assets.tsv
+          elif curl -fsS -m 60 --retry 3 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=30" > releases.json; then
+            echo "::notice::O GitHub do victory-bogdy não respondeu ($(tr -d '\n' < upstream-err.txt)); usando o GTA HUB ($GTAHUB)."
+            export SOURCE=gtahub REPO_URL="https://git.gtahub.st/$GTAHUB"
+            # o zip inteiro ou as partes dele (nome.zip.001, .002...), agrupadas pelo nome do zip
+            jq -r --arg re "$ZIPRE([.][0-9]{3})?\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[1-9][0-9]*([.][0-9]+)+$")) | . as $r
+              | ([.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url] | .[0] // "-") as $sums
+              | [.assets[] | select(.name | test($re))] | group_by(.name | sub("[.][0-9]{3}$"; ""))
+              | map({zip: (.[0].name | sub("[.][0-9]{3}$"; "")), parts: sort_by(.name), size: (map(.size) | add)})
+              | map(select((.parts | length) == 1 or (.parts | all(.name | test("[.][0-9]{3}$")))))
+              | sort_by(.zip | endswith("-znver2.zip")) | .[0] | select(. != null)
+              | [$r.tag_name, ($r.prerelease|tostring), .zip, (.size|tostring), "-", (.parts | map(.browser_download_url) | join(" ")), $sums] | @tsv' releases.json > assets.tsv
+          else
+            echo "::notice::Nem o GitHub ($(tr -d '\n' < upstream-err.txt)) nem o GTA HUB do victory-bogdy responderam. Os backups daqui continuam valendo."
             exit 0
           fi
-          jq -r '.[] | select(.draft | not) | select(.tag_name | test("^v[1-9][0-9]*([.][0-9]+)+$")) | . as $r
-            | [.assets[] | select(.name | test("^victory-bogdy-v[0-9.]+-windows-x64-[a-z0-9-]+[.]zip$"))] | sort_by(.name | endswith("-znver2.zip")) | .[0] | select(. != null)
-            | [$r.tag_name, ($r.prerelease|tostring), .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json > assets.tsv
           cat assets.tsv
 
           backup_one() {
-            tag="$1" pre="$2" name="$3" size="$4" sha="$5" mine="$PREFIX$1"
+            tag="$1" pre="$2" name="$3" size="$4" sha="$5" parts="$6" sums="$7" mine="$PREFIX$1"
+            if [ "$sha" = - ]; then sha=""; fi
             if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
               if [ "$had" != "$pre" ]; then
                 echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
@@ -63,7 +85,24 @@ jobs:
               return 0
             fi
             work=$(mktemp -d)
-            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            if [ "$parts" = - ]; then
+              gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            else
+              # as partes na ordem, emendadas no zip inteiro
+              : > "$work/$name"
+              for url in $parts; do
+                case "$url" in "https://git.gtahub.st/$GTAHUB/releases/download/$tag/"*) ;; *) echo "endereço estranho: $url"; return 1;; esac
+                curl -fsSL -m 1800 --retry 3 "$url" -o "$work/parte"
+                cat "$work/parte" >> "$work/$name"
+                rm -f "$work/parte"
+              done
+              if [ "$sums" != - ]; then
+                curl -fsSL -m 120 --retry 3 "$sums" -o "$work/sums.txt"
+                sha=$(awk -v n="$name" '{f=$2; sub(/^\*/, "", f)} f == n {print tolower($1); exit}' "$work/sums.txt")
+                rm -f "$work/sums.txt"
+              fi
+              if [ -z "$sha" ]; then echo "O SHA256SUMS.txt da $tag não traz o $name."; return 1; fi
+            fi
             got=$(stat -c %s "$work/$name")
             if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
             if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
@@ -75,12 +114,17 @@ jobs:
             have=$(unzip -p "$work/$name" victory-amd.exe | sha256sum | cut -d' ' -f1)
             if [ "$want" != "$have" ]; then echo "O victory-amd.exe do $name não confere com o build-info.json."; return 1; fi
             mv "$work/$name" "$work/$PACKAGE"
-            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            if [ "$SOURCE" = github ]; then
+              gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            else
+              curl -fsSL -m 600 --retry 3 "https://git.gtahub.st/$GTAHUB/archive/$tag.zip" -o "$work/$mine-source.zip"
+            fi
+            unzip -tq "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
             (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
             {
-              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
-              echo "> [VIctory Bogdy](https://github.com/$UPSTREAM), feito pelo Launcher do Rafa. O pacote é o"
-              echo "> \`$name\` deles, sem mudanças, com outro nome. É software livre sob a GPL-3.0-or-later; o código-fonte"
+              echo "> **Backup automático** da release [$tag]($REPO_URL/releases/tag/$tag) do"
+              echo "> [VIctory Bogdy]($REPO_URL), feito pelo Launcher do Rafa. O pacote é o"
+              echo "> \`$name\` deles, sem mudanças, com outro nome$([ "$parts" = - ] || echo ' (lá ele vem em partes; aqui, inteiro)'). É software livre sob a GPL-3.0-or-later; o código-fonte"
               echo "> desta versão está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
               echo
               echo "---"
@@ -95,8 +139,8 @@ jobs:
 
           export -f backup_one
           failed=0
-          while IFS=$'\t' read -r tag pre name size sha; do
-            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "${sha:-}" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          while IFS=$'\t' read -r tag pre name size sha parts sums; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "${sha:-}" "$parts" "$sums" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
           done < assets.tsv
 
           if [ -n "${KEEP:-}" ]; then

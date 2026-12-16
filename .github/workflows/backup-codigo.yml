@@ -44,38 +44,38 @@ jobs:
           - { port: victory-nvidia, url: 'https://github.com/trustno1-coder/VIctory-NVIDIA', alt: 'https://git.gtahub.st/github/trustno1-coder--VIctory-NVIDIA.git' }
           - { port: jaxe, url: 'https://github.com/eikkapine/jaxe', alt: 'https://git.gtahub.st/MrEikka/jaxe.git' } # VIctory AMD e jaxe NVIDIA (fora do GitHub desde 04/12/2026; o autor continua no gtahub)
           - { port: razda4a-xen, url: 'https://github.com/crossducking/RAZDA4A-XEN', alt: 'https://git.gtahub.st/github/crossducking--RAZDA4A-XEN.git' }
-          - { port: sixmoon, url: 'https://github.com/srmooon/sixmoon' }
-          - { port: foxhound, url: 'https://github.com/readmet3xt-lab/foxhound' }
-          - { port: cool-fox, url: 'https://github.com/DoubleGhosty/cool_fox' }
+          - { port: sixmoon, url: 'https://github.com/srmooon/sixmoon', alt: 'https://git.gtahub.st/github/srmooon--sixmoon.git' }
+          - { port: foxhound, url: 'https://github.com/readmet3xt-lab/foxhound', alt: 'https://git.gtahub.st/github/readmet3xt-lab--foxhound.git' }
+          - { port: cool-fox, url: 'https://github.com/DoubleGhosty/cool_fox', alt: 'https://git.gtahub.st/github/DoubleGhosty--cool_fox.git' }
           - { port: scarlettport, url: 'https://github.com/ZigZagBoi1/ScarlettPort' }
-          - { port: darner, url: 'https://github.com/tyr0nsur/Darner' } # o espelho do GitHub, de onde o launcher instala
+          - { port: darner, url: 'https://github.com/tyr0nsur/Darner', alt: 'https://git.gtahub.st/github/tyr0nsur--Darner.git' } # o espelho do GitHub, de onde o launcher instala
           - { port: darner-codeberg, url: 'https://codeberg.org/TrustNo1-Coder/Darner' } # a origem (404 desde 03/12/2026)
-          - { port: xmem, url: 'https://github.com/lobomfz/VIctory-xmem' }
+          - { port: xmem, url: 'https://github.com/lobomfz/VIctory-xmem', alt: 'https://git.gtahub.st/github/lobomfz--VIctory-xmem.git' }
           - { port: larp-xmem, url: 'https://git.gtahub.st/github/DekompileDisDih--larp-xmem.git' } # o larp para Linux (port "larpxmem"); fora do GitHub desde 09/12/2026, só a cópia do gtahub
-          - { port: leila, url: 'https://github.com/tshadofr/Leila' }
+          - { port: leila, url: 'https://github.com/tshadofr/Leila', alt: 'https://git.gtahub.st/github/tshadofr--Leila.git' }
           - { port: mandy, url: 'https://github.com/ProjectLeonida/mandy', alt: 'https://git.gtahub.st/github/clearfieldswimming.com--leonida--mandy.git' } # saiu do GitHub em 03/12/2026; a origem agora é clearfieldswimming.com (cópia no gtahub)
           - { port: mandy-leonida, url: 'https://git.gtahub.st/gtahub/git.leonida.now--leonida--mandy.git' } # a origem antiga em git.leonida.now (o gtahub mudou a cópia de "github/" para "gtahub/")
-          - { port: minivi, url: 'https://github.com/Androtim/MiniXS' } # o MiniVI mudou de nome para MiniXS
-          - { port: larp-iceboerg, url: 'https://github.com/iceboerg00/larp-amd' }
-          - { port: larp-dilih, url: 'https://github.com/RicerBoy/DropItLikeItsHot' }
+          - { port: minivi, url: 'https://github.com/Androtim/MiniXS', alt: 'https://git.gtahub.st/github/Androtim--MiniVI.git' } # o MiniVI mudou de nome para MiniXS
+          - { port: larp-iceboerg, url: 'https://github.com/iceboerg00/larp-amd', alt: 'https://git.gtahub.st/github/iceboerg00--larp-amd.git' }
+          - { port: larp-dilih, url: 'https://github.com/RicerBoy/DropItLikeItsHot', alt: 'https://git.gtahub.st/github/RicerBoy--DropItLikeItsHot.git' }
           - { port: vodka, url: 'https://github.com/skuza-oss/vodka', alt: 'https://git.gtahub.st/skuza/vodka.git' } # o README aponta o gtahub como espelho oficial
-          - { port: clancy, url: 'https://github.com/ka1qux/clancy-larp' }
-          - { port: port-gellhorn, url: 'https://github.com/luannzin/port-gellhorn' } # o larp AMD para PC fraco (port "gellhorn")
+          - { port: clancy, url: 'https://github.com/ka1qux/clancy-larp', alt: 'https://git.gtahub.st/github/ka1qux--clancy-larp.git' }
+          - { port: port-gellhorn, url: 'https://github.com/luannzin/port-gellhorn', alt: 'https://git.gtahub.st/github/luannzin--port-gellhorn.git' } # o larp AMD para PC fraco (port "gellhorn")
           - { port: revive, url: 'https://github.com/VictoryX-dev/Revive' } # o Project ReVIve, antes VictoryX (port "revive")
           - { port: sherex-amd, url: 'https://github.com/lyrio4148-code/Sherex-AMD' } # o motor do VODKA para Radeon (port "sherex")
-          - { port: vodka-rdna, url: 'https://github.com/VGLALALA/vodka-rdna' } # o VODKA para Radeon (port "vodkardna"; todos os branches e tags)
-          - { port: kovak, url: 'https://github.com/wagnur/Project-Kovak' } # o VODKA renomeado do wagnur (port "kovak"; todos os branches e tags)
+          - { port: vodka-rdna, url: 'https://github.com/VGLALALA/vodka-rdna', alt: 'https://git.gtahub.st/github/VGLALALA--vodka-rdna.git' } # o VODKA para Radeon (port "vodkardna"; todos os branches e tags)
+          - { port: kovak, url: 'https://github.com/wagnur/Project-Kovak', alt: 'https://git.gtahub.st/github/wagnur--Project-Kovak.git' } # o VODKA renomeado do wagnur (port "kovak"; todos os branches e tags)
           - { port: yotikz, url: 'https://github.com/Kosko4578/yotikz', alt: 'https://git.gtahub.st/github/Kosko4578--yotikz.git' } # o larp do Kosko4578 com app próprio (port "yotikz")
-          - { port: palmline, url: 'https://github.com/DismalWraps/Palmline' } # o larp renomeado do DismalWraps (port "palmline"; todos os branches e tags)
-          - { port: whiskey, url: 'https://github.com/nerofrizzy/Whiskey' } # o VODKA para 4K (port "whiskey"); o código de cada versão vai no whiskey-source.zip dos backups dele
+          - { port: palmline, url: 'https://github.com/DismalWraps/Palmline', alt: 'https://git.gtahub.st/github/DismalWraps--Palmline.git' } # o larp renomeado do DismalWraps (port "palmline"; todos os branches e tags)
+          - { port: whiskey, url: 'https://github.com/nerofrizzy/Whiskey', alt: 'https://git.gtahub.st/github/nerofrizzy--Whiskey.git' } # o VODKA para 4K (port "whiskey"); o código de cada versão vai no whiskey-source.zip dos backups dele
           - { port: 4playerscoop, url: 'https://github.com/vyksav/4PlayersCoop' } # o co-op na mesma tela (port "coop4")
-          - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy' }
-          - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580' }
-          - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory' }
-          - { port: sandbar, url: 'https://github.com/SandBar-developer/VIctory-SandBar' }
+          - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy', alt: 'https://git.gtahub.st/ByBogdy/victory-bogdy.git' }
+          - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580', alt: 'https://git.gtahub.st/github/bymsec--victory-rx580.git' }
+          - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory', alt: 'https://git.gtahub.st/github/ReTerryDavis--ReVIctory.git' }
+          - { port: sandbar, url: 'https://github.com/SandBar-developer/VIctory-SandBar', alt: 'https://git.gtahub.st/github/SandBar-developer--VIctory-SandBar.git' }
           - { port: turing, url: 'https://github.com/AirKyzzZ/VIctory-Turing' }
           - { port: donnie, url: 'https://github.com/RParagon/Donnie' } # o nosso port
-          - { port: sixm, url: 'https://github.com/traidy2222/sixm' } # o multiplayer da página SERVIDORES (o mod é do autor; o launcher baixa a release dele)
+          - { port: sixm, url: 'https://github.com/traidy2222/sixm', alt: 'https://git.gtahub.st/github/traidy2222--sixm.git' } # o multiplayer da página SERVIDORES (o mod é do autor; o launcher baixa a release dele)
     steps:
       - name: Copiar o repositório inteiro
         if: ${{ !inputs.port || inputs.port == matrix.port }}
