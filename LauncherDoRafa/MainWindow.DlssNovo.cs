@@ -24,7 +24,7 @@ public partial class MainWindow
         DlssSoonBadge.IsVisible = !on;
         DlssNovoCheck.IsEnabled = on;
         ToolTip.SetTip(DlssNovoCheck, on
-            ? T("Antes do JOGAR, o launcher troca o DLSS e a geração de quadros do port pela versão mais nova, baixada da NVIDIA (uns 66 MB, uma vez). O arquivo do port fica guardado: desligando, ele volta no próximo JOGAR. Se algum port der problema, desligue.")
+            ? T("Antes do JOGAR, o launcher troca o DLSS e a geração de quadros do port pela versão mais nova, baixada da NVIDIA (uns 66 MB, uma vez), nos ports que vêm com uma mais velha. O arquivo do port fica guardado: desligando, ele volta no próximo JOGAR. A imagem do DLSS 4.5 vem do modelo M ou L: escolha em CONFIGURAR › Modelo do DLSS, nos ports que têm. Se algum port der problema, desligue.")
             : T("Chega em breve, junto com o assistente de IA."));
     }
 

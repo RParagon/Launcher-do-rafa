@@ -940,8 +940,8 @@ public static partial class Tr
         ["Abrindo o jogo..."] = "در حال باز کردن بازی...",
         // DLSS mais novo (DlssUpdate.cs)
         ["DLSS mais novo da NVIDIA"] = "جدیدترین DLSS انویدیا",
-        ["Em todos os ports NVIDIA: imagem melhor do DLSS 4.5 (RTX)"] = "در همه پورت‌های انویدیا: تصویر بهتر DLSS 4.5 (RTX)",
-        ["Antes do JOGAR, o launcher troca o DLSS e a geração de quadros do port pela versão mais nova, baixada da NVIDIA (uns 66 MB, uma vez). O arquivo do port fica guardado: desligando, ele volta no próximo JOGAR. Se algum port der problema, desligue."] = "پیش از اجرا، لانچر DLSS و تولید فریم پورت را با جدیدترین نسخه که از انویدیا دانلود می‌شود عوض می‌کند (حدود ۶۶ مگابایت، یک بار). فایل خود پورت نگه داشته می‌شود: با خاموش کردن، در اجرای بعدی برمی‌گردد. اگر پورتی مشکل داشت، خاموشش کنید.",
+        ["Em todos os ports NVIDIA: o arquivo do DLSS mais novo (RTX)"] = "در همه پورت‌های انویدیا: جدیدترین فایل DLSS (RTX)",
+        ["Antes do JOGAR, o launcher troca o DLSS e a geração de quadros do port pela versão mais nova, baixada da NVIDIA (uns 66 MB, uma vez), nos ports que vêm com uma mais velha. O arquivo do port fica guardado: desligando, ele volta no próximo JOGAR. A imagem do DLSS 4.5 vem do modelo M ou L: escolha em CONFIGURAR › Modelo do DLSS, nos ports que têm. Se algum port der problema, desligue."] = "پیش از اجرا، لانچر DLSS و تولید فریم پورت را با جدیدترین نسخه که از انویدیا دانلود می‌شود عوض می‌کند (حدود ۶۶ مگابایت، یک بار)، در پورت‌هایی که نسخهٔ قدیمی‌تری دارند. فایل خود پورت نگه داشته می‌شود: با خاموش کردن، در اجرای بعدی برمی‌گردد. تصویر DLSS 4.5 از مدل M یا L می‌آید: آن را در تنظیمات › مدل DLSS انتخاب کنید، در پورت‌هایی که دارند. اگر پورتی مشکل داشت، خاموشش کنید.",
         ["Chega em breve, junto com o assistente de IA."] = "به‌زودی، همراه با دستیار هوش مصنوعی می‌آید.",
         ["Abrindo o jogo... (o DLSS do port voltou, como era antes)"] = "در حال باز کردن بازی... (DLSS خود پورت مثل قبل برگشت)",
         ["Baixando o DLSS mais novo da NVIDIA (só desta vez)..."] = "در حال دانلود جدیدترین DLSS انویدیا (فقط این بار)...",

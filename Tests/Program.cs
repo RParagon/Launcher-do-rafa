@@ -158,6 +158,7 @@ try
     SaveLayoutTests.TitleIds(Path.Combine(root, "save-layout"), Check);
     DlssTests.Run(Path.Combine(root, "dlss"), Check);
     await DlssTests.RunNetAsync(Path.Combine(root, "dlss"), Check);
+    await DlssNrTests.Run(Path.Combine(root, "dlss-nr"), Check);
     ModsOffTests.Run(Path.Combine(root, "mods-desligar"), Check);
     await WipeTests.Run(Path.Combine(root, "apagar-tudo"), Check);
     DarnerTests.Run(Path.Combine(root, "darner"), Check);
