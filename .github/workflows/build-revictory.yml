@@ -42,6 +42,8 @@ concurrency:
 
 env:
   UPSTREAM: ReTerryDavis/ReVIctory
+  # o repositório saiu do GitHub (HTTP 451, DMCA, 16/12/2026); a cópia do GTA HUB (git.gtahub.st) continua
+  GTAHUB: github/ReTerryDavis--ReVIctory
   PREFIX: revictory-
 
 jobs:
@@ -51,6 +53,8 @@ jobs:
       sha: ${{ steps.c.outputs.sha }}
       tag: ${{ steps.c.outputs.tag }}
       build: ${{ steps.c.outputs.build }}
+      src: ${{ steps.c.outputs.src }}
+      web: ${{ steps.c.outputs.web }}
     steps:
       - id: c
         env:
@@ -59,14 +63,27 @@ jobs:
           FORCE: ${{ inputs.forcar }}
         run: |
           set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          # a origem: o GitHub deles ou, fora do ar (DMCA), a cópia do GTA HUB. O commit e a data vêm pelo git (o mesmo nas duas)
+          src="https://github.com/$UPSTREAM.git"; web="https://github.com/$UPSTREAM"; github=1
+          if ! git ls-remote "$src" > /dev/null 2>&1; then
+            src="https://git.gtahub.st/$GTAHUB.git"; web="https://git.gtahub.st/$GTAHUB"; github=0
+            echo "::notice::github.com/$UPSTREAM não respondeu; usando a cópia do GTA HUB ($web)"
+          fi
+          git clone -q --bare --filter=blob:none "$src" up.git
+          echo "src=$src" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
           ref="${REF_IN:-}"
           if [ -z "$ref" ]; then
             # a release mais nova que o autor publicou (ele já publica o victory.exe pronto desde a v0.2.0): é a versão
             # que ele considera pronta, então vai primeiro, mesmo com a CI dele vermelha e sem a espera de 6 horas
             # gh release view (e não gh api): no 404 o gh api escreve o JSON do erro na saída, que viraria o nome da versão
-            rel=$(gh release view -R "$UPSTREAM" --json tagName -q .tagName 2>/dev/null || true)
-            if [ -n "$rel" ]; then
-              rsha=$(gh api "repos/$UPSTREAM/commits/$rel" -q .sha)
+            if [ "$github" = 1 ]; then
+              rel=$(gh release view -R "$UPSTREAM" --json tagName -q .tagName 2>/dev/null || true)
+            else
+              rel=$(curl -fsS -m 60 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=1" | jq -r '.[0].tag_name // empty' || true)
+            fi
+            if [ -n "$rel" ] && rsha=$(git -C up.git rev-parse --verify -q "$rel^{commit}"); then
               if ! gh release list -R "$GITHUB_REPOSITORY" --limit 300 --json tagName -q '.[].tagName' | grep -q "^${PREFIX}v.*-${rsha:0:7}$"; then
                 echo "Release $rel do ReVIctory (commit ${rsha:0:7}) ainda não compilada aqui: vai ela."
                 ref=$rsha
@@ -81,18 +98,21 @@ jobs:
               echo "A última versão do ReVIctory saiu há menos de 6 horas ($last). Nada a compilar agora."
               echo "build=0" >> "$GITHUB_OUTPUT"; exit 0
             fi
-            # o commit mais novo do main com a CI deles (clippy e testes, no Windows) concluída e verde
-            for c in $(gh api "repos/$UPSTREAM/commits?sha=main&per_page=20" -q '.[].sha'); do
-              runs=$(gh api "repos/$UPSTREAM/commits/$c/check-runs?per_page=100" -q '.check_runs')
-              total=$(echo "$runs" | jq 'length')
-              bad=$(echo "$runs" | jq '[.[] | select(.status != "completed" or (.conclusion | IN("success","neutral","skipped") | not))] | length')
-              if [ "$total" -gt 0 ] && [ "$bad" -eq 0 ]; then ref=$c; break; fi
-              echo "Commit ${c:0:7}: CI do ReVIctory ainda rodando, com erro ou sem CI ($bad de $total). Olhando o anterior."
-            done
+            # o commit mais novo do main com a CI deles (clippy e testes, no Windows) concluída e verde. Fora do GitHub
+            # não tem a CI deles para conferir: vale a regra de baixo (o main, no máximo uma versão por dia)
+            if [ "$github" = 1 ]; then
+              for c in $(gh api "repos/$UPSTREAM/commits?sha=main&per_page=20" -q '.[].sha'); do
+                runs=$(gh api "repos/$UPSTREAM/commits/$c/check-runs?per_page=100" -q '.check_runs')
+                total=$(echo "$runs" | jq 'length')
+                bad=$(echo "$runs" | jq '[.[] | select(.status != "completed" or (.conclusion | IN("success","neutral","skipped") | not))] | length')
+                if [ "$total" -gt 0 ] && [ "$bad" -eq 0 ]; then ref=$c; break; fi
+                echo "Commit ${c:0:7}: CI do ReVIctory ainda rodando, com erro ou sem CI ($bad de $total). Olhando o anterior."
+              done
+            fi
             if [ -z "$ref" ]; then
               # nada verde nos últimos 20 (ou sem CI nos commits): não fica parado mais de um dia sem versão nova
               if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -ge 86400 ]; then
-                echo "Nenhum dos últimos 20 commits passou na CI deles, e não tem versão de menos de 1 dia: vai o main."
+                echo "Nenhum commit verde na CI deles (ou fora do GitHub), e não tem versão de menos de 1 dia: vai o main."
                 ref=main
               else
                 echo "Nenhum dos últimos 20 commits passou na CI do ReVIctory. Nada a compilar agora."
@@ -100,9 +120,8 @@ jobs:
               fi
             fi
           fi
-          json=$(gh api "repos/$UPSTREAM/commits/$ref")
-          sha=$(echo "$json" | jq -r .sha)
-          date=$(echo "$json" | jq -r .commit.committer.date | cut -c1-10 | tr - .)
+          sha=$(git -C up.git rev-parse --verify "$ref^{commit}")
+          date=$(TZ=UTC git -C up.git log -1 --date=format-local:%Y.%m.%d --format=%cd "$sha") # em UTC, como a API do GitHub
           tag="${PREFIX}v$date-${sha:0:7}"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -123,13 +142,18 @@ jobs:
     permissions:
       contents: read
     steps:
+      # pelo git, do GitHub deles ou da cópia do GTA HUB (o check diz qual); o commit é conferido pelo hash
       - name: Baixar o ReVIctory
-        uses: actions/checkout@v4
-        with:
-          repository: ReTerryDavis/ReVIctory
-          ref: ${{ needs.check.outputs.sha }}
-          path: revictory
-          persist-credentials: false
+        shell: bash
+        env:
+          SRC: ${{ needs.check.outputs.src }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git clone -q --no-checkout "$SRC" revictory
+          git -C revictory -c advice.detachedHead=false checkout -q "$SHA"
+          test "$(git -C revictory rev-parse HEAD)" = "$SHA"
 
       - name: Cache do cargo
         uses: actions/cache@v4
@@ -160,7 +184,7 @@ jobs:
           Copy-Item "$src\LICENSE", "$src\README.md" $out
           @"
           Compilado pelo Launcher do Rafa (github.com/RParagon/Launcher-do-rafa) a partir de
-          github.com/ReTerryDavis/ReVIctory, commit ${{ needs.check.outputs.sha }} (cargo build --locked --release -p victory).
+          ${{ needs.check.outputs.web }}, commit ${{ needs.check.outputs.sha }} (cargo build --locked --release -p victory).
           O ReVIctory é GPL-3.0 (LICENSE). O código-fonte deste commit está na release.
           A pasta fidelityfx tem as DLLs do FSR da AMD (FidelityFX SDK 2.4.0, licença MIT em fidelityfx\LICENSE.txt).
           "@ | Set-Content "$out\COMPILADO-PELO-LAUNCHER.txt" -Encoding utf8
@@ -189,30 +213,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
+          SRC: ${{ needs.check.outputs.src }}
+          WEB: ${{ needs.check.outputs.web }}
         run: |
           set -euo pipefail
-          gh api "repos/$UPSTREAM/zipball/$SHA" > "$TAG-source.zip"
+          export GIT_TERMINAL_PROMPT=0
+          # o código e o que mudou pelo git: vale para o GitHub deles e para a cópia do GTA HUB
+          git clone -q --bare "$SRC" up.git
+          git -C up.git archive --format=zip --prefix="ReVIctory-${SHA:0:7}/" -o "$PWD/$TAG-source.zip" "$SHA"
           sha256sum revictory-win64.zip "$TAG-source.zip" > SHA256SUMS.txt
           # o que mudou desde a versão compilada antes (os commits deles, sem os de merge): vira o NOVIDADES do launcher
           prev=$(gh release list -R "$GITHUB_REPOSITORY" --limit 300 --json tagName -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" |
                  grep -v "^$TAG\$" | sort -V -r | head -n 1 || true)
           changes=""
           if [ -n "$prev" ]; then
-            changes=$(gh api "repos/$UPSTREAM/compare/${prev##*-}...$SHA" \
-              -q '.commits | reverse | .[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' 2>/dev/null | head -n 15 || true)
+            changes=$(git -C up.git log --no-merges --reverse --format=%s "${prev##*-}..$SHA" 2>/dev/null | head -n 15 || true)
           fi
           if [ -z "$changes" ]; then
-            changes=$(gh api "repos/$UPSTREAM/commits?sha=$SHA&per_page=20" \
-              -q '.[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' | head -n 8)
+            changes=$(git -C up.git log --no-merges --format=%s -n 8 "$SHA")
           fi
+          case "$WEB" in https://github.com/*) lic="$WEB/blob/$SHA/LICENSE";; *) lic="$WEB/src/commit/$SHA/LICENSE";; esac
           {
             echo "## O que mudou no ReVIctory"
             echo "$changes" | sed 's/^/- /'
             echo
-            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`](https://github.com/$UPSTREAM/commit/$SHA)"
-            echo "> do [ReVIctory](https://github.com/$UPSTREAM). O ReVIctory não publica o programa pronto;"
+            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`]($WEB/commit/$SHA)"
+            echo "> do [ReVIctory]($WEB). O ReVIctory não publica o programa pronto;"
             echo "> esta é a compilação do código deles, sem mudanças (cargo build --locked --release -p victory)."
-            echo "> O ReVIctory é software livre sob a [GPL-3.0](https://github.com/$UPSTREAM/blob/$SHA/LICENSE);"
+            echo "> O ReVIctory é software livre sob a [GPL-3.0]($lic);"
             echo "> o código-fonte deste commit está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
           } > notes.md
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

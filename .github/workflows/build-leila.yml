@@ -125,22 +125,38 @@ jobs:
           # engine\BASE continua em várias cópias públicas: o git confere cada objeto pelo SHA, então o commit buscado
           # pelo hash é o mesmo código, venha de onde vier. Com a pasta pronta, o build.ps1 não clona (só faz fetch dele).
           $base = (Get-Content leila\engine\BASE -Raw).Trim()
+          $script = Get-Content leila\engine\build.ps1 -Raw
+          # Desde a v2.1.0 (10/12/2026) o build.ps1 parte do larp (larpcity/larp, no BASE) e clona em work\upstream; até a
+          # v1, partia do VIctory NVIDIA e clonava na própria work. A pasta pronta no lugar certo: o build.ps1 só faz fetch.
           $work = "$PWD\leila\engine\work"
-          $mirrors = @(
-            'trustno1-coder/VIctory-NVIDIA',
-            'NootNoot1234/VIctory-NVIDIA',
-            'KyleS98/VIctory-Neo',
-            'Zmeurica/victory-zmeurica',
-            'AnGorRoc/VIctory-Fusion-4070'
-          )
+          if ($script -match "'upstream'") { $work = "$work\upstream" }
+          if ($script -match 'larpcity/larp') {
+            # o GitHub do larp saiu do ar; o git.larpcity.xyz é a casa deles. O ReVictory-RDNA3 (GTA HUB) também tem o commit
+            $mirrors = @(
+              'https://git.larpcity.xyz/larpcity/larp.git',
+              'https://github.com/larpcity/larp.git',
+              'https://git.gtahub.st/github/VGLALALA--ReVictory-RDNA3.git'
+            )
+          } else {
+            # As do GitHub saíram quase todas (DMCA); as do GTA HUB (git.gtahub.st) ficaram
+            $mirrors = @(
+              'https://github.com/trustno1-coder/VIctory-NVIDIA.git',
+              'https://git.gtahub.st/github/trustno1-coder--VIctory-NVIDIA.git',
+              'https://git.gtahub.st/github/asdaasdsaddf--VIctory-NVIDIA.git',
+              'https://github.com/NootNoot1234/VIctory-NVIDIA.git',
+              'https://github.com/KyleS98/VIctory-Neo.git',
+              'https://github.com/Zmeurica/victory-zmeurica.git',
+              'https://github.com/AnGorRoc/VIctory-Fusion-4070.git'
+            )
+          }
           $env:GIT_TERMINAL_PROMPT = '0'
           foreach ($m in $mirrors) {
-            Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+            Remove-Item -Recurse -Force "$PWD\leila\engine\work" -ErrorAction SilentlyContinue
             git init --quiet $work
-            git -C $work remote add origin "https://github.com/$m.git"
+            git -C $work remote add origin $m
             git -C $work fetch --quiet --depth 1 origin $base 2>$null
-            if ($LASTEXITCODE -eq 0) { Write-Host "commit $base de github.com/$m"; "$m" | Set-Content leila-base-origem.txt; break }
-            Write-Host "github.com/$m não tem o commit (ou não está público)"
+            if ($LASTEXITCODE -eq 0) { Write-Host "commit $base de $m"; "$m" | Set-Content leila-base-origem.txt; break }
+            Write-Host "$m não tem o commit (ou não está público)"
           }
           if (-not (Test-Path leila-base-origem.txt)) { throw "nenhuma cópia pública tem o commit $base" }
           if ((git -C $work cat-file -t $base) -ne 'commit') { throw "o commit $base não veio" }
@@ -152,7 +168,8 @@ jobs:
           # o build.ps1 clona o VIctory NVIDIA (o rust-toolchain.toml de lá fixa o Rust) e aplica os patches com git am
           git config --global core.autocrlf false
           & .\leila\engine\build.ps1 -Work "$PWD\leila\engine\work" -Out "$PWD\pkg"
-          if (-not (Test-Path pkg\victory.exe)) { throw "o build.ps1 não gerou o victory.exe" }
+          # até a v1, o victory.exe; desde a v2.1.0 (sobre o larp), o leila.exe
+          if (-not (Test-Path pkg\victory.exe) -and -not (Test-Path pkg\leila.exe)) { throw "o build.ps1 não gerou o victory.exe nem o leila.exe" }
 
       - name: Compilar o motor da v2 (o motor próprio do Leila, como o scripts\build.ps1 dele)
         if: hashFiles('leila/engine/BASE') == ''
@@ -205,7 +222,7 @@ jobs:
           Copy-Item "leila\README.md" "$out\README-LEILA.md"
           if (Test-Path leila-base-origem.txt) {
             $origem = (Get-Content leila-base-origem.txt -Raw).Trim()
-            $como = "com o engine\build.ps1 dele: o VIctory NVIDIA no commit de engine\BASE (buscado de github.com/$origem), com os patches de engine\patches."
+            $como = "com o engine\build.ps1 dele: a base (o VIctory NVIDIA até a v1, o larp desde a v2.1.0) no commit de engine\BASE (buscado de $origem), com os patches de engine\patches."
           } else {
             $como = "o motor próprio do Leila (engine\, o pacote leila), do mesmo jeito que o scripts\build.ps1 dele."
           }
