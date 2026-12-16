@@ -151,6 +151,7 @@ try
     HvtModTests.Run(Path.Combine(root, "hvt"), Check);
     ReviveTests.Run(Path.Combine(root, "revive"), Check);
     ArtOrderTests.Run(Check);
+    UltrawideWarnTests.Run(Check);
     PlayersTests.Run(Path.Combine(root, "jogadores"), Check);
     SaveLayoutTests.Run(Path.Combine(root, "save-layout"), Check);
     SaveLayoutTests.TitleIds(Path.Combine(root, "save-layout"), Check);

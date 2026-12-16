@@ -4012,6 +4012,7 @@ public partial class MainWindow : Window
             _launchNote = T("Mod menu ligado numa placa de até 10 GB: a geração de quadros do F10 fica desligada nesta partida, porque as duas coisas juntas enchem a memória da placa e o jogo fecha. Dá para mudar em CONFIGURAR.");
             SetBusy(_launchNote, true);
         }
+        WarnUltrawide(psi, lp); // o Ultrawide ligado num monitor 16:9: a nota da partida avisa (report #205)
         if (lp.Ice && LarpPort.IceSeriesS(o))
         {
             try { LarpPort.IceSeriesSLight(lp.DataDir, SaveBackups.TitleFolderFor(game)); }
@@ -5519,6 +5520,7 @@ public partial class MainWindow : Window
             text.Children.Add(new TextBlock { Text = T(opt.Label), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White });
             if (opt.Help.Length > 0)
                 text.Children.Add(new TextBlock { Text = T(opt.Help), FontSize = 11, Foreground = help, TextWrapping = TextWrapping.Wrap });
+            if (UltrawideNote(opt, combo) is { } uwNote) text.Children.Add(uwNote); // ligado num monitor 16:9: não serve (report #205)
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Tag = opt };
             row.Children.Add(text);
@@ -9571,12 +9573,15 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, null);
                 break;
-            case "settings":
+            case "settings" or "settingsultrawide":
                 VersionInstalled.Text = _latest!.Tag;
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 OpenSettings();
+                // settingsultrawide: o Ultrawide ligado num monitor 16:9 (a prévia finge um 4K 16:9), com o aviso embaixo (report #205)
+                if (state == "settingsultrawide" && _settingsCombos.TryGetValue("LP_ULTRAWIDE", out var uwCombo) && uwCombo.Tag is VictoryOption uwOpt)
+                    uwCombo.SelectedIndex = Array.FindIndex(uwOpt.Values, v => v.Value == "1");
                 break;
             case "pccheck" or "pccheckpasta" or "antesdejogar" or "aviso" or "recomendado":
                 VersionInstalled.Text = _latest!.Tag;
