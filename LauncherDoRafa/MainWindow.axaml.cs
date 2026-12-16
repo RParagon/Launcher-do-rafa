@@ -1414,7 +1414,11 @@ public partial class MainWindow : Window
             var game = HasFolder ? _settings.GamePath : null;
             var (files, recipes) = await Task.Run(() => ServerExtras.SyncAsync(_cfg, game, installed, _cts.Token));
             if (!installed.SequenceEqual(_settings.ServerExtrasInstalled)) { _settings.ServerExtrasInstalled = installed; _settings.Save(); }
-            if (recipes) { TorrentDownloads.Reload(); RefreshModsButton(); } // um presente novo (ou que saiu do ar)
+            if (recipes)
+            {
+                TorrentDownloads.Reload(); RefreshModsButton(); // um presente novo (ou que saiu do ar)
+                if (_settings.ShareEnabled && !_sharePausedByUser && !ModsRunning && !_repairingGame) RestartShare(); // o torrent do jogo pode ter chegado agora
+            }
         }
         catch (OperationCanceledException) { }
         catch { /* servidor fora do ar: tenta na próxima abertura */ }
@@ -4648,6 +4652,7 @@ public partial class MainWindow : Window
         ShowModsPanel(progress: true);
         ModsOverlay.IsVisible = true;
 
+        _ = PauseShareForDownloadAsync(); // o compartilhar pode estar lendo os mesmos arquivos: para e volta no fim
         _modsTask = RunModsAsync(path, pending, _modsCts.Token);
         RefreshModsButton();
     }
@@ -4703,6 +4708,7 @@ public partial class MainWindow : Window
             _modsTask = null;
             RefreshModsButton();
             if (ModsDlTitle.Text == "CONCLUÍDO") ModsBtn.IsVisible = ModsOverlay.IsVisible || TorrentDownloads.Pending(_settings).Count > 0;
+            if (!_cts.IsCancellationRequested) AfterTorrentDownload(ModsDlTitle.Text == "CONCLUÍDO");
             // Escondido perto do relógio: terminou = segue a regra das outras tarefas (sai se não tem mais nada);
             // deu erro = mostra a janela para a pessoa ver o que houve.
             if (_inBackground && !_closeAfterMods && !_cts.IsCancellationRequested && ModsDlTitle.Text != "CONCLUÍDO") BringBack();
@@ -9958,6 +9964,12 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 PortWatchNudge.IsVisible = true;
+                break;
+            case "configcompartilhar" or "compartilharpergunta" or "compartilharconvite": // Ajudar a distribuir (MainWindow.Share.cs)
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoShare(state);
                 break;
             case "menulongo" or "menuarrastado" or "menunovidades" or "confignovo" or "menuembreve" or "configatalhos" or "configsobre": // a barra lateral (degradês, arrastar) e as bolinhas de novidade
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

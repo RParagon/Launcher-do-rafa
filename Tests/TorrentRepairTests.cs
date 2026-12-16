@@ -155,7 +155,7 @@ static class TorrentRepairTests
     }
 
     /// <summary>Um .torrent v1 com vários arquivos (bencode), na ordem dada.</summary>
-    private static byte[] MakeTorrent(string name, (string Rel, byte[] Data)[] files, int pieceLength)
+    internal static byte[] MakeTorrent(string name, (string Rel, byte[] Data)[] files, int pieceLength)
     {
         var all = files.SelectMany(f => f.Data).ToArray();
         var pieces = new MemoryStream();
@@ -182,7 +182,7 @@ static class TorrentRepairTests
         return o.ToArray();
     }
 
-    private static int FreePort()
+    internal static int FreePort()
     {
         var l = new TcpListener(IPAddress.Loopback, 0);
         l.Start();

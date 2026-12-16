@@ -16,6 +16,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## v4.5.23 · 16/12/2026
 
 - Ultrawide ligado num monitor que não é ultrawide (16:9 ou 16:10): o CONFIGURAR mostra um aviso embaixo da opção, e o JOGAR também avisa. Nesse monitor ele não muda a imagem e só mexe no jogo à toa, o que pode causar quedas.
+- Ajudar a distribuir (Configurações › Downloads): quem quiser pode enviar para outros jogadores os arquivos do jogo e dos presentes que já tem e o launcher conferiu, para todo mundo baixar e corrigir os arquivos mais rápido. Vem desligado e pergunta antes de ligar; só lê os arquivos (nada é mexido), tem limite de envio, pausa sozinho com o jogo aberto, só funciona com o launcher aberto e mostra para quantos jogadores está enviando.
 
 ## v4.5.22 · 16/12/2026
 

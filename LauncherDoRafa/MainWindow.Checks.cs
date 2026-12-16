@@ -478,8 +478,10 @@ public partial class MainWindow
                                 ? T("Procurando quem compartilha o torrent do jogo…")
                                 : F("Baixando só os pedaços que não batem… {0}% (faltam {1}, {2}/s)", st.Percent.ToString("0"), TorrentRepair.Fmt(st.Left), TorrentRepair.Fmt(st.DownRate));
                     });
+                    await PauseShareForDownloadAsync(); // o compartilhar lê os mesmos arquivos: para e volta no fim
                     var tr = await Task.Run(() => TorrentRepair.RepairAsync(game, plan.Files.Select(f => f.Rel).ToList(), progress, cts.Token));
                     fixedNames.AddRange(tr.Fixed);
+                    if (tr.Fixed.Count > 0) _shareRepairDownloaded = true;
                     notFixable.RemoveAll(n => tr.Fixed.Contains(n, StringComparer.OrdinalIgnoreCase) || tr.AlreadyOk.Contains(n, StringComparer.OrdinalIgnoreCase));
                 }
                 if (plan is { Larger.Count: > 0 })
@@ -524,6 +526,8 @@ public partial class MainWindow
         {
             _repairingGame = false;
             _repairCts = null;
+            AfterTorrentDownload(_shareRepairDownloaded);
+            _shareRepairDownloaded = false;
         }
     }
 

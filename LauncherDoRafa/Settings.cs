@@ -520,6 +520,22 @@ public sealed class Settings
     /// <summary>Última pasta escolhida para os downloads.</summary>
     public string TorrentSavePath { get; set; } = "";
 
+    // ---- Ajudar a distribuir (TorrentShare): só com a pessoa ligando, e só com o launcher aberto
+    /// <summary>Enviar para outros jogadores os arquivos que já estão aqui e o launcher conferiu. Desligado de início.</summary>
+    public bool ShareEnabled { get; set; }
+    /// <summary>O máximo que sai da internet (KB/s); 0 = sem limite.</summary>
+    public int ShareLimitKB { get; set; } = 1024;
+    /// <summary>Para de enviar (e solta os arquivos) enquanto o jogo está aberto.</summary>
+    public bool SharePauseInGame { get; set; } = true;
+    /// <summary>A pasta do jogo inteira, não só os arquivos pequenos (lê o disco todo uma vez para conferir).</summary>
+    public bool ShareWholeGame { get; set; }
+    /// <summary>O convite do fim do download já apareceu (não aparece de novo).</summary>
+    public bool ShareOffered { get; set; }
+    /// <summary>O dia (yyyy-MM-dd) do <see cref="ShareSentToday"/>.</summary>
+    public string ShareDay { get; set; } = "";
+    /// <summary>Quanto foi enviado hoje (bytes).</summary>
+    public long ShareSentToday { get; set; }
+
     public TorrentRecord? TorrentFor(string key) => Torrents.GetValueOrDefault(key);
     public void SetTorrent(string key, TorrentRecord rec) => Torrents[key] = rec;
 
