@@ -317,6 +317,9 @@ public sealed class Settings
     /// <summary>A lista de ports da esquerda: "" todos, "nvidia" ou "amd" (só os dessa placa e os que valem para as duas).</summary>
     public string SidebarVendor { get; set; } = "";
 
+    /// <summary>A ordem da grade da biblioteca: "" (os últimos jogados primeiro), "recentes", "antigos" ou "estaveis".</summary>
+    public string LibrarySort { get; set; } = "";
+
     /// <summary>ARQUIVADOS aberto na lista lateral e na biblioteca (começa recolhido).</summary>
     public bool SidebarMoreOpen { get; set; }
 

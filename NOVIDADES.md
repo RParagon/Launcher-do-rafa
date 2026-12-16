@@ -16,6 +16,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Jogo fechando na abertura com "0x80000003 em +0x1dac734": o launcher agora confere se faltam arquivos do jogo na pasta (acontece muito depois de mover o jogo para outro disco). Faltando, o aviso diz quais e traz o botão CORRIGIR OS ARQUIVOS, que baixa só o que falta.
 - O REPORTAR agora manda também um resumo dos saves (quantos o jogo lê e de quando é o último), sem o caminho nem o seu nome, para achar a causa mais rápido.
 - Port novo: Palmline, do DismalWraps (um fork do larp que traduz os shaders e monta os pipelines antes de o jogo abrir, com o menu de ajustes no F1 e o mod menu do Raxu no F2). Para NVIDIA RTX, e roda também nas Radeon RX 6000 ou mais nova e nas Intel Arc. Antes da primeira partida de cada versão, o launcher faz a preparação dele (na primeira vez, de 20 a 60 minutos; nas versões seguintes, só o que faltar).
+- Biblioteca: ao lado de "Todos os ports", escolha a ordem da grade: últimos jogados, mais recentes no launcher, mais antigos ou os que menos caem (fica salva). Os filtros NVIDIA e AMD agora mostram quantos ports cada um tem.
 
 ## v4.5.21 · 16/12/2026
 

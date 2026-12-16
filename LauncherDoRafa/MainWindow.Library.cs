@@ -257,6 +257,7 @@ public partial class MainWindow
             {
                 "all" => AllPorts.Length,
                 "installed" => HasFolder ? AllPorts.Count(x => _settings.InstalledFor(_settings.GamePath, x) is not null) : 0,
+                "nvidia" or "amd" => AllPorts.Count(x => VendorOf(x) == key || VendorOf(x) == "both"),
                 _ => -1,
             };
             var b = new Button { Classes = { "libfilter" }, Content = new TextBlock { Text = count >= 0 ? label + " · " + count : label } };
@@ -264,7 +265,64 @@ public partial class MainWindow
             b.Click += (_, _) => { _libFilter = key; BuildLibraryFilters(); BuildLibrary(); };
             LibraryFilters.Children.Add(b);
         }
+        BuildLibrarySort();
     }
+
+    /// <summary>
+    /// A ordem da grade (pedido do Rafa, 16/12): os últimos jogados primeiro (a de sempre), os ports mais recentes no
+    /// launcher, os mais antigos, ou os que menos caem. Fica salva nas preferências.
+    /// </summary>
+    private void BuildLibrarySort()
+    {
+        LibrarySort.Children.Clear();
+        if (_settings.LibrarySort is not ("" or "recentes" or "antigos" or "estaveis")) _settings.LibrarySort = "";
+        LibrarySort.IsVisible = AllPorts.Length > 1;
+        var sorts = new (string Key, string Label, string Tip)[]
+        {
+            ("", T("Últimos jogados"), T("O port que você jogou por último primeiro")),
+            ("recentes", T("Mais recentes"), T("Os ports que entraram no launcher por último primeiro")),
+            ("antigos", T("Mais antigos"), T("Os ports que estão no launcher há mais tempo primeiro")),
+            ("estaveis", T("Menos caem"), T("Os que menos caíram nos últimos 14 dias primeiro (com pelo menos 20 partidas)")),
+        };
+        foreach (var (key, label, tip) in sorts)
+        {
+            var b = new Button { Classes = { "libfilter", "libsort" }, Content = new TextBlock { Text = label } };
+            b.Classes.Set("selected", key == _settings.LibrarySort);
+            ToolTip.SetTip(b, tip);
+            b.Click += (_, _) =>
+            {
+                if (_settings.LibrarySort == key) return;
+                _settings.LibrarySort = key;
+                _settings.Save();
+                BuildLibrarySort();
+                BuildLibrary();
+                LibraryScroll.Offset = new Vector(0, 0);
+            };
+            LibrarySort.Children.Add(b);
+        }
+        LibraryRowTitle.Text = _settings.LibrarySort switch
+        {
+            "recentes" => T("Os mais recentes no launcher"),
+            "antigos" => T("Os mais antigos no launcher"),
+            "estaveis" => T("Os que menos caem"),
+            _ => T("Todos os ports"),
+        };
+    }
+
+    /// <summary>
+    /// A ordem em que cada port entrou no launcher, do mais antigo para o mais novo (pelas NOVIDADES). Port novo entra no
+    /// FIM. Um port que não está aqui conta como o mais novo (o teste confere que todos estão).
+    /// </summary>
+    internal static readonly string[] PortAddedOrder =
+    [
+        "nvidia", "sixmoon", "amd", "coolfox", "foxhound", "vamd", "mandy", "scarlett", "revictory", "xmem", Whiplash.AmdKey,
+        Whiplash.NvidiaKey, Leila.Key, Donnie.Key, Darner.Key, Donnie.AmdKey, JaxeNvidia.Key, OldWolf.Key, SandBar.Key, MiniVi.Key,
+        Turing.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Bogdy.Key, Larp.IceKey, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.VodkaKey,
+        Larp.DilihKey, Larp.Sixmoon3Key, Larp.ClancyKey, Larp.Coop4Key, LarpXmem.Key, Larp.GellhornKey, Larp.SherexKey, Revive.Key,
+        Larp.VodkaRdnaKey, Larp.WhiskeyKey, Larp.KovakKey, Larp.YotikzKey, Larp.PalmlineKey,
+    ];
+
+    private static int AddedIndex(string port) => Array.IndexOf(PortAddedOrder, port) is >= 0 and var i ? i : int.MaxValue;
 
     /// <summary>De que placa é o port: "nvidia", "amd" ou "both".</summary>
     private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key => "both", _ => "nvidia" };
@@ -289,6 +347,16 @@ public partial class MainWindow
     private IEnumerable<string> LibraryOrder()
     {
         var ranked = RankedPorts();
+        switch (_settings.LibrarySort)
+        {
+            case "recentes": return ranked.OrderByDescending(AddedIndex).ToList();
+            case "antigos": return ranked.OrderBy(AddedIndex).ToList();
+            // os com dados primeiro, do que menos cai; os com menos de 20 partidas no fim, os mais jogados antes
+            case "estaveis":
+                return ranked.Select(p => (p, h: _portHealth.TryGetValue(p, out var h) ? h : default))
+                    .OrderBy(x => x.h.Sessions >= 20 ? x.h.Rate : double.MaxValue).ThenByDescending(x => x.h.Sessions)
+                    .Select(x => x.p).ToList();
+        }
         var order = ranked
             .Select((p, i) => (p, i, used: p == PortKey ? DateTime.MaxValue : _settings.PortUsedAt.TryGetValue(p, out var t) ? t : DateTime.MinValue))
             .OrderByDescending(x => x.used).ThenBy(x => x.i).Select(x => x.p).ToList();
@@ -307,7 +375,7 @@ public partial class MainWindow
     private const string FeaturedPort = Larp.SherexKey;
 
     /// <summary>O destaque sobe na grade: só para quem tem placa que roda ele (num PC NVIDIA ele fica no lugar de sempre, com o selo).</summary>
-    private bool FeaturedUp => AllPorts.Contains(FeaturedPort) && _libFilter is "all" or "amd"
+    private bool FeaturedUp => AllPorts.Contains(FeaturedPort) && _libFilter is "all" or "amd" && _settings.LibrarySort == ""
         && (SuggestedGpu() is not { } mine || VendorOf(FeaturedPort) == mine || VendorOf(FeaturedPort) == "both");
 
     /// <summary>
@@ -600,7 +668,12 @@ public partial class MainWindow
         var cols = Math.Max(2, (int)Math.Floor(room / (148 + 10)));
         var width = Math.Floor(room / cols) - 10;
         // o que sobra do arredondamento (uns pixels) sai do banner de cima, para os dois fecharem na mesma linha
-        if (LibraryScroll.Bounds.Width > 0) ContinueCard.Margin = new Thickness(0, 0, Math.Max(0, full - (cols * (width + 10) - 10)), 0);
+        if (LibraryScroll.Bounds.Width > 0)
+        {
+            var right = Math.Max(0, full - (cols * (width + 10) - 10));
+            ContinueCard.Margin = new Thickness(0, 0, right, 0);
+            LibraryHeader.Margin = new Thickness(2, 8, right, 6); // a ordem termina junto com a borda dos cartões
+        }
         var height = Math.Round(width * 0.72);
         // as fileiras enchem a altura certinho: a última que aparece termina na mesma linha do painel AGORA (antes um
         // cartão ficava cortado no meio, embaixo). A rolagem anda de fileira em fileira (InitLibrary), então continua assim

@@ -9903,7 +9903,7 @@ public partial class MainWindow : Window
             case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":
                 DemoWipe(state);
                 break;
-            case "library" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado":
+            case "library" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado" or "libraryrecentes" or "libraryestaveis":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
@@ -9913,6 +9913,9 @@ public partial class MainWindow : Window
                 // librarydestaque: o selo BR da Sherex com o INSTALADO num cartão estreito; libraryrolada: o banner já
                 // encolhido, depois de rolar uma fileira
                 if (state is "librarydestaque" or "libraryrolada") { _demoInstalled.Add(Larp.SherexKey); _demoInstalled.Add(Larp.VodkaKey); }
+                // libraryrecentes / libraryestaveis: a grade nas outras ordens (os ports mais novos; os que menos caem)
+                _settings.LibrarySort = state switch { "libraryrecentes" => "recentes", "libraryestaveis" => "estaveis", _ => "" };
+                BuildLibrarySort();
                 DemoLibrary(state != "librarymin"); // librarymin: a barra lateral aberta
                 if (state == "padteclado") DemoPadKeyboard(); // o teclado na tela do controle, na busca da biblioteca
                 if (state == "libraryrolada")
