@@ -153,6 +153,7 @@ try
     ArtOrderTests.Run(Check);
     PlayersTests.Run(Path.Combine(root, "jogadores"), Check);
     SaveLayoutTests.Run(Path.Combine(root, "save-layout"), Check);
+    SaveLayoutTests.TitleIds(Path.Combine(root, "save-layout"), Check);
     DlssTests.Run(Path.Combine(root, "dlss"), Check);
     await DlssTests.RunNetAsync(Path.Combine(root, "dlss"), Check);
     ModsOffTests.Run(Path.Combine(root, "mods-desligar"), Check);
