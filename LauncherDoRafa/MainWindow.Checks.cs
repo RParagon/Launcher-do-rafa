@@ -406,44 +406,128 @@ public partial class MainWindow
     }
 
     private bool _repairingGame;
+    private CancellationTokenSource? _repairCts;
+    /// <summary>O conserto pelo torrent que espera o OK da pessoa (vai baixar mais de 2 GB).</summary>
+    private TorrentRepair.Plan? _torrentPlanToConfirm;
+    private bool _torrentAllToConfirm;
 
     /// <summary>
-    /// O CORRIGIR dos arquivos do jogo: confere a pasta (SHA-256) e troca o que falta ou está estragado pelo arquivo certo
-    /// publicado no painel. Diz o que trocou e o que não deu; o SEU PC ESTÁ PRONTO? aberto confere de novo.
+    /// O CORRIGIR dos arquivos do jogo. 1) As DLLs e o Config da raiz: troca o que falta ou está estragado pelo arquivo
+    /// certo (de dentro do launcher ou do painel; GameRepair). 2) Os arquivos de dados (.rpf, .ttpf): pelo torrent do jogo,
+    /// só os pedaços que não batem (TorrentRepair). <paramref name="scope"/>: Suspects (os que faltam, cortados ou sem o
+    /// começo certo), AppData (também confere o appdata0.rpf: a queda em +0x2237178) ou All (confere todos, pedaço por
+    /// pedaço: a queda em +0x1ce6e13 não diz qual). Diz o que trocou e o que não deu.
     /// </summary>
-    private async Task RepairGameFilesAsync()
+    private async Task RepairGameFilesAsync(TorrentScope scope = TorrentScope.Suspects, bool confirmed = false)
     {
         if (_repairingGame || !HasFolder) return;
         if (_gameWatch is not null || SaveBackups.GameRunning()) { SetStatus(T("Feche o jogo para corrigir os arquivos dele."), Yellow); return; }
         _repairingGame = true;
         PcCheckOverlay.IsVisible = false;
         SetBusy(T("Conferindo e corrigindo os arquivos do jogo…"), indeterminate: true);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        _repairCts = cts;
+        var fixedNames = new List<string>();
+        var notFixable = new List<string>();
+        var offline = false;
         try
         {
             var game = _settings.GamePath;
-            var r = await Task.Run(() => GameRepair.RepairAsync(_cfg, game, _cts.Token));
+            if (!confirmed)
+            {
+                var r = await Task.Run(() => GameRepair.RepairAsync(_cfg, game, cts.Token));
+                fixedNames.AddRange(r.Fixed);
+                notFixable.AddRange(r.NotFixable);
+                offline = r.Offline;
+            }
+
+            // os arquivos de dados, pelo torrent
+            string? torrentNote = null;
+            if (TorrentRepair.Available)
+            {
+                var refusal = await Task.Run(() => TorrentRepair.Refusal(game));
+                var plan = confirmed && _torrentPlanToConfirm is { } p0 ? p0
+                    : await Task.Run(() => TorrentRepair.PlanFor(game, scope == TorrentScope.All));
+                if (plan is not null && scope == TorrentScope.Suspects)
+                    plan = plan with { Files = plan.Files.Where(f => f.Why != TorrentRepair.Why.Check).ToList() };
+                if (refusal is not null && plan is { Files.Count: > 0 }) torrentNote = refusal;
+                else if (plan is { Files.Count: > 0 })
+                {
+                    if (!confirmed && plan.MissingBytes > (2L << 30))
+                    {
+                        // muito para baixar: pergunta antes
+                        _torrentPlanToConfirm = plan;
+                        _torrentAllToConfirm = scope == TorrentScope.All;
+                        SetReady(T("Pronto para jogar!"));
+                        SetStatus(F("Para corrigir os arquivos do jogo pelo torrent vai ser preciso baixar pelo menos {0} ({1}). Nada é apagado: só entra o que falta.",
+                            TorrentRepair.Fmt(plan.MissingBytes), string.Join(", ", plan.Files.Take(4).Select(f => f.Rel)) + (plan.Files.Count > 4 ? "…" : "")), Yellow);
+                        ShowStatusAction(FixAction.ConfirmTorrentRepair, F("BAIXAR {0}", TorrentRepair.Fmt(plan.MissingBytes)));
+                        return;
+                    }
+                    _torrentPlanToConfirm = null;
+                    SetBusy(T("Conferindo os arquivos do jogo pelo torrent…"), indeterminate: false);
+                    ShowStatusAction(FixAction.StopRepair, T("PARAR"));
+                    var progress = new Progress<TorrentRepair.Status>(st =>
+                    {
+                        if (!_repairingGame) return;
+                        Progress.IsIndeterminate = false;
+                        Progress.Value = st.Percent;
+                        StatusText.Text = st.Checking
+                            ? F("Conferindo os arquivos do jogo pelo torrent… {0}%", st.Percent.ToString("0"))
+                            : st.DownRate == 0 && st.Peers == 0
+                                ? T("Procurando quem compartilha o torrent do jogo…")
+                                : F("Baixando só os pedaços que não batem… {0}% (faltam {1}, {2}/s)", st.Percent.ToString("0"), TorrentRepair.Fmt(st.Left), TorrentRepair.Fmt(st.DownRate));
+                    });
+                    var tr = await Task.Run(() => TorrentRepair.RepairAsync(game, plan.Files.Select(f => f.Rel).ToList(), progress, cts.Token));
+                    fixedNames.AddRange(tr.Fixed);
+                    notFixable.RemoveAll(n => tr.Fixed.Contains(n, StringComparer.OrdinalIgnoreCase) || tr.AlreadyOk.Contains(n, StringComparer.OrdinalIgnoreCase));
+                }
+                if (plan is { Larger.Count: > 0 })
+                    torrentNote = F("Estes arquivos são maiores do que os da versão 1.0.2.1 e não foram mexidos: {0}. Eles devem ser de outra cópia do jogo.", string.Join(", ", plan.Larger.Take(4)));
+            }
+
             SetReady(T("Pronto para jogar!"));
-            if (r.Fixed.Count > 0 && r.NotFixable.Count == 0)
-                SetStatus(F("✓ Corrigido: {0}. Agora é só jogar.", string.Join(", ", r.Fixed)), Green);
-            else if (r.Fixed.Count > 0)
-                SetStatus(F("✓ Corrigido: {0}. Estes ainda não batem e o launcher não tem como trocar: {1}. Copie esses da sua cópia do jogo.", string.Join(", ", r.Fixed), string.Join(", ", r.NotFixable)), Yellow);
-            else if (r.Offline)
+            if (fixedNames.Count > 0 && notFixable.Count == 0)
+                SetStatus(F("✓ Corrigido: {0}. Agora é só jogar.", string.Join(", ", fixedNames.Take(6))) + (torrentNote is null ? "" : " " + torrentNote), Green);
+            else if (fixedNames.Count > 0)
+                SetStatus(F("✓ Corrigido: {0}. Estes ainda não batem e o launcher não tem como trocar: {1}. Copie esses da sua cópia do jogo.", string.Join(", ", fixedNames.Take(6)), string.Join(", ", notFixable)), Yellow);
+            else if (torrentNote is not null)
+                SetStatus(torrentNote, Yellow);
+            else if (offline)
                 SetStatus(T("Não deu para falar com o servidor do launcher para baixar os arquivos. Confira a internet e tente de novo."), Yellow);
-            else if (r.NotFixable.Count > 0)
-                SetStatus(F("Estes arquivos não batem com a versão 1.0.2.1 e o launcher não tem como trocar: {0}. Copie esses da sua cópia original do jogo (ou copie a pasta inteira de novo).", string.Join(", ", r.NotFixable)), Yellow);
+            else if (notFixable.Count > 0)
+                SetStatus(F("Estes arquivos não batem com a versão 1.0.2.1 e o launcher não tem como trocar: {0}. Copie esses da sua cópia original do jogo (ou copie a pasta inteira de novo).", string.Join(", ", notFixable)), Yellow);
+            else if (scope == TorrentScope.All)
+                SetStatus(T("✓ Todos os arquivos de dados do jogo conferem com o torrent da versão 1.0.2.1: nada para corrigir."), Green);
             else
+            {
                 SetStatus(T("✓ Os arquivos do jogo conferem com a versão 1.0.2.1: nada para corrigir."), Green);
+                // a queda que aponta os .rpf sem dizer qual: dá para conferir todos
+                if (TorrentRepair.Available && scope != TorrentScope.All) ShowStatusAction(FixAction.CheckGameTorrent, T("CONFERIR TODOS PELO TORRENT"));
+            }
             _ = RunPcCheckAsync(); // o item dos arquivos do jogo volta verde
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            SetReady(T("Pronto para jogar!"));
+            SetStatus(T("Conserto parado. Nada se perdeu: o que já foi corrigido fica, e da próxima vez ele confere e continua."), Yellow);
+            ShowStatusAction(scope == TorrentScope.All ? FixAction.CheckGameTorrent : FixAction.RepairGameFiles, T("CONTINUAR"));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             SetReady(T("Pronto para jogar!"));
             SetStatus(F("Não deu para corrigir os arquivos do jogo: {0}. Se o antivírus estiver bloqueando, adicione a pasta do jogo nas exclusões e tente de novo.", ex.Message), Yellow);
-            ShowStatusAction(FixAction.RepairGameFiles, T("TENTAR DE NOVO"));
+            ShowStatusAction(scope == TorrentScope.All ? FixAction.CheckGameTorrent : FixAction.RepairGameFiles, T("TENTAR DE NOVO"));
         }
-        finally { _repairingGame = false; }
+        finally
+        {
+            _repairingGame = false;
+            _repairCts = null;
+        }
     }
+
+    private enum TorrentScope { Suspects, AppData, All }
 
     private async Task DoFixAsync(FixAction fix, string? portTarget = null)
     {
@@ -452,8 +536,20 @@ public partial class MainWindow
             case FixAction.CheckGameFiles: // arquivo do jogo estragado: abre o SEU PC ESTÁ PRONTO?, que confere cada um (SHA-256)
                 OpenPcCheck(beforePlay: false);
                 break;
-            case FixAction.RepairGameFiles: // arquivo do jogo estragado ou faltando: baixa do painel o certo (GameRepair)
+            case FixAction.RepairGameFiles: // arquivo do jogo estragado ou faltando: baixa o certo (GameRepair e o torrent)
                 await RepairGameFilesAsync();
+                break;
+            case FixAction.RepairAppData: // a queda em +0x2237178: confere também o appdata0.rpf pelo torrent
+                await RepairGameFilesAsync(TorrentScope.AppData);
+                break;
+            case FixAction.CheckGameTorrent: // a queda em +0x1ce6e13: confere todos os arquivos de dados pelo torrent
+                await RepairGameFilesAsync(TorrentScope.All);
+                break;
+            case FixAction.ConfirmTorrentRepair: // a pessoa aceitou baixar o que falta (mais de 2 GB)
+                await RepairGameFilesAsync(_torrentAllToConfirm ? TorrentScope.All : TorrentScope.Suspects, confirmed: true);
+                break;
+            case FixAction.StopRepair:
+                _repairCts?.Cancel();
                 break;
             case FixAction.Retry: // sem conexão: confere de novo, sem fechar nada
                 await CheckAndUpdateAsync(installNew: false);

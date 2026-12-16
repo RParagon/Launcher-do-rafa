@@ -144,6 +144,7 @@ try
     ProtonTests.Run(Path.Combine(root, "proton"), Check);
     ModsCatalogTests.Run(Check);
     GameRepairTests.Run(Check);
+    await TorrentRepairTests.Run(Path.Combine(root, "torrent-reparo"), Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);

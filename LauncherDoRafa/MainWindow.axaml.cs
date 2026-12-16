@@ -5256,8 +5256,11 @@ public partial class MainWindow : Window
             SetStatus(problem, Yellow);
             SetPrimary(T("JOGAR MESMO ASSIM"), PlayIcon, PlayAction);
             // um arquivo do jogo faltando ou estragado que o painel tem na versão certa: o CORRIGIR baixa e troca
-            var bad = GameLocator.MissingFiles(_cfg, _settings.GamePath).Concat(GameLocator.BrokenDlls(_cfg, _settings.GamePath));
-            if (GameRepair.CanRepair(bad)) ShowStatusAction(FixAction.RepairGameFiles, T("CORRIGIR OS ARQUIVOS"));
+            var bad = GameLocator.MissingFiles(_cfg, _settings.GamePath).Concat(GameLocator.BrokenDlls(_cfg, _settings.GamePath)).ToList();
+            // os .rpf que faltam e o appdata0.rpf vêm pelo torrent do jogo (só os pedaços deles)
+            var byTorrent = TorrentRepair.Available && (bad.Any(f => f.EndsWith(".rpf", StringComparison.OrdinalIgnoreCase))
+                                                        || GameLocator.AppData0Problem(_cfg, _settings.GamePath) is not null);
+            if (GameRepair.CanRepair(bad) || byTorrent) ShowStatusAction(FixAction.RepairGameFiles, T("CORRIGIR OS ARQUIVOS"));
             return;
         }
         // a pasta acabou de ser escolhida dentro do OneDrive: avisa uma vez, com o botão para escolher outra (report #113)
@@ -5333,6 +5336,17 @@ public partial class MainWindow : Window
         {
             // as DLLs estão lá, mas vazias ou estragadas: o port pararia logo ao abrir ("Could not read file magic")
             var broken = GameLocator.BrokenDlls(_cfg, _settings.GamePath);
+            if (broken.Count == 0)
+                return GameLocator.AppData0Problem(_cfg, _settings.GamePath) switch
+                {
+                    "missing" => TorrentRepair.Available
+                        ? T("⚠ Falta o appdata0.rpf na pasta do jogo: sem ele o jogo fecha no primeiro segundo. Clique em CORRIGIR OS ARQUIVOS: o launcher baixa só ele pelo torrent do jogo (uns 16 MB).")
+                        : T("⚠ Falta o appdata0.rpf na pasta do jogo: sem ele o jogo fecha no primeiro segundo. Copie ele de novo da sua cópia do jogo (fica ao lado do game_scarlett_master.exe) e confira se não ficou com outro nome, como \"appdata0 (1).rpf\"."),
+                    "broken" => TorrentRepair.Available
+                        ? T("⚠ O appdata0.rpf da pasta do jogo está estragado: o jogo fecha no primeiro segundo assim. Clique em CORRIGIR OS ARQUIVOS: o launcher corrige só ele pelo torrent do jogo.")
+                        : T("⚠ O appdata0.rpf da pasta do jogo está estragado: o jogo fecha no primeiro segundo assim. Copie ele de novo da sua cópia do jogo."),
+                    _ => null,
+                };
             return broken.Count == 0 ? null
                 : F("⚠ Arquivo do jogo vazio ou estragado: {0}. Ele veio cortado no download ou na cópia, e nenhum port abre assim. Copie esse arquivo de novo da sua cópia original do jogo (ou copie a pasta do jogo inteira de novo) e clique em JOGAR.",
                     string.Join(", ", broken));

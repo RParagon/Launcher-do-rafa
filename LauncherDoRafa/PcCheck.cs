@@ -4,7 +4,7 @@ using Microsoft.Win32;
 namespace LauncherDoRafa;
 
 /// <summary>O que dá para fazer sobre um aviso (um botão no aviso e no status).</summary>
-public enum FixAction { None, VirtualMemory, Antivirus, Driver, Versions, RemoveSourceMarker, ChangeFolder, ChangePort, SmartAppControl, Hags, SkipSaveBackup, Rollback, PresetPerformance, ShowPreload, SceneSize, Reinstall, Retry, CheckGameFiles, RepairGameFiles }
+public enum FixAction { None, VirtualMemory, Antivirus, Driver, Versions, RemoveSourceMarker, ChangeFolder, ChangePort, SmartAppControl, Hags, SkipSaveBackup, Rollback, PresetPerformance, ShowPreload, SceneSize, Reinstall, Retry, CheckGameFiles, RepairGameFiles, RepairAppData, CheckGameTorrent, ConfirmTorrentRepair, StopRepair }
 
 /// <summary>Um item da checagem: verde (ok), amarelo (atenção) ou vermelho (o jogo provavelmente não roda assim).</summary>
 public sealed record PcItem(string Code, int Level, string Title, string Detail, FixAction Fix = FixAction.None, string FixLabel = "")
@@ -300,6 +300,12 @@ public static class PcCheck
             if (bad.Count == 0 && copies.Count == 0) return null;
             string Rel(string f) => Path.GetRelativePath(gameDir, f);
             var list = string.Join(", ", bad.Concat(copies).Distinct().Take(4).Select(Rel)) + (bad.Count + copies.Count > 4 ? "…" : "");
+            // os estragados (não as cópias com "(1)", que sobram e só a pessoa apaga) o torrent do jogo corrige
+            if (bad.Count > 0 && TorrentRepair.Available)
+                return new PcItem("gamefiles", PcItem.Bad, Tr.T("Arquivos do jogo com defeito"),
+                    Tr.F("{0} arquivo(s) de dados do jogo estão cortados, zerados ou duplicados ({1}). O jogo para logo ao abrir (\"code -2147483645\"). Clique em CORRIGIR OS ARQUIVOS: o launcher baixa pelo torrent do jogo só os pedaços que não batem.", bad.Count + copies.Count, list)
+                    + (copies.Count > 0 ? " " + Tr.T("As cópias com \"(1)\" no nome sobram: apague essas você mesmo.") : ""),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"));
             return new PcItem("gamefiles", PcItem.Bad, Tr.T("Arquivos do jogo com defeito"),
                 Tr.F("{0} arquivo(s) de dados do jogo estão cortados, zerados ou duplicados ({1}). O jogo para logo ao abrir (\"code -2147483645\"). Baixe esses arquivos de novo, todos da mesma cópia do jogo, e apague as cópias com \"(1)\" no nome.", bad.Count + copies.Count, list),
                 FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
