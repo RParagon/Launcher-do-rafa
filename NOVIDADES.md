@@ -20,6 +20,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - Port novo: Palmline, do DismalWraps (um fork do larp que traduz os shaders e monta os pipelines antes de o jogo abrir, com o menu de ajustes no F1 e o mod menu do Raxu no F2). Para NVIDIA RTX, e roda também nas Radeon RX 6000 ou mais nova e nas Intel Arc. Antes da primeira partida de cada versão, o launcher faz a preparação dele (na primeira vez, de 20 a 60 minutos; nas versões seguintes, só o que faltar).
 - Biblioteca: ao lado de "Todos os ports", escolha a ordem da grade: últimos jogados, mais recentes no launcher, mais antigos ou os que menos caem (fica salva). Os filtros NVIDIA e AMD agora mostram quantos ports cada um tem.
 - Clancy, Yotikz, Palmline e Project Kovak agora aparecem como NVIDIA · AMD e entram também no filtro AMD da Biblioteca (todos rodam nas Radeon; o Kovak ainda em teste nelas).
+- Ultrawide ligado num monitor que não é ultrawide (16:9 ou 16:10): o CONFIGURAR mostra um aviso embaixo da opção, e o JOGAR também avisa. Nesse monitor ele não muda a imagem e só mexe no jogo à toa, o que pode causar quedas.
 
 ## v4.5.21 · 16/12/2026
 

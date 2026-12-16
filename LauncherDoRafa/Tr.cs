@@ -2095,6 +2095,9 @@ public static partial class Tr
         ["Recolher"] = ("Collapse", "Recoger", "Свернуть"),
         ["Ver mais {0}"] = ("See {0} more", "Ver {0} más", "Ещё {0}"),
         ["Instalados"] = ("Installed", "Instalados", "Установленные"),
+        // o Ultrawide num monitor 16:9 (report #205)
+        ["O Ultrawide está ligado, mas o seu monitor não é ultrawide ({0}). Ele só serve para monitor 21:9 ou 32:9: aqui não muda a imagem e só mexe no jogo à toa, o que pode causar quedas. Desligue em CONFIGURAR."] = ("Ultrawide is on, but your monitor isn't ultrawide ({0}). It is only for 21:9 or 32:9 monitors: here it doesn't change the picture and just alters the game for nothing, which can cause crashes. Turn it off in SETTINGS.", "El Ultrawide está activado, pero tu monitor no es ultrawide ({0}). Solo sirve para monitores 21:9 o 32:9: aquí no cambia la imagen y solo modifica el juego sin motivo, lo que puede causar cierres. Desactívalo en CONFIGURAR.", "Ultrawide включён, но ваш монитор не ультраширокий ({0}). Он нужен только для мониторов 21:9 или 32:9: здесь он не меняет картинку и зря вмешивается в игру, что может вызывать вылеты. Выключите его в НАСТРОЙКАХ."),
+        ["Seu monitor não é ultrawide ({0}): o Ultrawide não muda nada nele e pode causar quedas. Deixe desligado."] = ("Your monitor isn't ultrawide ({0}): Ultrawide changes nothing on it and can cause crashes. Leave it off.", "Tu monitor no es ultrawide ({0}): el Ultrawide no cambia nada en él y puede causar cierres. Déjalo desactivado.", "Ваш монитор не ультраширокий ({0}): Ultrawide на нём ничего не меняет и может вызывать вылеты. Оставьте выключенным."),
         // a ordem da grade da biblioteca
         ["Últimos jogados"] = ("Last played", "Últimos jugados", "Последние"),
         ["Mais recentes"] = ("Newest", "Más recientes", "Новые"),

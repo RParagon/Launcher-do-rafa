@@ -33,3 +33,16 @@ static class ArtOrderTests
         check(added[^1] == Larp.PalmlineKey && Array.IndexOf(added, "nvidia") == 0, "Biblioteca: o Victory NVIDIA é o mais antigo e o Palmline o mais novo");
     }
 }
+
+/// <summary>O aviso do Ultrawide (report #205): só quando nenhum monitor é mais largo que 2:1.</summary>
+static class UltrawideWarnTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(MainWindow.NoWideScreen([(3840, 2160)]), "Ultrawide: um 4K 16:9 não é ultrawide (avisa)");
+        check(MainWindow.NoWideScreen([(1920, 1200), (1920, 1080)]), "Ultrawide: 16:10 e 16:9 não são ultrawide (avisa)");
+        check(!MainWindow.NoWideScreen([(1920, 1080), (3440, 1440)]), "Ultrawide: com um 21:9 ligado, nada de aviso");
+        check(!MainWindow.NoWideScreen([(5120, 1440)]), "Ultrawide: 32:9 é ultrawide");
+        check(!MainWindow.NoWideScreen([]), "Ultrawide: sem saber os monitores, nada de aviso");
+    }
+}

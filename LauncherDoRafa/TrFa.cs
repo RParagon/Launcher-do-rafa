@@ -1701,6 +1701,9 @@ public static partial class Tr
         ["Recolher"] = "جمع کردن",
         ["Ver mais {0}"] = "دیدن {0} مورد دیگر",
         ["Instalados"] = "نصب‌شده",
+        // o Ultrawide num monitor 16:9 (report #205)
+        ["O Ultrawide está ligado, mas o seu monitor não é ultrawide ({0}). Ele só serve para monitor 21:9 ou 32:9: aqui não muda a imagem e só mexe no jogo à toa, o que pode causar quedas. Desligue em CONFIGURAR."] = "Ultrawide روشن است، اما مانیتور شما ultrawide نیست ({0}). این گزینه فقط برای مانیتورهای ۲۱:۹ یا ۳۲:۹ است: اینجا تصویر را تغییر نمی‌دهد و بی‌دلیل در بازی دست می‌برد، که ممکن است باعث کرش شود. آن را در تنظیمات خاموش کنید.",
+        ["Seu monitor não é ultrawide ({0}): o Ultrawide não muda nada nele e pode causar quedas. Deixe desligado."] = "مانیتور شما ultrawide نیست ({0}): Ultrawide روی آن چیزی را تغییر نمی‌دهد و ممکن است باعث کرش شود. خاموش بگذارید.",
         // a ordem da grade da biblioteca
         ["Todos os ports"] = "همه‌ی پورت‌ها",
         ["Últimos jogados"] = "آخرین بازی‌شده‌ها",
