@@ -87,7 +87,8 @@ jobs:
             unzip -tq "$work/$name" >/dev/null || { echo "O $name não é um zip inteiro."; return 1; }
             # o programa tem que estar na raiz do pacote, onde o launcher procura
             unzip -Z1 "$work/$name" | grep -cx 'sixmoon.exe' >/dev/null || { echo "O $name não traz o sixmoon.exe na raiz."; return 1; }
-            curl -fsSL -m 600 "$OFICIAL/$REPO/archive/$tag.zip" -o "$work/sixmoon3-$tag-source.zip"
+            # o código daquela tag, do repositório clonado (o /archive/<tag>.zip do git.sixmoon.org passou a dar 403 em 16/12/2026)
+            git -C "$root/repo.git" archive --format=zip --prefix="sixmoon-$tag/" -o "$work/sixmoon3-$tag-source.zip" "refs/tags/$tag"
             jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body' "$root/releases.json" > "$work/upstream-notes.md" || true
             cp "$root/sixmoon3-repositorio.bundle" "$work/"
             (cd "$work" && sha256sum "$name" "sixmoon3-$tag-source.zip" sixmoon3-repositorio.bundle > SHA256SUMS.txt)

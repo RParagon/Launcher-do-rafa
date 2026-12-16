@@ -117,6 +117,12 @@ jobs:
               exit 0
             fi
           fi
+          # repositório em SHA-256 (o do Donnie): o git init cria em SHA-1 e o fetch dá "mismatched algorithms". Sem backup
+          # anterior, o repositório daqui nasce no formato de lá (o hash de 64 letras no ls-remote)
+          if [ -z "$last" ] && [ "$(awk 'NR==1{print length($1)}' remote.txt)" = 64 ]; then
+            rm -rf repo.git && git init -q --bare --object-format=sha256 repo.git
+            echo "$PORT: repositório em SHA-256"
+          fi
           git -C repo.git fetch -q --no-prune --tags "$URL" '+refs/heads/*:refs/remotes/up/*' '+refs/tags/*:refs/tags/*'
 
           # cada branch de lá vira refs/heads/<branch> aqui; se foi reescrito (o de antes não está no novo),

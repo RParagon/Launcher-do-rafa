@@ -48,6 +48,8 @@ concurrency:
 
 env:
   UPSTREAM: Androtim/MiniXS
+  # o repositório saiu do GitHub (16/12/2026); a cópia do GTA HUB (git.gtahub.st) segue, com o nome antigo (MiniVI)
+  GTAHUB: github/Androtim--MiniVI
   PREFIX: minixs-
   # ficam só as mais novas
   KEEP_DEFAULT: '5'
@@ -59,6 +61,8 @@ jobs:
       sha: ${{ steps.c.outputs.sha }}
       tag: ${{ steps.c.outputs.tag }}
       build: ${{ steps.c.outputs.build }}
+      src: ${{ steps.c.outputs.src }}
+      web: ${{ steps.c.outputs.web }}
     steps:
       - id: c
         env:
@@ -67,22 +71,32 @@ jobs:
           FORCE: ${{ inputs.forcar }}
         run: |
           set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          # a origem: o GitHub deles ou, fora do ar (DMCA), a cópia do GTA HUB. Tudo pelo git (o mesmo nas duas)
+          src="https://github.com/$UPSTREAM.git"; web="https://github.com/$UPSTREAM"
+          if ! git ls-remote "$src" > remote.txt 2>/dev/null; then
+            src="https://git.gtahub.st/$GTAHUB.git"; web="https://git.gtahub.st/$GTAHUB"
+            echo "::notice::github.com/$UPSTREAM não respondeu; usando a cópia do GTA HUB ($web)"
+            git ls-remote "$src" > remote.txt
+          fi
           ref="${REF_IN:-}"
           name=""
           if [ -z "$ref" ]; then
             # sem as v2026.* (o MiniVI antigo, que contaria como mais novo que a v2.1.0) nem as -rc/-test
             # a tag de versão mais nova do repositório deles (só pelo git: o releases/latest pode dar 404, como no Old Wolf)
-            ref=$(git ls-remote --tags --refs "https://github.com/$UPSTREAM.git" | sed 's#.*refs/tags/##' | grep -E '^v[0-9][0-9.]*$' | grep -vE '^v20[0-9][0-9][.]' | sort -V | tail -n 1 || true)
+            ref=$(sed -n 's#.*refs/tags/##p' remote.txt | grep -v '\^{}$' | grep -E '^v[0-9][0-9.]*$' | grep -vE '^v20[0-9][0-9][.]' | sort -V | tail -n 1 || true)
             if [ -z "$ref" ]; then echo "Não achei nenhuma versão do MiniXS."; exit 1; fi
           fi
           # uma tag de versão deles (v2.1.0) vira o nome da release daqui
           case "$ref" in v[0-9]*) name="$ref";; esac
-          json=$(gh api "repos/$UPSTREAM/commits/$ref")
-          sha=$(echo "$json" | jq -r .sha)
+          git clone -q --bare --filter=blob:none "$src" up.git
+          sha=$(git -C up.git rev-parse --verify "$ref^{commit}")
           if [ -z "$name" ]; then
-            date=$(echo "$json" | jq -r .commit.committer.date | cut -c1-10 | tr - .)
+            date=$(TZ=UTC git -C up.git log -1 --date=format-local:%Y.%m.%d --format=%cd "$sha") # em UTC, como a API do GitHub
             name="v$date-${sha:0:7}"
           fi
+          echo "src=$src" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
           # só letras, números, ponto, hífen e sublinhado na tag daqui
           case "$name" in *[!A-Za-z0-9._-]*) echo "nome de versão estranho: $name"; exit 1;; esac
           tag="${PREFIX}$name"
@@ -105,14 +119,18 @@ jobs:
     permissions:
       contents: read
     steps:
+      # pelo git, do GitHub deles ou da cópia do GTA HUB (o check diz qual); o commit é conferido pelo hash
       - name: Baixar o MiniXS
-        uses: actions/checkout@v4
-        with:
-          repository: Androtim/MiniXS
-          ref: ${{ needs.check.outputs.sha }}
-          path: minivi
-          lfs: false
-          persist-credentials: false
+        shell: bash
+        env:
+          SRC: ${{ needs.check.outputs.src }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git clone -q --no-checkout "$SRC" minivi
+          git -C minivi -c advice.detachedHead=false checkout -q "$SHA"
+          test "$(git -C minivi rev-parse HEAD)" = "$SHA"
 
       - name: Cache do cargo
         uses: actions/cache@v4
@@ -170,7 +188,7 @@ jobs:
           Invoke-WebRequest "$ffx/docs/license.md" -OutFile "$out\fidelityfx\LICENSE-FidelityFX.md"
           @"
           Compilado pelo Launcher do Rafa (github.com/RParagon/Launcher-do-rafa) a partir de
-          github.com/Androtim/MiniXS, commit ${{ needs.check.outputs.sha }} (cargo build --release --locked --bin MiniXS).
+          ${{ needs.check.outputs.web }}, commit ${{ needs.check.outputs.sha }} (cargo build --release --locked --bin MiniXS).
           O MiniXS é GPL-3.0-or-later (LICENSE). O código-fonte deste commit está na release.
           D3D12: o D3D12Core.dll do Agility SDK 1.620.2 da Microsoft (redistribuível; licença em D3D12\LICENSE-Agility-SDK.txt).
           fidelityfx: as DLLs do FSR 3 da AMD (FidelityFX SDK v2.4.0, MIT; licença em fidelityfx\LICENSE-FidelityFX.md).
@@ -202,21 +220,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
+          SRC: ${{ needs.check.outputs.src }}
+          WEB: ${{ needs.check.outputs.web }}
         run: |
           set -euo pipefail
-          gh api "repos/$UPSTREAM/zipball/$SHA" > "$TAG-source.zip"
+          export GIT_TERMINAL_PROMPT=0
+          # o código e o que mudou pelo git: vale para o GitHub deles e para a cópia do GTA HUB
+          git clone -q --bare "$SRC" up.git
+          git -C up.git archive --format=zip --prefix="MiniXS-${SHA:0:7}/" -o "$PWD/$TAG-source.zip" "$SHA"
           sha256sum minixs-win64.zip "$TAG-source.zip" > SHA256SUMS.txt
           # o que mudou: os commits mais novos deles (as notas das releases deles são quase só o modo de usar)
-          changes=$(gh api "repos/$UPSTREAM/commits?sha=$SHA&per_page=10" \
-            -q '.[] | select(.parents | length < 2) | .commit.message | split("\n")[0]' | sed 's/^/- /' | head -n 8)
+          changes=$(git -C up.git log --no-merges --format='- %s' -n 8 "$SHA")
+          case "$WEB" in https://github.com/*) lic="$WEB/blob/$SHA/LICENSE";; *) lic="$WEB/src/commit/$SHA/LICENSE";; esac
           {
             echo "## O que mudou no MiniXS"
             echo "$changes"
             echo
-            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`](https://github.com/$UPSTREAM/commit/$SHA)"
-            echo "> do [MiniXS](https://github.com/$UPSTREAM). Só o MiniXS.exe, compilado do código deles sem mudanças"
+            echo "> **Compilado pelo Launcher do Rafa** a partir do commit [\`${SHA:0:7}\`]($WEB/commit/$SHA)"
+            echo "> do [MiniXS]($WEB). Só o MiniXS.exe, compilado do código deles sem mudanças"
             echo "> (cargo build --release --locked --bin MiniXS), com o D3D12 Agility SDK 1.620.2 da Microsoft e o FSR 3 da AMD."
-            echo "> O MiniXS é software livre sob a [GPL-3.0-or-later](https://github.com/$UPSTREAM/blob/$SHA/LICENSE);"
+            echo "> O MiniXS é software livre sob a [GPL-3.0-or-later]($lic);"
             echo "> o código-fonte deste commit está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
           } > notes.md
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

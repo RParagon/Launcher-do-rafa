@@ -29,6 +29,8 @@ env:
   PAGINA: https://codeberg.org/TrustNo1-Coder/Darner
   # o Codeberg deu 404 a partir de 03/12/2026 e o backup parou na v2026.12.01.02; o espelho do GitHub segue no ar
   ESPELHO: tyr0nsur/Darner
+  # a cópia do espelho no GTA HUB (git.gtahub.st, um Gitea), para quando o GitHub também sair do ar
+  GTAHUB: github/tyr0nsur--Darner
   PREFIX: darner-
 
 jobs:
@@ -45,11 +47,19 @@ jobs:
           # assets[].name/browser_download_url
           if curl -fsSL --retry 3 "$ORIGEM/releases?limit=10" -o releases.json; then
             source_zip() { curl -fsSL --retry 3 -o "$2" "$PAGINA/archive/$1.zip"; }
-          else
+          elif gh api "repos/$ESPELHO/releases?per_page=10" > releases.json 2>/dev/null; then
             echo "::notice::O Codeberg ($PAGINA) não respondeu; usando o espelho do GitHub $ESPELHO."
             PAGINA="https://github.com/$ESPELHO"
-            gh api "repos/$ESPELHO/releases?per_page=10" > releases.json
             source_zip() { gh api "repos/$ESPELHO/zipball/$1" > "$2"; }
+          elif curl -fsSL --retry 3 -m 60 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=10" -o releases.json; then
+            # o espelho do GitHub também saiu (HTTP 451, DMCA, 16/12/2026): a cópia do GTA HUB tem as mesmas tags, mas
+            # em geral sem os arquivos das releases (essas são puladas abaixo, "sem arquivos na origem")
+            echo "::notice::O Codeberg e o espelho do GitHub ($ESPELHO) não responderam; usando a cópia do GTA HUB ($GTAHUB)."
+            PAGINA="https://git.gtahub.st/$GTAHUB"
+            source_zip() { curl -fsSL --retry 3 -m 600 -o "$2" "$PAGINA/archive/$1.zip"; }
+          else
+            echo "::notice::Nenhuma origem do Darner respondeu (Codeberg, GitHub $ESPELHO, GTA HUB $GTAHUB). Os backups daqui continuam valendo."
+            exit 0
           fi
           jq -r '.[] | select(.draft|not) | select(.prerelease|not) | .tag_name' releases.json > tags.txt
           if [ -n "${TAG_IN:-}" ]; then echo "$TAG_IN" > tags.txt; fi
