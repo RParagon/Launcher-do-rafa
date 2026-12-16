@@ -3274,7 +3274,7 @@
                             <TextBlock Text="NOVO" FontSize="8.5" FontWeight="Black" LetterSpacing="0.6" Foreground="White"/>
                           </Border>
                         </StackPanel>
-                        <TextBlock Text="Em todos os ports NVIDIA: imagem melhor do DLSS 4.5 (RTX)" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                        <TextBlock Text="Em todos os ports NVIDIA: o arquivo do DLSS mais novo (RTX)" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
                       </StackPanel>
                       <ToggleSwitch Grid.Column="1" x:Name="DlssNovoCheck" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTip.Tip="Antes do JOGAR, o launcher troca o DLSS e a geração de quadros do port pela versão mais nova, baixada da NVIDIA (uns 66 MB, uma vez). O arquivo do port fica guardado: desligando, ele volta no próximo JOGAR. Se algum port der problema, desligue."/>
                     </Grid>

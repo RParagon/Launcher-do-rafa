@@ -4004,6 +4004,8 @@ public partial class MainWindow : Window
                 Debug.WriteLine($"Palmline: a preparação ficou de fora: {ex.Message}");
             }
         }
+        // o DLSS 5 do VODKA (CONFIGURAR ou F10): a escolha no settings.ini e o modelo da placa na pasta do port
+        if (lp.Key == Larp.VodkaKey) await ApplyDlssNrAsync(lp, exe, o);
         var psi = lp.PlayInfo(exe, game, o);
         // mod menu (e o co-op, que é dele) com a geração de quadros numa placa de até 10 GB: os dois juntos enchem a memória
         // da placa e o jogo fecha (Discord, 10/12: "o Donnie Alpha fecha toda hora por causa do frame gen e do mod menu, e
@@ -9579,7 +9581,7 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("ESCOLHER A PASTA"), FolderIcon, null);
                 break;
-            case "settings" or "settingsultrawide":
+            case "settings" or "settingsultrawide" or "settingsdlss":
                 VersionInstalled.Text = _latest!.Tag;
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
@@ -9588,6 +9590,9 @@ public partial class MainWindow : Window
                 // settingsultrawide: o Ultrawide ligado num monitor 16:9 (a prévia finge um 4K 16:9), com o aviso embaixo (report #205)
                 if (state == "settingsultrawide" && _settingsCombos.TryGetValue("LP_ULTRAWIDE", out var uwCombo) && uwCombo.Tag is VictoryOption uwOpt)
                     uwCombo.SelectedIndex = Array.FindIndex(uwOpt.Values, v => v.Value == "1");
+                // settingsdlss: a seção Qualidade (o modelo do DLSS e o DLSS 5 do VODKA)
+                if (state == "settingsdlss" && SettingsTabs.Children.OfType<Button>().ElementAtOrDefault(1) is { } quality)
+                    quality.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 break;
             case "pccheck" or "pccheckpasta" or "antesdejogar" or "aviso" or "recomendado":
                 VersionInstalled.Text = _latest!.Tag;

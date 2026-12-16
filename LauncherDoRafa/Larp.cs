@@ -174,7 +174,7 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
         Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
@@ -429,6 +429,9 @@ public sealed class LarpPort
         if (V("LP_FSRVER") == "3.1") e["LARP_FSR_VERSION"] = "3";
         else if (V("LP_FSRVER") == "4") e["LARP_FSR_VERSION"] = "4"; // só o Gellhorn tem (o preset dele abre no 3)
         if (V("LP_SHARP") is "off" or "0.2" or "0.4" or "0.6" or "0.8" or "1") e["LARP_SHARPENING"] = V("LP_SHARP");
+        // o modelo do DLSS (M e L = DLSS 4.5): o VODKA, o Kovak e o Whiskey ficam no K sem ela; o larp, o Clancy e o DILIH
+        // escolhem o M sozinhos nas RTX 40 e 50. Vira CLANCY_, KOVAK_ e PALMLINE_DLSS_PRESET no RenameLarpVars.
+        if (V("LP_DLSSPRESET") is "M" or "L" or "K") e["LARP_DLSS_PRESET"] = V("LP_DLSSPRESET");
         // a do DLSS só nas RTX 40 e 50 (FrameGenCard.LarpFrameGen): noutra placa, a do FSR, se este port tiver
         var fg = V("LP_FRAMEGEN");
         if (FrameGenCard.LarpFrameGen(fg, FrameGenCard.Gpu()) is var fgOk && fgOk != fg
@@ -1333,6 +1336,7 @@ public static class Larp
 
             new("LP_UPSCALER", "Antialiasing e upscaling", "DLSS (placas NVIDIA RTX) ou FSR (qualquer placa) desenham o jogo menor e aumentam: quanto mais para o lado do desempenho, mais fps e menos nitidez. Nativo é o mais nítido e o mais pesado (no Series S ele roda como Qualidade).",
                 [("", "Como está no jogo (F10)"), .. ClancyModes.Select(m => ("dlss " + m, "DLSS " + ModeName(m))), .. ClancyModes.Select(m => ("fsr " + m, "FSR " + ModeName(m))), ("game taa", "O do próprio jogo (TAA)")], Section: "QUALIDADE"),
+            DlssPresetOption with { Help = "Qual modelo da NVIDIA o DLSS usa. M e L são os do DLSS 4.5: o M é mais nítido e foi feito para o modo desempenho; o L, para o ultra desempenho. São mais pesados nas RTX 20 e 30. O K é o do DLSS 4. No padrão, o Clancy escolhe: o M nas RTX 40 e 50, o K nas 20 e 30. Só vale com o DLSS ligado. Imagem estranha? Volte ao padrão." },
             new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem. O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
             new("LP_SHARP", "Nitidez", "Quanto a imagem aumentada pelo DLSS ou FSR é realçada.",
                 [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("0.2", "0,2"), ("0.4", "0,4"), ("0.6", "0,6"), ("0.8", "0,8"), ("1", "1 (máxima)")]),
@@ -1443,8 +1447,29 @@ public static class Larp
             new("LP_FLARE", "Reflexos de lente", "Os halos e as estrelas das luzes fortes.", [("", "Como no jogo (padrão)"), ("off", "Tirar")]),
             new("LP_DOF", "Profundidade de campo", "O desfoque do que está mais perto ou mais longe do foco. Sem ela, tudo fica em foco.", [("", "Como no jogo (padrão)"), ("off", "Tirar")]),
             new("LP_ULTRAWIDE", "Ultrawide", "O jogo na resolução do seu monitor (21:9, 32:9 ou outra), com os menus e o HUD no lugar certo.", OffDefault),
+            DlssPresetOption,
+            .. NeuralRenderingOptions,
         ];
     }
+
+    /// <summary>
+    /// O modelo do DLSS (LARP_DLSS_PRESET, nos ports NVIDIA da família larp). O DLSS 4.5 é o modelo, não o arquivo: o
+    /// nvngx_dlss.dll 310.9.16 (que o VODKA já traz) tem o K (DLSS 4) e o M e o L (DLSS 4.5), e o port escolhe qual pede.
+    /// O VODKA, o Kovak e o Whiskey pedem sempre o K; o larp, o Clancy e o DILIH, o M nas RTX 40 e 50.
+    /// </summary>
+    public static VictoryOption DlssPresetOption => new("LP_DLSSPRESET", "Modelo do DLSS",
+        "Qual modelo da NVIDIA o DLSS usa. M e L são os do DLSS 4.5: o M é mais nítido e foi feito para o modo desempenho; o L, para o ultra desempenho. São mais pesados nas RTX 20 e 30. O K é o do DLSS 4. No padrão, o port escolhe (no VODKA, no Kovak e no Whiskey é o K). Só vale com o DLSS ligado. Imagem estranha? Volte ao padrão.",
+        [("", "O do port (padrão)"), ("M", "M · DLSS 4.5 (mais nítido)"), ("L", "L · DLSS 4.5 (ultra desempenho)"), ("K", "K · DLSS 4")]);
+
+    /// <summary>O DLSS 5 do VODKA (DlssNr): no settings.ini do jogo, como o F10 grava; o modelo o launcher baixa no JOGAR.</summary>
+    public static VictoryOption[] NeuralRenderingOptions =>
+    [
+        new("LP_NR", "DLSS 5 (Neural Rendering)",
+            "Em teste, do próprio VODKA: a IA da NVIDIA refaz a luz e os detalhes da imagem pronta. Só nas NVIDIA RTX 20 a 50, no Windows, com o DLSS ou o FSR ligado. Pesa bastante: menos fps e mais memória da placa. Na primeira vez, o JOGAR baixa o modelo (uns 745 MB, uma vez). Nas RTX 20, 30 e 40 precisa do driver da NVIDIA 610.88 ou mais novo. Também liga e desliga no F10 > Imagem.",
+            [("", "Como está no jogo (F10)"), ("on", "Ligado"), ("off", "Desligado")]),
+        new("LP_NRSCALE", "Resolução do DLSS 5", "Em que tamanho a IA trabalha. Menor = mais fps e menos detalhe fino; a resolução da tela continua a mesma.",
+            [("", "Como está no jogo (F10)"), ("100%", "100%"), ("75%", "75%"), ("50%", "50%"), ("25%", "25%")]),
+    ];
 
     /// <summary>As opções na ordem das abas: a primeira de cada grupo abre a seção, as outras ficam nela (a última definição de uma opção vale).</summary>
     private static VictoryOption[] Assemble(IEnumerable<VictoryOption> pool, (string Section, string[] Vars)[] groups)
@@ -1459,7 +1484,7 @@ public static class Larp
     private static VictoryOption[] LarpOpen(VictoryOption[] basis, bool dlss) => Assemble(
         [.. basis, .. OpenPool(dlss), basis.First(o => o.Var == "LP_FPS") with { Help = FpsHelp, Values = MoreFps }],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_HDR", "LP_EXPOSURE", "LP_TEAR"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", .. dlss ? new[] { "LP_FGBACKEND", "LP_REFLEX" } : [], "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("QUALIDADE", ["LP_UPSCALER", .. dlss ? new[] { "LP_DLSSPRESET" } : [], "LP_SHARP", "LP_FRAMEGEN", .. dlss ? new[] { "LP_FGBACKEND", "LP_REFLEX" } : [], "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_INPUT", "LP_MOUSE", "LP_SENS", "LP_INVERTY", "LP_AUTOCENTER", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_WEATHER"]),
@@ -1490,7 +1515,7 @@ public static class Larp
     public static readonly VictoryOption[] DilihOptions = Assemble(
         [.. DilihBase, .. OpenPool(dlss: true), DilihBase.First(o => o.Var == "LP_FPS") with { Help = FpsHelp + " Um limite escolhido no F10 ou no launcher do DILIH ganha deste.", Values = MoreFps }],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_MONITOR", "LP_HDR", "LP_EXPOSURE", "LP_TEAR", "LP_VIGNETTE", "LP_FLARE", "LP_DOF"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_FGBACKEND", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_FGBACKEND", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_PACING", "LP_BUDGET"]),
         ("CONTROLES", ["LP_INPUT", "LP_MOUSE", "LP_SENS", "LP_INVERTY", "LP_AUTOCENTER", "LP_PROMPTS", "LP_DSTRIG", "LP_FP"]),
         ("JOGO", ["LP_INTRO", "LP_OVERLAY", "LP_WEATHER"])]);
@@ -1525,7 +1550,7 @@ public static class Larp
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
              [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_NR", "LP_NRSCALE", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
@@ -1702,6 +1727,9 @@ public static class Larp
             [("", "Ligado (padrão)"), ("off", "Desligado")], Section: "PLACA AMD"),
     ];
 
+    /// <summary>As do VODKA sem o DLSS 5 (o Whiskey é o VODKA v0.7.0, de antes do DLSS 5 do VODKA, que veio na v0.7.2).</summary>
+    public static readonly VictoryOption[] WhiskeyOptions = [.. VodkaOptions.Where(o => o.Var is not ("LP_NR" or "LP_NRSCALE"))];
+
     public static readonly VictoryOption[] KovakOptions = Assemble(
         [.. VodkaOptions,
          VodkaBase.First(o => o.Var == "LP_CONSOLE") with
@@ -1712,7 +1740,7 @@ public static class Larp
          PlayStationSdlOption with { Help = "Se o controle de PS4 ou PS5 não funciona no jogo, ligue: o jogo lê o controle pelo SDL (como a opção SDL do launcher do Project Kovak). Os gatilhos adaptáveis e a luz podem parar de funcionar com ele." },
          new("LP_PADCURSOR", "Esconder o cursor no controle", "Se a seta do mouse fica no meio da tela enquanto você joga no controle, ligue.", OffDefault)],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_PADCURSOR", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);

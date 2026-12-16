@@ -388,6 +388,22 @@ static class PortwatchTests
               && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
         // a do DLSS numa placa sem ela (report #161): a do FSR; numa RTX 40, 3x vira 2x
         FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 3060";
+        // o modelo do DLSS (M/L = DLSS 4.5) nos ports NVIDIA da família larp, com o nome de cada um; o DLSS 5 só no VODKA
+        var presetM = new Dictionary<string, string> { ["LP_DLSSPRESET"] = "M" };
+        string[] Vars(LarpPort p) => [.. p.Options.Select(o => o.Var)];
+        check(Larp.VodkaPort.PlayInfo(vexe, game, presetM).Environment["LARP_DLSS_PRESET"] == "M"
+              && Larp.NvidiaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_DLSSPRESET"] = "L" }).Environment["LARP_DLSS_PRESET"] == "L"
+              && Larp.KovakPort.PlayInfo(vexe, game, presetM).Environment["KOVAK_DLSS_PRESET"] == "M"
+              && Larp.ClancyPort.PlayInfo(vexe, game, presetM).Environment["CLANCY_DLSS_PRESET"] == "M"
+              && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_DLSSPRESET"] = "Z" }).Environment.ContainsKey("LARP_DLSS_PRESET")
+              && !Larp.AmdPort.PlayInfo(vexe, game, presetM).Environment.ContainsKey("LARP_DLSS_PRESET")
+              && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string>()).Environment.ContainsKey("LARP_DLSS_PRESET"),
+            "DLSS model: LARP_DLSS_PRESET (and KOVAK_/CLANCY_) only when chosen, never on AMD ports");
+        check(new[] { Larp.VodkaPort, Larp.KovakPort, Larp.WhiskeyPort, Larp.ClancyPort, Larp.NvidiaPort, Larp.DilihPort, Larp.PalmlinePort }.All(p => Vars(p).Contains("LP_DLSSPRESET"))
+              && new[] { Larp.AmdPort, Larp.IcePort, Larp.SherexPort, Larp.VodkaRdnaPort }.All(p => !Vars(p).Contains("LP_DLSSPRESET"))
+              && Vars(Larp.VodkaPort).Contains("LP_NR") && Vars(Larp.VodkaPort).Contains("LP_NRSCALE")
+              && new[] { Larp.KovakPort, Larp.WhiskeyPort, Larp.ClancyPort, Larp.NvidiaPort, Larp.VodkaRdnaPort }.All(p => !Vars(p).Contains("LP_NR")),
+            "DLSS model on the NVIDIA larp-family ports; DLSS 5 only on VODKA");
         var lv30 = Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "dlss 2x" }).Environment;
         FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 4070";
         var lv40 = Larp.NvidiaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "dlss 3x" }).Environment;
@@ -574,8 +590,9 @@ static class PortwatchTests
         // Whiskey (nerofrizzy/Whiskey): o VODKA renomeado, whiskey.exe na raiz, tudo o mais do VODKA
         var wk = Larp.Of(Larp.WhiskeyKey);
         check(Larp.Is(Larp.WhiskeyKey) && wk == Larp.WhiskeyPort && wk.Vodka && wk.Whiskey && wk.Nvidia && !wk.VodkaRdna && wk.ExeFile == "whiskey.exe"
-              && Path.GetFileName(wk.DefaultHome) == "whiskey" && wk.Options == Larp.VodkaOptions && TrueKeys.UsesVodkaEngine(Larp.WhiskeyKey),
-              "Whiskey: its own port on the VODKA engine, whiskey.exe, %LOCALAPPDATA%\\whiskey, VODKA's options");
+              && Path.GetFileName(wk.DefaultHome) == "whiskey" && wk.Options == Larp.WhiskeyOptions
+              && wk.Options.Select(o => o.Var).SequenceEqual(Larp.VodkaOptions.Select(o => o.Var).Where(v => v is not ("LP_NR" or "LP_NRSCALE"))) && TrueKeys.UsesVodkaEngine(Larp.WhiskeyKey),
+              "Whiskey: its own port on the VODKA engine, whiskey.exe, %LOCALAPPDATA%\\whiskey, VODKA's options without DLSS 5");
         var wkexe = Path.Combine(game, "whiskey", "whiskey.exe");
         Put(game, "whiskey/whiskey.exe", "x");
         check(wk.Exe(game, null) == wkexe, "Whiskey: finds whiskey\\whiskey.exe (not the VODKA beside it)");
