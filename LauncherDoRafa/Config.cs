@@ -207,6 +207,11 @@ public sealed class Config
     public string VodkaMirrorTagPrefix { get; set; } = "vodka-";
 
     // ---- Clancy (ka1qux/clancy-larp, sobre o larp-amd do iceboerg; qualquer placa): o backup-clancy.yml guarda aqui o pacote com os runtimes
+    public string PalmlineOwner { get; set; } = "DismalWraps";
+    public string PalmlineRepo { get; set; } = "Palmline";
+    public string PalmlineAssetName { get; set; } = "palmline-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v2026.12.19 vira palmline-v2026.12.19).</summary>
+    public string PalmlineMirrorTagPrefix { get; set; } = "palmline-";
     public string ClancyOwner { get; set; } = "ka1qux";
     public string ClancyRepo { get; set; } = "clancy-larp";
     public string ClancyAssetName { get; set; } = "clancy-windows.zip";

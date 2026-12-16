@@ -163,8 +163,9 @@ public partial class MainWindow
             : page is null ? (_videosMode ? PortTabVideos : PortTabPlay) : null;
         PortTabs.IsVisible = PortScroll.IsVisible && !LibraryView.IsVisible && on is not null;
         // o Yotikz não carrega mods (o núcleo novo não tem o mods.rs do larp): sem a aba MODS. O mod menu fica na chavinha do
-        // JOGAR e o truekeys na aba TECLAS
-        PortTabMods.IsVisible = PortKey != Larp.YotikzKey;
+        // JOGAR e o truekeys na aba TECLAS. O Palmline também não: ele só carrega mod com o código-fonte junto (modding.md
+        // deles), e tem o mod menu do Raxu no F2
+        PortTabMods.IsVisible = PortKey is not (Larp.YotikzKey or Larp.PalmlineKey);
         // maquete: nas telas gerais o título fica na barra de cima, na altura dos botões
         BarTitle.Text = page == MuralOverlay || page == RankingOverlay || page == ReportsOverlay ? T("COMUNIDADE")
             : page == HistoryOverlay ? T("HISTÓRICO")

@@ -90,7 +90,7 @@ static class RankingTests
         // para o PortWatch ("VER NO PORTWATCH") em vez de abrir o port que ele já tem no launcher
         foreach (var (id, key) in new[]
         {
-            ("project-kovak", Larp.KovakKey), ("vodka-rdna", Larp.VodkaRdnaKey), ("clancy-larp", Larp.ClancyKey),
+            ("project-kovak", Larp.KovakKey), ("palmline", Larp.PalmlineKey), ("vodka-rdna", Larp.VodkaRdnaKey), ("clancy-larp", Larp.ClancyKey),
             ("port-gellhorn", Larp.GellhornKey), ("victory-sandbar", SandBar.Key), ("victoryx", Revive.Key),
             ("larp-xmem", LarpXmem.Key), ("vodka", Larp.VodkaKey), ("razda4a-xen", "amd"),
         })

@@ -1,0 +1,215 @@
+# Backup do Palmline (github.com/DismalWraps/Palmline, um fork do larp com tudo renomeado: palmline.exe e PALMLINE_*):
+# confere as últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem:
+#   tag v2026.12.19, o zip do Windows com o palmline.exe  ->  release "palmline-v2026.12.19", palmline-windows.zip
+#
+# O nome do zip deles não é fixo (o docs/releases.md herdado do larp fala em "...-windows-nvidia-FULL.zip"; o
+# troubleshooting fala em "palmline.zip"): aqui entra o primeiro .zip da release que traz um palmline.exe, deixando de
+# fora os de atualização (UPDATE), Linux e código-fonte. O log lista todos os anexos de cada release.
+# O pacote sai com o palmline.exe e o que vem com ele (shader-replace, builtin, mods...). Se não vier o D3D12\ ao lado
+# do palmline.exe, entra o D3D12Core.dll do Agility SDK 1.620.2, como o scripts\build-windows.ps1 deles faz (do
+# nuget.org da Microsoft; sem ele o palmline.exe cai para o D3D12 do Windows).
+#
+# Só as tags estáveis (v<números>; as -pre ficam de fora). Cada backup leva o pacote e o código-fonte daquela tag (o
+# repositório inteiro fica no backup-codigo.yml). GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com
+# "manter" = quantos backups guardar.
+name: Backup do Palmline
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-palmline.yml']
+  schedule:
+    - cron: '47 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: DismalWraps/Palmline
+  PREFIX: palmline-
+  EXE: palmline.exe
+  PACKAGE: palmline-windows.zip
+  AGILITY: 1.620.2
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
+            echo "::notice::O GitHub do Palmline não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
+            exit 0
+          fi
+          echo "As releases da origem e os anexos de cada uma:"
+          jq -r '.[] | "\(.tag_name) (pré: \(.prerelease), rascunho: \(.draft)): \([.assets[].name] | join(", "))"' releases.json
+          # os candidatos de cada tag estável: os .zip que não são de atualização, Linux ou código-fonte (os do Windows
+          # e os "FULL" primeiro); qual traz o palmline.exe só se sabe abrindo
+          jq -r '.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+([.][0-9]+)*$")) | . as $r
+            | [.assets[] | select(.name | ascii_downcase | endswith(".zip"))
+                         | select(.name | ascii_downcase | test("update|linux|proton|source|src|logs") | not)]
+            | sort_by(if (.name | ascii_downcase | test("windows|win64|win")) then 0 else 1 end,
+                      if (.name | ascii_downcase | test("full")) then 0 else 1 end,
+                      if (.name | ascii_downcase | test("amd")) then 1 else 0 end)
+            | select(length > 0)
+            | [$r.tag_name, ($r.prerelease|tostring), (map(.name) | join("|"))] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" pre="$2" names="$3" mine="$PREFIX$1"
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
+            fi
+            work=$(mktemp -d)
+            mkdir "$work/pkg"
+            chosen=""
+            IFS='|' read -r -a cands <<< "$names"
+            for name in "${cands[@]}"; do
+              rm -f "$work/up.zip"
+              gh release download "$tag" -R "$UPSTREAM" -p "$name" -O "$work/up.zip"
+              size=$(jq -r --arg t "$tag" --arg n "$name" '.[] | select(.tag_name == $t) | .assets[] | select(.name == $n) | .size' releases.json | head -n 1)
+              sha=$(jq -r --arg t "$tag" --arg n "$name" '.[] | select(.tag_name == $t) | .assets[] | select(.name == $n) | (.digest // "") | ltrimstr("sha256:")' releases.json | head -n 1)
+              got=$(stat -c %s "$work/up.zip")
+              if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+              if [ -n "$sha" ]; then echo "$sha  $work/up.zip" | sha256sum -c -; fi
+              # o pacote deles com a pasta do palmline.exe (ou a de cima, se ele estiver numa bin\) na raiz
+              if python3 -I - "$work/up.zip" "$work/pkg" "$EXE" <<'PY'
+          import pathlib, posixpath, sys, zipfile
+          src, dst, exe = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+          with zipfile.ZipFile(src) as z:
+              infos = [i for i in z.infolist() if not i.is_dir()]
+              for i in infos:
+                  n = i.filename
+                  if "\\" in n or ":" in n or n.startswith("/") or ".." in n.split("/"):
+                      sys.exit(f"caminho estranho no pacote: {n}")
+              found = sorted((i.filename for i in infos if posixpath.basename(i.filename).lower() == exe), key=len)
+              if not found:
+                  sys.exit(2)
+              folder = posixpath.dirname(found[0])
+              # bin\palmline.exe (o pacote do larp): a raiz é a pasta de cima, onde ficam os scripts e o options.ini
+              if posixpath.basename(folder).lower() == "bin":
+                  folder = posixpath.dirname(folder)
+              top = folder + "/" if folder else ""
+              for i in infos:
+                  if not i.filename.startswith(top):
+                      continue
+                  out = dst / i.filename[len(top):]
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(z.read(i))
+          PY
+              then chosen="$name"; break
+              else
+                code=$?
+                if [ "$code" != 2 ]; then return 1; fi
+                echo "O $name não traz o $EXE."
+                rm -rf "$work/pkg" && mkdir "$work/pkg"
+              fi
+            done
+            if [ -z "$chosen" ]; then
+              echo "::warning::A release $tag não tem um zip do Windows com o $EXE (anexos: $names)."
+              rm -rf "$work"
+              return 0
+            fi
+            echo "Pacote de $tag: $chosen"
+            exe=$(cd "$work/pkg" && find . -iname "$EXE" -type f | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+            [ -n "$exe" ] || { echo "Faltou o $EXE."; return 1; }
+            bin="$work/pkg/$(dirname "$exe")"
+            # o D3D12 do Agility SDK ao lado do palmline.exe, como o build-windows.ps1 deles (quando o zip não traz)
+            if [ ! -f "$bin/D3D12/D3D12Core.dll" ]; then
+              echo "O zip não traz o D3D12\\D3D12Core.dll: o do Agility SDK $AGILITY (nuget.org)."
+              curl -fsSL --retry 3 -o "$work/agility.zip" "https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/$AGILITY"
+              mkdir -p "$bin/D3D12"
+              python3 -I - "$work/agility.zip" "$bin/D3D12" "$bin" <<'PY'
+          import pathlib, sys, zipfile
+          src, d3d12, bin_ = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+          with zipfile.ZipFile(src) as z:
+              names = z.namelist()
+              for want in ("D3D12Core.dll", "d3d12SDKLayers.dll"):
+                  n = f"build/native/bin/x64/{want}"
+                  if n in names:
+                      (d3d12 / want).write_bytes(z.read(n))
+              lic = [n for n in names if n.lower().endswith(("license.txt", "license.rtf"))]
+              if lic:
+                  (bin_ / "LICENSE-Microsoft-Agility-SDK.txt").write_bytes(z.read(lic[0]))
+          PY
+              [ -f "$bin/D3D12/D3D12Core.dll" ] || { echo "O Agility SDK não trouxe o D3D12Core.dll."; return 1; }
+            fi
+            ls -la "$bin"
+            python3 -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                  z.write(f, f.relative_to(src).as_posix())
+          PY
+            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
+              echo "> [Palmline](https://github.com/$UPSTREAM) (DismalWraps, um fork do larp), feito pelo Launcher do Rafa."
+              echo "> O pacote é o \`$chosen\` deles (com o D3D12 do Agility SDK $AGILITY ao lado do palmline.exe, se não"
+              echo "> vinha). É software livre sob a GPL-3.0-or-later; o código-fonte desta versão está anexado. Nenhum arquivo"
+              echo "> do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            extra=()
+            if [ "$pre" = true ]; then extra+=(--prerelease); fi
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" "${extra[@]}" --title "Palmline ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag pre names; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$names" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh palmline- palmline-windows.zip
