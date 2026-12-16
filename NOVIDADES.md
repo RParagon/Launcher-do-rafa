@@ -9,7 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
-- Discord: o "Jogando" no seu perfil agora mostra a imagem do port que você está jogando (com o logo do launcher pequeno no canto). Port que ainda não tem imagem continua com o logo do launcher.
+- 🎮 Discord: ligue em PASTAS e o seu perfil mostra "Jogando Launcher do Rafa" enquanto o jogo está aberto, com o port, a versão, o tempo e a arte do port (com o logo do launcher no canto). Precisa do Discord de computador aberto e de "Compartilhar minha atividade" ligado nas configurações dele.
 
 ## v4.5.23 · 16/12/2026
 

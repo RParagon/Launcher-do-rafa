@@ -29,9 +29,9 @@ public sealed class Config
     /// <summary>
     /// O id do aplicativo do Launcher do Rafa no Discord (discord.com/developers → New Application → Application ID),
     /// para o "Jogando ..." no perfil de quem ligar a opção em PASTAS (DiscordPresence). Vazio = a opção nem aparece.
-    /// A imagem grande é a de nome "logo" em Rich Presence → Art Assets do aplicativo.
+    /// Não é senha (vai em toda presença). O nome do aplicativo no portal ("Launcher do Rafa") é o do "Jogando".
     /// </summary>
-    public string DiscordAppId { get; set; } = "";
+    public string DiscordAppId { get; set; } = "1582816876604694528";
 
     /// <summary>
     /// O servidor do launcher (servidor-online, na VPS): o contador de online, os relatórios de erro e a conta de
