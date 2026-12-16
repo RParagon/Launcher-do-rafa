@@ -3986,7 +3986,7 @@ public partial class MainWindow : Window
                 lastShown = DateTime.UtcNow;
                 var head = step == "shaders"
                     ? T("Preparando o Palmline: traduzindo os shaders do jogo (só na primeira vez de cada versão, pode levar alguns minutos)…")
-                    : T("Preparando o Palmline: montando os pipelines na sua placa (só na primeira vez de cada versão)…");
+                    : T("Preparando o Palmline: montando os pipelines na sua placa (na primeira vez leva de 20 a 60 minutos; depois, só o que faltar)…");
                 var tail = text.Length > 90 ? text[..90] + "…" : text;
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(head + "  " + tail, Pink));
             }
@@ -4931,7 +4931,7 @@ public partial class MainWindow : Window
             : IsCoop4 ? T("De 2 a 4 pessoas na mesma tela. No jogo, aperte F8 (ou RB + seta esquerda, ou L3 + R3) para criar os clones e dar um controle a cada um. Roda sobre o larp v1.2.4.")
             : IsWhiskey ? T("Só para NVIDIA RTX: o VODKA feito para 4K nativo com ray tracing. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros). A primeira partida demora: ele monta os shaders.")
             : IsYotikz ? T("Feito para placas de 8 GB e PCs de 16 GB, NVIDIA e AMD: um fork do larp, do yotikz_0, com o teclado e mouse do Darner. Configurações dentro do jogo: aperte F10 (DLSS, FSR, geração de quadros); o painel de desempenho fica no F9.")
-            : IsPalmline ? T("Para NVIDIA RTX (e Radeon RX 6000 ou mais nova, Intel Arc): um fork do larp, do DismalWraps, com o menu de ajustes no F1 e o mod menu do Raxu no F2. Antes da primeira partida de cada versão, o launcher prepara os shaders e os pipelines na sua placa (alguns minutos, uma vez só).")
+            : IsPalmline ? T("Para NVIDIA RTX (e Radeon RX 6000 ou mais nova, Intel Arc): um fork do larp, do DismalWraps, com o menu de ajustes no F1 e o mod menu do Raxu no F2. Antes da primeira partida de cada versão, o launcher prepara os shaders e os pipelines na sua placa (na primeira vez, de 20 a 60 minutos; nas versões seguintes, só o que faltar).")
             : IsKovak ? T("Feito para NVIDIA RTX (nas Radeon, em teste): o VODKA renomeado pelo wagnur, com teclado e mouse próprio e o ultrawide embutido. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros); F9 mostra o desempenho. A primeira partida demora: ele monta os shaders.")
             : IsVodkaRdna ? T("Para placas AMD Radeon (testado numa RX 7900 XTX): o VODKA com FSR e ray tracing. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros). A primeira partida demora de 10 a 25 minutos: ele monta os shaders.")
             : IsSherex ? T("Para Radeon RX 6000 ou mais nova: o motor do VODKA com os shaders do larp AMD. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros). A primeira partida demora: ele monta os shaders.")
