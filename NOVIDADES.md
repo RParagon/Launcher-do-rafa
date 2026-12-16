@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.22 · 16/12/2026
+
 - Menyoo DX12: a versão 4.3.1 voltou a instalar e atualizar (ela passou a vir sem o menyooConfig.ini, para não apagar as suas configurações, e o launcher recusava o pacote).
 - O jogo fechando com "os error 1450" (o Windows sem recursos, quase sempre a memória virtual pequena) agora é reconhecido: o aviso explica e tem o botão AJUSTAR A MEMÓRIA VIRTUAL.
 - Saves: o launcher agora acha a pasta do save do mesmo jeito que os ports (lendo o MicrosoftGame.config igual a eles). Em alguns jogos ele colocava o save numa pasta que o jogo não abria, e o save "não puxava". No JOGAR, o save que ficou na pasta errada vem sozinho para a certa.
