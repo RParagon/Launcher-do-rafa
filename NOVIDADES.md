@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Discord: o "Jogando" no seu perfil agora mostra a imagem do port que você está jogando (com o logo do launcher pequeno no canto). Port que ainda não tem imagem continua com o logo do launcher.
+
 ## v4.5.23 · 16/12/2026
 
 - Ultrawide ligado num monitor que não é ultrawide (16:9 ou 16:10): o CONFIGURAR mostra um aviso embaixo da opção, e o JOGAR também avisa. Nesse monitor ele não muda a imagem e só mexe no jogo à toa, o que pode causar quedas.

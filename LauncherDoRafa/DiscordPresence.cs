@@ -8,8 +8,11 @@ namespace LauncherDoRafa;
 /// <summary>
 /// "Jogando ..." no perfil do Discord da pessoa (Rich Presence), só com a opção ligada em PASTAS e com o id do
 /// aplicativo do Discord no Config. Fala com o Discord aberto no próprio PC, pelo pipe \\.\pipe\discord-ipc-N:
-/// cada mensagem é o código (4 bytes), o tamanho (4 bytes) e o JSON. Nada sai pela internet a partir do launcher.
+/// cada mensagem é o código (4 bytes), o tamanho (4 bytes) e o JSON. A presença em si não passa pela internet a partir do launcher.
 /// Sem o Discord aberto, não faz nada. A presença some quando o pipe fecha (jogo fechado ou launcher fechado).
+/// A imagem grande é a do port (asset com o nome da chave do port, ex.: "sherex") quando o aplicativo do Discord tem
+/// essa imagem; senão, o "logo". Para saber quais existem, <see cref="LoadAssetsAsync"/> lê a lista pública de imagens do
+/// aplicativo no próprio Discord (sem nada da pessoa), uma vez por sessão: imagem pedida e inexistente vira "?".
 /// </summary>
 public sealed class DiscordPresence : IDisposable
 {
@@ -33,7 +36,58 @@ public sealed class DiscordPresence : IDisposable
     /// <summary>O Discord corta textos fora de 2 a 128 letras.</summary>
     private static string Fit(string s) => s.Length > 128 ? s[..128] : s.Length < 2 ? s.PadRight(2) : s;
 
-    public static string Activity(int pid, string details, string state, DateTimeOffset start, string nonce) =>
+    /// <summary>O nome da imagem do port no Discord: a chave do port (minúsculas, letras e números).</summary>
+    public static string AssetOf(string port) => new(port.ToLowerInvariant().Where(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_').ToArray());
+
+    /// <summary>
+    /// As imagens da presença: a do port, com o logo pequeno no canto, quando o aplicativo tem as duas; só a do port,
+    /// sem o logo; senão o logo (que é o que já ia antes). `assets` null = lista desconhecida: só o logo, como antes.
+    /// </summary>
+    public static Dictionary<string, object> Assets(string port, string portName, IReadOnlyCollection<string>? assets)
+    {
+        var a = AssetOf(port);
+        var hasPort = a.Length > 0 && a != "logo" && assets is not null && assets.Contains(a);
+        if (!hasPort) return new() { ["large_image"] = "logo", ["large_text"] = "Launcher do Rafa" };
+        var d = new Dictionary<string, object> { ["large_image"] = a, ["large_text"] = Fit(portName) };
+        if (assets!.Contains("logo")) { d["small_image"] = "logo"; d["small_text"] = "Launcher do Rafa"; }
+        return d;
+    }
+
+    /// <summary>Os nomes da lista pública de imagens do aplicativo (o JSON de /oauth2/applications/{id}/assets).</summary>
+    public static HashSet<string> ParseAssets(string json)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return set;
+        foreach (var e in doc.RootElement.EnumerateArray())
+            if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String)
+                set.Add(n.GetString()!);
+        return set;
+    }
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private static HashSet<string>? _assets;
+    private static string _assetsApp = "";
+
+    /// <summary>
+    /// Quais imagens o aplicativo tem (uma vez por sessão; imagem nova no portal aparece na próxima vez que abrir o
+    /// launcher). Falhou: null, e a presença fica só com o logo.
+    /// </summary>
+    public static async Task<HashSet<string>?> LoadAssetsAsync(string appId)
+    {
+        if (_assets is not null && _assetsApp == appId) return _assets;
+        if (appId.Length == 0 || !appId.All(char.IsAsciiDigit)) return null;
+        try
+        {
+            var json = await Http.GetStringAsync($"https://discord.com/api/v10/oauth2/applications/{appId}/assets");
+            _assets = ParseAssets(json);
+            _assetsApp = appId;
+            return _assets;
+        }
+        catch { return null; }
+    }
+
+    public static string Activity(int pid, string details, string state, DateTimeOffset start, string nonce, Dictionary<string, object>? images = null) =>
         JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["cmd"] = "SET_ACTIVITY",
@@ -46,15 +100,16 @@ public sealed class DiscordPresence : IDisposable
                     ["details"] = Fit(details),
                     ["state"] = Fit(state),
                     ["timestamps"] = new Dictionary<string, object> { ["start"] = start.ToUnixTimeSeconds() },
-                    ["assets"] = new Dictionary<string, object> { ["large_image"] = "logo", ["large_text"] = "Launcher do Rafa" },
+                    ["assets"] = images ?? Assets("", "", null),
                 },
             },
         });
 
     /// <summary>Mostra (ou atualiza) a presença. false = sem Discord aberto, ou ele recusou.</summary>
-    public async Task<bool> ShowAsync(string appId, string details, string state, DateTimeOffset start)
+    public async Task<bool> ShowAsync(string appId, string details, string state, DateTimeOffset start, string port = "", string portName = "")
     {
         if (appId.Length == 0 || !OperatingSystem.IsWindows()) return false;
+        var images = Assets(port, portName, port.Length == 0 ? null : await LoadAssetsAsync(appId));
         await _gate.WaitAsync();
         try
         {
@@ -72,7 +127,7 @@ public sealed class DiscordPresence : IDisposable
                 await _pipe.WriteAsync(Frame(0, Handshake(appId)), cts.Token);
                 await ReadFrameAsync(_pipe, cts.Token); // o READY (ou o erro, e aí o pipe fecha)
             }
-            await _pipe.WriteAsync(Frame(1, Activity(Environment.ProcessId, details, state, start, Guid.NewGuid().ToString())), cts.Token);
+            await _pipe.WriteAsync(Frame(1, Activity(Environment.ProcessId, details, state, start, Guid.NewGuid().ToString(), images)), cts.Token);
             await ReadFrameAsync(_pipe, cts.Token);
             return _pipe.IsConnected;
         }

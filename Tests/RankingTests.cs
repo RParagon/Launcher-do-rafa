@@ -42,6 +42,20 @@ static class RankingTests
                 && ac.GetProperty("state").GetString() == "L " && ac.GetProperty("timestamps").GetProperty("start").GetInt64() == 1700000000, "a presença: port e versão, desde quando, textos com 2 letras ou mais");
         }
 
+        // Discord: a imagem do port, quando o aplicativo tem; senão o logo (imagem pedida e inexistente vira "?")
+        var have = DiscordPresence.ParseAssets("[{\"id\":\"1\",\"type\":1,\"name\":\"logo\"},{\"id\":\"2\",\"type\":1,\"name\":\"sherex\"},{\"x\":1},3]");
+        check(have.SetEquals(["logo", "sherex"]), "lista de imagens do aplicativo: só os nomes");
+        var im = DiscordPresence.Assets("sherex", "Sherex AMD", have);
+        check((string)im["large_image"] == "sherex" && (string)im["large_text"] == "Sherex AMD" && (string)im["small_image"] == "logo", "port com imagem: a do port grande, o logo pequeno");
+        check((string)DiscordPresence.Assets("vodka", "VODKA", have)["large_image"] == "logo" && !DiscordPresence.Assets("vodka", "VODKA", have).ContainsKey("small_image"), "port sem imagem: só o logo");
+        check((string)DiscordPresence.Assets("sherex", "Sherex AMD", null)["large_image"] == "logo", "lista desconhecida (sem internet): só o logo");
+        check(!DiscordPresence.Assets("sherex", "Sherex AMD", new HashSet<string> { "sherex" }).ContainsKey("small_image"), "sem o logo no aplicativo: sem a imagem pequena");
+        check(DiscordPresence.AssetOf("Whip-AMD") == "whipamd" && DiscordPresence.AssetOf(Larp.SherexKey) == "sherex", "nome da imagem = chave do port, minúscula");
+        using (var act2 = System.Text.Json.JsonDocument.Parse(DiscordPresence.Activity(1, "Sherex AMD v1", "Launcher do Rafa", DateTimeOffset.UnixEpoch, "n", im)))
+            check(act2.RootElement.GetProperty("args").GetProperty("activity").GetProperty("assets").GetProperty("large_image").GetString() == "sherex", "a presença leva a imagem do port");
+        using (var act3 = System.Text.Json.JsonDocument.Parse(DiscordPresence.Activity(1, "x v1", "Launcher do Rafa", DateTimeOffset.UnixEpoch, "n")))
+            check(act3.RootElement.GetProperty("args").GetProperty("activity").GetProperty("assets").GetProperty("large_image").GetString() == "logo", "sem imagens: o logo, como antes");
+
         // o comando exato da partida (COPIAR COMANDO, no terminal)
         var psi = new System.Diagnostics.ProcessStartInfo(@"C:\Users\rafa\Jogos\Meu GTA\larp\bin\larp.exe") { UseShellExecute = false, WorkingDirectory = @"D:\Jogos" };
         psi.ArgumentList.Add("play"); psi.ArgumentList.Add(@"C:\Users\rafa\Jogos\Meu GTA"); psi.ArgumentList.Add("--set"); psi.ArgumentList.Add("A=1");
