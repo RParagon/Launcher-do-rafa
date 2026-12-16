@@ -299,6 +299,17 @@ public static class ErrorReports
     /// </summary>
     public static volatile bool GameInOneDrive;
 
+    /// <summary>
+    /// Os arquivos do jogo que faltam na pasta, vieram menores ou têm o começo errado (pela lista do torrent do jogo, sem
+    /// ler os arquivos inteiros). Quem define é a janela (com a pasta escolhida); null = não dá para conferir.
+    /// </summary>
+    public static Func<IReadOnlyList<string>?>? GameFileGaps;
+
+    private static IReadOnlyList<string>? SafeGameFileGaps()
+    {
+        try { return GameFileGaps?.Invoke(); } catch { return null; }
+    }
+
     /// <summary>Os erros conhecidos em que o OneDrive (arquivos só na nuvem ou travados) também costuma ser a causa.</summary>
     private static readonly string[] OneDriveCodes = ["arquivos_jogo", "vigia_30s", "carregamento_travou"];
 
@@ -453,12 +464,22 @@ public static class ErrorReports
         // de causa ainda não conhecida, vista em PCs bem diferentes (docs/crash-addresses.md do Darner, v2026.12.04.01).
         // No larp, VODKA, jaxe e VIctory AMD (a mesma imagem b99f876b74d4a77f). Report #113 e anteriores.
         if (t.Contains("0x80000003") && t.Contains("+0x1dac734"))
+        {
+            // Discord, 16/12 (VODKA, RTX 4060): "faltavam arquivos essenciais que ficaram quando joguei de um HD para o
+            // outro". Com a pasta do jogo à mão, o launcher olha antes: faltando arquivo do jogo (ou menor, ou com o começo
+            // errado), é isso que vem primeiro, com o CORRIGIR OS ARQUIVOS
+            if (!GameInOneDrive && SafeGameFileGaps() is { Count: > 0 } gaps)
+                return new KnownProblem("arquivos_jogo",
+                    Tr.F("O jogo parou na abertura porque faltam arquivos dele na pasta (ou vieram pela metade): {0}. Acontece muito depois de copiar ou mover a pasta do jogo para outro disco. Clique em CORRIGIR OS ARQUIVOS: o launcher baixa pelo torrent do jogo só o que falta, sem apagar nada.",
+                        string.Join(", ", gaps.Take(5).Select(g => g.Split('/')[^1])) + (gaps.Count > 5 ? Tr.F(" e mais {0}", gaps.Count - 5) : "")),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"));
             return new KnownProblem("assert_inicio",
-                Tr.F("O jogo parou numa conferência dele mesmo durante a abertura, logo depois de preparar o som. A causa ainda não é conhecida: já aconteceu em PCs bem diferentes, em vários ports. O que costuma ajudar, nesta ordem: 1) {0}; 2) confira os arquivos do jogo em SEU PC ESTÁ PRONTO?; 3) veja se o PC tem 16 GB de RAM visíveis para o Windows e a memória virtual ligada (a placa de vídeo integrada pode reservar parte da RAM na BIOS); 4) tente outra versão em VERSÕES ou outro port.",
+                Tr.F("O jogo parou numa conferência dele mesmo durante a abertura, logo depois de preparar o som. A causa ainda não é conhecida: já aconteceu em PCs bem diferentes, em vários ports. O que costuma ajudar, nesta ordem: 1) {0}; 2) confira os arquivos do jogo em SEU PC ESTÁ PRONTO? (principalmente se você copiou ou moveu a pasta do jogo para outro disco); 3) veja se o PC tem 16 GB de RAM visíveis para o Windows e a memória virtual ligada (a placa de vídeo integrada pode reservar parte da RAM na BIOS); 4) tente outra versão em VERSÕES ou outro port.",
                     GameInOneDrive ? Tr.T("a pasta do jogo está no OneDrive: mova ela para fora dele (ex.: C:\\Jogos\\GTA VI) e escolha de novo")
                                    : Tr.T("se a pasta do jogo estiver no OneDrive, mova ela para fora dele (ex.: C:\\Jogos\\GTA VI)")),
                 GameInOneDrive ? FixAction.ChangeFolder : FixAction.Versions,
                 GameInOneDrive ? Tr.T("ESCOLHER OUTRA PASTA") : Tr.T("TENTAR OUTRA VERSÃO"));
+        }
         if (t.Contains("+0x2215c35") || t.Contains("+0x23cf683"))
             return new KnownProblem("vigia_30s", Tr.T("O jogo ficou 30 segundos sem responder e se fechou sozinho. Costuma acontecer enquanto os shaders são montados pela primeira vez ou com o disco lento. Abra de novo: o que já foi montado fica guardado."));
         return null;

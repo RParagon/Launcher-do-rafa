@@ -4848,6 +4848,11 @@ public partial class MainWindow : Window
         // Pasta sem o jogo: o caminho fica amarelo com ⚠ e a explicação vai na dica (a linha de status já avisa).
         var noGame = HasFolder && (!HasGame || GameLocator.MissingFiles(_cfg, _settings.GamePath).Count > 0);
         ErrorReports.GameInOneDrive = HasFolder && GameLocator.InOneDrive(_settings.GamePath);
+        var gameForGaps = HasGame ? _settings.GamePath : null;
+        ErrorReports.GameFileGaps = gameForGaps is null ? null : () =>
+            TorrentRepair.Available && TorrentRepair.PlanFor(gameForGaps, all: false) is { } plan
+                ? plan.Files.Where(f => f.Why != TorrentRepair.Why.Check).Select(f => f.Rel).ToList()
+                : null;
         var wrong = noGame ? GameLocator.WrongFolder(_cfg.GameExeNames, _settings.GamePath, _settings.InstallDir) : null;
         PathText.Text = !HasFolder ? T("Nenhuma pasta selecionada") : noGame ? "⚠ " + _settings.GamePath : _settings.GamePath;
         PathText.Foreground = !HasFolder ? new SolidColorBrush(Color.Parse("#80FFFFFF")) : noGame ? Yellow : Brushes.White;
