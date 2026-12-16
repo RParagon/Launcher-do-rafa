@@ -145,6 +145,7 @@ try
     ModsCatalogTests.Run(Check);
     GameRepairTests.Run(Check);
     await TorrentRepairTests.Run(Path.Combine(root, "torrent-reparo"), Check);
+    await TorrentShareTests.Run(Path.Combine(root, "torrent-compartilhar"), Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);

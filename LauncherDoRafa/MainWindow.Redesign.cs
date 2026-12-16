@@ -21,6 +21,7 @@ public partial class MainWindow
         InitPlayStates();
         InitSettingsSearch();
         InitFoldersNav();
+        InitShare();
         void Click(Button target)
         {
             if (target.IsEnabled) target.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -257,7 +258,7 @@ public partial class MainWindow
     {
         var tabs = new (Button Btn, string Key)[]
         {
-            (FoldersTabGeral, "geral"), (FoldersTabLook, "look"), (FoldersTabPriv, "priv"), (FoldersTabSpace, "space"), (FoldersTabShort, "short"), (FoldersTabIa, "ia"), (FoldersTabAbout, "about"),
+            (FoldersTabGeral, "geral"), (FoldersTabLook, "look"), (FoldersTabPriv, "priv"), (FoldersTabSpace, "space"), (FoldersTabShare, "share"), (FoldersTabShort, "short"), (FoldersTabIa, "ia"), (FoldersTabAbout, "about"),
         };
         foreach (var (b, k) in tabs) b.Click += (_, _) => { _foldersTab = k; FoldersSearch.Text = ""; ApplyFoldersNav(); };
         FoldersSearch.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFoldersNav(); };
@@ -305,7 +306,7 @@ public partial class MainWindow
         var q = (FoldersSearch.Text ?? "").Trim();
         var tabs = new (Button Btn, string Key)[]
         {
-            (FoldersTabGeral, "geral"), (FoldersTabLook, "look"), (FoldersTabPriv, "priv"), (FoldersTabSpace, "space"), (FoldersTabShort, "short"), (FoldersTabIa, "ia"), (FoldersTabAbout, "about"),
+            (FoldersTabGeral, "geral"), (FoldersTabLook, "look"), (FoldersTabPriv, "priv"), (FoldersTabSpace, "space"), (FoldersTabShare, "share"), (FoldersTabShort, "short"), (FoldersTabIa, "ia"), (FoldersTabAbout, "about"),
         };
         foreach (var (b, k) in tabs) b.Classes.Set("selected", q.Length == 0 && k == _foldersTab);
         foreach (var row in FoldersRows.Children)

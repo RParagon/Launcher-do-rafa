@@ -1424,6 +1424,14 @@
               <TextBlock x:Name="BarTitle" Grid.Column="0" IsVisible="False" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="30"
                          Foreground="White" VerticalAlignment="Center" Margin="0,4,0,0"/>
               <!-- redesign (maquete): a versão nova do launcher é uma pílula na barra de cima, não uma faixa -->
+              <!-- compartilhando (MainWindow.Share.cs): para quantos está enviando; o clique abre Configurações › Downloads -->
+              <Button Grid.Column="1" x:Name="SharePill" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                      Height="26" Padding="9,0,10,0" CornerRadius="13" Background="#A80B0810" BorderBrush="#33FF6A95" BorderThickness="1" Cursor="Hand">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Path Width="9" Height="11" Stretch="Uniform" Stroke="#3DDC97" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" Data="M5,12 L5,1 M1,5 L5,1 L9,5"/>
+                  <TextBlock x:Name="SharePillText" FontSize="11" FontWeight="SemiBold" Foreground="#E3DCEC" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
               <Button Grid.Column="1" x:Name="UpdatePill" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
                       Height="30" Padding="5,0,12,0" CornerRadius="15" Background="#33FF2A6D" BorderBrush="#66FF2A6D" BorderThickness="1" Cursor="Hand">
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -2493,6 +2501,51 @@
       </Border>
       <!-- ===================== CAIXINHA DE NATAL (Pix com o valor escolhido; ninguém é obrigado) ===================== -->
       <!-- ===================== CAIXINHA DE NATAL (redesign: os dois cartões da maquete; Pix com o valor escolhido; ninguém é obrigado) ===================== -->
+      <!-- ===================== AJUDAR A DISTRIBUIR (MainWindow.Share.cs) ===================== -->
+      <!-- a pergunta antes de ligar: como funciona e o aviso do IP -->
+      <Border x:Name="ShareAskOverlay" IsVisible="False" Background="#B805010C" ZIndex="30">
+        <Border Classes="modal" Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#F2140F1B" BorderBrush="#33FF6A95" BorderThickness="1"
+                CornerRadius="18" Padding="22,20" BoxShadow="0 40 100 0 #CC000000">
+          <StackPanel Spacing="9">
+            <TextBlock Text="AJUDAR A DISTRIBUIR?" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="34" Foreground="White"/>
+            <TextBlock Text="Você vira mais uma fonte para quem está baixando agora. Assim:" FontSize="12" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="22,*">
+              <TextBlock Text="↑" FontSize="13" FontWeight="Black" Foreground="#FF6A95"/>
+              <TextBlock Grid.Column="1" x:Name="ShareAskLimit" FontSize="11.5" Foreground="#D9D3E2" TextWrapping="Wrap"/>
+            </Grid>
+            <Grid ColumnDefinitions="22,*">
+              <TextBlock Text="❚❚" FontSize="10" FontWeight="Black" Foreground="#FF6A95" Margin="0,2,0,0"/>
+              <TextBlock Grid.Column="1" Text="Pausa sozinho quando o jogo abre, e para quando você fecha o launcher." FontSize="11.5" Foreground="#D9D3E2" TextWrapping="Wrap"/>
+            </Grid>
+            <Grid ColumnDefinitions="22,*">
+              <TextBlock Text="◉" FontSize="12" Foreground="#FF6A95"/>
+              <TextBlock Grid.Column="1" Text="Mostra na tela para quantos jogadores está enviando, com um botão para parar." FontSize="11.5" Foreground="#D9D3E2" TextWrapping="Wrap"/>
+            </Grid>
+            <TextBlock Text="⚠ Enquanto compartilha, o seu IP aparece na lista pública de fontes do torrent (como já acontece durante o download, só que por mais tempo)."
+                       FontSize="11" Foreground="#F5C451" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+              <Button x:Name="ShareAskNoBtn" Classes="mk2" Content="Agora não"/>
+              <Button x:Name="ShareAskYesBtn" Classes="mk1" Content="LIGAR" FontWeight="Bold"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Border>
+      <!-- o convite no fim de um download (presente ou CORRIGIR OS ARQUIVOS pelo torrent): aparece uma vez só, no canto de cima
+           (como o pedido de estrela), sem cobrir o JOGAR -->
+      <Border x:Name="ShareOfferOverlay" IsVisible="False" ZIndex="29" Width="300" Padding="16,14" CornerRadius="16" BorderThickness="1" BorderBrush="#2CFFFFFF"
+              Background="#F2140F18" BoxShadow="0 18 40 0 #88000000" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,58,22,0">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="ShareOfferTitle" Text="✓ DOWNLOAD CONCLUÍDO" FontSize="10" FontWeight="ExtraBold" LetterSpacing="1.2" Foreground="#3DDC97"/>
+          <TextBlock Text="QUER AJUDAR QUEM VEM DEPOIS?" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="26" Foreground="White" TextWrapping="Wrap" LineHeight="26"/>
+          <TextBlock x:Name="ShareOfferText" FontSize="11" Foreground="#B8B2C6" TextWrapping="Wrap"/>
+          <TextBlock Text="⚠ Seu IP aparece na lista de fontes do torrent." FontSize="10.5" Foreground="#F5C451" TextWrapping="Wrap"/>
+          <Grid ColumnDefinitions="*,8,1.3*" Margin="0,4,0,0">
+            <Button x:Name="ShareOfferNoBtn" Classes="mk2" Content="Agora não" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Grid.Column="2" x:Name="ShareOfferYesBtn" Classes="mk1" Content="AJUDAR" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          </Grid>
+          <TextBlock Text="Dá para mudar depois em Configurações › Downloads" FontSize="9.5" Foreground="#A79FB7" HorizontalAlignment="Center"/>
+        </StackPanel>
+      </Border>
       <Border x:Name="DonateOverlay" IsVisible="False" Background="#A006040A" ZIndex="30">
         <Grid ColumnDefinitions="330,14,230" VerticalAlignment="Center" HorizontalAlignment="Center">
           <Border Classes="modal" Background="#E8120D19" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="18" Padding="20" BoxShadow="0 40 100 0 #CC000000">
@@ -3156,6 +3209,13 @@
                     <TextBlock Text="Pastas e espaço" VerticalAlignment="Center"/>
                   </StackPanel>
                 </Button>
+                <Button x:Name="FoldersTabShare" Classes="settab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" Data="M5,2 L5,14 M2,11 L5,14 L8,11 M11,14 L11,2 M8,5 L11,2 L14,5"/>
+                    <TextBlock Text="Downloads" VerticalAlignment="Center"/>
+                    <Ellipse x:Name="FoldersShareNewDot" IsVisible="False" Width="7" Height="7" Fill="#FF6A95" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
                 <Button x:Name="FoldersTabShort" Classes="settab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" Data="M2,2 L7,2 L7,7 L2,7 Z M9,2 L14,2 L14,7 L9,7 Z M2,9 L7,9 L7,14 L2,14 Z M9,9 L14,9 L14,14 L9,14 Z"/>
@@ -3295,6 +3355,8 @@
                     <TextBlock x:Name="FoldersPortTitle" Text="PASTAS DO PORT ESCOLHIDO" FontSize="11" FontWeight="ExtraBold" LetterSpacing="1.2" Foreground="#FF6A95"/>
                     <StackPanel x:Name="FoldersList"/>
                   </StackPanel>
+                  <!-- Ajudar a distribuir (MainWindow.Share.cs): montado no código -->
+                  <StackPanel x:Name="ShareRows" Tag="share" Spacing="0"/>
                   <Grid x:Name="ChannelRow" IsVisible="False" ColumnDefinitions="*,Auto,Auto">
                 <StackPanel VerticalAlignment="Center" Spacing="1" Margin="0,0,10,0">
                   <TextBlock Classes="eyebrow" Text="VISUAL DO LAUNCHER"/>
