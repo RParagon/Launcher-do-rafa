@@ -126,8 +126,20 @@ public sealed class LarpPort
     /// </summary>
     public bool Yotikz { get; init; }
 
+    /// <summary>
+    /// O Palmline (github.com/DismalWraps/Palmline, GPL-3.0-or-later): um fork do larp com tudo renomeado (o palmline.exe
+    /// com os mesmos comandos: "run ... --execute --console --stream-budget", "nv-profile --mb", "shaders", "warm") e as
+    /// variáveis PALMLINE_* no lugar das LARP_*: as LARP_* que o launcher põe viram PALMLINE_* no fim do PlayInfo
+    /// (RenameLarpVars), e o que vem depois dele usa o Var. Menu de ajustes no F1, o mod menu do Raxu no F2 e o painel de
+    /// desempenho no F9. O pacote do backup-palmline.yml traz o palmline.exe com a shader-replace, a builtin e o D3D12
+    /// ao lado. Antes da primeira partida de cada versão, o JOGAR roda o "shaders" e o "warm --used" (como o launcher
+    /// deles: prepara uma vez). Sem a página MODS (ele só carrega mod com o código-fonte junto) e sem o mod menu do
+    /// launcher (já tem o dele no F2).
+    /// </summary>
+    public bool Palmline { get; init; }
+
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Palmline ? Larp.PalmlineExeName : Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -162,10 +174,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -260,8 +272,9 @@ public sealed class LarpPort
             if (V("LP_ZERO") == "1") psi.Environment["DONNIE_ALPHA_ZERO_LOOPS"] = "1";
             if (V("LP_GUARD") == "1") psi.Environment["DONNIE_ALPHA_COMPILE_GUARD"] = "1";
         }
-        // o Project Kovak: a pasta do jogo, como o launcher deles passa sempre (vira KOVAK_GAME_DIR)
-        if (Kovak) psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
+        // o Project Kovak: a pasta do jogo, como o launcher deles passa sempre (vira KOVAK_GAME_DIR); o Palmline também
+        // (o "shaders" e o mod menu dele leem a PALMLINE_GAME_DIR)
+        if (Kovak || Palmline) psi.Environment["LARP_GAME_DIR"] = game.TrimEnd('\\', '/');
         if (Clancy)
         {
             // como o launcher deles: a pasta do jogo e a imagem no tamanho do monitor (sem isso ela sai em 4K esticado)
@@ -274,8 +287,9 @@ public sealed class LarpPort
         // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
         else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
         // o Clancy (e o Gellhorn, só de AMD) só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
-        if (!(Clancy || Gellhorn || VodkaRdna) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
-        if (!Sixmoon3) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
+        // (o Palmline também: sem as variáveis ele procura a dlss\ e a fsr\ ao lado do palmline.exe, e o zip deles pode não trazer)
+        if (!(Clancy || Gellhorn || VodkaRdna || Palmline) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        if (!Sixmoon3 && (!Palmline || File.Exists(Path.Combine(bin, "fsr", "amd_fidelityfx_loader_dx12.dll")))) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
         if (!Ice)
         {
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
@@ -317,7 +331,7 @@ public sealed class LarpPort
         if (Ice && V("LP_MOUSE") == "direct") psi.Environment["LARP_MNK"] = "1"; // o "darner_mouse" do options.ini dele
         else if (V("LP_MOUSE") == "direct") psi.Environment["LARP_MOUSE_CAMERA"] = "direct";
         // o Clancy e o Gellhorn pulam o vídeo de abertura por variável (o "-skipToIIS" é do jogo; os launchers deles usam esta)
-        if ((Clancy || Gellhorn) && V("LP_INTRO") != "1") psi.Environment["LARP_SKIP_INTRO"] = "1";
+        if ((Clancy || Gellhorn || Palmline) && V("LP_INTRO") != "1") psi.Environment["LARP_SKIP_INTRO"] = "1";
 
         // o sixmoon 3: "play" (prepara os shaders e pipelines antes, quando a versão, o jogo, a placa ou o driver mudam)
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
@@ -357,6 +371,7 @@ public sealed class LarpPort
         if (!Alpha && !Coop4) OpenEnvironment(psi, o, exe); // o Donnie Alpha e o 4 Players Co-op ficam como estão
         if (Clancy) RenameLarpVars(psi, "CLANCY_");
         if (Kovak) RenameLarpVars(psi, "KOVAK_"); // o Kovak não lê nenhuma LARP_* (o 0.8.0 trocou todas por KOVAK_*)
+        if (Palmline) RenameLarpVars(psi, "PALMLINE_"); // o Palmline também não (só PALMLINE_*)
         // o Sherex, o Gellhorn e o 4 Players Co-op abrem sem mods (o .cmd, o preset e o script deles), mas o carregador do
         // larp continua no .exe: com um mod da página MODS ligado neles, a pasta mods volta a valer (como o VICTORY_MODS=1
         // que o ReVIctory recebe). Sem mod, fica como eles abrem.
@@ -601,7 +616,7 @@ public sealed class LarpPort
     }
 
     /// <summary>O nome da variável neste port: LARP_X, CLANCY_X no Clancy ou KOVAK_X no Project Kovak (para o que o launcher põe depois do PlayInfo).</summary>
-    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : Yotikz ? "YOTIKZ_" : "LARP_") + name;
+    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : Yotikz ? "YOTIKZ_" : Palmline ? "PALMLINE_" : "LARP_") + name;
 
     /// <summary>
     /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
@@ -640,6 +655,74 @@ public sealed class LarpPort
             throw;
         }
         return p.ExitCode == 0;
+    }
+
+    /// <summary>
+    /// O arquivo que diz para qual palmline.exe (tamanho e data) o "shaders" e o "warm" já rodaram até o fim, na pasta
+    /// cache do Palmline: outra versão instalada prepara de novo (os shaders traduzidos dependem do programa).
+    /// </summary>
+    public string PalmlinePreparedFile => Path.Combine(CacheDir, "launcher-preparado.txt");
+
+    /// <summary>A marca do palmline.exe instalado para o <see cref="PalmlinePreparedFile"/> ("" = não deu para ler).</summary>
+    public static string PalmlineStamp(string exe)
+    {
+        try
+        {
+            var f = new FileInfo(exe);
+            return f.Exists ? $"{f.Length}:{f.LastWriteTimeUtc.Ticks}" : "";
+        }
+        catch { return ""; }
+    }
+
+    /// <summary>O Palmline já preparou os shaders e os pipelines para este palmline.exe?</summary>
+    public bool PalmlinePrepared(string exe)
+    {
+        try { return File.Exists(PalmlinePreparedFile) && File.ReadAllText(PalmlinePreparedFile).Trim() == PalmlineStamp(exe); }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Os dois passos que o Palmline pede antes da primeira partida (o README deles: "palmline.exe shaders" e
+    /// "palmline.exe warm"): traduz os shaders do jogo e monta os pipelines nesta placa, com as mesmas variáveis do JOGAR
+    /// (a pasta cache e a do jogo). Cada passo roda abaixo da prioridade normal; <paramref name="line"/> recebe as linhas
+    /// de andamento ("N shaders in the cache", "i of n"). true = os dois terminaram bem (fica anotado); false = um
+    /// falhou (o "run" monta o que faltar sozinho, só mais devagar). No Linux, pelo Proton, como o JOGAR.
+    /// </summary>
+    public async Task<bool> PalmlinePrepareAsync(string exe, string game, IReadOnlyDictionary<string, string> o, Action<string, string> line, CancellationToken ct)
+    {
+        var play = PlayInfo(exe, game, o);
+        var jobs = Math.Min(Math.Max(1, Environment.ProcessorCount - 1), PreloadGuard.Jobs()).ToString(CultureInfo.InvariantCulture);
+        try { Directory.CreateDirectory(Path.Combine(CacheDir, "pipelines")); } catch { /* sem a pasta, o warm diz por quê */ }
+        foreach (var (step, args) in new (string, string[])[] { ("shaders", ["shaders", game.TrimEnd('\\', '/'), "--jobs", jobs]), ("warm", ["warm", "--used"]) })
+        {
+            var psi = ShaderPreload.Embedded(new ProcessStartInfo(exe) { WorkingDirectory = play.WorkingDirectory });
+            psi.Environment.Clear();
+            foreach (var (k, v) in play.Environment) psi.Environment[k] = v;
+            foreach (var a in args) psi.ArgumentList.Add(a);
+            // no Linux, pelo Proton da Steam, como o JOGAR (o mesmo prefixo do port)
+            if (OperatingSystem.IsLinux() && Proton.IsWindowsProgram(exe))
+            {
+                if (Proton.Pick() is not { } proton) return false;
+                psi = ShaderPreload.Embedded(Proton.Wrap(psi, Key, proton));
+            }
+            using var p = Process.Start(psi);
+            if (p is null) return false;
+            p.StandardInput.Close();
+            void Read(string? text) { if (!string.IsNullOrWhiteSpace(text)) line(step, text.Trim()); }
+            p.OutputDataReceived += (_, e) => Read(e.Data);
+            p.ErrorDataReceived += (_, e) => Read(e.Data);
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            try { await p.WaitForExitAsync(ct); }
+            catch (OperationCanceledException)
+            {
+                try { p.Kill(entireProcessTree: true); } catch { /* já saiu */ }
+                throw;
+            }
+            if (p.ExitCode != 0) return false;
+        }
+        try { File.WriteAllText(PalmlinePreparedFile, PalmlineStamp(exe)); } catch { /* prepara de novo na próxima */ }
+        return true;
     }
 
     /// <summary>
@@ -775,7 +858,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && !Yotikz && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && !Yotikz && !Palmline && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -1037,6 +1120,9 @@ public static class Larp
     public const string YotikzKey = "yotikz";
     /// <summary>A camada (bin\yotikz.exe), não o app deles (Yotikz.exe na raiz do zip, que o backup tira).</summary>
     public const string YotikzExeName = "yotikz.exe";
+    /// <summary>O Palmline (github.com/DismalWraps/Palmline), guardado pelo backup-palmline.yml (com o D3D12 do Agility SDK).</summary>
+    public const string PalmlineKey = "palmline";
+    public const string PalmlineExeName = "palmline.exe";
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
@@ -1070,15 +1156,17 @@ public static class Larp
     public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
     public static readonly LarpPort Coop4Port = new() { Key = Coop4Key, Folder = "coop4", Name = "4 Players Co-op", Nvidia = false, Coop4 = true };
     public static readonly LarpPort YotikzPort = new() { Key = YotikzKey, Folder = "yotikz", Name = "Yotikz", Nvidia = true, Yotikz = true };
+    // Nvidia = true para o shader heap (o nv-profile confere a placa) e o DLSS; ele roda também em AMD e Intel
+    public static readonly LarpPort PalmlinePort = new() { Key = PalmlineKey, Folder = "palmline", Name = "Palmline", Nvidia = true, Palmline = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
     public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
-                                             VodkaRdnaPort, KovakPort, YotikzPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
+                                             VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -1091,6 +1179,7 @@ public static class Larp
         VodkaRdnaKey => VodkaRdnaPort,
         KovakKey => KovakPort,
         YotikzKey => YotikzPort,
+        PalmlineKey => PalmlinePort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1379,6 +1468,20 @@ public static class Larp
     /// <summary>As do larp (v1.3.1): as de abertura de sempre e as variáveis que os scripts e os atalhos deles usam.</summary>
     public static readonly VictoryOption[] NvidiaOptions = LarpOpen(NvidiaBaseOptions, dlss: true);
     public static readonly VictoryOption[] AmdOptions = LarpOpen(AmdBaseOptions, dlss: false);
+
+    /// <summary>
+    /// As do Palmline: as do larp NVIDIA (ele lê as mesmas variáveis, com PALMLINE_ no nome), sem o shader de sombra do
+    /// larp (o pacote dele tem a shader-replace própria) e sem a da geração de quadros com o mod menu (o mod menu do
+    /// launcher não entra nele: o Palmline tem o dele no F2). O menu dele é o F1 (o F10 abre as conquistas), e o shader heap
+    /// é o perfil "Palmline (shader heap)" do "palmline.exe nv-profile".
+    /// </summary>
+    public static readonly VictoryOption[] PalmlineOptions = [.. NvidiaOptions.Where(o => o.Var is not ("LP_SOMBRA" or "LP_FG_MODS")).Select(o => o with
+    {
+        Label = o.Label.Replace("do larp", "do Palmline"),
+        Help = o.Help.Replace("(F10)", "(F1)").Replace("no F10 durante o jogo", "no F1 durante o jogo").Replace("menu F10", "menu F1").Replace("próprio larp", "próprio Palmline").Replace("\"Larp (shader heap)\"", "\"Palmline (shader heap)\"")
+            .Replace("para o larp gravar", "para o Palmline gravar").Replace("avisos do larp", "avisos do Palmline"),
+        Values = [.. o.Values.Select(v => (v.Value, v.Label.Replace("(F10)", "(F1)").Replace("O do larp", "O do Palmline")))],
+    })];
 
     /// <summary>
     /// As do DILIH: as do larp sem as de DRIVER e sem o idioma (não tem a variável), com as linhas que o launcher dele

@@ -18,7 +18,7 @@ namespace LauncherDoRafa;
 public static class GameSplash
 {
     /// <summary>Os programas que abrem a janela do jogo: Victory, jaxe (o VIctory AMD), sixmoon, Donnie, Darner, XEN, MiniVI, larp (o jogo roda dentro do larp.exe), ou o próprio jogo.</summary>
-    public static readonly string[] GameProcesses = ["victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "game_scarlett_master", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
+    public static readonly string[] GameProcesses = ["victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "game_scarlett_master", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "palmline", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
 
     /// <summary>Janela menor que isso é outra coisa (console, pergunta, barra de progresso), não o jogo.</summary>
     private const int MinWidth = 960, MinHeight = 540;

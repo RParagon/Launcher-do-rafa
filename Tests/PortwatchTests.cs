@@ -636,6 +636,44 @@ static class PortwatchTests
         check(kvsrc.MirrorOnly && kvsrc.SubDir == "kovak" && kvsrc.ExeName == "kovak.exe" && kvsrc.MirrorPrefix == "kovak-" && new Config().KovakOwner == "wagnur"
               && new Config().KovakRepo == "Project-Kovak", "Project Kovak: installs from its own backups");
 
+        // Palmline (DismalWraps/Palmline): o larp renomeado, palmline.exe, e todas as variáveis PALMLINE_* (nenhuma LARP_*)
+        var pl = Larp.Of(Larp.PalmlineKey);
+        check(Larp.Is(Larp.PalmlineKey) && pl == Larp.PalmlinePort && pl.Palmline && pl.Nvidia && !pl.Vodka && !pl.Clancy && !pl.Yotikz && pl.ExeFile == "palmline.exe"
+              && Path.GetFileName(pl.DefaultHome) == "palmline" && pl.Options == Larp.PalmlineOptions && pl.Var("FRAME_GENERATION") == "PALMLINE_FRAME_GENERATION"
+              && Larp.All.Contains(pl), "Palmline: its own larp-family port, palmline.exe, %LOCALAPPDATA%\\palmline, PALMLINE_* names");
+        check(pl.Options.All(o => o.Var != "LP_SOMBRA") && pl.Options.Any(o => o.Var == "LP_HEAP") && pl.Options.Any(o => o.Var == "LP_UPSCALER")
+              && pl.Options.All(o => !o.Help.Contains("F10") && o.Values.All(v => !v.Label.Contains("F10")))
+              && pl.Options.First(o => o.Var == "LP_HEAP").Help.Contains("Palmline (shader heap)") && !pl.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true),
+              "Palmline: larp's options with its F1 menu and its own shader heap profile, without larp's shadow shader");
+        var plexe = Path.Combine(game, "palmline", "palmline.exe");
+        Put(game, "palmline/palmline.exe", "x");
+        check(pl.Exe(game, null) == plexe, "Palmline: finds palmline\\palmline.exe");
+        var plp = pl.PlayInfo(plexe, game, new Dictionary<string, string> { ["LP_FPS"] = "120", ["LP_UPSCALER"] = "dlss quality", ["LP_CONSOLE"] = "x", ["LP_BUDGET"] = "2500" });
+        var plEnv = plp.Environment.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!);
+        check(plp.ArgumentList[0] == "run" && plp.ArgumentList[1] == Path.Combine(game, "game_scarlett_master.exe") && plp.ArgumentList[2] == "--execute"
+              && !plp.ArgumentList.Contains("--console") && plp.ArgumentList.SkipWhile(a => a != "--stream-budget").Skip(1).FirstOrDefault() == "2500" && plp.ArgumentList.Contains("-skipToIIS"),
+              "Palmline: run <game> --execute [--stream-budget] -- -skipToIIS, like larp");
+        check(!plEnv.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal))
+              && plEnv["PALMLINE_DATA_DIR"] == pl.DataDir && plEnv["PALMLINE_CACHE_DIR"] == pl.CacheDir && plEnv["PALMLINE_GAME_DIR"] == game.TrimEnd('\\', '/')
+              && plEnv["PALMLINE_FRAME_RATE"] == "120" && plEnv["PALMLINE_UPSCALER"] == "fsr" && plEnv["PALMLINE_SKIP_INTRO"] == "1"
+              && !plEnv.ContainsKey("PALMLINE_DLSS_PATH") && !plEnv.ContainsKey("PALMLINE_FSR_PATH"),
+              "Palmline: every variable the launcher sets goes as PALMLINE_*; no DLSS/FSR folder when the package has none (it looks beside palmline.exe)");
+        Put(game, "palmline/dlss/nvngx_dlss.dll", "x");
+        Put(game, "palmline/fsr/amd_fidelityfx_loader_dx12.dll", "x");
+        var plp2 = pl.PlayInfo(plexe, game, new Dictionary<string, string> { ["LP_UPSCALER"] = "dlss quality" });
+        check(plp2.Environment["PALMLINE_DLSS_PATH"] == Path.Combine(game, "palmline", "dlss") && plp2.Environment["PALMLINE_FSR_PATH"] == Path.Combine(game, "palmline", "fsr")
+              && plp2.Environment["PALMLINE_UPSCALER"] == "dlss", "Palmline: DLSS and FSR folders when the package has them");
+        check(!pl.PalmlinePrepared(plexe) && LarpPort.PalmlineStamp(plexe).Length > 0 && LarpPort.PalmlineStamp(Path.Combine(game, "nada.exe")) == "",
+              "Palmline: not prepared until its shaders and warm ran for this palmline.exe");
+        var plClean = new System.Diagnostics.ProcessStartInfo("x");
+        plClean.Environment["PALMLINE_UPSCALER"] = "dlss";
+        PortEnv.Clean(plClean, Larp.Key);
+        check(!plClean.Environment.ContainsKey("PALMLINE_UPSCALER"), "Palmline: its PALMLINE_* variables are cleaned from other ports");
+        var plsrc = PortSource.Palmline(new Config());
+        check(plsrc.MirrorOnly && plsrc.SubDir == "palmline" && plsrc.ExeName == "palmline.exe" && plsrc.MirrorPrefix == "palmline-" && plsrc.AssetName == "palmline-windows.zip"
+              && new Config().PalmlineOwner == "DismalWraps" && new Config().PalmlineRepo == "Palmline", "Palmline: installs from its own backups");
+        check(PortWatch.LauncherPort("palmline", "nvidia") == Larp.PalmlineKey, "Palmline: PortWatch's palmline is the launcher's");
+
         // Yotikz (Kosko4578/yotikz): fork do larp com YOTIKZ_* próprias (não um larp renomeado); abre como o Yotikz.exe deles (play.rs)
         var yz = Larp.Of(Larp.YotikzKey);
         check(Larp.Is(Larp.YotikzKey) && yz == Larp.YotikzPort && yz.Yotikz && !yz.Vodka && yz.ExeFile == "yotikz.exe" && Path.GetFileName(yz.DefaultHome) == "yotikz"

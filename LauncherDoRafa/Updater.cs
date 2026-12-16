@@ -809,6 +809,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     /// <summary>O VODKA RDNA fica em &lt;pasta do jogo&gt;\vodka-rdna (o zip traz o vodka.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
     public static PortSource VodkaRdna(Config c) =>
         new(c.VodkaRdnaOwner, c.VodkaRdnaRepo, c.VodkaRdnaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaRdnaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaRdnaPort.Folder) { MirrorOnly = true };
+    /// <summary>O Palmline fica em &lt;pasta do jogo&gt;\palmline (o zip traz o palmline.exe com a shader-replace, a builtin e o D3D12 ao lado).</summary>
+    public static PortSource Palmline(Config c) =>
+        new(c.PalmlineOwner, c.PalmlineRepo, c.PalmlineAssetName, LauncherDoRafa.Larp.PalmlineExeName, c.PalmlineMirrorTagPrefix, LauncherDoRafa.Larp.PalmlinePort.Folder) { MirrorOnly = true };
+
     /// <summary>O Project Kovak fica em &lt;pasta do jogo&gt;\kovak (o zip traz o kovak.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
     public static PortSource Kovak(Config c) =>
         new(c.KovakOwner, c.KovakRepo, c.KovakAssetName, LauncherDoRafa.Larp.KovakExeName, c.KovakMirrorTagPrefix, LauncherDoRafa.Larp.KovakPort.Folder) { MirrorOnly = true };

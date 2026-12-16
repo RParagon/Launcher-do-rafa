@@ -75,6 +75,7 @@ public static class PortWatch
         "razda4a-xen" => "amd",
         "project-kovak" => Larp.KovakKey,
         "yotikz" => Larp.YotikzKey,
+        "palmline" => Larp.PalmlineKey,
         "vodka-rdna" => Larp.VodkaRdnaKey,
         "clancy-larp" => Larp.ClancyKey,
         "port-gellhorn" => Larp.GellhornKey,

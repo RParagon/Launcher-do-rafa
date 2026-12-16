@@ -35,6 +35,7 @@ public partial class MainWindow
         Larp.Sixmoon3Key => ["SIXMOON_"],
         Larp.ClancyKey => ["CLANCY_", "MIMALLOC_"],
         Larp.KovakKey => ["KOVAK_", "MIMALLOC_"], // o Project Kovak lê KOVAK_* (nenhuma LARP_*)
+        Larp.PalmlineKey => ["PALMLINE_", "MIMALLOC_"], // o Palmline lê PALMLINE_* (nenhuma LARP_*)
         Larp.YotikzKey => ["YOTIKZ_"], // o Yotikz lê YOTIKZ_* (nenhuma LARP_*)
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
         LarpXmem.Key => null, // as opções vão pelo CONFIGURAR (o run.sh só recebe as LARP_* que o launcher escolhe)

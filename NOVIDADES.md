@@ -15,6 +15,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - TRAZER PARA CÁ agora traz o save mais novo do outro port, mesmo quando ele está em outra pasta do port (como a que o programa de saves do Sherex usa).
 - Jogo fechando na abertura com "0x80000003 em +0x1dac734": o launcher agora confere se faltam arquivos do jogo na pasta (acontece muito depois de mover o jogo para outro disco). Faltando, o aviso diz quais e traz o botão CORRIGIR OS ARQUIVOS, que baixa só o que falta.
 - O REPORTAR agora manda também um resumo dos saves (quantos o jogo lê e de quando é o último), sem o caminho nem o seu nome, para achar a causa mais rápido.
+- Port novo: Palmline, do DismalWraps (um fork do larp que traduz os shaders e monta os pipelines antes de o jogo abrir, com o menu de ajustes no F1 e o mod menu do Raxu no F2). Para NVIDIA RTX, e roda também nas Radeon RX 6000 ou mais nova e nas Intel Arc. Antes da primeira partida de cada versão, o launcher faz a preparação dele (alguns minutos, uma vez só).
 
 ## v4.5.21 · 16/12/2026
 

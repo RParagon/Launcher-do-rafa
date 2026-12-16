@@ -225,6 +225,25 @@
   "group": "main"
  },
  {
+  "key": "palmline",
+  "pw": "DismalWraps/Palmline",
+  "name": "Palmline",
+  "by": "DismalWraps",
+  "url": "https://github.com/DismalWraps/Palmline",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "Intel Arc",
+   "DLSS",
+   "FSR"
+  ],
+  "desc": "O fork do larp do DismalWraps, com tudo renomeado: traduz todos os shaders e monta os pipelines antes de o jogo abrir. Menu de ajustes no F1, o mod menu do Raxu no F2, rádio do carro com as suas músicas e a linha do GPS. Feito para NVIDIA RTX; roda também nas Radeon RX 6000 ou mais nova e nas Intel Arc.",
+  "color": "#2EC4B6",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
   "pw": "VictoryX-dev/Revive",
   "name": "ReVIve",
