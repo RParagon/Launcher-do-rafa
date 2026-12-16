@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.20 · 15/12/2026
+
 - CORRIGIR OS ARQUIVOS: agora usa também os arquivos do jogo que vêm dentro do launcher, sem precisar de internet, e os que faltam na pasta do jogo são copiados sozinhos.
 
 ## v4.5.19 · 15/12/2026
