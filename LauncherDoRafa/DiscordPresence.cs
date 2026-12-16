@@ -8,8 +8,11 @@ namespace LauncherDoRafa;
 /// <summary>
 /// "Jogando ..." no perfil do Discord da pessoa (Rich Presence), só com a opção ligada em PASTAS e com o id do
 /// aplicativo do Discord no Config. Fala com o Discord aberto no próprio PC, pelo pipe \\.\pipe\discord-ipc-N:
-/// cada mensagem é o código (4 bytes), o tamanho (4 bytes) e o JSON. Nada sai pela internet a partir do launcher.
+/// cada mensagem é o código (4 bytes), o tamanho (4 bytes) e o JSON. A presença em si não passa pela internet a partir do launcher.
 /// Sem o Discord aberto, não faz nada. A presença some quando o pipe fecha (jogo fechado ou launcher fechado).
+/// As imagens vão por link (o Discord baixa, não o launcher): a arte do port, de docs/discord-imagens/ no repositório,
+/// com o logo pequeno no canto. Só os ports de <see cref="WithImage"/> pedem a sua; os outros ficam com o logo
+/// (imagem pedida e inexistente vira "?" no Discord). Nada precisa ser enviado ao portal do Discord.
 /// </summary>
 public sealed class DiscordPresence : IDisposable
 {
@@ -33,7 +36,27 @@ public sealed class DiscordPresence : IDisposable
     /// <summary>O Discord corta textos fora de 2 a 128 letras.</summary>
     private static string Fit(string s) => s.Length > 128 ? s[..128] : s.Length < 2 ? s.PadRight(2) : s;
 
-    public static string Activity(int pid, string details, string state, DateTimeOffset start, string nonce) =>
+    /// <summary>Onde ficam as imagens (docs/discord-imagens/ no main do repositório, público).</summary>
+    public const string ImageBase = "https://raw.githubusercontent.com/RParagon/Launcher-do-rafa/main/docs/discord-imagens/";
+    public const string LogoUrl = ImageBase + "logo.png";
+
+    /// <summary>
+    /// Os ports com imagem em docs/discord-imagens/ (o .jpg com a chave do port). Port novo: gerar a imagem com
+    /// tools/discord-imagens.py e pôr a chave aqui (o teste confere que a lista e as imagens batem).
+    /// </summary>
+    public static readonly string[] WithImage = ["amd", "belobug", "bogdy", "clancy", "coolfox", "coop4", "darner", "donnie", "donniealpha", "donniealphaamd", "donnieamd", "foxhound", "gellhorn", "jaxenv", "kovak", "larp", "larpamd", "larpdilih", "larpice", "larpxmem", "leila", "mandy", "minivi", "nvidia", "oldwolf", "palmline", "revictory", "revive", "sandbar", "scarlett", "sherex", "sixmoon", "sixmoon3", "turing", "vamd", "vodka", "vodkardna", "whipamd", "whipnv", "whiskey", "xmem", "yotikz"];
+
+    /// <summary>O link da imagem do port, ou null se ele não tem imagem.</summary>
+    public static string? ImageOf(string port) => WithImage.Contains(port) ? ImageBase + port + ".jpg" : null;
+
+    /// <summary>As imagens da presença: a do port, com o logo pequeno no canto; port sem imagem: só o logo.</summary>
+    public static Dictionary<string, object> Assets(string port, string portName)
+    {
+        if (ImageOf(port) is not { } url) return new() { ["large_image"] = LogoUrl, ["large_text"] = "Launcher do Rafa" };
+        return new() { ["large_image"] = url, ["large_text"] = Fit(portName), ["small_image"] = LogoUrl, ["small_text"] = "Launcher do Rafa" };
+    }
+
+    public static string Activity(int pid, string details, string state, DateTimeOffset start, string nonce, Dictionary<string, object>? images = null) =>
         JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["cmd"] = "SET_ACTIVITY",
@@ -46,15 +69,16 @@ public sealed class DiscordPresence : IDisposable
                     ["details"] = Fit(details),
                     ["state"] = Fit(state),
                     ["timestamps"] = new Dictionary<string, object> { ["start"] = start.ToUnixTimeSeconds() },
-                    ["assets"] = new Dictionary<string, object> { ["large_image"] = "logo", ["large_text"] = "Launcher do Rafa" },
+                    ["assets"] = images ?? Assets("", ""),
                 },
             },
         });
 
     /// <summary>Mostra (ou atualiza) a presença. false = sem Discord aberto, ou ele recusou.</summary>
-    public async Task<bool> ShowAsync(string appId, string details, string state, DateTimeOffset start)
+    public async Task<bool> ShowAsync(string appId, string details, string state, DateTimeOffset start, string port = "", string portName = "")
     {
         if (appId.Length == 0 || !OperatingSystem.IsWindows()) return false;
+        var images = Assets(port, portName);
         await _gate.WaitAsync();
         try
         {
@@ -72,7 +96,7 @@ public sealed class DiscordPresence : IDisposable
                 await _pipe.WriteAsync(Frame(0, Handshake(appId)), cts.Token);
                 await ReadFrameAsync(_pipe, cts.Token); // o READY (ou o erro, e aí o pipe fecha)
             }
-            await _pipe.WriteAsync(Frame(1, Activity(Environment.ProcessId, details, state, start, Guid.NewGuid().ToString())), cts.Token);
+            await _pipe.WriteAsync(Frame(1, Activity(Environment.ProcessId, details, state, start, Guid.NewGuid().ToString(), images)), cts.Token);
             await ReadFrameAsync(_pipe, cts.Token);
             return _pipe.IsConnected;
         }

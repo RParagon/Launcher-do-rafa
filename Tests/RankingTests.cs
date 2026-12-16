@@ -42,6 +42,34 @@ static class RankingTests
                 && ac.GetProperty("state").GetString() == "L " && ac.GetProperty("timestamps").GetProperty("start").GetInt64() == 1700000000, "a presença: port e versão, desde quando, textos com 2 letras ou mais");
         }
 
+        // Discord: a imagem do port por link (o Discord baixa do repositório); port sem imagem: o logo
+        var im = DiscordPresence.Assets(Larp.SherexKey, "Sherex AMD");
+        check((string)im["large_image"] == DiscordPresence.ImageBase + "sherex.jpg" && (string)im["large_text"] == "Sherex AMD" && (string)im["small_image"] == DiscordPresence.LogoUrl,
+            "port com imagem: o link da arte dele grande, o logo pequeno");
+        var semImg = DiscordPresence.Assets("portnovo", "Port Novo");
+        check((string)semImg["large_image"] == DiscordPresence.LogoUrl && !semImg.ContainsKey("small_image"), "port sem imagem: só o logo");
+        check(DiscordPresence.LogoUrl.StartsWith("https://") && DiscordPresence.ImageOf(Larp.SherexKey)!.Length <= 256, "links https, dentro do limite do Discord");
+        check(new Config().DiscordAppId == "1582816876604694528", "o launcher sai com o id do aplicativo do Discord (senão a opção nem aparece)");
+        {
+            // a lista do código e as imagens do repositório batem, e todo port do launcher tem a sua
+            var dir = AppContext.BaseDirectory;
+            while (dir is not null && !Directory.Exists(Path.Combine(dir, "docs", "discord-imagens"))) dir = Path.GetDirectoryName(dir);
+            check(dir is not null, "achei docs/discord-imagens a partir de " + AppContext.BaseDirectory);
+            if (dir is not null)
+            {
+                var imgs = Path.Combine(dir, "docs", "discord-imagens");
+                var files = Directory.GetFiles(imgs, "*.jpg").Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
+                check(files.SetEquals(DiscordPresence.WithImage) && File.Exists(Path.Combine(imgs, "logo.png")),
+                    "DiscordPresence.WithImage = os .jpg de docs/discord-imagens, mais o logo.png");
+                var faltam = MainWindow.PortArtOrder.Append("nvidia").Where(k => !DiscordPresence.WithImage.Contains(k)).ToList();
+                check(faltam.Count == 0, "todo port tem imagem no Discord (gere com tools/discord-imagens.py): faltam " + string.Join(", ", faltam));
+            }
+        }
+        using (var act2 = System.Text.Json.JsonDocument.Parse(DiscordPresence.Activity(1, "Sherex AMD v1", "Launcher do Rafa", DateTimeOffset.UnixEpoch, "n", im)))
+            check(act2.RootElement.GetProperty("args").GetProperty("activity").GetProperty("assets").GetProperty("large_image").GetString() == DiscordPresence.ImageBase + "sherex.jpg", "a presença leva o link da imagem do port");
+        using (var act3 = System.Text.Json.JsonDocument.Parse(DiscordPresence.Activity(1, "x v1", "Launcher do Rafa", DateTimeOffset.UnixEpoch, "n")))
+            check(act3.RootElement.GetProperty("args").GetProperty("activity").GetProperty("assets").GetProperty("large_image").GetString() == DiscordPresence.LogoUrl, "sem imagens: o logo");
+
         // o comando exato da partida (COPIAR COMANDO, no terminal)
         var psi = new System.Diagnostics.ProcessStartInfo(@"C:\Users\rafa\Jogos\Meu GTA\larp\bin\larp.exe") { UseShellExecute = false, WorkingDirectory = @"D:\Jogos" };
         psi.ArgumentList.Add("play"); psi.ArgumentList.Add(@"C:\Users\rafa\Jogos\Meu GTA"); psi.ArgumentList.Add("--set"); psi.ArgumentList.Add("A=1");

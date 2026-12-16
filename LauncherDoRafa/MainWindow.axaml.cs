@@ -3085,7 +3085,7 @@ public partial class MainWindow : Window
         _discordTried = DateTime.Now;
         var details = (PortName(PortKey) + " " + (Installed?.Tag ?? "")).Trim();
         var start = new DateTimeOffset(_gameSeenAt == default ? DateTime.Now : _gameSeenAt);
-        _ = _discord.ShowAsync(_cfg.DiscordAppId, details, "Launcher do Rafa", start);
+        _ = _discord.ShowAsync(_cfg.DiscordAppId, details, "Launcher do Rafa", start, PortKey, PortName(PortKey));
     }
 
     private void OnlineStateChanged()
