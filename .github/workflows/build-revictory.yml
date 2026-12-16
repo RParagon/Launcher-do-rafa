@@ -70,7 +70,11 @@ jobs:
             src="https://git.gtahub.st/$GTAHUB.git"; web="https://git.gtahub.st/$GTAHUB"; github=0
             echo "::notice::github.com/$UPSTREAM não respondeu; usando a cópia do GTA HUB ($web)"
           fi
-          git clone -q --bare --filter=blob:none "$src" up.git
+          for i in 1 2 3 4; do  # o GTA HUB às vezes derruba a conexão no meio (curl 92); tenta de novo
+            rm -rf up.git; git clone -q --bare --filter=blob:none "$src" up.git && break
+            if [ $i = 4 ]; then echo "O git clone falhou 4 vezes."; exit 1; fi
+            sleep $((i * 30))
+          done
           echo "src=$src" >> "$GITHUB_OUTPUT"
           echo "web=$web" >> "$GITHUB_OUTPUT"
           ref="${REF_IN:-}"
@@ -151,7 +155,11 @@ jobs:
         run: |
           set -euo pipefail
           export GIT_TERMINAL_PROMPT=0
-          git clone -q --no-checkout "$SRC" revictory
+          for i in 1 2 3 4; do  # o GTA HUB às vezes derruba a conexão no meio (curl 92); tenta de novo
+            rm -rf revictory; git clone -q --no-checkout "$SRC" revictory && break
+            if [ $i = 4 ]; then echo "O git clone falhou 4 vezes."; exit 1; fi
+            sleep $((i * 30))
+          done
           git -C revictory -c advice.detachedHead=false checkout -q "$SHA"
           test "$(git -C revictory rev-parse HEAD)" = "$SHA"
 
@@ -219,7 +227,11 @@ jobs:
           set -euo pipefail
           export GIT_TERMINAL_PROMPT=0
           # o código e o que mudou pelo git: vale para o GitHub deles e para a cópia do GTA HUB
-          git clone -q --bare "$SRC" up.git
+          for i in 1 2 3 4; do  # o GTA HUB às vezes derruba a conexão no meio (curl 92); tenta de novo
+            rm -rf up.git; git clone -q --bare "$SRC" up.git && break
+            if [ $i = 4 ]; then echo "O git clone falhou 4 vezes."; exit 1; fi
+            sleep $((i * 30))
+          done
           git -C up.git archive --format=zip --prefix="ReVIctory-${SHA:0:7}/" -o "$PWD/$TAG-source.zip" "$SHA"
           sha256sum revictory-win64.zip "$TAG-source.zip" > SHA256SUMS.txt
           # o que mudou desde a versão compilada antes (os commits deles, sem os de merge): vira o NOVIDADES do launcher
