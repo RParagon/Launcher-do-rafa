@@ -312,4 +312,42 @@ static class SaveLayoutTests
         var (_, empty) = SaveBackups.RestoreTo(junkZip, to, backups, SaveLayout.Policy.Always, keepGameSettings: true);
         check(empty is { Story: 0 }, $"trazer: sem save da história, o resultado diz (para o aviso em vez do ✓) ({empty})");
     }
+
+    /// <summary>
+    /// A pasta do id do jogo, lida do MicrosoftGame.config como os ports leem (Title::from_manifest do runtime.rs). Os
+    /// valores esperados saíram do próprio código Rust do Bogdy v2.4.0 (igual no larp/Yotikz), rodado nesses mesmos
+    /// arquivos; o launcher lia de outro jeito e, nesses casos, punha o save numa pasta que o jogo não abre.
+    /// </summary>
+    public static void TitleIds(string root, Action<bool, string> check)
+    {
+        var n = 0;
+        string Id(byte[] bytes)
+        {
+            var g = Path.Combine(root, "title-id", (n++).ToString());
+            Directory.CreateDirectory(g);
+            File.WriteAllBytes(Path.Combine(g, "MicrosoftGame.config"), bytes);
+            return SaveBackups.TitleFolderFor(g);
+        }
+        string IdOf(string text) => Id(Encoding.UTF8.GetBytes(text));
+        var real = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Game configVersion=\"1\">\n  <Identity Name=\"X\" Publisher=\"Y\" Version=\"1.0.2.1\"/>\n  <TitleId>7952987A</TitleId>\n</Game>";
+        check(IdOf(real) == "7952987A", "id do jogo: o MicrosoftGame.config de sempre dá 7952987A");
+        check(IdOf("<Game><Identity><TitleId>1</TitleId></Identity><TitleId>7952987A</TitleId></Game>") == "7952987A", "id do jogo: só o Game/TitleId conta (um TitleId dentro de outro elemento não)");
+        check(IdOf("<Game><!-- <TitleId>1</TitleId> --><TitleId> 7952987a </TitleId></Game>") == "7952987A", "id do jogo: comentário fica de fora, espaços e minúsculas valem");
+        check(IdOf("<Root><Game><TitleId>7952987A</TitleId></Game></Root>") == "00000000", "id do jogo: Game tem de ser a raiz (o port lê 0)");
+        check(IdOf("<game><TitleId>7952987A</TitleId></game>") == "00000000", "id do jogo: Game com outra caixa de letra o port não acha (0)");
+        check(IdOf("<Game><TitleId>0x7952987A</TitleId></Game>") == "00000000", "id do jogo: 0x na frente o port não aceita (0)");
+        check(IdOf("<Game><TitleId>007952987A</TitleId></Game>") == "7952987A", "id do jogo: zeros na frente, mais de 8 dígitos, valem (o launcher lia 0)");
+        check(IdOf("<Game><TitleId>17952987A</TitleId></Game>") == "00000000", "id do jogo: maior que 32 bits é 0");
+        check(IdOf("<Game><TitleId>+7952987A</TitleId></Game>") == "7952987A", "id do jogo: + na frente vale, como no Rust");
+        check(IdOf("<Game><TitleId></TitleId><TitleId>7952987A</TitleId></Game>") == "00000000", "id do jogo: vale o primeiro TitleId, mesmo vazio");
+        check(IdOf("\ufeff<Game><TitleId>7952987A</TitleId></Game>") == "7952987A", "id do jogo: com a marca de UTF-8 no começo");
+        check(IdOf("<Game><TitleId><![CDATA[1]]>7952987A</TitleId></Game>") == "00000000", "id do jogo: o texto vai só até a primeira tag (CDATA)");
+        check(Id(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<Game><TitleId>7952987A</TitleId></Game>")).ToArray()) == "00000000",
+            "id do jogo: em UTF-16 o port não lê o arquivo (0); o launcher lia 7952987A e punha o save onde o jogo não abre");
+        check(Id([.. Encoding.ASCII.GetBytes("<Game><TitleId>7952987A</TitleId>"), 0xE9, .. Encoding.ASCII.GetBytes("</Game>")]) == "00000000",
+            "id do jogo: fora do UTF-8 o port não lê o arquivo (0)");
+        var none = Path.Combine(root, "title-id", "sem");
+        Directory.CreateDirectory(none);
+        check(SaveBackups.TitleFolderFor(none) == "00000000", "id do jogo: sem o MicrosoftGame.config, 00000000");
+    }
 }

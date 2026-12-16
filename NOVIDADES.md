@@ -9,6 +9,13 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Menyoo DX12: a versão 4.3.1 voltou a instalar e atualizar (ela passou a vir sem o menyooConfig.ini, para não apagar as suas configurações, e o launcher recusava o pacote).
+- O jogo fechando com "os error 1450" (o Windows sem recursos, quase sempre a memória virtual pequena) agora é reconhecido: o aviso explica e tem o botão AJUSTAR A MEMÓRIA VIRTUAL.
+- Saves: o launcher agora acha a pasta do save do mesmo jeito que os ports (lendo o MicrosoftGame.config igual a eles). Em alguns jogos ele colocava o save numa pasta que o jogo não abria, e o save "não puxava". No JOGAR, o save que ficou na pasta errada vem sozinho para a certa.
+- TRAZER PARA CÁ agora traz o save mais novo do outro port, mesmo quando ele está em outra pasta do port (como a que o programa de saves do Sherex usa).
+- Jogo fechando na abertura com "0x80000003 em +0x1dac734": o launcher agora confere se faltam arquivos do jogo na pasta (acontece muito depois de mover o jogo para outro disco). Faltando, o aviso diz quais e traz o botão CORRIGIR OS ARQUIVOS, que baixa só o que falta.
+- O REPORTAR agora manda também um resumo dos saves (quantos o jogo lê e de quando é o último), sem o caminho nem o seu nome, para achar a causa mais rápido.
+
 ## v4.5.21 · 16/12/2026
 
 - CORRIGIR OS ARQUIVOS agora conserta também os arquivos .rpf pelo torrent do jogo: confere pedaço por pedaço e baixa só o que está faltando ou estragado (um appdata0.rpf que falta são uns 16 MB). Nada é apagado e os outros arquivos não são mexidos.

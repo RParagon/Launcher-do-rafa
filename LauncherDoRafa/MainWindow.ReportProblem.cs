@@ -164,7 +164,47 @@ public partial class MainWindow
             ["fps"] = s.Avg is { } a ? Math.Round(a, 1) : null, ["fps_baixo"] = s.Low is { } l ? Math.Round(l, 1) : null,
             ["resultado"] = s.Result, ["erro_conhecido"] = s.Known,
         }).ToList();
+        try { if (ReportSaves(port) is { } saves) ctx["saves"] = saves; } catch { /* sem acesso: vai sem */ }
         return ctx;
+    }
+
+    /// <summary>
+    /// Os saves do port no report, sem caminho nem nome da pessoa: a pasta do id que o jogo abre (pelo
+    /// MicrosoftGame.config, como o port lê), quantos saves da história ele lê ali e de quando é o último, e as outras
+    /// pastas de id com save (um save fora da pasta que o jogo abre é o "não consigo puxar o save").
+    /// </summary>
+    private Dictionary<string, object?>? ReportSaves(string port)
+    {
+        if (!HasFolder || DataRootFor(port) is not { } root) return null;
+        var id = SaveBackups.TitleFolderFor(_settings.GamePath);
+        Dictionary<string, object?> Folder(string dir)
+        {
+            var saves = System.IO.Path.Combine(dir, "saves");
+            var readable = SaveLayout.ReadableByPort(saves).Select(r => r.Container).ToList();
+            var all = SaveLayout.Scan(saves);
+            return new()
+            {
+                ["pasta"] = System.IO.Path.GetFileName(dir),
+                ["lidos"] = readable.Count, ["historia"] = readable.Count(c => c.Story),
+                ["fora_do_formato"] = all.Count - readable.Count,
+                ["ultimo"] = all.Count == 0 ? null : all.Max(c => c.Modified).ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+            };
+        }
+        var custom = _settings.CustomSaveDir(port) is { Length: > 0 };
+        List<string> others = Directory.Exists(root)
+            ? Directory.GetDirectories(root).Where(d => !string.Equals(System.IO.Path.GetFileName(d), id, StringComparison.OrdinalIgnoreCase)
+                                                        && Directory.Exists(System.IO.Path.Combine(d, "saves"))).Take(4).Select(Folder)
+                // numa linha só: o servidor guarda até 3 níveis do contexto
+                .Select(f => $"{f["pasta"]}: {f["historia"]} da história de {f["lidos"]} lidos, {f["fora_do_formato"]} fora do formato, último {f["ultimo"] ?? "nenhum"}").ToList()
+            : [];
+        return new()
+        {
+            ["id_do_jogo"] = id,
+            ["manifesto"] = File.Exists(System.IO.Path.Combine(_settings.GamePath, "MicrosoftGame.config")),
+            ["pasta_escolhida"] = custom,
+            ["onde_o_jogo_le"] = Folder(System.IO.Path.Combine(root, id)),
+            ["outras_pastas"] = others,
+        };
     }
 
     /// <summary>O log mais novo que o port gravou na pasta dele nos últimos 3 dias (o da última partida). null = não tem.</summary>

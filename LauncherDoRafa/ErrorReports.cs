@@ -299,6 +299,17 @@ public static class ErrorReports
     /// </summary>
     public static volatile bool GameInOneDrive;
 
+    /// <summary>
+    /// Os arquivos do jogo que faltam na pasta, vieram menores ou têm o começo errado (pela lista do torrent do jogo, sem
+    /// ler os arquivos inteiros). Quem define é a janela (com a pasta escolhida); null = não dá para conferir.
+    /// </summary>
+    public static Func<IReadOnlyList<string>?>? GameFileGaps;
+
+    private static IReadOnlyList<string>? SafeGameFileGaps()
+    {
+        try { return GameFileGaps?.Invoke(); } catch { return null; }
+    }
+
     /// <summary>Os erros conhecidos em que o OneDrive (arquivos só na nuvem ou travados) também costuma ser a causa.</summary>
     private static readonly string[] OneDriveCodes = ["arquivos_jogo", "vigia_30s", "carregamento_travou"];
 
@@ -383,8 +394,19 @@ public static class ErrorReports
     private static bool CauseLine(string line)
     {
         var low = line.ToLowerInvariant();
-        return low.Contains("no d3d12 enhanced barriers") || low.Contains("llvm error: out of memory") || low.Contains("the game needs 6.6");
+        return low.Contains("no d3d12 enhanced barriers") || low.Contains("llvm error: out of memory") || low.Contains("the game needs 6.6")
+               || NoResources(low);
     }
+
+    /// <summary>
+    /// "os error 1450" (ERROR_NO_SYSTEM_RESOURCES, 0x800705AA): o Windows recusou ler os arquivos do jogo por falta de
+    /// recursos, quase sempre a memória virtual pequena demais para o jogo. Report #195 (16/12: Victory num notebook com
+    /// RTX 4060, 16 GB de RAM e 21 GB de memória virtual no total): centenas de "dstorage: a read of the file failed ...
+    /// (os error 1450)" ao carregar a história, e o jogo fechou sem linha de queda.
+    /// </summary>
+    private static bool NoResources(string low) =>
+        low.Contains("os error 1450") || low.Contains("0x800705aa") || low.Contains("insufficient system resources")
+        || low.Contains("recursos de sistema suficientes");
 
     /// <summary>
     /// A queda só com o código de saída: a última linha do fim do log que diz o motivo (CauseLine ou "os error 32"), ou
@@ -442,12 +464,22 @@ public static class ErrorReports
         // de causa ainda não conhecida, vista em PCs bem diferentes (docs/crash-addresses.md do Darner, v2026.12.04.01).
         // No larp, VODKA, jaxe e VIctory AMD (a mesma imagem b99f876b74d4a77f). Report #113 e anteriores.
         if (t.Contains("0x80000003") && t.Contains("+0x1dac734"))
+        {
+            // Discord, 16/12 (VODKA, RTX 4060): "faltavam arquivos essenciais que ficaram quando joguei de um HD para o
+            // outro". Com a pasta do jogo à mão, o launcher olha antes: faltando arquivo do jogo (ou menor, ou com o começo
+            // errado), é isso que vem primeiro, com o CORRIGIR OS ARQUIVOS
+            if (!GameInOneDrive && SafeGameFileGaps() is { Count: > 0 } gaps)
+                return new KnownProblem("arquivos_jogo",
+                    Tr.F("O jogo parou na abertura porque faltam arquivos dele na pasta (ou vieram pela metade): {0}. Acontece muito depois de copiar ou mover a pasta do jogo para outro disco. Clique em CORRIGIR OS ARQUIVOS: o launcher baixa pelo torrent do jogo só o que falta, sem apagar nada.",
+                        string.Join(", ", gaps.Take(5).Select(g => g.Split('/')[^1])) + (gaps.Count > 5 ? Tr.F(" e mais {0}", gaps.Count - 5) : "")),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"));
             return new KnownProblem("assert_inicio",
-                Tr.F("O jogo parou numa conferência dele mesmo durante a abertura, logo depois de preparar o som. A causa ainda não é conhecida: já aconteceu em PCs bem diferentes, em vários ports. O que costuma ajudar, nesta ordem: 1) {0}; 2) confira os arquivos do jogo em SEU PC ESTÁ PRONTO?; 3) veja se o PC tem 16 GB de RAM visíveis para o Windows e a memória virtual ligada (a placa de vídeo integrada pode reservar parte da RAM na BIOS); 4) tente outra versão em VERSÕES ou outro port.",
+                Tr.F("O jogo parou numa conferência dele mesmo durante a abertura, logo depois de preparar o som. A causa ainda não é conhecida: já aconteceu em PCs bem diferentes, em vários ports. O que costuma ajudar, nesta ordem: 1) {0}; 2) confira os arquivos do jogo em SEU PC ESTÁ PRONTO? (principalmente se você copiou ou moveu a pasta do jogo para outro disco); 3) veja se o PC tem 16 GB de RAM visíveis para o Windows e a memória virtual ligada (a placa de vídeo integrada pode reservar parte da RAM na BIOS); 4) tente outra versão em VERSÕES ou outro port.",
                     GameInOneDrive ? Tr.T("a pasta do jogo está no OneDrive: mova ela para fora dele (ex.: C:\\Jogos\\GTA VI) e escolha de novo")
                                    : Tr.T("se a pasta do jogo estiver no OneDrive, mova ela para fora dele (ex.: C:\\Jogos\\GTA VI)")),
                 GameInOneDrive ? FixAction.ChangeFolder : FixAction.Versions,
                 GameInOneDrive ? Tr.T("ESCOLHER OUTRA PASTA") : Tr.T("TENTAR OUTRA VERSÃO"));
+        }
         if (t.Contains("+0x2215c35") || t.Contains("+0x23cf683"))
             return new KnownProblem("vigia_30s", Tr.T("O jogo ficou 30 segundos sem responder e se fechou sozinho. Costuma acontecer enquanto os shaders são montados pela primeira vez ou com o disco lento. Abra de novo: o que já foi montado fica guardado."));
         return null;
@@ -498,6 +530,7 @@ public static class ErrorReports
         ("os error 32 (arquivo do jogo aberto por outro programa; com +0x1ce6e13)", "could not open movies.rpf (os error 32)"),
         ("no D3D12 enhanced barriers (RX 470 a 590)", "the host device has no d3d12 enhanced barriers"),
         ("LLVM ERROR: out of memory (compilador de shaders)", "llvm error: out of memory"),
+        ("os error 1450 / 0x800705AA (sem recursos do sistema: memória virtual)", "dstorage: a read of the file failed (os error 1450)"),
         ("shader model 6.5 ... and the game needs 6.6 (placa integrada)", "the gpu supports shader model 6.5 and the game needs 6.6"),
         ("0x80000003 em +0x2237178 (appdata0.rpf)", "unhandled exception 0x80000003 at x-image.dll+0x2237178"),
         ("+0x3e42541 (ttdb_graphics.ttpf)", "unhandled exception 0xc0000005 at x-image.dll+0x3e42541"),
@@ -638,6 +671,9 @@ public static class ErrorReports
         if (t.Contains("fidelityfx") && (t.Contains("did not load") || t.Contains("os error 126")))
             return new KnownProblem("port_incompleto", Tr.T("Falta um arquivo do port (as DLLs do FSR, na pasta fidelityfx): o antivírus costuma apagar. Adicione a pasta do jogo nas exclusões do antivírus e reinstale o port em VERSÕES (a mesma versão serve)."),
                 FixAction.Versions, Tr.T("REINSTALAR EM VERSÕES"));
+        if (NoResources(t))
+            return new KnownProblem("sem_recursos", Tr.T("O Windows ficou sem recursos para ler os arquivos do jogo (\"os error 1450\") e o jogo fechou. Quase sempre é a memória virtual pequena demais: deixe ela em \"Gerenciado pelo sistema\" num SSD com uns 30 GB livres, feche o que pesa (navegador, gravação de tela) e reinicie o PC."),
+                FixAction.VirtualMemory, Tr.T("AJUSTAR A MEMÓRIA VIRTUAL"));
         // o compilador de shaders (LLVM, do driver ou do port) ficou sem memória montando um shader
         if (t.Contains("llvm error: out of memory"))
             return new KnownProblem("sem_memoria", Tr.T("O PC ficou sem memória enquanto os shaders eram montados (o compilador de shaders precisa de bastante RAM + memória virtual nessa hora). Deixe a memória virtual em \"Gerenciado pelo sistema\" num SSD com uns 30 GB livres e feche o navegador, o Discord e o que mais pesar antes de jogar."),

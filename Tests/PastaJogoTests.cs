@@ -116,6 +116,18 @@ static class PastaJogoTests
         File.WriteAllText(log, "ERROR CreateCommittedResource failed 0x8007000E\n" + assertLine + "\n");
         check(ErrorReports.Classify(assertLine, log)?.Code == "sem_memoria", "+0x1dac734: running out of memory before it wins");
         check(ErrorReports.Classify("larp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x1dac734", null)?.Code != "assert_inicio", "+0x1dac734: only the breakpoint");
+        // Discord, 16/12 (VODKA): faltavam arquivos depois de mover o jogo de um HD para o outro. Com a conferência da
+        // pasta achando falta, o aviso diz quais e vem com o CORRIGIR OS ARQUIVOS
+        ErrorReports.GameFileGaps = () => ["appdata0.rpf", "data/ttdb/graphics/ttdb_graphics.ttpf"];
+        var gaps = ErrorReports.Classify(assertLine, null);
+        check(gaps is { Code: "arquivos_jogo", Fix: FixAction.RepairGameFiles } && gaps.Advice.Contains("appdata0.rpf, ttdb_graphics.ttpf") && gaps.Advice.Contains("outro disco"),
+            "+0x1dac734 with game files missing: CORRIGIR OS ARQUIVOS, naming them");
+        ErrorReports.GameFileGaps = () => [];
+        check(ErrorReports.Classify(assertLine, null)?.Code == "assert_inicio", "+0x1dac734 with the folder complete: as before");
+        ErrorReports.GameFileGaps = () => throw new IOException("sem acesso");
+        check(ErrorReports.Classify(assertLine, null)?.Code == "assert_inicio", "+0x1dac734: a check that fails does not hide the warning");
+        ErrorReports.GameFileGaps = null;
+        check(known?.Advice.Contains("outro disco") == true, "+0x1dac734: the advice mentions a folder moved to another drive");
 
         const string beside = @"Error: 12 of the game's archives are not beside E:\Games\GTA VI\Launcher do Rafa\sixmoon: anim.rpf; appdata0.rpf; ...";
         var missing = ErrorReports.Classify(beside);
@@ -196,6 +208,11 @@ static class PastaJogoTests
         File.WriteAllText(exitLog, "INFO compiling\nLLVM ERROR: out of memory\n");
         check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_memoria", Fix: FixAction.VirtualMemory } llvm && llvm.Advice.Contains("30 GB") && llvm.Advice.Contains("Discord"),
             "Exit code only: the shader compiler out of memory");
+        // report #195: o Windows sem recursos (memória virtual pequena), centenas de leituras recusadas e o jogo fecha
+        File.WriteAllText(exitLog, "INFO loading\nWARN victory_hle::modules::dstorage: dstorage: a read of the file failed error=Não existem recursos de sistema suficientes para concluir o serviço solicitado. (os error 1450) offset=472907776 size=332882 done=0 tries=6\n[22:50:04] gta6: script heaps unreadable\n");
+        check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_recursos", Fix: FixAction.VirtualMemory } res && res.Advice.Contains("30 GB"),
+            "Exit code only: os error 1450 (no system resources) points to the virtual memory");
+        check(ErrorReports.Classify("Insufficient system resources exist to complete the requested service. (os error 1450)") is { Code: "sem_recursos" }, "os error 1450 in English too");
         File.WriteAllText(exitLog, "INFO fine\nINFO still fine\n");
         check(ErrorReports.Classify(exitOnly, exitLog) is null && ErrorReports.ExitOnlyCause(exitLog) is null, "Exit code only, nothing in the log: no guess");
         File.WriteAllText(exitLog, "INFO larp: the gpu supports shader model 6.5 and the game needs 6.6\n");

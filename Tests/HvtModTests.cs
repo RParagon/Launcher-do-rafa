@@ -60,6 +60,25 @@ static class HvtModTests
         check(ps.For(Larp.VodkaKey).Steps.Single().From == "for-VODKA/protagonist-swap.dll" && ps.For(Larp.SherexKey).Steps.Single().To == ExtraMods.Place.Mods
               && ps.For(Larp.Key).Steps.Single().From == "for-CNF/winmm.dll" && ps.For(Darner.Key).Steps.Single().From == "for-Darner/protagonist-swap.dll",
               "Protagonist Swap: VODKA engine gets its own file in mods; larp keeps winmm.dll; Darner its DLL");
+
+        // ---- Menyoo DX12 4.3.1 (report #199): o zip traz só o menyooConfig.example.ini, não o menyooConfig.ini
+        var menyoo = ExtraMods.All.Single(m => m.Id == "menyoo");
+        var mgame = Path.Combine(root, "game-menyoo");
+        var mdir = Path.Combine(mgame, "sherex-amd");
+        Directory.CreateDirectory(mdir);
+        File.WriteAllText(Path.Combine(mdir, "vodka.exe"), "x");
+        var mf = ExtraMods.FoldersOf(Larp.SherexKey, mgame)!;
+        var newZip = Zip(Path.Combine(root, "Menyoo-DX12-4.3.1-Windows-x64.zip"), "Menyoo-DX12-4.3.1-Windows-x64/",
+            "dxgi.dll", "menyooStuff/menyooConfig.example.ini", "menyooStuff/version.txt");
+        ExtraMods.Install(menyoo, Larp.SherexKey, mf, newZip, "v4.3.1");
+        check(ExtraMods.Complete(menyoo, Larp.SherexKey, mf) && File.Exists(Path.Combine(mf.Bin, "menyooStuff", "menyooConfig.example.ini")),
+            "Menyoo 4.3.1: installs with only menyooConfig.example.ini");
+        var oldZip = Zip(Path.Combine(root, "Menyoo-DX12-4.3.0-Windows-x64.zip"), "Menyoo-DX12-4.3.0-Windows-x64/",
+            "dxgi.dll", "menyooStuff/menyooConfig.ini");
+        ExtraMods.Install(menyoo, Larp.SherexKey, mf, oldZip, "v4.3.0");
+        check(ExtraMods.Complete(menyoo, Larp.SherexKey, mf), "Menyoo 4.3.0: the old layout still installs");
+        var badZip = Zip(Path.Combine(root, "Menyoo-DX12-9.9.9-Windows-x64.zip"), "Menyoo-DX12-9.9.9-Windows-x64/", "dxgi.dll");
+        Throws(() => ExtraMods.Install(menyoo, Larp.SherexKey, mf, badZip, "v9.9.9"), check, "Menyoo: a package with no config at all is still refused");
     }
 
     static string Zip(string path, string prefix, params string[] names)

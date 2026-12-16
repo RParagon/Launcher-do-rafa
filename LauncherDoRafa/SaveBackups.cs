@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
+using System.Text;
 
 namespace LauncherDoRafa;
 
@@ -73,23 +74,83 @@ public static class SaveBackups
 
     /// <summary>
     /// A pasta (dentro de "data") que o port vai usar para ESTE dump: o &lt;TitleId&gt; do MicrosoftGame.config ao lado do
-    /// game_scarlett_master.exe, em 8 dígitos hexadecimais, como o Victory, o sixmoon e o XEN fazem (run.rs:
-    /// data_subdir("{id:08X}/storage"), saves ao lado). Sem o arquivo (vários repacks vêm sem), "00000000": o save
-    /// colocado em 7952987A nunca seria visto pelo jogo.
+    /// game_scarlett_master.exe, em 8 dígitos hexadecimais (run.rs: data_subdir("{id:08X}/storage"), saves ao lado). Sem
+    /// o arquivo (vários repacks vêm sem), "00000000": o save colocado em 7952987A nunca seria visto pelo jogo.
+    ///
+    /// Lido exatamente como os ports leem (<see cref="ManifestTitleId"/>): se o launcher entende o arquivo de um jeito e o
+    /// port de outro, o save vai para uma pasta que o jogo não abre (Discord, 16/12: "não consigo puxar o save").
     /// </summary>
     public static string TitleFolderFor(string? gameDir)
     {
         if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir)) return TitleId;
-        var manifest = Path.Combine(gameDir, "MicrosoftGame.config");
-        if (!File.Exists(manifest)) return NoManifestFolder;
-        try
+        string text;
+        // std::fs::read_to_string(...).unwrap_or_default(): sem o arquivo, sem acesso ou fora do UTF-8, id 0
+        try { text = new UTF8Encoding(false, true).GetString(File.ReadAllBytes(Path.Combine(gameDir, "MicrosoftGame.config"))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return NoManifestFolder; }
+        return ManifestTitleId(text).ToString("X8");
+    }
+
+    /// <summary>
+    /// O id do jogo como os ports tiram do MicrosoftGame.config (Title::from_manifest do runtime.rs, igual no Bogdy, no
+    /// larp e nos forks): o texto do primeiro elemento Game/TitleId, sem espaços, lido como hexadecimal de 32 bits
+    /// (u32::from_str_radix: "+" na frente vale, "0x" não, passar de 32 bits não vale); qualquer outra coisa é 0.
+    /// </summary>
+    public static uint ManifestTitleId(string text)
+    {
+        var body = ManifestElements(text).Where(e => e.Path == "Game/TitleId").Select(e => e.Text).FirstOrDefault();
+        if (body is null) return 0;
+        var digits = body.StartsWith('+') ? body[1..] : body;
+        if (digits.Length == 0 || !digits.All(Uri.IsHexDigit)) return 0;
+        ulong n = 0;
+        foreach (var c in digits)
         {
-            var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(manifest), "<!--.*?-->", "",
-                System.Text.RegularExpressions.RegexOptions.Singleline);
-            var m = System.Text.RegularExpressions.Regex.Match(text, @"<TitleId>\s*([0-9A-Fa-f]{1,8})\s*</TitleId>");
-            return m.Success ? Convert.ToUInt32(m.Groups[1].Value, 16).ToString("X8") : NoManifestFolder;
+            n = n * 16 + (ulong)Convert.ToInt32(c.ToString(), 16);
+            if (n > uint.MaxValue) return 0;
         }
-        catch { return TitleId; }
+        return (uint)n;
+    }
+
+    /// <summary>
+    /// Cada elemento do XML com o caminho a partir da raiz ("Game/TitleId") e o texto até o primeiro filho, sem espaços
+    /// nas pontas e com as entidades trocadas; comentários, CDATA, declarações e atributos ficam de fora. A mesma
+    /// leitura simples do elements() do runtime.rs dos ports, passo a passo (não é um leitor de XML de verdade).
+    /// </summary>
+    internal static List<(string Path, string Text)> ManifestElements(string text)
+    {
+        var output = new List<(string, string)>();
+        var path = new List<string>();
+        var rest = text;
+        int open;
+        while ((open = rest.IndexOf('<', StringComparison.Ordinal)) >= 0)
+        {
+            rest = rest[open..];
+            int end;
+            if (rest.StartsWith("<!--", StringComparison.Ordinal)) end = rest.IndexOf("-->", StringComparison.Ordinal) is var e1 and >= 0 ? e1 + 3 : -1;
+            else if (rest.StartsWith("<![CDATA[", StringComparison.Ordinal)) end = rest.IndexOf("]]>", StringComparison.Ordinal) is var e2 and >= 0 ? e2 + 3 : -1;
+            else end = rest.IndexOf('>', StringComparison.Ordinal) is var e3 and >= 0 ? e3 + 1 : -1;
+            if (end < 0) break;
+            // uma tag de 1 caractere ("<>" ou "<!-->"): o Rust cairia num índice inválido; aqui só segue
+            var tag = end - 1 >= 1 ? rest[1..(end - 1)] : "";
+            rest = rest[end..];
+            if (tag.StartsWith('!') || tag.StartsWith('?')) continue;
+            if (tag.StartsWith('/'))
+            {
+                var name = tag[1..].Trim();
+                var at = path.FindLastIndex(n => n == name);
+                if (at >= 0) path.RemoveRange(at, path.Count - at);
+                continue;
+            }
+            var closed = tag.EndsWith('/');
+            var element = tag.TrimEnd('/').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            path.Add(element);
+            var next = rest.IndexOf('<', StringComparison.Ordinal);
+            var body = (next >= 0 ? rest[..next] : rest).Trim();
+            foreach (var (entity, c) in new[] { ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"), ("&amp;", "&") })
+                body = body.Replace(entity, c, StringComparison.Ordinal);
+            output.Add((string.Join('/', path), body));
+            if (closed) path.RemoveAt(path.Count - 1);
+        }
+        return output;
     }
 
     /// <summary>Pasta padrão dos backups: Documentos\Launcher do Rafa\Backups de saves.</summary>

@@ -4848,6 +4848,11 @@ public partial class MainWindow : Window
         // Pasta sem o jogo: o caminho fica amarelo com ⚠ e a explicação vai na dica (a linha de status já avisa).
         var noGame = HasFolder && (!HasGame || GameLocator.MissingFiles(_cfg, _settings.GamePath).Count > 0);
         ErrorReports.GameInOneDrive = HasFolder && GameLocator.InOneDrive(_settings.GamePath);
+        var gameForGaps = HasGame ? _settings.GamePath : null;
+        ErrorReports.GameFileGaps = gameForGaps is null ? null : () =>
+            TorrentRepair.Available && TorrentRepair.PlanFor(gameForGaps, all: false) is { } plan
+                ? plan.Files.Where(f => f.Why != TorrentRepair.Why.Check).Select(f => f.Rel).ToList()
+                : null;
         var wrong = noGame ? GameLocator.WrongFolder(_cfg.GameExeNames, _settings.GamePath, _settings.InstallDir) : null;
         PathText.Text = !HasFolder ? T("Nenhuma pasta selecionada") : noGame ? "⚠ " + _settings.GamePath : _settings.GamePath;
         PathText.Foreground = !HasFolder ? new SolidColorBrush(Color.Parse("#80FFFFFF")) : noGame ? Yellow : Brushes.White;
@@ -7247,13 +7252,25 @@ public partial class MainWindow : Window
         _ => System.IO.Path.Combine(VictorySettings.Home, "data"),
     };
 
-    /// <summary>A pasta do save de um port (a escolhida à mão, a deste dump ou a mexida por último), se tiver save.</summary>
+    /// <summary>
+    /// A pasta do save de um port (a escolhida à mão; senão, entre as pastas de id dele, a do save mais novo, no empate a
+    /// deste dump; senão a mexida por último), se tiver save. O programa de saves do Sherex grava sempre em 7952987A:
+    /// trazer do port a pasta deste dump trazia o save velho, e o novo ficava para trás (Discord, 16/12, Bogdy).
+    /// </summary>
     private string? SaveFolderOf(string port)
     {
         if (CustomSaveFor(port) is { Length: > 0 } custom) return custom;
         var root = DataRootFor(port);
-        if (root is not null && HasFolder && System.IO.Path.Combine(root, SaveBackups.TitleFolderFor(_settings.GamePath)) is var exact
-            && Directory.Exists(System.IO.Path.Combine(exact, "saves"))) return exact;
+        if (root is not null && HasFolder)
+        {
+            var exact = System.IO.Path.Combine(root, SaveBackups.TitleFolderFor(_settings.GamePath));
+            var best = SaveStrays(port, exact).Prepend(exact).Where(d => Directory.Exists(System.IO.Path.Combine(d, "saves")))
+                .Select(d => (Dir: d, When: SaveLayout.LastSaved(System.IO.Path.Combine(d, "saves"))))
+                .Where(x => x.When is not null)
+                .OrderByDescending(x => x.When).ThenByDescending(x => SameDir(x.Dir, exact)).FirstOrDefault();
+            if (best.Dir is not null) return best.Dir;
+            if (Directory.Exists(System.IO.Path.Combine(exact, "saves"))) return exact;
+        }
         return SaveBackups.FindIn(root);
     }
 
