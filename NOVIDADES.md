@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Menyoo DX12: a versão 4.3.1 voltou a instalar e atualizar (ela passou a vir sem o menyooConfig.ini, para não apagar as suas configurações, e o launcher recusava o pacote).
 - O jogo fechando com "os error 1450" (o Windows sem recursos, quase sempre a memória virtual pequena) agora é reconhecido: o aviso explica e tem o botão AJUSTAR A MEMÓRIA VIRTUAL.
 
 ## v4.5.21 · 16/12/2026

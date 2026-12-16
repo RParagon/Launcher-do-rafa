@@ -94,7 +94,9 @@ public static partial class ExtraMods
     // Só o dxgi.dll e a pasta dele, como no INSTALL.md do autor: o larp e o Darner carregam o dxgi.dll da própria pasta. A licença
     // deixa usar as releases oficiais, e não redistribuir: por isso nunca vai para as nossas releases.
     private static readonly Recipe Menyoo = new(@"^Menyoo-DX12-.+-Windows-x64\.zip$", [new("*/dxgi.dll", Place.Bin), new("*/menyooStuff/", Place.Bin, "menyooStuff")],
-        [(Place.Bin, "dxgi.dll"), (Place.Bin, "menyooStuff/menyooConfig.ini")],
+        // a 4.3.1 (15/12) passou a trazer só o menyooConfig.example.ini (o .ini a pessoa já tem, ou o Menyoo cria ao abrir:
+        // assim atualizar nunca apaga as configurações). Report #199: "menyooStuff/menyooConfig.ini is missing"
+        [(Place.Bin, "dxgi.dll"), (Place.Bin, "menyooStuff/menyooConfig.ini|menyooStuff/menyooConfig.example.ini")],
         "No jogo: F7 (controle: RB + seta para baixo). O co-op fica em Online.");
 
     /// <summary>Um arquivo só, na pasta "mods" do port (o larp e o Darner carregam os .asi e .dll de lá).</summary>
@@ -359,7 +361,10 @@ public static partial class ExtraMods
 
     /// <summary>Os arquivos principais estão no lugar? Um antivírus pode ter tirado, ou o port foi reinstalado.</summary>
     public static bool Complete(Mod mod, string port, Folders f) =>
-        mod.For(port).Needs.All(n => File.Exists(Path.Combine(f.Of(n.Place), n.Path)));
+        mod.For(port).Needs.All(n => Alternatives(n.Path).Any(p => File.Exists(Path.Combine(f.Of(n.Place), p))));
+
+    /// <summary>Um arquivo que precisa estar lá pode ter mais de um nome, separados por "|" (vale qualquer um).</summary>
+    public static string[] Alternatives(string path) => path.Split('|');
 
     /// <summary>Os mods que ligam com este port agora (para dizer, quando o jogo cai, que pode ser um deles).</summary>
     public static List<Mod> Active(string port, string? game)
@@ -428,8 +433,8 @@ public static partial class ExtraMods
                     plan.Add((place, path, temp));
                 }
             foreach (var need in recipe.Needs)
-                if (!plan.Any(p => p.Place == need.Place && p.Path.Equals(need.Path, StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException(Tr.F("O pacote do {0} mudou de formato (faltou {1}): não instalei nada.", mod.Name, need.Path));
+                if (!plan.Any(p => p.Place == need.Place && Alternatives(need.Path).Any(a => p.Path.Equals(a, StringComparison.OrdinalIgnoreCase))))
+                    throw new InvalidDataException(Tr.F("O pacote do {0} mudou de formato (faltou {1}): não instalei nada.", mod.Name, Alternatives(need.Path)[0]));
 
             if (all.ContainsKey(mod.Id)) Remove(mod, f, updating: true); // atualização: sai a versão velha (as configurações mexidas ficam)
             all = Installed(f);
