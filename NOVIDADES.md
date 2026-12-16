@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.25 · 16/12/2026
+
 - DLSS 5 (Neural Rendering) no VODKA, em teste: em CONFIGURAR › Qualidade, ligue "DLSS 5 (Neural Rendering)" (também dá para escolher a resolução em que ele trabalha). Na primeira vez, o JOGAR baixa o modelo da sua placa (uns 745 MB, uma vez). Para NVIDIA RTX 20 a 50, com o DLSS ou o FSR ligado; nas RTX 20, 30 e 40 precisa do driver da NVIDIA 610.88 ou mais novo. Pesa bastante: menos fps e mais memória da placa.
 - Modelo do DLSS (CONFIGURAR › Qualidade) no VODKA, Kovak, Whiskey, larp, Clancy, DILIH e Palmline: o M e o L são o DLSS 4.5. O VODKA, o Kovak e o Whiskey sempre usavam o K (do DLSS 4), e por isso o "DLSS mais novo" das Configurações não mudava a imagem neles: ele só troca o arquivo, e o VODKA já vem com o mais novo.
 - Ajudar a distribuir (Configurações › Downloads): quem quiser pode enviar para outros jogadores os arquivos do jogo e dos presentes que já tem e o launcher conferiu, para todo mundo baixar e corrigir os arquivos mais rápido. Vem desligado e pergunta antes de ligar; só lê os arquivos (nada é mexido), tem limite de envio, pausa sozinho com o jogo aberto, só funciona com o launcher aberto e mostra para quantos jogadores está enviando.
