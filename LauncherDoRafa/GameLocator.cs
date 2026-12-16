@@ -41,6 +41,23 @@ public static class GameLocator
         return bad;
     }
 
+    /// <summary>
+    /// O appdata0.rpf (8 KB, ao lado do .exe): sem ele, ou com outro começo que não o "9FPR", o jogo para no primeiro segundo
+    /// com 0x80000003 em +0x2237178 (painel, 06 a 08/12: 103 quedas em 94 PCs; report #194). Não está em RequiredFiles porque
+    /// os ports não conferem antes de abrir: por isso o aviso fica aqui, antes do JOGAR. null = está lá e começa certo (ou
+    /// nem é a pasta do jogo, ou nenhum .rpf da pasta tem o começo "9FPR": outro formato de cópia).
+    /// </summary>
+    public static string? AppData0Problem(Config cfg, string path)
+    {
+        if (!LooksLikeGameFolder(cfg, path) || cfg.GameExeNames.Count == 0) return null;
+        var file = Path.Combine(path, TorrentRepair.AppData0);
+        if (!File.Exists(file))
+            // os outros .rpf também faltam: é a pasta errada, o aviso de pasta incompleta diz
+            return File.Exists(Path.Combine(path, "data.rpf")) ? "missing" : null;
+        if (TorrentRepair.RpfHeader(file) != false) return null;
+        return TorrentRepair.RpfHeader(Path.Combine(path, "data.rpf")) == true ? "broken" : null;
+    }
+
     /// <summary>O arquivo começa com "MZ"? Sem conseguir ler (em uso, sem permissão), conta como bom: quem diz é o port.</summary>
     public static bool StartsWithMz(string file)
     {

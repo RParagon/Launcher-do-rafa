@@ -9,6 +9,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- CORRIGIR OS ARQUIVOS agora conserta também os arquivos .rpf pelo torrent do jogo: confere pedaço por pedaço e baixa só o que está faltando ou estragado (um appdata0.rpf que falta são uns 16 MB). Nada é apagado e os outros arquivos não são mexidos.
+- Aviso antes do JOGAR quando falta o appdata0.rpf ou ele está estragado (o jogo fechava no primeiro segundo).
+- Queda ao conferir os .rpf: novo botão CONFERIR PELO TORRENT, que confere todos os arquivos de dados e corrige só os pedaços errados.
+
 ## v4.5.20 · 15/12/2026
 
 - CORRIGIR OS ARQUIVOS: agora usa também os arquivos do jogo que vêm dentro do launcher, sem precisar de internet, e os que faltam na pasta do jogo são copiados sozinhos.

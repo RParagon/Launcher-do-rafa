@@ -396,7 +396,7 @@ public static class TorrentDownloads
     /// <summary>Porta preferida para receber conexões (TCP e a DHT em UDP). Ocupada: outra, livre.</summary>
     public const int PreferredPort = 47321;
 
-    private static int FreePort()
+    internal static int FreePort()
     {
         foreach (var p in new[] { PreferredPort, PreferredPort + 1, PreferredPort + 2 })
         {

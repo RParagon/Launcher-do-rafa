@@ -684,16 +684,26 @@ public static class ErrorReports
         // 0x80000003 nesses pontos: a conferência dos dados do jogo na abertura (arquivos .rpf cortados, de outra cópia ou
         // com blocos zerados): docs/crash-addresses.md do Victory. Visto no foxhound, no cool_fox e no Victory.
         if (t.Contains("+0x1ce6e13") || t.Contains("+0x29defb1"))
-            return new KnownProblem("arquivos_jogo", Tr.T("O jogo parou ao conferir os próprios arquivos: algum arquivo .rpf da pasta do jogo está incompleto, zerado ou é de outra cópia. Em SEU PC ESTÁ PRONTO? o launcher aponta quais: troque só esses, por arquivos da mesma cópia do jogo. Se o programa que baixou o jogo ainda estiver aberto, feche ele antes de jogar."),
-                FixAction.None, "");
+            return TorrentRepair.Available
+                // o torrent do jogo confere cada pedaço de cada arquivo e baixa só os que não batem
+                ? new KnownProblem("arquivos_jogo", Tr.T("O jogo parou ao conferir os próprios arquivos: algum arquivo .rpf da pasta do jogo está incompleto, zerado ou é de outra cópia. Clique em CONFERIR PELO TORRENT: o launcher confere todos os arquivos de dados, pedaço por pedaço, e baixa só os pedaços que não batem (nada é apagado). Ler tudo leva alguns minutos. Se o programa que baixou o jogo ainda estiver aberto, feche ele antes."),
+                    FixAction.CheckGameTorrent, Tr.T("CONFERIR PELO TORRENT"))
+                : new KnownProblem("arquivos_jogo", Tr.T("O jogo parou ao conferir os próprios arquivos: algum arquivo .rpf da pasta do jogo está incompleto, zerado ou é de outra cópia. Em SEU PC ESTÁ PRONTO? o launcher aponta quais: troque só esses, por arquivos da mesma cópia do jogo. Se o programa que baixou o jogo ainda estiver aberto, feche ele antes de jogar."),
+                    FixAction.None, "");
         // 0x80000003 no primeiro segundo: o jogo não abriu o appdata0.rpf. Era a queda nº 1 do larp sem explicação (painel,
         // 06 a 08/12: 103 quedas em 94 PCs)
         if (t.Contains("+0x2237178") || t.Contains("+0x2237320"))
-            return new KnownProblem("arquivos_jogo", Tr.T("O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf: ele falta, está corrompido ou com outro nome (como \"appdata0 (1).rpf\"). Ele precisa estar na mesma pasta do game_scarlett_master.exe, junto com os outros .rpf."),
-                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+            return TorrentRepair.Available
+                ? new KnownProblem("arquivos_jogo", Tr.T("O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf: ele falta, está corrompido ou com outro nome (como \"appdata0 (1).rpf\"). Clique em CORRIGIR OS ARQUIVOS: o launcher confere ele pelo torrent do jogo e baixa só o que falta (uns 16 MB)."),
+                    FixAction.RepairAppData, Tr.T("CORRIGIR OS ARQUIVOS"))
+                : new KnownProblem("arquivos_jogo", Tr.T("O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf: ele falta, está corrompido ou com outro nome (como \"appdata0 (1).rpf\"). Ele precisa estar na mesma pasta do game_scarlett_master.exe, junto com os outros .rpf."),
+                    FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         if (t.Contains("+0x3e42541"))
-            return new KnownProblem("arquivos_jogo", Tr.T("Falta um arquivo na pasta do jogo: data\\ttdb\\graphics\\ttdb_graphics.ttpf. Sem ele o jogo fecha logo depois da tela inicial. A cópia do jogo está incompleta: copie a pasta de novo, inteira."),
-                FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
+            return TorrentRepair.Available
+                ? new KnownProblem("arquivos_jogo", Tr.T("Falta um arquivo na pasta do jogo: data\\ttdb\\graphics\\ttdb_graphics.ttpf. Sem ele o jogo fecha logo depois da tela inicial. Clique em CORRIGIR OS ARQUIVOS: o launcher baixa pelo torrent do jogo só os arquivos que faltam."),
+                    FixAction.RepairGameFiles, Tr.T("CORRIGIR OS ARQUIVOS"))
+                : new KnownProblem("arquivos_jogo", Tr.T("Falta um arquivo na pasta do jogo: data\\ttdb\\graphics\\ttdb_graphics.ttpf. Sem ele o jogo fecha logo depois da tela inicial. A cópia do jogo está incompleta: copie a pasta de novo, inteira."),
+                    FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA"));
         // 0x80000003 em +0x2219650 na abertura, a toda partida desde uma mudança de configuração: o perfil de console não
         // aguenta o tamanho de imagem escolhido (no Series S, a imagem de 1920x1080 do DLAA; docs/crash-addresses.md do
         // Victory e do Donnie). Report #14 do painel (Leila, 03/12): não abria mais desde o Alt+F4.
