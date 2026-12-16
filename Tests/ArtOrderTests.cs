@@ -24,5 +24,12 @@ static class ArtOrderTests
         var arts = order.Where(k => !k.StartsWith("donnie") && k is not (Larp.AlphaKey or Larp.AlphaAmdKey)).Select(MainWindow.PortArtFileFor).ToList();
         check(arts.Distinct().Count() == arts.Count, "Arte: nenhum port repete a arte de outro");
         check(MainWindow.PortArtOrder.Distinct().Count() == MainWindow.PortArtOrder.Length, "Arte: a PortArtOrder sem chave repetida");
+
+        // a ordem "mais recentes / mais antigos" da biblioteca: todo port tem a data de entrada no launcher, sem repetir
+        var added = (string[])typeof(MainWindow).GetField("PortAddedOrder", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        var noDate = order.Where(k => !added.Contains(k)).ToList();
+        check(noDate.Count == 0, "Biblioteca: todo port na PortAddedOrder (port novo entra no FIM dela)" + (noDate.Count > 0 ? ": falta " + string.Join(", ", noDate) : ""));
+        check(added.Distinct().Count() == added.Length, "Biblioteca: a PortAddedOrder sem chave repetida");
+        check(added[^1] == Larp.PalmlineKey && Array.IndexOf(added, "nvidia") == 0, "Biblioteca: o Victory NVIDIA é o mais antigo e o Palmline o mais novo");
     }
 }
