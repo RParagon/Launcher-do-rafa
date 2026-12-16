@@ -197,6 +197,12 @@ if ($arquivos.Count -eq 0) {
     Write-Host ("Extras:  {0} arquivo(s), {1:N1} MB" -f $arquivos.Count, ($total / 1MB))
     $arquivos | ForEach-Object { Write-Host ("         - " + $_.FullName.Substring($Extras.Length + 1)) }
     if ($total -ge 1.9GB) { Falha "Os extras passam de ~1,9 GB (limite do .NET para arquivos embutidos)." }
+    # o CORRIGIR OS ARQUIVOS (GameRepair) usa os arquivos do jogo da raiz do Extras: avisa os que não estão lá
+    $doJogo = @("XboxBvhBuilder.dll", "libHttpClient.GDK.dll", "Bink2Scarlett.dll", "amd_fidelityfx_loader_xbox_original.dll", "MicrosoftGame.Config")
+    $faltam = @($doJogo | Where-Object { -not (Test-Path (Join-Path $Extras $_)) })
+    if ($faltam.Count -gt 0) {
+        Write-Host ("Aviso:   o CORRIGIR OS ARQUIVOS não vai ter estes (ponha na raiz do Extras ou suba nos EXTRAS do painel): " + ($faltam -join ", ")) -ForegroundColor Yellow
+    }
 }
 Write-Host ""
 if ($novidades.Count -eq 0) {

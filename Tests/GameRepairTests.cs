@@ -43,5 +43,25 @@ static class GameRepairTests
             finally { Directory.Delete(dir, true); }
         }
         finally { ServerExtras.Last = saved; }
+
+        // a pasta Extras do launcher: só os da raiz com a SHA-256 de referência (o loader do truekeys, 2,6 MB, não serve)
+        var cfgKnown = GameHashCheck.Files.First(f => f.Name == "MicrosoftGame.Config");
+        var good = new byte[] { 1, 2, 3 };
+        var fake = GameRepair.FromEmbedded([
+            ("XboxBvhBuilder.dll", () => new MemoryStream([0, 0])),                 // outra soma: fica de fora
+            ("sub/Bink2Scarlett.dll", () => new MemoryStream(good)),                // fora da raiz: fica de fora
+            ("game_scarlett_master.exe", () => new MemoryStream(good)),             // o .exe nunca
+        ]);
+        check(fake.Count == 0, "repair: embedded files with another SHA-256, in a subfolder or the .exe are not used");
+        var savedEmb = GameRepair.Embedded;
+        try
+        {
+            GameRepair.Embedded = new(StringComparer.OrdinalIgnoreCase) { [cfgKnown.Name] = () => new MemoryStream(good) };
+            ServerExtras.Last = null;
+            check(GameRepair.CanRepair(["microsoftgame.config"]), "repair: a file inside the launcher (Extras) is offered without the panel");
+            var k = ErrorReports.Classify("malformed image: Could not read file magic", null);
+            check(k?.Fix == FixAction.RepairGameFiles, "repair: with files inside the launcher, the broken-file error gets CORRIGIR");
+        }
+        finally { GameRepair.Embedded = savedEmb; ServerExtras.Last = saved; }
     }
 }

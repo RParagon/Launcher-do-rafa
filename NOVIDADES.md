@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- CORRIGIR OS ARQUIVOS: agora usa também os arquivos do jogo que vêm dentro do launcher, sem precisar de internet, e os que faltam na pasta do jogo são copiados sozinhos.
+
 ## v4.5.19 · 15/12/2026
 
 - Janela: o launcher abre de novo no mesmo monitor e do mesmo tamanho em que estava. Quem fechou em tela cheia (F11) volta maximizado, e não mais em tela cheia no monitor errado. Minimizar a partir da tela cheia não faz mais a janela voltar estourada.
