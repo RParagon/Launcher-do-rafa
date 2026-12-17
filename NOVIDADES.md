@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Modmee Character Editor (MODS): instalar e atualizar voltou a funcionar com o pacote novo do autor (desde a 0.37 ele vem com o instalador próprio); antes o launcher dizia que o pacote tinha mudado de formato e não instalava nada.
+
 ## v4.5.27 · 17/12/2026
 
 - Ports novos: Larp More Better (o larp-frontier da equipe larp-more-better, para NVIDIA e AMD, com DLSS, FSR, XeSS e a geração de quadros deles; o pacote, que eles publicam em partes, chega inteiro e conferido) e Kelvaroq, do fablinoo (um motor feito sobre o larp, para NVIDIA RTX 20, Radeon RX 6000, Intel Arc ou mais novas; ajustes no F10 e, nas Radeon, a "indirect guard" desligada para não perder fps). Os dois instalam dos backups do launcher.

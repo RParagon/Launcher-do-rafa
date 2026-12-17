@@ -132,7 +132,10 @@ public static partial class ExtraMods
         [new("mods/local_achievements.dll", Place.Mods), new("*/mods/local_achievements.dll", Place.Mods)],
         [(Place.Mods, "local_achievements.dll")], "No jogo: F7 abre a lista (controle: botão Xbox).");
     private static readonly Recipe Modmee = new(@"^ModmeeCharacterEditor-.+\.zip$",
-        [new("plugins/", Place.Bin, "plugins"), new("*/plugins/", Place.Bin, "plugins")],
+        // desde a 0.37 o zip é o "Universal" do instalador deles: os arquivos do editor em payload\editor\plugins (o resto da
+        // payload é a atualização opcional do VISE, que o launcher instala à parte); antes, a pasta plugins na raiz (report #235)
+        [new("plugins/", Place.Bin, "plugins"), new("*/plugins/", Place.Bin, "plugins"),
+         new("payload/editor/plugins/", Place.Bin, "plugins"), new("*/payload/editor/plugins/", Place.Bin, "plugins")],
         [(Place.Bin, "plugins/modmee.asi"), (Place.Bin, "plugins/modmee_core/modmee_core.dll")],
         "No jogo: F5 (controle: segure RB e aperte a seta para a direita).");
 
