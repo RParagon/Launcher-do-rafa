@@ -388,6 +388,42 @@ public sealed class LarpPort
         return psi;
     }
 
+    /// <summary>Os arquivos da geração de quadros da Intel XeSS na pasta xess ao lado do .exe do port.</summary>
+    public static bool XessFgFiles(string bin) =>
+        File.Exists(Path.Combine(bin, "xess", "libxess_fg.dll")) && File.Exists(Path.Combine(bin, "xess", "libxell.dll"));
+
+    /// <summary>O settings.ini do motor do VODKA pede a geração de quadros da XeSS (frame_generator = xess, com 2x a 4x)?</summary>
+    public static bool AsksXessFg(string? ini)
+    {
+        if (string.IsNullOrEmpty(ini)) return false;
+        string? Last(string key) => ini.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim())
+            .Where(l => l.Length > 0 && l[0] is not (';' or '#' or '[') && l.Contains('='))
+            .Select(l => (Key: l[..l.IndexOf('=')].Trim(), Value: l[(l.IndexOf('=') + 1)..].Split(';', '#')[0].Trim()))
+            .LastOrDefault(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
+        return string.Equals(Last("frame_generator"), "xess", StringComparison.OrdinalIgnoreCase)
+            && Last("frame_generation")?.ToLowerInvariant() is "2x" or "3x" or "4x";
+    }
+
+    /// <summary>O settings.ini do jogo (o F10): o mais novo das pastas de título em data, ou o 7952987A.</summary>
+    public string SettingsIniPath()
+    {
+        try
+        {
+            if (Directory.Exists(DataDir)
+                && Directory.GetDirectories(DataDir).Select(d => Path.Combine(d, "settings.ini")).Where(File.Exists)
+                    .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() is { } found)
+                return found;
+        }
+        catch { /* sem ler a pasta: a do launcher do VODKA */ }
+        return Path.Combine(DataDir, "7952987A", "settings.ini");
+    }
+
+    private string? SettingsText()
+    {
+        try { return File.Exists(SettingsIniPath()) ? File.ReadAllText(SettingsIniPath()) : null; }
+        catch { return null; }
+    }
+
     /// <summary>
     /// As opções do launcher do Clancy, como ele passa ao abrir o jogo (play.rs environment): só o que a pessoa escolheu
     /// (vazio = nada, e vale o F10). Os nomes saem LARP_* e viram CLANCY_* no RenameLarpVars. Também grava no
@@ -450,6 +486,13 @@ public sealed class LarpPort
                 e["LARP_XESS_PATH"] = Path.Combine(bin, "xess");
                 e["LARP_FRAME_GENERATION"] = "off";
                 break;
+        }
+        // report #218: a geração de quadros da Intel XeSS escolhida no F10 num port sem os arquivos dela (o Sherex AMD não
+        // traz a pasta xess): o jogo passou a cair na abertura. Sem escolha aqui, a do FSR 2× no lugar, só nesta partida.
+        if ((Vodka || Sherex) && V("LP_FRAMEGEN") == "" && !XessFgFiles(bin) && AsksXessFg(SettingsText()))
+        {
+            e["LARP_FRAME_GENERATOR"] = "fsr";
+            e["LARP_FRAME_GENERATION"] = "2x";
         }
         if (V("LP_FGBACKEND") == "streamline" && fg.StartsWith("dlss ", StringComparison.Ordinal)
             && (File.Exists(Path.Combine(bin, "streamline", "sl.interposer.dll")) || !Clancy && File.Exists(Path.Combine(bin, "dlss", "sl.interposer.dll")))) e["LARP_FG_BACKEND"] = "streamline";

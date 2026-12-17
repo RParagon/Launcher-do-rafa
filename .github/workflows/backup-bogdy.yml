@@ -4,10 +4,12 @@
 # Só as tags "v<números>" da V1 em diante: as "v0.2.0-beta.*" são do motor antigo (outro jeito de abrir, e pedem um
 # arquivo à parte), e as "launcher-v*" são o launcher dele.
 #
-# Origem: o repositório saiu do GitHub (HTTP 451, depois da v2.4.0) e o autor seguiu no GTA HUB
-# (git.gtahub.st/ByBogdy/victory-bogdy, um Forgejo), onde o pacote vem em partes (.zip.001, .zip.002...) por causa do
-# limite de tamanho de lá. O workflow tenta o GitHub e, sem resposta, o GTA HUB: junta as partes na ordem, confere o
-# SHA-256 do SHA256SUMS.txt da release e guarda o zip inteiro com o mesmo nome de sempre (o launcher não muda nada).
+# Origem: o repositório saiu do GitHub (HTTP 451, depois da v2.4.0), o autor seguiu no GTA HUB
+# (git.gtahub.st/ByBogdy/victory-bogdy) e, em 16/12/2026, mudou para o site dele (git.victorybogdy.com/victory-bogdy/
+# victory-bogdy); o GTA HUB ficou como histórico. Os dois são Forgejo, e o pacote vem em partes (.zip.001, .zip.002...)
+# por causa do limite de tamanho. O workflow tenta o GitHub, depois o site novo e, sem resposta, o GTA HUB: junta as
+# partes na ordem, confere o SHA-256 do SHA256SUMS.txt da release e guarda o zip inteiro com o mesmo nome de sempre
+# (o launcher não muda nada).
 #
 # Cada backup leva o pacote, sem mudanças, e o código-fonte daquela tag (o repositório inteiro fica no
 # backup-codigo.yml). É GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
@@ -34,7 +36,8 @@ concurrency:
 
 env:
   UPSTREAM: ByBogdy/victory-bogdy
-  GTAHUB: ByBogdy/victory-bogdy # onde o autor publica desde que o repositório saiu do GitHub
+  # onde o autor publica desde que o repositório saiu do GitHub, na ordem: o site dele (desde 16/12/2026) e o GTA HUB
+  FORGES: https://git.victorybogdy.com/victory-bogdy/victory-bogdy https://git.gtahub.st/ByBogdy/victory-bogdy
   PREFIX: bogdy-
   PACKAGE: victory-bogdy-windows.zip
 
@@ -55,9 +58,15 @@ jobs:
             jq -r --arg re "$ZIPRE\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[1-9][0-9]*([.][0-9]+)+$")) | . as $r
               | [.assets[] | select(.name | test($re))] | sort_by(.name | endswith("-znver2.zip")) | .[0] | select(. != null)
               | [$r.tag_name, ($r.prerelease|tostring), .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:") | if . == "" then "-" else . end), "-", "-"] | @tsv' releases.json > assets.tsv
-          elif curl -fsS -m 60 --retry 3 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=30" > releases.json; then
-            echo "::notice::O GitHub do victory-bogdy não respondeu ($(tr -d '\n' < upstream-err.txt)); usando o GTA HUB ($GTAHUB)."
-            export SOURCE=gtahub REPO_URL="https://git.gtahub.st/$GTAHUB"
+          elif for forge in $FORGES; do
+                 api="${forge%/*/*}/api/v1/repos/${forge#*://*/}"
+                 if curl -fsS -m 60 --retry 3 "$api/releases?limit=30" > releases.json && jq -e 'type == "array"' releases.json >/dev/null; then
+                   REPO_URL="$forge"; break
+                 fi
+                 echo "::notice::$forge não respondeu."; REPO_URL=""
+               done; [ -n "$REPO_URL" ]; then
+            echo "::notice::O GitHub do victory-bogdy não respondeu ($(tr -d '\n' < upstream-err.txt)); usando $REPO_URL."
+            export SOURCE=forge REPO_URL
             # o zip inteiro ou as partes dele (nome.zip.001, .002...), agrupadas pelo nome do zip
             jq -r --arg re "$ZIPRE([.][0-9]{3})?\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[1-9][0-9]*([.][0-9]+)+$")) | . as $r
               | ([.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url] | .[0] // "-") as $sums
@@ -67,7 +76,7 @@ jobs:
               | sort_by(.zip | endswith("-znver2.zip")) | .[0] | select(. != null)
               | [$r.tag_name, ($r.prerelease|tostring), .zip, (.size|tostring), "-", (.parts | map(.browser_download_url) | join(" ")), $sums] | @tsv' releases.json > assets.tsv
           else
-            echo "::notice::Nem o GitHub ($(tr -d '\n' < upstream-err.txt)) nem o GTA HUB do victory-bogdy responderam. Os backups daqui continuam valendo."
+            echo "::notice::Nem o GitHub ($(tr -d '\n' < upstream-err.txt)) nem o site do autor nem o GTA HUB do victory-bogdy responderam. Os backups daqui continuam valendo."
             exit 0
           fi
           cat assets.tsv
@@ -91,7 +100,7 @@ jobs:
               # as partes na ordem, emendadas no zip inteiro
               : > "$work/$name"
               for url in $parts; do
-                case "$url" in "https://git.gtahub.st/$GTAHUB/releases/download/$tag/"*) ;; *) echo "endereço estranho: $url"; return 1;; esac
+                case "$url" in "$REPO_URL/releases/download/$tag/"*) ;; *) echo "endereço estranho: $url"; return 1;; esac
                 curl -fsSL -m 1800 --retry 3 "$url" -o "$work/parte"
                 cat "$work/parte" >> "$work/$name"
                 rm -f "$work/parte"
@@ -117,7 +126,7 @@ jobs:
             if [ "$SOURCE" = github ]; then
               gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
             else
-              curl -fsSL -m 600 --retry 3 "https://git.gtahub.st/$GTAHUB/archive/$tag.zip" -o "$work/$mine-source.zip"
+              curl -fsSL -m 600 --retry 3 "$REPO_URL/archive/$tag.zip" -o "$work/$mine-source.zip"
             fi
             unzip -tq "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
             (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)

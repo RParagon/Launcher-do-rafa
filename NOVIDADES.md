@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VODKA, Sherex e os outros ports do motor do VODKA não caem mais ao abrir quando a geração de quadros da Intel XeSS foi escolhida no F10 num port que não traz os arquivos dela (o Sherex AMD, por exemplo): o JOGAR usa a geração de quadros da FSR 2× no lugar.
+
 ## v4.5.25 · 16/12/2026
 
 - DLSS 5 (Neural Rendering) no VODKA, em teste: em CONFIGURAR › Qualidade, ligue "DLSS 5 (Neural Rendering)" (também dá para escolher a resolução em que ele trabalha). Na primeira vez, o JOGAR baixa o modelo da sua placa (uns 745 MB, uma vez). Para NVIDIA RTX 20 a 50, com o DLSS ou o FSR ligado; nas RTX 20, 30 e 40 precisa do driver da NVIDIA 610.88 ou mais novo. Pesa bastante: menos fps e mais memória da placa.
