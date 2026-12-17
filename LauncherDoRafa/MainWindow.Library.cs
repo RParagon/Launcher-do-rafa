@@ -319,7 +319,7 @@ public partial class MainWindow
         Whiplash.NvidiaKey, Leila.Key, Donnie.Key, Darner.Key, Donnie.AmdKey, JaxeNvidia.Key, OldWolf.Key, SandBar.Key, MiniVi.Key,
         Turing.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Bogdy.Key, Larp.IceKey, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.VodkaKey,
         Larp.DilihKey, Larp.Sixmoon3Key, Larp.ClancyKey, Larp.Coop4Key, LarpXmem.Key, Larp.GellhornKey, Larp.SherexKey, Revive.Key,
-        Larp.VodkaRdnaKey, Larp.WhiskeyKey, Larp.KovakKey, Larp.YotikzKey, Larp.PalmlineKey,
+        Larp.VodkaRdnaKey, Larp.WhiskeyKey, Larp.KovakKey, Larp.YotikzKey, Larp.PalmlineKey, Larp.LarpMbKey, Larp.KelvaroqKey,
     ];
 
     private static int AddedIndex(string port) => Array.IndexOf(PortAddedOrder, port) is >= 0 and var i ? i : int.MaxValue;
@@ -327,9 +327,9 @@ public partial class MainWindow
     /// <summary>
     /// De que placa é o port: "nvidia", "amd" ou "both". Clancy, Yotikz, Palmline e Kovak rodam também nas Radeon (o
     /// Kovak ainda em teste nelas): "both", para aparecerem nos filtros NVIDIA e AMD (pedido do Rafa, 16/12). O VODKA também,
-    /// em teste nas Radeon desde a v0.7.7 (17/12).
+    /// em teste nas Radeon desde a v0.7.7 (17/12). O Larp More Better (o pacote "universal") e o Kelvaroq rodam nas duas.
     /// </summary>
-    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey or Larp.VodkaKey => "both", _ => "nvidia" };
+    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey or Larp.VodkaKey or Larp.LarpMbKey or Larp.KelvaroqKey => "both", _ => "nvidia" };
 
     /// <summary>O port que a biblioteca destaca para a placa da pessoa: o da marca dela que menos cai (com dados suficientes).</summary>
     private string? RecommendedPort()

@@ -31,7 +31,7 @@ class PacoteLeve(unittest.TestCase):
         self.assertTrue(all(a["leve"] == (a["caminho"] in leve) for a in lista["arquivos"]))
 
     def test_vodka_com_outro_nome(self):
-        for exe in ("whiskey.exe", "kovak.exe", "vodka.exe", "clancy.exe", "yotikz.exe", "palmline.exe"):
+        for exe in ("whiskey.exe", "kovak.exe", "vodka.exe", "clancy.exe", "yotikz.exe", "palmline.exe", "native/kelvaroq-engine.exe"):
             leve, _ = self.dividir({exe: b"e", "D3D12/D3D12Core.dll": b"d" * GRANDE})
             self.assertEqual(set(leve), {exe})
 

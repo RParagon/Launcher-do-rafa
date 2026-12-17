@@ -69,6 +69,8 @@ jobs:
           - { port: palmline, url: 'https://github.com/DismalWraps/Palmline', alt: 'https://git.gtahub.st/github/DismalWraps--Palmline.git' } # o larp renomeado do DismalWraps (port "palmline"; todos os branches e tags)
           - { port: whiskey, url: 'https://github.com/nerofrizzy/Whiskey', alt: 'https://git.gtahub.st/github/nerofrizzy--Whiskey.git' } # o VODKA para 4K (port "whiskey"); o código de cada versão vai no whiskey-source.zip dos backups dele
           - { port: 4playerscoop, url: 'https://github.com/vyksav/4PlayersCoop' } # o co-op na mesma tela (port "coop4")
+          - { port: larpmb, url: 'https://github.com/larp-more-better/larp-more-better', alt: 'https://git.gtahub.st/larp-more-better/larp-more-better.git' } # o Larp More Better (port "larpmb"); publicam primeiro no GTA HUB
+          - { port: kelvaroq, url: 'https://github.com/fablinoo/kelvaroq', alt: 'https://git.gtahub.st/github/fablinoo--kelvaroq.git' } # o Kelvaroq do fablinoo (port "kelvaroq"); a versão pronta é a pasta bin/ do repositório
           - { port: victory-bogdy, url: 'https://github.com/ByBogdy/victory-bogdy', alt: 'https://git.victorybogdy.com/victory-bogdy/victory-bogdy.git' } # o site do autor desde 16/12/2026
           - { port: oldwolf, url: 'https://github.com/bymsec/victory-rx580', alt: 'https://git.gtahub.st/github/bymsec--victory-rx580.git' }
           - { port: revictory, url: 'https://github.com/ReTerryDavis/ReVIctory', alt: 'https://git.gtahub.st/github/ReTerryDavis--ReVIctory.git' }

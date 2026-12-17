@@ -31,11 +31,12 @@ public partial class MainWindow
         "scarlett" => ["SCARLETT_", "MIMALLOC_"],
         Bogdy.Key => ["BOGDY_", "VICTORY_", "MIMALLOC_"], // o motor lê BOGDY_*; a camada dele, VICTORY_*
         Larp.AlphaKey or Larp.AlphaAmdKey => ["LARP_", "DONNIE_ALPHA_", "MIMALLOC_"], // as chaves das correções do Donnie Alpha
-        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.GellhornKey or Larp.Coop4Key or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
+        Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.GellhornKey or Larp.Coop4Key or Larp.LarpMbKey or MiniVi.Key => ["LARP_", "MIMALLOC_"], // o MiniXS é feito sobre o larp
         Larp.Sixmoon3Key => ["SIXMOON_"],
         Larp.ClancyKey => ["CLANCY_", "MIMALLOC_"],
         Larp.KovakKey => ["KOVAK_", "MIMALLOC_"], // o Project Kovak lê KOVAK_* (nenhuma LARP_*)
         Larp.PalmlineKey => ["PALMLINE_", "MIMALLOC_"], // o Palmline lê PALMLINE_* (nenhuma LARP_*)
+        Larp.KelvaroqKey => ["KELVAROQ_", "RTX_MFG_"], // o Kelvaroq lê KELVAROQ_* (e o MFG Unlocker dele, RTX_MFG_*)
         Larp.YotikzKey => ["YOTIKZ_"], // o Yotikz lê YOTIKZ_* (nenhuma LARP_*)
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
         LarpXmem.Key => null, // as opções vão pelo CONFIGURAR (o run.sh só recebe as LARP_* que o launcher escolhe)

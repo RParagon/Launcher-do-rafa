@@ -1,0 +1,220 @@
+# Backup do Larp More Better (o larp-frontier da equipe larp-more-better, para NVIDIA e AMD): confere as últimas releases
+# da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem:
+#   tag v0.6.3, larp-more-better-v0.6.3-universal.zip(.001, .002, .003)  ->  release "larpmb-v0.6.3", larp-more-better-windows.zip
+#
+# Origem: o GTA HUB (git.gtahub.st/larp-more-better/larp-more-better, Forgejo) é onde eles publicam primeiro; o GitHub
+# (github.com/larp-more-better/larp-more-better) é a cópia. O workflow tenta o GTA HUB e, sem resposta, o GitHub. O pacote
+# vem inteiro (v0.6.1, v0.6.2) ou em partes (.zip.001, .002... desde a v0.6.3, pelo limite de tamanho): junta as partes na
+# ordem, confere o zip inteiro pelo SHA256SUMS da release (sem ele, o backup falha) e cada arquivo pelo SHA256SUMS.txt de
+# dentro do pacote. O pacote sai sem a pasta de cima (a raiz é a do bin\larp.exe, do options.ini e dos .cmd deles), com
+# um nome fixo para o launcher.
+#
+# Só as tags "v<números>". Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no
+# backup-codigo.yml). É GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
+name: Backup do Larp More Better
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-larpmb.yml']
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  # onde eles publicam, na ordem: o GTA HUB (Forgejo) e o GitHub
+  FORGES: https://git.gtahub.st/larp-more-better/larp-more-better
+  UPSTREAM: larp-more-better/larp-more-better
+  PREFIX: larpmb-
+  PACKAGE: larp-more-better-windows.zip
+  EXE: bin/larp.exe
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          # colunas: tag, pré-lançamento, nome do zip, tamanho, partes (endereços na ordem), SHA256SUMS da release ("-" = não tem), sha256 do GitHub ("-" = não tem)
+          ZIPRE='^larp-more-better-v[0-9.]+-(shaders-)?universal[.]zip'
+          REPO_URL=""
+          for forge in $FORGES; do
+            api="${forge%/*/*}/api/v1/repos/${forge#*://*/}"
+            if curl -fsS -m 60 --retry 3 "$api/releases?limit=30" > releases.json && jq -e 'type == "array"' releases.json >/dev/null; then
+              REPO_URL="$forge"; SOURCE=forge; break
+            fi
+            echo "::notice::$forge não respondeu."
+          done
+          if [ -z "$REPO_URL" ]; then
+            if gh api "repos/$UPSTREAM/releases?per_page=30" > releases.json 2>upstream-err.txt; then
+              REPO_URL="https://github.com/$UPSTREAM"; SOURCE=github
+              echo "::notice::O GTA HUB do Larp More Better não respondeu; usando o GitHub."
+            else
+              echo "::notice::Nem o GTA HUB nem o GitHub ($(tr -d '\n' < upstream-err.txt)) do Larp More Better responderam. Os backups daqui continuam valendo."
+              exit 0
+            fi
+          fi
+          export SOURCE REPO_URL
+          echo "As releases da origem ($REPO_URL) e os anexos de cada uma:"
+          jq -r '.[] | "\(.tag_name) (pré: \(.prerelease), rascunho: \(.draft)): \([.assets[].name] | join(", "))"' releases.json
+          # o zip inteiro ou as partes dele (nome.zip.001, .002...), agrupadas pelo nome do zip; o "universal" antes do "shaders-universal"
+          jq -r --arg re "$ZIPRE([.][0-9]{3})?\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+([.][0-9]+)+$")) | . as $r
+            | ([.assets[] | select(.name | endswith("SHA256SUMS.txt")) | .browser_download_url] | .[0] // "-") as $sums
+            | [.assets[] | select(.name | test($re))] | group_by(.name | sub("[.][0-9]{3}$"; ""))
+            | map({zip: (.[0].name | sub("[.][0-9]{3}$"; "")), parts: sort_by(.name), size: (map(.size) | add),
+                   digest: (if length == 1 then ((.[0].digest // "") | ltrimstr("sha256:")) else "" end)})
+            | map(select((.parts | length) == 1 or (.parts | all(.name | test("[.][0-9]{3}$")))))
+            | sort_by(.zip | test("shaders")) | .[0] | select(. != null)
+            | [$r.tag_name, ($r.prerelease|tostring), .zip, (.size|tostring), (.parts | map(.browser_download_url) | join(" ")), $sums,
+               (if .digest == "" then "-" else .digest end)] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" pre="$2" name="$3" size="$4" parts="$5" sums="$6" digest="$7" mine="$PREFIX$1"
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
+            fi
+            work=$(mktemp -d)
+            # as partes na ordem, emendadas no zip inteiro (ou o zip inteiro, quando vem numa parte só)
+            : > "$work/$name"
+            for url in $parts; do
+              case "$url" in "$REPO_URL/releases/download/$tag/"*) ;; *) echo "endereço estranho: $url"; return 1;; esac
+              curl -fsSL -m 1800 --retry 3 "$url" -o "$work/parte"
+              cat "$work/parte" >> "$work/$name"
+              rm -f "$work/parte"
+            done
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            sha=""
+            if [ "$sums" != - ]; then
+              case "$sums" in "$REPO_URL/releases/download/$tag/"*) ;; *) echo "endereço estranho: $sums"; return 1;; esac
+              curl -fsSL -m 120 --retry 3 "$sums" -o "$work/sums.txt"
+              sha=$(awk -v n="$name" '{f=$2; sub(/^\*/, "", f)} f == n {print tolower($1); exit}' "$work/sums.txt")
+              rm -f "$work/sums.txt"
+            fi
+            if [ -z "$sha" ] && [ "$digest" != - ]; then sha="$digest"; fi
+            if [ -z "$sha" ]; then echo "Sem o SHA-256 do $name (nem no SHA256SUMS da $tag nem no GitHub): sem conferir, não guarda."; return 1; fi
+            echo "$sha  $work/$name" | sha256sum -c -
+            unzip -tq "$work/$name" >/dev/null
+            # sem a pasta de cima; cada arquivo conferido pelo SHA256SUMS.txt de dentro do pacote
+            mkdir "$work/pkg"
+            python3 -I - "$work/$name" "$work/pkg" "$EXE" <<'PY'
+          import hashlib, pathlib, posixpath, sys, zipfile
+          src, dst, exe = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+          with zipfile.ZipFile(src) as z:
+              infos = [i for i in z.infolist() if not i.is_dir()]
+              for i in infos:
+                  n = i.filename
+                  if "\\" in n or ":" in n or n.startswith("/") or ".." in n.split("/"):
+                      sys.exit(f"caminho estranho no pacote: {n}")
+              found = sorted((i.filename for i in infos if i.filename == exe or i.filename.endswith("/" + exe)), key=len)
+              if not found:
+                  sys.exit(f"o pacote não tem o {exe}")
+              top = found[0][: -len(exe)]
+              files = {i.filename[len(top):]: i for i in infos if i.filename.startswith(top)}
+              if "SHA256SUMS.txt" not in files:
+                  sys.exit("o pacote não tem o SHA256SUMS.txt de dentro")
+              want = {}
+              for line in z.read(files["SHA256SUMS.txt"]).decode("utf-8-sig").splitlines():
+                  if line.strip():
+                      h, _, f = line.strip().partition("  ")
+                      want[f.lstrip("*").replace("\\", "/")] = h.lower()
+              if exe not in want:
+                  sys.exit(f"o SHA256SUMS.txt de dentro não traz o {exe}")
+              for rel, i in files.items():
+                  data = z.read(i)
+                  if rel in want and hashlib.sha256(data).hexdigest() != want[rel]:
+                      sys.exit(f"{rel} não confere com o SHA256SUMS.txt de dentro")
+                  out = dst / rel
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(data)
+              missing = [f for f in want if f not in files]
+              if missing:
+                  sys.exit("faltam no pacote: " + ", ".join(missing[:10]))
+              print(f"{len(files)} arquivos, {len(want)} conferidos pelo SHA256SUMS.txt de dentro (pasta de cima: {top or 'nenhuma'})")
+          PY
+            python3 -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                  z.write(f, f.relative_to(src).as_posix())
+          PY
+            if [ "$SOURCE" = github ]; then
+              gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            else
+              curl -fsSL -m 600 --retry 3 "$REPO_URL/archive/$tag.zip" -o "$work/$mine-source.zip"
+            fi
+            unzip -tq "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag]($REPO_URL/releases/tag/$tag) do"
+              echo "> [Larp More Better]($REPO_URL), feito pelo Launcher do Rafa. O pacote é o \`$name\` deles"
+              echo "> (conferido pelo SHA-256$([ "$(wc -w <<< "$parts")" -gt 1 ] && echo '; lá ele vem em partes, aqui inteiro'), sem a pasta de cima. É"
+              echo "> software livre sob a GPL-3.0-or-later; o código-fonte desta versão está anexado. Nenhum arquivo do jogo está"
+              echo "> incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            extra=()
+            if [ "$pre" = true ]; then extra+=(--prerelease); fi
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" "${extra[@]}" --title "Larp More Better ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag pre name size parts sums digest; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "$parts" "$sums" "$digest" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh larpmb- larp-more-better-windows.zip

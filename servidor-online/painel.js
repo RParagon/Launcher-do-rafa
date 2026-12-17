@@ -32,6 +32,8 @@ const PORTS = [
   { key: "vodkardna", name: "VODKA RDNA", color: "var(--p-vodkardna)" },
   { key: "kovak", name: "Project Kovak", color: "var(--p-kovak)" },
   { key: "palmline", name: "Palmline", color: "var(--p-palmline)" },
+  { key: "larpmb", name: "Larp More Better", color: "var(--p-larpmb)" },
+  { key: "kelvaroq", name: "Kelvaroq", color: "var(--p-kelvaroq)" },
   { key: "yotikz", name: "Yotikz", color: "var(--p-yotikz)" },
   { key: "coop4", name: "4 Players Co-op", color: "var(--p-coop4)" },
   { key: "sixmoon3", name: "sixmoon 3", color: "var(--p-sixmoon3)" },

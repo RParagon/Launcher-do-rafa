@@ -76,6 +76,8 @@ public static class PortWatch
         "project-kovak" => Larp.KovakKey,
         "yotikz" => Larp.YotikzKey,
         "palmline" => Larp.PalmlineKey,
+        "larp-more-better" => Larp.LarpMbKey,
+        "kelvaroq" => Larp.KelvaroqKey,
         "vodka-rdna" => Larp.VodkaRdnaKey,
         "clancy-larp" => Larp.ClancyKey,
         "port-gellhorn" => Larp.GellhornKey,

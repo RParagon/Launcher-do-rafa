@@ -438,5 +438,7 @@
  "Deitar no chão e atirar deitado.",
  "Combate",
  "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.",
- "Desempenho"
+ "Desempenho",
+ "O larp-frontier (o \"Epoch-3 Frontier\" do larp) com os ajustes da equipe do Larp More Better, num pacote só para NVIDIA e AMD: DLSS com o Streamline (e geração de quadros de 3x a 6x nas RTX 40), FSR, XeSS, ray tracing, HDR nativo, DualSense e o menu F10.",
+ "Um motor feito sobre o larp, do fablinoo, com tudo renomeado e muito trabalho próprio em desempenho e imagem. DLSS, FSR, XeSS e geração de quadros no menu F10. Para NVIDIA RTX 20 ou mais nova, Radeon RX 6000 ou mais nova e Intel Arc; as versões ainda são de teste."
 ]
