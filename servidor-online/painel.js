@@ -956,7 +956,7 @@ function viewExtras() {
 /** Vídeos dos ports: os que esperam aprovação (com o player) e os aprovados de cada port. */
 function viewVideos() {
   const card = el("section", { class: "card" }, el("h2", { text: "VÍDEOS DOS PORTS" }),
-    el("p", { class: "small muted", text: "Quem joga manda um vídeo (até 300 MB, com Pix de R$ 1) e ele aparece na página do port, com as especificações do PC. Até 3 aprovados por port; o dono pode trocar quando quiser (o novo volta para cá)." }));
+    el("p", { class: "small muted", text: "Quem joga manda um vídeo (até 300 MB, com Pix de R$ 1) e ele aparece na página do port, com as especificações do PC. Um vídeo por PC em cada port; o dono pode trocar quando quiser (o novo volta para cá). COBRAR PACOTE DE ENVIOS cria um Pix (ex.: R$ 80 por 10 envios) para o PC daquele vídeo: pago, os envios dele saem sem o Pix de R$ 1." }));
   const list = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
   card.append(list);
   const act = async (url) => {
@@ -965,14 +965,43 @@ function viewVideos() {
     if (!r.ok) alert(d.erro || "Não deu.");
     render();
   };
+  // pacote de envios: o Pix do pacote para o PC de um vídeo; os créditos entram sozinhos quando o Mercado Pago confirma
+  const packBox = el("div", {});
+  card.append(packBox);
+  const pack = async (v) => {
+    const qtd = prompt(`Pacote para ${v.nick}: quantos envios?`, "10");
+    if (qtd === null) return;
+    const valor = prompt(`Valor do pacote de ${qtd} envios (R$):`, "80");
+    if (valor === null) return;
+    const r = await fetch(`/api/videos/pacote?id=${v.id}&qtd=${encodeURIComponent(qtd)}&valor=${encodeURIComponent(valor.replace(",", "."))}`, { credentials: "same-origin" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(d.erro || "Não deu."); return; }
+    const code = el("textarea", { readonly: "", style: "width:100%;max-width:640px;height:70px;margin-top:6px;font-size:11px" });
+    code.value = d.pix;
+    const copy = el("button", { type: "button", class: "copybtn", text: "COPIAR O PIX" });
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(d.pix); copy.textContent = "✓ Copiado"; } catch { code.select(); }
+    });
+    packBox.replaceChildren(el("div", { class: "err-item", style: "padding:10px 0" },
+      el("b", { text: `Pix do pacote: ${d.qtd} envios por R$ ${Number(d.valor).toFixed(2).replace(".", ",")} para ${d.nick}` }),
+      el("div", { class: "small muted", text: "Mande o Pix copia e cola para a pessoa. Ele vale 30 minutos. Quando cair, os créditos entram sozinhos (atualize esta aba para ver)." }),
+      code, el("div", { style: "margin-top:6px" }, copy)));
+  };
   fetch("/api/videos", { credentials: "same-origin" }).then(r => r.json()).then(d => {
     const vids = d.videos || [];
+    const packs = d.pacotes || [];
+    if (packs.length && !packBox.childElementCount) {
+      const st = { esperando: "esperando o Pix", pago: "PAGO", vencido: "não pago (venceu)" };
+      packBox.replaceChildren(el("div", { class: "err-item", style: "padding:10px 0" }, el("b", { text: "Pacotes de envios" }),
+        ...packs.slice(0, 10).map(p => el("div", { class: "small", text:
+          `${p.nick || "?"} · ${p.qtd} envios · R$ ${Number(p.valor).toFixed(2).replace(".", ",")} · ${st[p.status] || p.status} · ${ago(p.ts)} · saldo agora: ${p.creditos}` }))));
+    }
     const pend = vids.filter(v => v.status === "pendente").length;
     document.getElementById("c-videos").textContent = pend || "";
     list.replaceChildren(...(vids.length ? vids.map(v => {
       const specs = Object.entries(v.specs || {}).map(([k, x]) => `${k}: ${x}`).join(" · ");
       const head = el("div", {}, el("b", { text: `${v.nick} · ${v.port}` }), " ",
-        el("span", { class: "small muted", text: `${ago(v.ts)} · ${v.mb} MB · ${v.status === "pendente" ? "ESPERANDO APROVAÇÃO" : "no ar"}` }),
+        el("span", { class: "small muted", text: `${ago(v.ts)} · ${v.mb} MB · ${v.status === "pendente" ? "ESPERANDO APROVAÇÃO" : "no ar"}${v.credito ? " · pago com crédito" : ""}${v.comprados ? ` · créditos: ${v.creditos} de ${v.comprados}` : ""}` }),
         el("div", { class: "small", text: specs || "(sem especificações)" }));
       const box = el("div", { class: "err-item", style: "padding:10px 0" }, head);
       if (v.status === "pendente") {
@@ -988,6 +1017,11 @@ function viewVideos() {
         const off = el("button", { type: "button", class: "copybtn", style: "background:#3a3550", text: "TIRAR DO AR" });
         off.addEventListener("click", () => { if (confirm("Tirar do ar e apagar este vídeo?")) act(`/api/videos/remover?id=${v.id}`); });
         box.append(el("div", { style: "display:flex;gap:12px;align-items:center;margin-top:6px" }, ver, off));
+      }
+      if (d.pacote_ligado) {
+        const pk = el("button", { type: "button", class: "copybtn", style: "background:#2d4a3e;margin-top:6px", text: "COBRAR PACOTE DE ENVIOS" });
+        pk.addEventListener("click", () => pack(v));
+        box.append(pk);
       }
       return box;
     }) : [el("p", { class: "small muted", text: "Nenhum vídeo ainda." })]));
