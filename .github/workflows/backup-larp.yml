@@ -50,6 +50,12 @@ env:
 
   OFICIAL_API: https://git.larpcity.xyz/api/v1/repos/larpcity/larp
 
+  # a cópia da fonte oficial no GTA HUB (as mesmas releases, com os mesmos arquivos e o mesmo SHA256SUMS.txt): desde
+  # 16/12/2026 o Cloudflare do git.larpcity.xyz recusa os downloads vindos dos servidores do GitHub (403, ou a página
+  # de desafio no lugar do zip), e o backup da v1.4-rc.2 falhava
+  MIRROR: https://git.gtahub.st/github/git.larpcity.xyz--larpcity--larp
+  MIRROR_API: https://git.gtahub.st/api/v1/repos/github/git.larpcity.xyz--larpcity--larp
+
 jobs:
   backup:
     runs-on: ubuntu-latest
@@ -67,7 +73,9 @@ jobs:
           query='.[] | select(.draft | not) | . as $r | .assets[] | [$r.tag_name, ($r.prerelease|tostring), .name, .browser_download_url, (.size|tostring)] | @tsv'
           if gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
             export SOURCE=github
-          elif curl -fsS -m 60 "$OFICIAL_API/releases?limit=15" > releases.json; then
+          elif curl -fsS -m 60 "$OFICIAL_API/releases?limit=15" > releases.json && jq -e 'type == "array"' releases.json >/dev/null \
+            || { echo "::notice::A API do $OFICIAL não respondeu; usando a cópia do GTA HUB ($MIRROR)."
+                 curl -fsS -m 60 --retry 3 "$MIRROR_API/releases?limit=15" > releases.json && jq -e 'type == "array"' releases.json >/dev/null; }; then
 
             echo "::notice::O GitHub do larp não respondeu ($(tr -d '\n' < upstream-err.txt)); usando a fonte oficial ($OFICIAL)."
 
@@ -85,7 +93,8 @@ jobs:
           make_bundle() {
             [ -f "$root/larp-repositorio.bundle" ] && return 0
             if [ "$SOURCE" = github ]; then url="https://github.com/$UPSTREAM.git"; else url="$OFICIAL/$UPSTREAM.git"; fi
-            git clone -q --mirror "$url" "$root/repo.git"
+            git clone -q --mirror "$url" "$root/repo.git" \
+              || { [ "$SOURCE" = oficial ] && rm -rf "$root/repo.git" && git clone -q --mirror "$MIRROR.git" "$root/repo.git"; }
             git -C "$root/repo.git" bundle create "$root/larp-repositorio.bundle" --all
             git -C "$root/repo.git" bundle verify "$root/larp-repositorio.bundle"
           }
@@ -125,7 +134,21 @@ jobs:
               # pela API (com o token): o endereço público às vezes devolve a página do repositório em vez do arquivo
               gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
             else
-              curl -fsSL -m 1800 "$url" -o "$work/$name"
+              # a fonte oficial e, se o Cloudflare dela recusar (403, ou a página de desafio no lugar do zip), a cópia do
+              # GTA HUB; nos dois casos o arquivo tem que bater com o SHA256SUMS.txt da release
+              if ! curl -fsSL -m 1800 --retry 2 "$url" -o "$work/$name" || [ "$(stat -c %s "$work/$name")" != "$size" ]; then
+                echo "::notice::$OFICIAL recusou o $name; baixando a cópia do GTA HUB."
+                curl -fsSL -m 1800 --retry 3 "$MIRROR/releases/download/$tag/$name" -o "$work/$name"
+              fi
+              want=""
+              for base in "$OFICIAL/$UPSTREAM" "$MIRROR"; do
+                curl -fsSL -m 120 --retry 2 "$base/releases/download/$tag/SHA256SUMS.txt" -o "$work/sums.txt" || continue
+                want=$(awk -v n="$name" '{f=$2; sub(/^\*/, "", f)} f == n {print tolower($1); exit}' "$work/sums.txt")
+                [ -n "$want" ] && break
+              done
+              rm -f "$work/sums.txt"
+              if [ -z "$want" ]; then echo "Nenhum SHA256SUMS.txt da $tag traz o $name."; return 1; fi
+              echo "$want  $work/$name" | sha256sum -c -
             fi
             got=$(stat -c %s "$work/$name")
             if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
@@ -139,7 +162,10 @@ jobs:
               gh api "repos/$UPSTREAM/releases/tags/$tag" -q .body > "$work/upstream-notes.md" || true
               link="https://github.com/$UPSTREAM/releases/tag/$tag"
             else
-              curl -fsSL -m 600 "$OFICIAL/$UPSTREAM/archive/$tag.zip" -o "$work/larp-$tag-source.zip"
+              curl -fsSL -m 600 "$OFICIAL/$UPSTREAM/archive/$tag.zip" -o "$work/larp-$tag-source.zip" \
+                && unzip -tq "$work/larp-$tag-source.zip" >/dev/null \
+                || curl -fsSL -m 600 --retry 3 "$MIRROR/archive/$tag.zip" -o "$work/larp-$tag-source.zip"
+              unzip -tq "$work/larp-$tag-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
               jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body' "$root/releases.json" > "$work/upstream-notes.md" || true
               link="$OFICIAL/$UPSTREAM/releases/tag/$tag"
             fi
