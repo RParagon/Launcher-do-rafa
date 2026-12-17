@@ -50,7 +50,7 @@ REPLACE_DAYS = float(os.environ.get("VIDEO_REPLACE_DAYS", "0"))
 PIX_ON = os.environ.get("VIDEO_PIX", "1") != "0"
 PRICE = 1.0
 DESCRIPTION = "Video do port - Launcher do Rafa"
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq"}
 DIR = os.path.join(relatorios.DATA_DIR, "videos")
 UPLOADS_PER_IP_HOUR = 3
 

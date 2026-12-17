@@ -813,6 +813,14 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Palmline(Config c) =>
         new(c.PalmlineOwner, c.PalmlineRepo, c.PalmlineAssetName, LauncherDoRafa.Larp.PalmlineExeName, c.PalmlineMirrorTagPrefix, LauncherDoRafa.Larp.PalmlinePort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Larp More Better fica em &lt;pasta do jogo&gt;\larp-more-better (o zip traz o bin\larp.exe com o dlss, o fsr e o streamline).</summary>
+    public static PortSource LarpMb(Config c) =>
+        new(c.LarpMbOwner, c.LarpMbRepo, c.LarpMbAssetName, LauncherDoRafa.Larp.ExeName, c.LarpMbMirrorTagPrefix, LauncherDoRafa.Larp.LarpMbPort.Folder) { MirrorOnly = true };
+
+    /// <summary>O Kelvaroq fica em &lt;pasta do jogo&gt;\kelvaroq (o zip é a bin\ do repositório deles: native\kelvaroq-engine.exe).</summary>
+    public static PortSource Kelvaroq(Config c) =>
+        new(c.KelvaroqOwner, c.KelvaroqRepo, c.KelvaroqAssetName, LauncherDoRafa.Larp.KelvaroqExeName, c.KelvaroqMirrorTagPrefix, LauncherDoRafa.Larp.KelvaroqPort.Folder) { MirrorOnly = true };
+
     /// <summary>O Project Kovak fica em &lt;pasta do jogo&gt;\kovak (o zip traz o kovak.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
     public static PortSource Kovak(Config c) =>
         new(c.KovakOwner, c.KovakRepo, c.KovakAssetName, LauncherDoRafa.Larp.KovakExeName, c.KovakMirrorTagPrefix, LauncherDoRafa.Larp.KovakPort.Folder) { MirrorOnly = true };

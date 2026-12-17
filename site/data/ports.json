@@ -244,6 +244,44 @@
   "group": "main"
  },
  {
+  "key": "larpmb",
+  "pw": "larp-more-better/larp-more-better",
+  "name": "Larp More Better",
+  "by": "larp-more-better",
+  "url": "https://git.gtahub.st/larp-more-better/larp-more-better",
+  "vendor": "both",
+  "tags": [
+   "NVIDIA",
+   "AMD",
+   "DLSS",
+   "FSR",
+   "Frame Gen"
+  ],
+  "desc": "O larp-frontier (o \"Epoch-3 Frontier\" do larp) com os ajustes da equipe do Larp More Better, num pacote só para NVIDIA e AMD: DLSS com o Streamline (e geração de quadros de 3x a 6x nas RTX 40), FSR, XeSS, ray tracing, HDR nativo, DualSense e o menu F10.",
+  "color": "#7BD389",
+  "status": "novo",
+  "group": "main"
+ },
+ {
+  "key": "kelvaroq",
+  "pw": "fablinoo/kelvaroq",
+  "name": "Kelvaroq",
+  "by": "fablinoo",
+  "url": "https://github.com/fablinoo/kelvaroq",
+  "vendor": "both",
+  "tags": [
+   "RTX 20",
+   "AMD RX 6000+",
+   "Intel Arc",
+   "DLSS",
+   "FSR"
+  ],
+  "desc": "Um motor feito sobre o larp, do fablinoo, com tudo renomeado e muito trabalho próprio em desempenho e imagem. DLSS, FSR, XeSS e geração de quadros no menu F10. Para NVIDIA RTX 20 ou mais nova, Radeon RX 6000 ou mais nova e Intel Arc; as versões ainda são de teste.",
+  "color": "#B983FF",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
   "pw": "VictoryX-dev/Revive",
   "name": "ReVIve",

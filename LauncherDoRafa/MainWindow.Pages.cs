@@ -164,8 +164,9 @@ public partial class MainWindow
         PortTabs.IsVisible = PortScroll.IsVisible && !LibraryView.IsVisible && on is not null;
         // o Yotikz não carrega mods (o núcleo novo não tem o mods.rs do larp): sem a aba MODS. O mod menu fica na chavinha do
         // JOGAR e o truekeys na aba TECLAS. O Palmline também não: ele só carrega mod com o código-fonte junto (modding.md
-        // deles), e tem o mod menu do Raxu no F2
-        PortTabMods.IsVisible = PortKey is not (Larp.YotikzKey or Larp.PalmlineKey);
+        // deles), e tem o mod menu do Raxu no F2. Nem o Kelvaroq (o carregador dele é outro: KELVAROQ_MODS) nem o
+        // Larp More Better (o carregador nativo dele, pelo winmm.dll, ainda não foi conferido com os mods daqui)
+        PortTabMods.IsVisible = PortKey is not (Larp.YotikzKey or Larp.PalmlineKey or Larp.KelvaroqKey or Larp.LarpMbKey);
         // maquete: nas telas gerais o título fica na barra de cima, na altura dos botões
         BarTitle.Text = page == MuralOverlay || page == RankingOverlay || page == ReportsOverlay ? T("COMUNIDADE")
             : page == HistoryOverlay ? T("HISTÓRICO")

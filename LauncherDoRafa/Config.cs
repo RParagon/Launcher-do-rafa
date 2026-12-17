@@ -212,6 +212,17 @@ public sealed class Config
     public string PalmlineAssetName { get; set; } = "palmline-windows.zip";
     /// <summary>Prefixo dos backups (a tag deles v2026.12.19 vira palmline-v2026.12.19).</summary>
     public string PalmlineMirrorTagPrefix { get; set; } = "palmline-";
+    /// <summary>O Larp More Better: o dono no GTA HUB (git.gtahub.st/larp-more-better) e no GitHub é o mesmo.</summary>
+    public string LarpMbOwner { get; set; } = "larp-more-better";
+    public string LarpMbRepo { get; set; } = "larp-more-better";
+    public string LarpMbAssetName { get; set; } = "larp-more-better-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles v0.6.3 vira larpmb-v0.6.3).</summary>
+    public string LarpMbMirrorTagPrefix { get; set; } = "larpmb-";
+    /// <summary>O Kelvaroq: sem releases; os backups levam a versão do bin\RELEASE_NOTES.md (0.3.1-test.46 vira kelvaroq-v0.3.1-test.46).</summary>
+    public string KelvaroqOwner { get; set; } = "fablinoo";
+    public string KelvaroqRepo { get; set; } = "kelvaroq";
+    public string KelvaroqAssetName { get; set; } = "kelvaroq-windows.zip";
+    public string KelvaroqMirrorTagPrefix { get; set; } = "kelvaroq-";
     public string ClancyOwner { get; set; } = "ka1qux";
     public string ClancyRepo { get; set; } = "clancy-larp";
     public string ClancyAssetName { get; set; } = "clancy-windows.zip";

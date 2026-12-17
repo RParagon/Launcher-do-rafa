@@ -1,0 +1,156 @@
+# Backup do Kelvaroq (github.com/fablinoo/kelvaroq, o port do fablinoo com DLSS, FSR e XeSS para NVIDIA, AMD e Intel):
+# o autor não publica releases; a versão pronta para Windows fica na pasta bin/ do próprio repositório. Este workflow
+# clona o repositório, lê a versão no bin/RELEASE_NOTES.md ("# Kelvaroq 0.3.1-test.46") e guarda aqui uma cópia da
+# pasta bin/ de cada versão que ainda não tem:
+#   bin/ da versão 0.3.1-test.46  ->  release "kelvaroq-v0.3.1-test.46", kelvaroq-windows.zip
+#
+# Origem: o GitHub; sem resposta, o espelho do GTA HUB (git.gtahub.st/github/fablinoo--kelvaroq). Antes de empacotar,
+# confere cada arquivo da pasta native/ pelo sha256 do native/build.json deles e a lista do kelvaroq-files.json. A raiz
+# do pacote é a da pasta bin/ (o native\kelvaroq-engine.exe, o Kelvaroq.exe deles e o amd-fps-fix.bat).
+#
+# A versão "-test.N" é o canal normal deles, então o backup não sai como pré-lançamento. Cada backup leva o pacote e o
+# código-fonte daquele commit (sem a bin/ e os benchmarks); o repositório inteiro fica no backup-codigo.yml. É
+# GPL-3.0. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
+name: Backup do Kelvaroq
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-kelvaroq.yml']
+  schedule:
+    - cron: '47 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  REPO_URL: https://github.com/fablinoo/kelvaroq
+  ALT_URL: https://git.gtahub.st/github/fablinoo--kelvaroq.git
+  PREFIX: kelvaroq-
+  PACKAGE: kelvaroq-windows.zip
+  EXE: native/kelvaroq-engine.exe
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          root=$PWD
+          src="$root/src"
+          from=""
+          for url in "$REPO_URL" "$ALT_URL"; do
+            rm -rf "$src"
+            if timeout 1200 git clone -q --depth 1 "$url" "$src"; then from=$url; break; fi
+            echo "::warning::Não deu para clonar $url"
+          done
+          if [ -z "$from" ]; then
+            echo "::notice::Nem o GitHub nem o GTA HUB responderam. Os backups daqui continuam valendo."
+            exit 0
+          fi
+          commit=$(git -C "$src" rev-parse HEAD)
+          echo "Origem: $from ($commit)"
+
+          # a versão: a primeira linha "# Kelvaroq <versão>" do bin/RELEASE_NOTES.md
+          ver=$(sed -n 's/^# Kelvaroq \([0-9][0-9A-Za-z.+-]*\)[[:space:]]*$/\1/p' "$src/bin/RELEASE_NOTES.md" | head -n 1 | tr -d '\r')
+          case "$ver" in
+            ''|*[!A-Za-z0-9.+-]*) echo "Não achei a versão no bin/RELEASE_NOTES.md."; exit 1;;
+          esac
+          tag="v$ver"
+          mine="$PREFIX$tag"
+          if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Backup $mine já existe."
+          else
+            [ -f "$src/bin/$EXE" ] || { echo "A bin/ não traz o $EXE."; exit 1; }
+            # cada arquivo da native/ pelo sha256 do build.json deles, e cada arquivo listado no kelvaroq-files.json
+            python3 -I - "$src/bin" <<'PY'
+          import hashlib, json, os, sys
+          b = sys.argv[1]
+          def sha(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for c in iter(lambda: f.read(1 << 20), b''):
+                      h.update(c)
+              return h.hexdigest()
+          build = json.load(open(os.path.join(b, 'native', 'build.json'), encoding='utf-8'))
+          sums = build.get('sha256') or {}
+          if len(sums) < 10:
+              sys.exit('O native/build.json não tem a lista de sha256.')
+          bad = []
+          for name, want in sums.items():
+              if name.startswith('/') or '..' in name.split('/'):
+                  sys.exit(f'Caminho estranho no build.json: {name}')
+              p = os.path.join(b, 'native', name)
+              if not os.path.isfile(p):
+                  bad.append(f'falta {name}')
+              elif sha(p) != want.lower():
+                  bad.append(f'sha256 diferente: {name}')
+          files = json.load(open(os.path.join(b, 'kelvaroq-files.json'), encoding='utf-8')).get('files') or []
+          for name in files:
+              if name.startswith('/') or '..' in name.split('/'):
+                  sys.exit(f'Caminho estranho no kelvaroq-files.json: {name}')
+              if not os.path.isfile(os.path.join(b, name)):
+                  bad.append(f'falta {name} (kelvaroq-files.json)')
+          if bad:
+              print('\n'.join(bad[:50]))
+              sys.exit(f'{len(bad)} problema(s) na bin/.')
+          print(f'{len(sums)} arquivos da native/ conferidos pelo build.json, {len(files)} do kelvaroq-files.json presentes')
+          PY
+            work=$(mktemp -d)
+            (cd "$src/bin" && zip -q -r -X "$work/$PACKAGE" .)
+            unzip -tq "$work/$PACKAGE" >/dev/null
+            unzip -Z1 "$work/$PACKAGE" | grep -qx "$EXE" || { echo "O pacote não traz o $EXE na raiz."; exit 1; }
+            # o código daquele commit, sem a bin/ (já está no pacote) e sem os benchmarks
+            git -C "$src" archive --format=zip --prefix="kelvaroq-$ver/" -o "$work/$mine-source.zip" HEAD -- . ':!bin' ':!benchmarks'
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** do [Kelvaroq]($REPO_URL) $ver (commit \`${commit:0:7}\`), feito pelo Launcher do Rafa."
+              echo "> O autor não publica releases: o pacote é a pasta \`bin/\` do repositório naquele commit, conferida pelo"
+              echo "> \`native/build.json\` deles. O código-fonte (\`$mine-source.zip\`) está anexado. Nenhum arquivo do jogo está"
+              echo "> incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              head -c 20000 "$src/bin/RELEASE_NOTES.md"
+            } > "$work/notes.md"
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "Kelvaroq $ver (backup)" --notes-file "$work/notes.md" --latest=false
+          fi
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q '.[] | select(.tagName | startswith("kelvaroq-")) | .tagName' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh kelvaroq- kelvaroq-windows.zip

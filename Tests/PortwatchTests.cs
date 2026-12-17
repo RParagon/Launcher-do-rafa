@@ -707,6 +707,67 @@ static class PortwatchTests
               && new Config().PalmlineOwner == "DismalWraps" && new Config().PalmlineRepo == "Palmline", "Palmline: installs from its own backups");
         check(PortWatch.LauncherPort("palmline", "nvidia") == Larp.PalmlineKey, "Palmline: PortWatch's palmline is the launcher's");
 
+        // Larp More Better (larp-more-better/larp-more-better): o larp com LARP_*, bin\larp.exe e os padrões fixos do launch.ps1 deles
+        var mb = Larp.Of(Larp.LarpMbKey);
+        check(Larp.Is(Larp.LarpMbKey) && mb == Larp.LarpMbPort && mb.MoreBetter && mb.Nvidia && !mb.Kelvaroq && !mb.Palmline && mb.ExeFile == "larp.exe"
+              && Path.GetFileName(mb.DefaultHome) == "larp-more-better" && mb.Options == Larp.MoreBetterOptions && mb.Var("FRAME_GENERATION") == "LARP_FRAME_GENERATION"
+              && Larp.All.Contains(mb) && !mb.Options.Any(o => o.Var == "LP_SOMBRA"), "Larp More Better: its own port, bin\\larp.exe, %LOCALAPPDATA%\\larp-more-better, LARP_* names, no shadow shader option");
+        var mbexe = Path.Combine(game, "larp-more-better", "bin", "larp.exe");
+        Put(game, "larp-more-better/bin/larp.exe", "x");
+        Put(game, "larp-more-better/larp-launcher.exe", "x");
+        check(mb.Exe(game, null) == mbexe, "Larp More Better: finds bin\\larp.exe (not their larp-launcher.exe)");
+        var mbp = mb.PlayInfo(mbexe, game, new Dictionary<string, string> { ["LP_FPS"] = "120" });
+        check(mbp.Environment["LARP_SDL_PATH"] == Path.GetDirectoryName(mbexe) && !mbp.Environment.ContainsKey("LARP_STREAMLINE_DIR")
+              && Larp.MoreBetterDefaults.All(d => mbp.Environment.ContainsKey(d.Name)) && mbp.Environment["LARP_SWAPCHAIN_BUFFERS"] == "3"
+              && mbp.Environment["LARP_DATA_DIR"] == mb.DataDir && mbp.ArgumentList[0] == "run" && mbp.ArgumentList.Contains("-skipToIIS"),
+              "Larp More Better: the SDL folder and their launch.ps1 defaults on every start, larp's run command");
+        Put(game, "larp-more-better/bin/streamline/sl.interposer.dll", "x");
+        check(mb.PlayInfo(mbexe, game, new Dictionary<string, string>()).Environment["LARP_STREAMLINE_DIR"] == Path.Combine(game, "larp-more-better", "bin", "streamline"),
+              "Larp More Better: their Streamline folder when the package has it");
+        check(!mb.SkipHeavyShadow(new Dictionary<string, string> { ["LP_SOMBRA"] = "off" }, true), "Larp More Better: never larp's shadow shader");
+        var mbsrc = PortSource.LarpMb(new Config());
+        check(mbsrc.MirrorOnly && mbsrc.SubDir == "larp-more-better" && mbsrc.ExeName == "larp.exe" && mbsrc.MirrorPrefix == "larpmb-" && mbsrc.AssetName == "larp-more-better-windows.zip",
+              "Larp More Better: installs from its own backups");
+        check(PortWatch.LauncherPort("larp-more-better", "both") == Larp.LarpMbKey, "Larp More Better: PortWatch's larp-more-better is the launcher's");
+
+        // Kelvaroq (fablinoo/kelvaroq): native\kelvaroq-engine.exe com só as KELVAROQ_* que o launcher deles põe
+        var kq = Larp.Of(Larp.KelvaroqKey);
+        check(Larp.Is(Larp.KelvaroqKey) && kq == Larp.KelvaroqPort && kq.Kelvaroq && !kq.MoreBetter && !kq.Palmline && kq.ExeFile == "kelvaroq-engine.exe"
+              && Path.GetFileName(kq.DefaultHome) == "kelvaroq" && kq.Options == Larp.KelvaroqOptions && kq.Var("FRAME_GENERATION") == "KELVAROQ_FRAME_GENERATION"
+              && Larp.All.Contains(kq), "Kelvaroq: its own port, kelvaroq-engine.exe, %LOCALAPPDATA%\\kelvaroq, KELVAROQ_* names");
+        var kqexe = Path.Combine(game, "kelvaroq", "native", "kelvaroq-engine.exe");
+        Put(game, "kelvaroq/native/kelvaroq-engine.exe", "x");
+        Put(game, "kelvaroq/Kelvaroq.exe", "x");
+        check(kq.Exe(game, null) == kqexe, "Kelvaroq: finds native\\kelvaroq-engine.exe");
+        var kqp = kq.PlayInfo(kqexe, game, new Dictionary<string, string>());
+        var kqEnv = kqp.Environment.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!);
+        check(kqp.ArgumentList.SequenceEqual(new[] { "run", Path.Combine(game, "game_scarlett_master.exe"), "--console", "series-x", "--execute", "--", "-skipToIIS" })
+              && kqp.WorkingDirectory == Path.GetDirectoryName(kqexe),
+              "Kelvaroq: run <game> --console series-x --execute -- -skipToIIS from native\\, like their launcher");
+        check(!kqEnv.Keys.Any(k => k.StartsWith("LARP_", StringComparison.Ordinal))
+              && kqEnv["KELVAROQ_GAME_DIR"] == game.TrimEnd('\\', '/') && kqEnv["KELVAROQ_CACHE_DIR"] == Path.Combine(kq.CacheDir, "series-x") && kqEnv["KELVAROQ_DATA_DIR"] == kq.DataDir
+              && kqEnv["KELVAROQ_AUTO_SEND"] == "0" && kqEnv["KELVAROQ_ALLOCATOR"] == "system" && kqEnv["KELVAROQ_INDIRECT_GUARD"] == "0"
+              && !kqEnv.ContainsKey("KELVAROQ_DLSS_PATH") && !kqEnv.ContainsKey("KELVAROQ_FSR_PATH"),
+              "Kelvaroq: their launcher's KELVAROQ_* defaults, the guard off (their amd-fps-fix), no DLSS/FSR folder when the package has none");
+        Put(game, "kelvaroq/native/streamline/sl.interposer.dll", "x");
+        Put(game, "kelvaroq/native/fsr/amd_fidelityfx_loader_dx12.dll", "x");
+        Put(game, "kelvaroq/native/engine-switches.txt", "# comment\nKELVAROQ_VRAM_SPILL=0\nKELVAROQ_OTHER=1\nnot a switch=0\n");
+        var kqp2 = kq.PlayInfo(kqexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "s", ["LP_BUDGET"] = "2500", ["LP_GUARD"] = "1", ["LP_INTRO"] = "1" });
+        check(kqp2.ArgumentList.SequenceEqual(new[] { "run", Path.Combine(game, "game_scarlett_master.exe"), "--console", "series-s", "--stream-budget", "2500", "--execute", "--" })
+              && kqp2.Environment["KELVAROQ_CACHE_DIR"] == Path.Combine(kq.CacheDir, "series-s") && kqp2.Environment["KELVAROQ_INDIRECT_GUARD"] == "1"
+              && kqp2.Environment["KELVAROQ_DLSS_PATH"] == Path.Combine(game, "kelvaroq", "native", "streamline") && kqp2.Environment["KELVAROQ_FSR_PATH"] == Path.Combine(game, "kelvaroq", "native", "fsr")
+              && kqp2.Environment["KELVAROQ_VRAM_SPILL"] == "0" && !kqp2.Environment.ContainsKey("KELVAROQ_OTHER"),
+              "Kelvaroq: Series S, stream budget, guard and intro from CONFIGURAR; their DLSS/FSR folders; engine-switches.txt =0 lines");
+        check(LarpPort.KelvaroqSwitchesOff(Path.Combine(game, "nada")).Count == 0, "Kelvaroq: no engine-switches.txt, no switches");
+        var kqClean = new System.Diagnostics.ProcessStartInfo("x");
+        kqClean.Environment["KELVAROQ_INDIRECT_GUARD"] = "1";
+        PortEnv.Clean(kqClean, Larp.Key);
+        check(!kqClean.Environment.ContainsKey("KELVAROQ_INDIRECT_GUARD"), "Kelvaroq: its KELVAROQ_* variables are cleaned from other ports");
+        var kqsrc = PortSource.Kelvaroq(new Config());
+        check(kqsrc.MirrorOnly && kqsrc.SubDir == "kelvaroq" && kqsrc.ExeName == "kelvaroq-engine.exe" && kqsrc.MirrorPrefix == "kelvaroq-" && kqsrc.AssetName == "kelvaroq-windows.zip"
+              && new Config().KelvaroqOwner == "fablinoo" && new Config().KelvaroqRepo == "kelvaroq", "Kelvaroq: installs from its own backups");
+        check(PortWatch.LauncherPort("kelvaroq", "both") == Larp.KelvaroqKey, "Kelvaroq: PortWatch's kelvaroq is the launcher's");
+
         // Yotikz (Kosko4578/yotikz): fork do larp com YOTIKZ_* próprias (não um larp renomeado); abre como o Yotikz.exe deles (play.rs)
         var yz = Larp.Of(Larp.YotikzKey);
         check(Larp.Is(Larp.YotikzKey) && yz == Larp.YotikzPort && yz.Yotikz && !yz.Vodka && yz.ExeFile == "yotikz.exe" && Path.GetFileName(yz.DefaultHome) == "yotikz"

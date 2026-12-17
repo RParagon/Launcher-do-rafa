@@ -44,7 +44,7 @@ public sealed class DiscordPresence : IDisposable
     /// Os ports com imagem em docs/discord-imagens/ (o .jpg com a chave do port). Port novo: gerar a imagem com
     /// tools/discord-imagens.py e pôr a chave aqui (o teste confere que a lista e as imagens batem).
     /// </summary>
-    public static readonly string[] WithImage = ["amd", "belobug", "bogdy", "clancy", "coolfox", "coop4", "darner", "donnie", "donniealpha", "donniealphaamd", "donnieamd", "foxhound", "gellhorn", "jaxenv", "kovak", "larp", "larpamd", "larpdilih", "larpice", "larpxmem", "leila", "mandy", "minivi", "nvidia", "oldwolf", "palmline", "revictory", "revive", "sandbar", "scarlett", "sherex", "sixmoon", "sixmoon3", "turing", "vamd", "vodka", "vodkardna", "whipamd", "whipnv", "whiskey", "xmem", "yotikz"];
+    public static readonly string[] WithImage = ["amd", "belobug", "bogdy", "clancy", "coolfox", "coop4", "darner", "donnie", "donniealpha", "donniealphaamd", "donnieamd", "foxhound", "gellhorn", "jaxenv", "kelvaroq", "kovak", "larp", "larpamd", "larpdilih", "larpice", "larpmb", "larpxmem", "leila", "mandy", "minivi", "nvidia", "oldwolf", "palmline", "revictory", "revive", "sandbar", "scarlett", "sherex", "sixmoon", "sixmoon3", "turing", "vamd", "vodka", "vodkardna", "whipamd", "whipnv", "whiskey", "xmem", "yotikz"];
 
     /// <summary>O link da imagem do port, ou null se ele não tem imagem.</summary>
     public static string? ImageOf(string port) => WithImage.Contains(port) ? ImageBase + port + ".jpg" : null;

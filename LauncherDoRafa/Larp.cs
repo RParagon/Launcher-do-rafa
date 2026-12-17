@@ -138,8 +138,27 @@ public sealed class LarpPort
     /// </summary>
     public bool Palmline { get; init; }
 
+    /// <summary>
+    /// O Larp More Better (git.gtahub.st/larp-more-better/larp-more-better, com cópia no GitHub; GPL-3.0-or-later): o
+    /// larp-frontier ("Epoch-3 Frontier") com os ajustes deles, para NVIDIA e AMD (o pacote "universal"). O mesmo larp.exe
+    /// em bin\, os mesmos comandos e as mesmas LARP_*; o JOGAR abre como o bin\launch.ps1 deles, com os padrões que ele
+    /// põe sempre (<see cref="MoreBetterEnvironment"/>). O pacote vem em partes (.zip.001, .002...) no GTA HUB: o
+    /// backup-larpmb.yml junta, confere pelo SHA256SUMS da release e guarda o zip inteiro. Configurações no F10.
+    /// </summary>
+    public bool MoreBetter { get; init; }
+
+    /// <summary>
+    /// O Kelvaroq (github.com/fablinoo/kelvaroq, GPL-3.0-or-later): um motor feito sobre o larp, com tudo renomeado (o
+    /// kelvaroq-engine.exe em native\, os mesmos comandos "run ... --console ... --execute") e as variáveis KELVAROQ_*.
+    /// Para NVIDIA RTX 20 ou mais nova, Radeon RX 6000 ou mais nova e Intel Arc. O autor não publica releases: o pacote
+    /// pronto fica na pasta bin\ do repositório, e o backup-kelvaroq.yml guarda essa pasta a cada versão nova. O JOGAR
+    /// monta tudo à parte, no <see cref="KelvaroqInfo"/>, como o native.rs e o App.cs do launcher deles. Configurações no
+    /// F10. Sem a página MODS e sem o mod menu do launcher (o carregador dele é outro).
+    /// </summary>
+    public bool Kelvaroq { get; init; }
+
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Palmline ? Larp.PalmlineExeName : Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Kelvaroq ? Larp.KelvaroqExeName : Palmline ? Larp.PalmlineExeName : Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -174,10 +193,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Kelvaroq ? Larp.KelvaroqOptions : MoreBetter ? Larp.MoreBetterOptions : Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Kelvaroq ? s.KelvaroqOptions : MoreBetter ? s.LarpMbOptions : Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -256,6 +275,7 @@ public sealed class LarpPort
     public ProcessStartInfo PlayInfo(string exe, string game, IReadOnlyDictionary<string, string> o)
     {
         if (Sixmoon3) return Sixmoon3Info(exe, game, play: true);
+        if (Kelvaroq) return KelvaroqInfo(exe, game, o);
         if (Yotikz) return YotikzInfo(exe, game, o, GpuInfo.VideoMemory, PcCheck.RamGb(), GpuInfo.Current.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? false
             : GpuInfo.Current.Contains("AMD", StringComparison.OrdinalIgnoreCase) || GpuInfo.Current.Contains("Radeon", StringComparison.OrdinalIgnoreCase));
         string V(string k) => o.GetValueOrDefault(k, "");
@@ -283,6 +303,7 @@ public sealed class LarpPort
         }
         if (Sherex) SherexEnvironment(psi, exe, game);
         if (Gellhorn) GellhornEnvironment(psi, exe, game, o);
+        if (MoreBetter) MoreBetterEnvironment(psi, bin);
         if (Ice) IceEnvironment(psi, o);
         // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
         else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
@@ -661,8 +682,87 @@ public sealed class LarpPort
         return psi;
     }
 
+    /// <summary>
+    /// O que o bin\launch.ps1 do Larp More Better (v0.6.3) põe a cada partida, fora das escolhas do options.ini: o SDL e o
+    /// Streamline do pacote e os padrões de motor que ele fixa ("Runtime defaults" e "Frontier visual stack defaults").
+    /// Vem antes do OpenEnvironment: o que a pessoa escolhe em CONFIGURAR (o clima, por exemplo) ganha destes.
+    /// </summary>
+    public static void MoreBetterEnvironment(ProcessStartInfo psi, string bin)
+    {
+        psi.Environment["LARP_SDL_PATH"] = bin;
+        var sl = Path.Combine(bin, "streamline");
+        if (File.Exists(Path.Combine(sl, "sl.interposer.dll"))) psi.Environment["LARP_STREAMLINE_DIR"] = sl;
+        foreach (var (name, value) in Larp.MoreBetterDefaults) psi.Environment[name] = value;
+    }
+
+    /// <summary>
+    /// O Kelvaroq como o launcher deles abre (native.rs e App.cs): "kelvaroq-engine.exe run &lt;jogo&gt; --console
+    /// series-x|series-s [--stream-budget MB] --execute -- -skipToIIS", da pasta native\ do pacote, com só estas
+    /// KELVAROQ_*: a pasta do jogo, o cache (um por console, como o deles), os saves, o DLSS (a streamline\) e o FSR, e os
+    /// padrões que o App.cs deles põe. O console padrão é o Series X, como nas preferências deles. As linhas
+    /// "KELVAROQ_X=0" do native\engine-switches.txt do pacote valem como lá (o que o autor desliga naquela versão). A
+    /// "indirect guard" fica desligada (KELVAROQ_INDIRECT_GUARD=0), como o amd-fps-fix.bat deles e o código novo do autor:
+    /// o motor pronto da test.46 ainda liga nas Radeon, e custa muitos fps. Dá para ligar em CONFIGURAR.
+    /// </summary>
+    public ProcessStartInfo KelvaroqInfo(string exe, string game, IReadOnlyDictionary<string, string> o)
+    {
+        string V(string k) => o.GetValueOrDefault(k, "");
+        var folder = Path.GetDirectoryName(exe)!;
+        game = game.TrimEnd('\\', '/');
+        var console = V("LP_CONSOLE") == "s" ? "series-s" : "series-x";
+        var cache = Path.Combine(CacheDir, console);
+        var psi = new ProcessStartInfo(exe) { WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true };
+        PortEnv.Clean(psi, Key); // como o launcher deles: nenhuma KELVAROQ_* de fora
+        try { Directory.CreateDirectory(cache); Directory.CreateDirectory(DataDir); } catch { /* o kelvaroq diz por quê */ }
+        psi.Environment["KELVAROQ_GAME_DIR"] = game;
+        psi.Environment["KELVAROQ_CACHE_DIR"] = cache;
+        psi.Environment["KELVAROQ_DATA_DIR"] = DataDir;
+        psi.Environment["KELVAROQ_PIPELINE_SHARE"] = "0";
+        psi.Environment["KELVAROQ_ALLOCATOR"] = "system";
+        psi.Environment["KELVAROQ_AUTO_SEND"] = "0"; // nenhum relatório de queda vai para eles sozinho
+        psi.Environment["KELVAROQ_PIPELINE_PRECOMPILE"] = "1";
+        psi.Environment["KELVAROQ_FORCE_BOTTOMUP_ASLR"] = "0";
+        if (Directory.Exists(Path.Combine(folder, "streamline"))) psi.Environment["KELVAROQ_DLSS_PATH"] = Path.Combine(folder, "streamline");
+        if (Directory.Exists(Path.Combine(folder, "fsr"))) psi.Environment["KELVAROQ_FSR_PATH"] = Path.Combine(folder, "fsr");
+        psi.Environment["KELVAROQ_INDIRECT_GUARD"] = V("LP_GUARD") == "1" ? "1" : "0";
+        foreach (var name in KelvaroqSwitchesOff(folder))
+            psi.Environment.TryAdd(name, "0");
+
+        psi.ArgumentList.Add("run");
+        psi.ArgumentList.Add(Path.Combine(game, "game_scarlett_master.exe"));
+        psi.ArgumentList.Add("--console");
+        psi.ArgumentList.Add(console);
+        if (V("LP_BUDGET") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit))
+        {
+            psi.ArgumentList.Add("--stream-budget");
+            psi.ArgumentList.Add(mb);
+        }
+        psi.ArgumentList.Add("--execute");
+        psi.ArgumentList.Add("--");
+        if (V("LP_INTRO") != "1") psi.ArgumentList.Add("-skipToIIS");
+        return psi;
+    }
+
+    /// <summary>As linhas "KELVAROQ_X=0" do native\engine-switches.txt (o EngineSwitches.cs deles: só essas valem).</summary>
+    public static List<string> KelvaroqSwitchesOff(string folder)
+    {
+        var names = new List<string>();
+        try
+        {
+            var file = Path.Combine(folder, "engine-switches.txt");
+            if (!File.Exists(file)) return names;
+            foreach (var raw in File.ReadAllLines(file))
+            {
+                var line = raw.Trim();
+                if (System.Text.RegularExpressions.Regex.IsMatch(line, @"^KELVAROQ_[A-Z0-9_]+=0$") && !names.Contains(line[..^2])) names.Add(line[..^2]);
+            }
+        }
+        catch { /* sem o arquivo: o padrão do motor */ }
+        return names;
+    }
+
     /// <summary>O nome da variável neste port: LARP_X, CLANCY_X no Clancy ou KOVAK_X no Project Kovak (para o que o launcher põe depois do PlayInfo).</summary>
-    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : Yotikz ? "YOTIKZ_" : Palmline ? "PALMLINE_" : "LARP_") + name;
+    public string Var(string name) => (Clancy ? "CLANCY_" : Kovak ? "KOVAK_" : Yotikz ? "YOTIKZ_" : Palmline ? "PALMLINE_" : Kelvaroq ? "KELVAROQ_" : "LARP_") + name;
 
     /// <summary>
     /// O que falta baixar antes da primeira partida do sixmoon 3: "dlss" (os modelos da NVIDIA, nvngx_dlss.dll e
@@ -904,7 +1004,7 @@ public sealed class LarpPort
     /// que caiu sem memória (<paramref name="crashedOom"/>).
     /// </summary>
     public bool SkipHeavyShadow(IReadOnlyDictionary<string, string> o, bool crashedOom) =>
-        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && !Yotikz && !Palmline && o.GetValueOrDefault("LP_SOMBRA", "") switch
+        Nvidia && !Dilih && !Vodka && !Sixmoon3 && !Clancy && !Yotikz && !Palmline && !MoreBetter && !Kelvaroq && o.GetValueOrDefault("LP_SOMBRA", "") switch
         {
             "on" => false,
             "off" => true,
@@ -983,7 +1083,7 @@ public sealed class LarpPort
                                   && l.Contains("the driver's default", StringComparison.Ordinal));
 
     public int? HeapWanted(IReadOnlyDictionary<string, string> o) =>
-        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka && !Yotikz ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
+        Clancy ? ClancyHeap(o.GetValueOrDefault("LP_HEAP", "")) : Nvidia && !Dilih && !Vodka && !Yotikz && !Kelvaroq ? NvidiaHeap(o.GetValueOrDefault("LP_HEAP", "")) : null;
 
     /// <summary>O README do Clancy: 2048 MB em toda placa NVIDIA (o padrão do driver, 512, dá "Device Lost"). null = outra placa ou "não mexer".</summary>
     public static int? ClancyHeap(string choice)
@@ -1169,6 +1269,13 @@ public static class Larp
     /// <summary>O Palmline (github.com/DismalWraps/Palmline), guardado pelo backup-palmline.yml (com o D3D12 do Agility SDK).</summary>
     public const string PalmlineKey = "palmline";
     public const string PalmlineExeName = "palmline.exe";
+
+    /// <summary>O Larp More Better (larp-more-better/larp-more-better), guardado pelo backup-larpmb.yml (o zip inteiro, das partes).</summary>
+    public const string LarpMbKey = "larpmb";
+
+    /// <summary>O Kelvaroq (fablinoo/kelvaroq), guardado pelo backup-kelvaroq.yml (a pasta bin\ do repositório).</summary>
+    public const string KelvaroqKey = "kelvaroq";
+    public const string KelvaroqExeName = "kelvaroq-engine.exe";
     /// <summary>O Clancy (github.com/ka1qux/clancy-larp), guardado pelo backup-clancy.yml com os runtimes.</summary>
     public const string ClancyKey = "clancy";
     public const string ClancyExeName = "clancy.exe";
@@ -1204,15 +1311,19 @@ public static class Larp
     public static readonly LarpPort YotikzPort = new() { Key = YotikzKey, Folder = "yotikz", Name = "Yotikz", Nvidia = true, Yotikz = true };
     // Nvidia = true para o shader heap (o nv-profile confere a placa) e o DLSS; ele roda também em AMD e Intel
     public static readonly LarpPort PalmlinePort = new() { Key = PalmlineKey, Folder = "palmline", Name = "Palmline", Nvidia = true, Palmline = true };
+    // Nvidia = true para o shader heap (o larp.exe deles tem o nv-profile) e o DLSS; o pacote "universal" roda também em AMD
+    public static readonly LarpPort LarpMbPort = new() { Key = LarpMbKey, Folder = "larp-more-better", Name = "Larp More Better", Nvidia = true, MoreBetter = true };
+    // Nvidia = true para o DLSS (o Streamline vem no pacote); roda também em AMD e Intel Arc. O shader heap fica com eles.
+    public static readonly LarpPort KelvaroqPort = new() { Key = KelvaroqKey, Folder = "kelvaroq", Name = "Kelvaroq", Nvidia = true, Kelvaroq = true };
     public static readonly LarpPort AlphaPort = new() { Key = AlphaKey, Folder = "donnie-alpha", Name = "Donnie Alpha", Nvidia = true, Alpha = true };
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
     public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
-                                             VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
+                                             VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, LarpMbPort, KelvaroqPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or LarpMbKey or KelvaroqKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -1226,6 +1337,8 @@ public static class Larp
         KovakKey => KovakPort,
         YotikzKey => YotikzPort,
         PalmlineKey => PalmlinePort,
+        LarpMbKey => LarpMbPort,
+        KelvaroqKey => KelvaroqPort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1550,6 +1663,39 @@ public static class Larp
             .Replace("para o larp gravar", "para o Palmline gravar").Replace("avisos do larp", "avisos do Palmline"),
         Values = [.. o.Values.Select(v => (v.Value, v.Label.Replace("(F10)", "(F1)").Replace("O do larp", "O do Palmline")))],
     })];
+
+    /// <summary>
+    /// As do Larp More Better: as do larp NVIDIA (o mesmo larp.exe e as mesmas variáveis), sem o shader de sombra do larp
+    /// (o pacote deles traz os shaders deles).
+    /// </summary>
+    public static readonly VictoryOption[] MoreBetterOptions = [.. NvidiaOptions.Where(o => o.Var != "LP_SOMBRA")];
+
+    /// <summary>Os padrões fixos do bin\launch.ps1 do Larp More Better v0.6.3 (ver LarpPort.MoreBetterEnvironment).</summary>
+    public static readonly (string Name, string Value)[] MoreBetterDefaults =
+    [
+        ("LARP_DXCACHE_WS_TRIM", "once"), ("LARP_DXCACHE_MAX_AGE_S", "95"), ("LARP_REPLACE_SIG_GUARD", "1"), ("LARP_CS_S23_SINGLE_BANK", "1"),
+        ("LARP_CS_SINGLE_ROOT", "1"), ("LARP_PROMO_FAST_USE_AT", "1"), ("LARP_DESC_READ_YIELD", "1"), ("LARP_TTAS_SPIN_CAP", "1024"),
+        ("LARP_FLM3", "1"), ("LARP_SHADER_D2", "1"), ("LARP_W32_PRESSURE_HOIST", "1"), ("LARP_SWAPCHAIN_BUFFERS", "3"),
+        ("LARP_HELD_LATELY_64", "1"), ("LARP_SINGLE_READ_STAND", "1"), ("LARP_XMA_SIMD", "1"), ("LARP_INPLACE", "0"), ("LARP_HEAP_AHEAD", "0"),
+        ("LARP_RECOMP", "0"), ("LARP_DLSS_REACTIVE", "0"), ("LARP_ANISO_16", "1"), ("LARP_WEATHER_FIX", "1"), ("LARP_HAIR_TILE_SHADOWS", "1"),
+        ("LARP_TEXTURE_BIAS", "auto"),
+    ];
+
+    /// <summary>
+    /// As do Kelvaroq: o que o launcher deles passa na abertura (o console, a memória para texturas) e o que o autor deixa
+    /// ligar por variável. O resto (DLSS, FSR, XeSS, geração de quadros, imagem, controles) fica no F10 do jogo, como lá.
+    /// </summary>
+    public static readonly VictoryOption[] KelvaroqOptions =
+    [
+        new("LP_CONSOLE", "Console que o jogo vê", "O Series X é mais nítido e mais pesado; o Series S pede menos da placa (1080p, menos memória de vídeo). O Kelvaroq abre no Series X, como o launcher dele. Cada console guarda os shaders numa pasta própria.",
+            [("", "Series X (padrão)"), ("s", "Series S")], Section: "IMAGEM"),
+        new("LP_BUDGET", "Memória para texturas", "Quanto da memória da placa o jogo usa para texturas e geometria. Se a memória enche e o jogo trava, baixe: ele tira detalhe das texturas para caber.",
+            [("", "A do jogo (padrão)"), ("3500", "3500 MB"), ("3000", "3000 MB"), ("2500", "2500 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")], Section: "DESEMPENHO"),
+        new("LP_GUARD", "Trava contra queda da placa", "A \"indirect guard\" do Kelvaroq: evita algumas quedas da placa de vídeo, mas custa muitos fps nas Radeon. O motor pronto da test.46 ainda liga nas Radeon; o launcher desliga, como o amd-fps-fix.bat deles e o código novo do autor. Ligue só se o jogo fechar com a placa caindo.",
+            [("", "Desligada (padrão)"), ("1", "Ligada")]),
+        new("LP_INTRO", "Vídeo de abertura", "Mostra o vídeo de abertura do jogo em vez de pular direto para o menu.",
+            [("", "Pular (padrão)"), ("1", "Mostrar")], Section: "JOGO"),
+    ];
 
     /// <summary>
     /// As do DILIH: as do larp sem as de DRIVER e sem o idioma (não tem a variável), com as linhas que o launcher dele
