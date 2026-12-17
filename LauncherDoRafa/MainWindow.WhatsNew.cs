@@ -105,7 +105,8 @@ public partial class MainWindow
     {
         var (tag, _) = WhatsNewKind(item);
         var (icon, color) = tag switch { "NOVO" => (IcoSparkles, "#3DDC97"), "CORRIGIDO" => (IcoWrench, "#FFD166"), _ => (IcoTrend, "#3DDC97") };
-        var (title, body) = WhatsNewSplit(item);
+        // o tipo sai do texto em português; o que aparece, no idioma do launcher (report #221)
+        var (title, body) = WhatsNewSplit(Tr.News(item));
         var col = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         if (title is not null)
             col.Children.Add(new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });

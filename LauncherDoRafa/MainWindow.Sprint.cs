@@ -111,7 +111,7 @@ public partial class MainWindow
         foreach (var item in _sprintComing)
         {
             var (tag, color) = WhatsNewKind(item);
-            var (title, body) = WhatsNewSplit(item);
+            var (title, body) = WhatsNewSplit(Tr.News(item));
             var text = new StackPanel { Spacing = 2 };
             if (title is not null) text.Children.Add(new TextBlock { Text = title.Replace("**", ""), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
             text.Children.Add(new TextBlock { Text = body.Replace("**", ""), FontSize = 11.5, LineHeight = 16, Foreground = new SolidColorBrush(Color.Parse("#CCFFFFFF")), TextWrapping = TextWrapping.Wrap });

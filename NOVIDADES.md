@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- O QUE MUDOU e as novidades do SOBRE agora aparecem no idioma do launcher (inglês, espanhol, russo e persa), a partir das versões mais recentes; as mais antigas continuam em português.
+
 ## v4.5.26 · 17/12/2026
 
 - VODKA, Sherex e os outros ports do motor do VODKA não caem mais ao abrir quando a geração de quadros da Intel XeSS foi escolhida no F10 num port que não traz os arquivos dela (o Sherex AMD, por exemplo): o JOGAR usa a geração de quadros da FSR 2× no lugar.

@@ -23,6 +23,22 @@ static class SprintSavesTests
         check(Changelog.Upcoming(md) is ["**Um**: primeiro", "Dois"], "O QUE VEM: só a Próxima versão (sem o comentário nem a versão publicada)");
         check(Changelog.Upcoming("## Próxima versão\n\n## v4.0.7\n- x\n").Count == 0, "Próxima versão vazia (logo depois de publicar): botão escondido");
 
+        // as novidades no idioma do launcher (report #221): toda linha da Próxima versão tem as 4 traduções, e nenhuma
+        // tradução sobra de uma linha que mudou no NOVIDADES.md
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "NOVIDADES.md"))) dir = dir.Parent;
+        var news = dir is null ? "" : File.ReadAllText(Path.Combine(dir.FullName, "NOVIDADES.md"));
+        var lines = news.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ")).Select(l => l[2..].Trim()).ToHashSet();
+        var missing = Changelog.Upcoming(news).Where(l => !Tr.NewsTranslated(l)).ToList();
+        check(news.Length > 0 && missing.Count == 0, "NOVIDADES: toda linha da Próxima versão traduzida no TrNews.cs" + string.Concat(missing.Select(m => "\n  sem tradução: " + m)));
+        var stale = Tr.NewsKeys.Where(k => !lines.Contains(k)).ToList();
+        check(stale.Count == 0, "TrNews.cs: só linhas que estão no NOVIDADES.md" + string.Concat(stale.Select(m => "\n  não está no NOVIDADES: " + m)));
+        var first = Tr.NewsKeys.First();
+        Tr.Init("en"); var en = Tr.News(first); var other = Tr.News("linha sem tradução");
+        Tr.Init("fa"); var fa = Tr.News(first);
+        Tr.Init("pt");
+        check(en != first && other == "linha sem tradução" && fa != first && fa != en && Tr.News(first) == first, "NOVIDADES no idioma do launcher; sem tradução, em português");
+
         // a ordem arrastada da barra lateral: a da pessoa primeiro; instalado depois entra no fim, na ordem do ranking
         check(SidebarDrag.Apply(["a", "b", "c", "d"], []) is ["a", "b", "c", "d"], "sem arrastar: a ordem do ranking");
         check(SidebarDrag.Apply(["a", "b", "c", "d"], ["c", "a"]) is ["c", "a", "b", "d"], "arrastados primeiro, os outros na ordem do ranking");
