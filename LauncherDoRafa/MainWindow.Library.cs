@@ -326,9 +326,10 @@ public partial class MainWindow
 
     /// <summary>
     /// De que placa é o port: "nvidia", "amd" ou "both". Clancy, Yotikz, Palmline e Kovak rodam também nas Radeon (o
-    /// Kovak ainda em teste nelas): "both", para aparecerem nos filtros NVIDIA e AMD (pedido do Rafa, 16/12).
+    /// Kovak ainda em teste nelas): "both", para aparecerem nos filtros NVIDIA e AMD (pedido do Rafa, 16/12). O VODKA também,
+    /// em teste nas Radeon desde a v0.7.7 (17/12).
     /// </summary>
-    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey => "both", _ => "nvidia" };
+    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey or Larp.VodkaKey => "both", _ => "nvidia" };
 
     /// <summary>O port que a biblioteca destaca para a placa da pessoa: o da marca dela que menos cai (com dados suficientes).</summary>
     private string? RecommendedPort()
@@ -337,7 +338,9 @@ public partial class MainWindow
         if (NoMeshShaders) return OldWolf.Key;
         var mine = SuggestedGpu();
         if (mine is null) return null;
+        // o VODKA e o Kovak nas Radeon ainda são teste: as quedas deles vêm quase todas das NVIDIA, então não são destaque para AMD
         return AllPorts.Where(p => VendorOf(p) == mine || VendorOf(p) == "both")
+            .Where(p => !(mine == "amd" && p is Larp.VodkaKey or Larp.KovakKey))
             .Select(p => (p, h: _portHealth.TryGetValue(p, out var h) ? h : default))
             .Where(x => x.h.Sessions >= 50)
             .OrderBy(x => x.h.Rate).Select(x => x.p).FirstOrDefault();

@@ -41,7 +41,7 @@ public sealed class LarpPort
     /// </summary>
     public bool Dilih { get; init; }
     /// <summary>
-    /// O VODKA (github.com/skuza-oss/vodka): outro fork do larp, só para NVIDIA RTX. O programa é o vodka.exe, na raiz do
+    /// O VODKA (github.com/skuza-oss/vodka): outro fork do larp, feito para NVIDIA RTX (nas Radeon RX 6000 ou mais nova, em teste desde a v0.7.7). O programa é o vodka.exe, na raiz do
     /// pacote (com shader-replace, D3D12, dlss, fsr e streamline ao lado: o backup-vodka.yml junta os runtimes que o
     /// get-runtimes.ps1 deles baixa). Os mesmos comandos do larp; o shader heap do driver é o "vodka.exe nvprofile", como
     /// o launcher deles faz a cada JOGAR. O MFG Unlocker (de terceiros) fica de fora.
