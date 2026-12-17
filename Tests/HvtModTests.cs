@@ -79,6 +79,26 @@ static class HvtModTests
         check(ExtraMods.Complete(menyoo, Larp.SherexKey, mf), "Menyoo 4.3.0: the old layout still installs");
         var badZip = Zip(Path.Combine(root, "Menyoo-DX12-9.9.9-Windows-x64.zip"), "Menyoo-DX12-9.9.9-Windows-x64/", "dxgi.dll");
         Throws(() => ExtraMods.Install(menyoo, Larp.SherexKey, mf, badZip, "v9.9.9"), check, "Menyoo: a package with no config at all is still refused");
+
+        // ---- Modmee 0.37+ (report #235): o zip "Universal" com o editor em payload/editor/plugins, e a payload do VISE fica de fora
+        var modmee = ExtraMods.All.Single(m => m.Id == "modmee");
+        foreach (var (label, prefix) in new[] { ("at the root", ""), ("inside a folder", "Modmee-Universal/") })
+        {
+            var gdir = Path.Combine(root, "game-modmee" + prefix.Length);
+            var vdir = Path.Combine(gdir, "sherex-amd");
+            Directory.CreateDirectory(vdir);
+            File.WriteAllText(Path.Combine(vdir, "vodka.exe"), "x");
+            var gf = ExtraMods.FoldersOf(Larp.SherexKey, gdir)!;
+            ExtraMods.Install(vise, Larp.SherexKey, gf, viseZip, "v0.5.2");
+            var uni = Zip(Path.Combine(root, "ModmeeCharacterEditor-0.38.4-Universal.zip"), prefix,
+                "Install Modmee.exe", "Modmee-source.zip", "payload/files.sha256", "payload/editor/plugins/modmee.asi",
+                "payload/editor/plugins/modmee_core/modmee_core.dll", "payload/editor/plugins/modmee_people.txt", "payload/vise/vise_core.dll");
+            check(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(uni), modmee.Larp.Asset), "Modmee: the Universal zip name matches");
+            ExtraMods.Install(modmee, Larp.SherexKey, gf, uni, "v0.38.4");
+            check(ExtraMods.Complete(modmee, Larp.SherexKey, gf) && File.Exists(Path.Combine(gf.Bin, "plugins", "modmee_people.txt"))
+                  && !File.Exists(Path.Combine(gf.Bin, "Install Modmee.exe")) && !File.Exists(Path.Combine(gf.Bin, "payload", "vise", "vise_core.dll")),
+                  "Modmee 0.37+: the editor from payload/editor/plugins, " + label + "; not the installer or VISE's payload");
+        }
     }
 
     static string Zip(string path, string prefix, params string[] names)
