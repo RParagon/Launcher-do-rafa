@@ -27,6 +27,13 @@ Arquivos em DATA_DIR/videos/<id>.mp4 (o volume /data no Easypanel).
     GET  /videos/arquivo/<id>               o vídeo aprovado (com Range: dá para pular no player)
     GET  /videos/miniatura/<id>             a miniatura (JPEG, feita com o ffmpeg ao receber o vídeo)
     painel (senha): /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0
+                    /api/videos/pacote?id=&qtd=&valor=   cobra um pacote de envios do PC que mandou o vídeo <id>
+
+Pacote de envios (créditos), pedido em 18/12/2026: quem quer mandar vários vídeos paga um valor só (ex.: R$ 80 por 10
+envios). O painel cria o Pix do pacote ligado ao PC do vídeo escolhido; quando o Mercado Pago confirma que aquele Pix
+(com a descrição do pacote e o valor certo) foi pago, o servidor põe os créditos sozinho, uma vez só. Com saldo, o
+/videos/pix desse PC responde "sem_pix" (o launcher já sabe enviar assim) e o envio gasta um crédito em vez do Pix de
+R$ 1; um vídeo recusado devolve o crédito. Continua valendo um vídeo por PC por port e a aprovação no painel.
 """
 
 import base64
@@ -50,6 +57,9 @@ REPLACE_DAYS = float(os.environ.get("VIDEO_REPLACE_DAYS", "0"))
 PIX_ON = os.environ.get("VIDEO_PIX", "1") != "0"
 PRICE = 1.0
 DESCRIPTION = "Video do port - Launcher do Rafa"
+PACK_DESCRIPTION = "Video do port - pacote de envios - Launcher do Rafa"  # começa como o do vídeo: entra nos recebimentos
+PACK_MAX = 50                # envios num pacote
+PACK_WAIT_HOURS = 24         # um Pix de pacote que não caiu nesse tempo deixa de ser conferido (o Pix expira em 30 min)
 PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq"}
 DIR = os.path.join(relatorios.DATA_DIR, "videos")
 UPLOADS_PER_IP_HOUR = 3
@@ -79,6 +89,11 @@ def _db():
     c.execute("""CREATE TABLE IF NOT EXISTS videos (
         id INTEGER PRIMARY KEY AUTOINCREMENT, port TEXT, uid TEXT, pid TEXT UNIQUE, nick TEXT, specs TEXT,
         ts REAL, size INTEGER, status TEXT, decided REAL)""")
+    if "credito" not in {r[1] for r in c.execute("PRAGMA table_info(videos)")}:
+        c.execute("ALTER TABLE videos ADD COLUMN credito INTEGER DEFAULT 0")  # 1 = pago com crédito de pacote
+    c.execute("CREATE TABLE IF NOT EXISTS video_creditos (uid TEXT PRIMARY KEY, saldo INTEGER, comprados INTEGER, ts REAL)")
+    c.execute("""CREATE TABLE IF NOT EXISTS video_pacotes (
+        pid TEXT PRIMARY KEY, uid TEXT, qtd INTEGER, valor REAL, ts REAL, status TEXT, pago REAL, video INTEGER, nick TEXT)""")
     return c
 
 
@@ -151,11 +166,61 @@ def _check(c, port, me):
     return True, "", ""
 
 
+def _settle(me=None):
+    """Confere no Mercado Pago os Pix de pacote que ainda esperam (de um PC, ou todos) e põe os créditos dos pagos. Um
+    pacote só passa de "esperando" para "pago" uma vez (o UPDATE com o status antigo no WHERE), e só aí soma o saldo."""
+    if not doacao.active():
+        return
+    with relatorios._db_lock:
+        c = _db()
+        q = "SELECT pid, uid, qtd, valor, ts FROM video_pacotes WHERE status='esperando'" + (" AND uid=?" if me else "")
+        waiting = [dict(r) for r in c.execute(q, (me,) if me else ())]
+    now = time.time()
+    for p in waiting:
+        r = doacao.payment(p["pid"])
+        paid = bool(r) and r.get("status") == "approved" and str(r.get("description", "")) == PACK_DESCRIPTION \
+            and float(r.get("transaction_amount") or 0) >= p["valor"] - 0.001
+        if paid:
+            doacao._record(r)
+        with relatorios._db_lock:
+            c = _db()
+            if paid:
+                cur = c.execute("UPDATE video_pacotes SET status='pago', pago=? WHERE pid=? AND status='esperando'", (now, p["pid"]))
+                if cur.rowcount == 1:
+                    c.execute("INSERT INTO video_creditos (uid, saldo, comprados, ts) VALUES (?,?,?,?) "
+                              "ON CONFLICT(uid) DO UPDATE SET saldo=saldo+excluded.saldo, comprados=comprados+excluded.comprados, ts=excluded.ts",
+                              (p["uid"], p["qtd"], p["qtd"], now))
+            elif now - p["ts"] > PACK_WAIT_HOURS * 3600 or (r and r.get("status") in ("cancelled", "rejected", "refunded", "charged_back")):
+                c.execute("UPDATE video_pacotes SET status='vencido' WHERE pid=? AND status='esperando'", (p["pid"],))
+            c.commit()
+
+
+def _balance(c, me):
+    """Os créditos de pacote deste PC. Chamar com o lock na mão."""
+    if me is None:
+        return 0
+    r = c.execute("SELECT saldo FROM video_creditos WHERE uid=?", (me,)).fetchone()
+    return max(0, int(r["saldo"])) if r else 0
+
+
+def _credit_mode(c, me, pid):
+    """Este envio vai com crédito? Só com o Pix exigido, sem Pix de vídeo no pedido e com saldo."""
+    return pix_required() and not str(pid or "").isdigit() and _balance(c, me) > 0
+
+
+def _spend(c, me):
+    """Gasta um crédito (dentro da mesma transação do INSERT do vídeo). False = acabou o saldo."""
+    return c.execute("UPDATE video_creditos SET saldo=saldo-1, ts=? WHERE uid=? AND saldo>0", (time.time(), me)).rowcount == 1
+
+
 def listing(port, uid):
     """Os vídeos aprovados do port, se ele aceita envio deste PC agora e o envio deste PC."""
     me = _uid(uid)
+    if me and _waiting(me):
+        _settle(me)
     with relatorios._db_lock:
         c = _db()
+        credits = _balance(c, me)
         rows = c.execute("SELECT id, nick, specs, ts, size FROM videos WHERE port=? AND status='aprovado' ORDER BY ts",
                          (port,)).fetchall()
         ok, why, code = _check(c, port, me)
@@ -167,20 +232,32 @@ def listing(port, uid):
                "pode_em": mine["ts"] + REPLACE_DAYS * 86400}
     return {"videos": [{"id": r["id"], "nick": r["nick"], "specs": json.loads(r["specs"] or "{}"), "ts": r["ts"],
                         "mb": round(r["size"] / 1048576, 1), "thumb": os.path.isfile(_thumb(r["id"]))} for r in rows],
-            "aberto": ok, "motivo": why, "codigo": code, "meu": meu, "pix": pix_required(), "preco": PRICE,
+            "aberto": ok, "motivo": why, "codigo": code, "meu": meu, "pix": pix_required() and credits == 0, "preco": PRICE,
+            "creditos": credits,
             "partes": True, "max_mb": MAX_MB, "max": MAX_APPROVED, "troca_dias": REPLACE_DAYS}
 
 
 def create_pix(port, uid, ip):
     """Confere se pode enviar e cria o Pix de R$ 1."""
     me = _uid(uid)
+    if me and _waiting(me):
+        _settle(me)
     with relatorios._db_lock:
-        ok, why, code = _check(_db(), port, me)
+        c = _db()
+        ok, why, code = _check(c, port, me)
+        credits = _balance(c, me)
     if not ok:
         return 409, {"erro": why, "codigo": code}
     if not pix_required():
         return 200, {"sem_pix": True}
+    if credits > 0:  # pacote pago: o launcher envia sem Pix e o envio gasta um crédito
+        return 200, {"sem_pix": True, "creditos": credits}
     return doacao.create(PRICE, ip, DESCRIPTION)
+
+
+def _waiting(me):
+    with relatorios._db_lock:
+        return _db().execute("SELECT 1 FROM video_pacotes WHERE uid=? AND status='esperando'", (me,)).fetchone() is not None
 
 
 def _paid(pid):
@@ -215,12 +292,13 @@ def upload(port, uid, pid, nick, specs_raw, length, rfile, ip):
         with relatorios._db_lock:
             c = _db()
             ok, why, code = _check(c, port, me)
-            used = pix_required() and c.execute("SELECT 1 FROM videos WHERE pid=?", (str(pid),)).fetchone()
+            credit = _credit_mode(c, me, pid)
+            used = pix_required() and not credit and c.execute("SELECT 1 FROM videos WHERE pid=?", (str(pid),)).fetchone()
         if not ok:
             return 409, {"erro": why, "codigo": code}
         if used:
             return 409, {"erro": "esse Pix já foi usado num envio"}
-        if not _paid(pid):
+        if not credit and not _paid(pid):
             return 402, {"erro": "o Pix de R$ 1 ainda não caiu"}
         os.makedirs(DIR, exist_ok=True)
         tmp = os.path.join(DIR, f"recebendo-{os.getpid()}-{threading.get_ident()}.part")
@@ -244,9 +322,11 @@ def upload(port, uid, pid, nick, specs_raw, length, rfile, ip):
                 _by_ip[ip] = hits + [now]
             with relatorios._db_lock:
                 c = _db()
-                cur = c.execute("INSERT INTO videos (port, uid, pid, nick, specs, ts, size, status) VALUES (?,?,?,?,?,?,?,?)",
-                                (port, me, str(pid) if pix_required() else None, _clean(nick, 24) or "Anônimo",
-                                 json.dumps(_specs(specs_raw), ensure_ascii=False), time.time(), got, "pendente"))
+                if credit and not _spend(c, me):
+                    raise ValueError("os créditos do pacote acabaram")
+                cur = c.execute("INSERT INTO videos (port, uid, pid, nick, specs, ts, size, status, credito) VALUES (?,?,?,?,?,?,?,?,?)",
+                                (port, me, str(pid) if pix_required() and not credit else None, _clean(nick, 24) or "Anônimo",
+                                 json.dumps(_specs(specs_raw), ensure_ascii=False), time.time(), got, "pendente", 1 if credit else 0))
                 vid = cur.lastrowid
                 c.commit()
             os.replace(tmp, _path(vid))
@@ -327,12 +407,13 @@ def upload_part(port, uid, pid, nick, specs_raw, envio, pos, total, length, rfil
             with relatorios._db_lock:
                 c = _db()
                 ok, why, code = _check(c, port, me)
-                used = pix_required() and c.execute("SELECT 1 FROM videos WHERE pid=?", (str(pid),)).fetchone()
+                credit = _credit_mode(c, me, pid)
+                used = pix_required() and not credit and c.execute("SELECT 1 FROM videos WHERE pid=?", (str(pid),)).fetchone()
             if not ok:
                 return 409, {"erro": why, "codigo": code}
             if used:
                 return 409, {"erro": "esse Pix já foi usado num envio"}
-            if not _paid(pid):
+            if not credit and not _paid(pid):
                 return 402, {"erro": "o Pix de R$ 1 ainda não caiu"}
         if pos == 0 and _clean_parts(port, me, envio) >= MAX_OPEN_PARTS:
             return 429, {"erro": "muitos envios agora: tente daqui a pouco"}
@@ -351,9 +432,11 @@ def upload_part(port, uid, pid, nick, specs_raw, envio, pos, total, length, rfil
             return 200, {"pos": pos + length}
         with relatorios._db_lock:
             c = _db()
-            cur = c.execute("INSERT INTO videos (port, uid, pid, nick, specs, ts, size, status) VALUES (?,?,?,?,?,?,?,?)",
-                            (port, me, str(pid) if pix_required() else None, _clean(nick, 24) or "Anônimo",
-                             json.dumps(_specs(specs_raw), ensure_ascii=False), time.time(), total, "pendente"))
+            if credit and not _spend(c, me):
+                return 402, {"erro": "os créditos do pacote acabaram"}
+            cur = c.execute("INSERT INTO videos (port, uid, pid, nick, specs, ts, size, status, credito) VALUES (?,?,?,?,?,?,?,?,?)",
+                            (port, me, str(pid) if pix_required() and not credit else None, _clean(nick, 24) or "Anônimo",
+                             json.dumps(_specs(specs_raw), ensure_ascii=False), time.time(), total, "pendente", 1 if credit else 0))
             vid = cur.lastrowid
             try:
                 os.replace(part, _path(vid))  # antes do commit: sem o arquivo no lugar, o vídeo não entra na lista
@@ -459,15 +542,54 @@ def thumb_of(vid):
 
 def admin_list():
     with relatorios._db_lock:
-        rows = _db().execute("SELECT id, port, uid, nick, specs, ts, size, status, decided FROM videos "
-                             "WHERE status IN ('pendente','aprovado') ORDER BY status='pendente' DESC, ts DESC").fetchall()
+        c = _db()
+        waiting = c.execute("SELECT 1 FROM video_pacotes WHERE status='esperando'").fetchone() is not None
+    if waiting:
+        _settle()
+    with relatorios._db_lock:
+        c = _db()
+        rows = c.execute("SELECT id, port, uid, nick, specs, ts, size, status, decided, credito FROM videos "
+                         "WHERE status IN ('pendente','aprovado') ORDER BY status='pendente' DESC, ts DESC").fetchall()
+        saldo = {r["uid"]: (r["saldo"], r["comprados"]) for r in c.execute("SELECT uid, saldo, comprados FROM video_creditos")}
+        packs = [dict(r) for r in c.execute("SELECT pid, uid, qtd, valor, ts, status, pago, video, nick FROM video_pacotes "
+                                            "ORDER BY ts DESC LIMIT 50")]
     out = []
     for r in rows:
         d = dict(r)
         d["specs"] = json.loads(d["specs"] or "{}")
         d["mb"] = round(d.pop("size") / 1048576, 1)
+        d["creditos"], d["comprados"] = saldo.get(d["uid"], (0, 0))
         out.append(d)
-    return {"videos": out, "max": MAX_APPROVED, "max_pendentes": MAX_PENDING}
+    for p in packs:
+        p["creditos"], p["comprados"] = saldo.get(p["uid"], (0, 0))
+    return {"videos": out, "max": MAX_APPROVED, "max_pendentes": MAX_PENDING, "pacotes": packs,
+            "pacote_ligado": pix_required(), "pacote_max": PACK_MAX}
+
+
+def create_pack(vid, qtd, valor, ip):
+    """Painel: o Pix de um pacote de `qtd` envios por `valor` reais, para o PC que mandou o vídeo `vid`. Os créditos
+    entram quando o Mercado Pago confirmar o pagamento (_settle), não antes."""
+    try:
+        vid, qtd, valor = int(vid), int(qtd), round(float(valor), 2)
+    except (TypeError, ValueError):
+        return 400, {"erro": "id, quantidade ou valor inválido"}
+    if not 1 <= qtd <= PACK_MAX:
+        return 400, {"erro": f"a quantidade vai de 1 a {PACK_MAX}"}
+    if not pix_required():
+        return 503, {"erro": "o Pix do Mercado Pago está desligado: os envios já são de graça"}
+    with relatorios._db_lock:
+        r = _db().execute("SELECT uid, nick FROM videos WHERE id=?", (vid,)).fetchone()
+    if not r or not r["uid"]:
+        return 404, {"erro": "esse vídeo não existe"}
+    code, pix = doacao.create(valor, ip, PACK_DESCRIPTION)
+    if code != 200:
+        return code, pix
+    with relatorios._db_lock:
+        c = _db()
+        c.execute("INSERT INTO video_pacotes (pid, uid, qtd, valor, ts, status, video, nick) VALUES (?,?,?,?,?,?,?,?)",
+                  (pix["id"], r["uid"], qtd, pix["valor"], time.time(), "esperando", vid, r["nick"]))
+        c.commit()
+    return 200, {**pix, "qtd": qtd, "nick": r["nick"]}
 
 
 def decide(vid, approve):
@@ -478,7 +600,7 @@ def decide(vid, approve):
         return 400, {"erro": "id inválido"}
     with relatorios._db_lock:
         c = _db()
-        r = c.execute("SELECT port, uid, status FROM videos WHERE id=?", (vid,)).fetchone()
+        r = c.execute("SELECT port, uid, status, credito FROM videos WHERE id=?", (vid,)).fetchone()
         if not r or r["status"] != "pendente":
             return 404, {"erro": "esse vídeo não está esperando aprovação"}
         gone = []
@@ -494,6 +616,8 @@ def decide(vid, approve):
             c.execute("UPDATE videos SET status='aprovado', decided=? WHERE id=?", (time.time(), vid))
         else:
             c.execute("UPDATE videos SET status='recusado', decided=? WHERE id=?", (time.time(), vid))
+            if r["credito"]:  # pago com crédito de pacote: o crédito volta
+                c.execute("UPDATE video_creditos SET saldo=saldo+1, ts=? WHERE uid=?", (time.time(), r["uid"]))
             gone.append(vid)
         c.commit()
     for g in gone:

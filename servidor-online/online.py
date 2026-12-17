@@ -37,6 +37,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET /doar/paypal/volta · /doar/paypal/cancelou   o PayPal antigo (paypal.py); o POST /doar/paypal responde 410 desde 14/12/2026
     GET  /videos?port=&uid= · POST /videos/pix · POST /videos/enviar · GET /videos/arquivo/<id>   vídeos dos ports (videos.py)
     GET  /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0 · /api/videos/remover?id= (senha)
+    GET  /api/videos/pacote?id=&qtd=&valor=   cobra um pacote de envios de vídeo do PC do vídeo <id> (senha)
     GET  /api/mural · /api/mural/ocultar?pid=&oculto=1|0 (senha)          moderar o mural
     GET  /ranking/jogadores?dias=7|30|0&pc= · POST /ranking/apelido {"pc", "apelido", "mostrar"}   ranking de horas (jogadores.py)
     GET  /api/ranking?dias= · /api/ranking/ocultar?id=&oculto=1|0 (senha)  o ranking de jogadores no painel (horas, posição, moderar)
@@ -552,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
         elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
-                          "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover",
+                          "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover", "/api/videos/pacote",
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
                           "/api/reportes/apagar", "/api/reportes/bloquear", "/api/reportes/liberar", "/api/whiplash",
@@ -733,6 +734,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(code, obj)
         elif path == "/api/videos/remover":
             code, obj = videos.remove(q.get("id", [""])[0])
+            self.reply(code, obj)
+        elif path == "/api/videos/pacote":
+            code, obj = videos.create_pack(q.get("id", [""])[0], q.get("qtd", ["10"])[0], q.get("valor", ["80"])[0], self.client_ip())
             self.reply(code, obj)
         elif path == "/api/extras":
             self.reply(200, extras.admin_state())
