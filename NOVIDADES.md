@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.27 · 17/12/2026
+
 - Ports novos: Larp More Better (o larp-frontier da equipe larp-more-better, para NVIDIA e AMD, com DLSS, FSR, XeSS e a geração de quadros deles; o pacote, que eles publicam em partes, chega inteiro e conferido) e Kelvaroq, do fablinoo (um motor feito sobre o larp, para NVIDIA RTX 20, Radeon RX 6000, Intel Arc ou mais novas; ajustes no F10 e, nas Radeon, a "indirect guard" desligada para não perder fps). Os dois instalam dos backups do launcher.
 - VODKA nas placas AMD: ele roda nas Radeon RX 6000 ou mais nova, em teste desde a v0.7.7, e agora aparece também no filtro AMD da Biblioteca. Numa Radeon, o SEU PC ESTÁ PRONTO? avisa que é teste e recomenda começar com o FSR e a geração de quadros desligada (o Sherex AMD continua sendo o VODKA feito para Radeon).
 - O QUE MUDOU e as novidades do SOBRE agora aparecem no idioma do launcher (inglês, espanhol, russo e persa), a partir das versões mais recentes; as mais antigas continuam em português.
