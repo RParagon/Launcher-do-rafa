@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VODKA nas placas AMD: ele roda nas Radeon RX 6000 ou mais nova, em teste desde a v0.7.7, e agora aparece também no filtro AMD da Biblioteca. Numa Radeon, o SEU PC ESTÁ PRONTO? avisa que é teste e recomenda começar com o FSR e a geração de quadros desligada (o Sherex AMD continua sendo o VODKA feito para Radeon).
 - O QUE MUDOU e as novidades do SOBRE agora aparecem no idioma do launcher (inglês, espanhol, russo e persa), a partir das versões mais recentes; as mais antigas continuam em português.
 
 ## v4.5.26 · 17/12/2026

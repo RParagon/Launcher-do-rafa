@@ -80,8 +80,11 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O sixmoon 3 é feito só para placas NVIDIA: nas AMD e Intel ele não abre. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.Sixmoon3Key && GpuInfo.VideoMemory is > 0 and < 9_500_000_000UL)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Placa abaixo do mínimo do port"), Tr.T("O mínimo do sixmoon 3 é uma placa com 10 GB de vídeo. Com menos, o jogo abre, mas costuma travar ou fechar. Um port para placas de 8 GB, como o MiniXS, deve rodar melhor."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        // o VODKA nas Radeon (RX 6000 em diante): em teste desde a v0.7.7 (o aviso das releases dele); nas Intel ninguém conferiu
+        else if (port == Larp.VodkaKey && amdCard && !nvCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port em teste na sua placa"), Tr.T("O VODKA é testado nas NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) ele roda em teste desde a v0.7.7. Comece com o FSR e a geração de quadros desligada. Se cair montando os shaders, o Sherex AMD é o mesmo motor feito para Radeon."), FixAction.ChangePort, Tr.T("TROCAR PARA O SHEREX AMD")));
         else if (port == Larp.VodkaKey && !nvCard)
-            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA é feito e testado só em placas NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA é feito para NVIDIA RTX (e em teste nas Radeon): nas placas Intel ninguém conferiu ainda. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.WhiskeyKey && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Whiskey é o VODKA para NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         // o Project Kovak: testado nas NVIDIA RTX; nas Radeon (RX 6000 em diante) é experimental, e nas Intel ninguém conferiu (runtime.md deles)

@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["VODKA nas placas AMD: ele roda nas Radeon RX 6000 ou mais nova, em teste desde a v0.7.7, e agora aparece também no filtro AMD da Biblioteca. Numa Radeon, o SEU PC ESTÁ PRONTO? avisa que é teste e recomenda começar com o FSR e a geração de quadros desligada (o Sherex AMD continua sendo o VODKA feito para Radeon)."] =
+            ("VODKA on AMD cards: it runs on Radeon RX 6000 or newer, in testing since v0.7.7, and now also shows in the Library's AMD filter. On a Radeon, IS YOUR PC READY? warns that it's in testing and recommends starting with FSR and frame generation off (Sherex AMD is still the VODKA made for Radeon).",
+             "VODKA en tarjetas AMD: funciona en Radeon RX 6000 o más nuevas, en pruebas desde la v0.7.7, y ahora aparece también en el filtro AMD de la Biblioteca. En una Radeon, ¿TU PC ESTÁ LISTA? avisa que está en pruebas y recomienda empezar con FSR y la generación de fotogramas desactivada (Sherex AMD sigue siendo el VODKA hecho para Radeon).",
+             "VODKA на видеокартах AMD: работает на Radeon RX 6000 и новее, в тестовом режиме с v0.7.7, и теперь также виден в фильтре AMD в Библиотеке. На Radeon проверка «ВАШ ПК ГОТОВ?» предупреждает, что это тест, и советует начать с FSR и выключенной генерацией кадров (Sherex AMD по-прежнему — VODKA, сделанный для Radeon)."),
         ["O QUE MUDOU e as novidades do SOBRE agora aparecem no idioma do launcher (inglês, espanhol, russo e persa), a partir das versões mais recentes; as mais antigas continuam em português."] =
             ("WHAT CHANGED and the news in ABOUT now show in the launcher's language (English, Spanish, Russian and Persian), starting with the most recent versions; older ones stay in Portuguese.",
              "QUÉ CAMBIÓ y las novedades de ACERCA DE ahora aparecen en el idioma del launcher (inglés, español, ruso y persa), a partir de las versiones más recientes; las más antiguas siguen en portugués.",
@@ -110,6 +114,8 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["VODKA nas placas AMD: ele roda nas Radeon RX 6000 ou mais nova, em teste desde a v0.7.7, e agora aparece também no filtro AMD da Biblioteca. Numa Radeon, o SEU PC ESTÁ PRONTO? avisa que é teste e recomenda começar com o FSR e a geração de quadros desligada (o Sherex AMD continua sendo o VODKA feito para Radeon)."] =
+            "VODKA روی کارت‌های AMD: روی Radeon RX 6000 یا جدیدتر اجرا می‌شود، از v0.7.7 به‌صورت آزمایشی، و حالا در فیلتر AMD کتابخانه هم دیده می‌شود. روی Radeon، «کامپیوتر شما آماده است؟» هشدار می‌دهد که آزمایشی است و پیشنهاد می‌کند با FSR و تولید فریم خاموش شروع کنید (Sherex AMD همچنان همان VODKA ساخته‌شده برای Radeon است).",
         ["O QUE MUDOU e as novidades do SOBRE agora aparecem no idioma do launcher (inglês, espanhol, russo e persa), a partir das versões mais recentes; as mais antigas continuam em português."] =
             "«چه چیزی تغییر کرد» و خبرهای بخش «درباره» حالا به زبان لانچر نمایش داده می‌شوند (انگلیسی، اسپانیایی، روسی و فارسی)، از جدیدترین نسخه‌ها؛ نسخه‌های قدیمی‌تر به پرتغالی می‌مانند.",
         ["VODKA, Sherex e os outros ports do motor do VODKA não caem mais ao abrir quando a geração de quadros da Intel XeSS foi escolhida no F10 num port que não traz os arquivos dela (o Sherex AMD, por exemplo): o JOGAR usa a geração de quadros da FSR 2× no lugar."] =
