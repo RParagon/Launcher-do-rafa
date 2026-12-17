@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Depois de se atualizar, o launcher não deixa mais o "LauncherDoRafa.exe.old" na pasta: a cópia antiga fica escondida e é apagada logo que a versão antiga termina de fechar (antes ficava até a próxima vez que o launcher abria).
 - Modmee Character Editor (MODS): instalar e atualizar voltou a funcionar com o pacote novo do autor (desde a 0.37 ele vem com o instalador próprio); antes o launcher dizia que o pacote tinha mudado de formato e não instalava nada.
 
 ## v4.5.27 · 17/12/2026
