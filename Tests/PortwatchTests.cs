@@ -410,6 +410,22 @@ static class PortwatchTests
         FrameGenCard.Gpu = gpuBefore;
         check(lv30["LARP_FRAME_GENERATOR"] == "fsr" && lv30["LARP_FRAME_GENERATION"] == "2x" && lv40["LARP_FRAME_GENERATOR"] == "dlss" && lv40["LARP_FRAME_GENERATION"] == "2x",
             "larp/VODKA: DLSS frame generation becomes FSR 2x on an RTX 30 and 2x on an RTX 40");
+        var xessDir = Path.Combine(Path.GetTempPath(), "xess-fg-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(xessDir, "xess"));
+        File.WriteAllText(Path.Combine(xessDir, "xess", "libxess_fg.dll"), "");
+        var onlyFg = LarpPort.XessFgFiles(xessDir);
+        File.WriteAllText(Path.Combine(xessDir, "xess", "libxell.dll"), "");
+        var both = LarpPort.XessFgFiles(xessDir);
+        Directory.Delete(xessDir, true);
+        check(LarpPort.AsksXessFg("\uFEFF[picture]\r\nframe_generation = 2x\r\nframe_generator = xess\r\n")
+              && LarpPort.AsksXessFg("frame_generator=XeSS ; F10\nframe_generation=3x")
+              && !LarpPort.AsksXessFg("frame_generator = xess\nframe_generation = off")
+              && !LarpPort.AsksXessFg("frame_generator = fsr\nframe_generation = 2x")
+              && !LarpPort.AsksXessFg("; frame_generator = xess\nframe_generation = 2x")
+              && !LarpPort.AsksXessFg("frame_generator = xess\nframe_generation = 2x\nframe_generator = fsr")
+              && !LarpPort.AsksXessFg("") && !LarpPort.AsksXessFg(null)
+              && !onlyFg && both && !LarpPort.XessFgFiles(xessDir),
+            "VODKA engine: the F10 XeSS frame generation is spotted, and the port needs both xess DLLs (report #218)");
         var li = Larp.IcePort.PlayInfo(vexe, game, new Dictionary<string, string>(all) { ["LP_FRAMEGEN"] = "fsr 2x", ["LP_MOUSE"] = "direct" }).Environment;
         check(li["LARP_RESOLUTION"] == "2560x1440" && li["LARP_FSR_VERSION"] == "3" && li["LARP_FRAME_GENERATOR"] == "fsr" && li["LARP_EVEN_PACING"] == "1" && li["LARP_LANGUAGE"] == "pt-BR" && li["LARP_MNK"] == "1"
               && !li.Keys.Any(k => k is "LARP_MOUSE_CAMERA" or "LARP_WEATHER_FIX" or "LARP_REFLEX" or "LARP_DS_TRIGGERS"), "larp iceboerg: the opening options its larp.exe reads");

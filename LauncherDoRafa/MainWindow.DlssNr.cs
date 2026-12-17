@@ -9,25 +9,6 @@ namespace LauncherDoRafa;
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>O settings.ini do VODKA: o mais novo das pastas de título em data, ou o 7952987A (como o launcher dele).</summary>
-    private static string VodkaSettingsIni(LarpPort lp)
-    {
-        try
-        {
-            if (Directory.Exists(lp.DataDir))
-            {
-                var found = Directory.GetDirectories(lp.DataDir)
-                    .Select(d => Path.Combine(d, "settings.ini"))
-                    .Where(File.Exists)
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .FirstOrDefault();
-                if (found is not null) return found;
-            }
-        }
-        catch { /* sem ler a pasta: a do launcher deles */ }
-        return Path.Combine(lp.DataDir, "7952987A", "settings.ini");
-    }
-
     /// <summary>O settings.ini diz "neural_rendering = on" (ligado no F10)?</summary>
     private static bool NrOnInIni(string text) =>
         text.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).LastOrDefault(l =>
@@ -39,7 +20,7 @@ public partial class MainWindow
         var iniOn = false;
         try
         {
-            var ini = VodkaSettingsIni(lp);
+            var ini = lp.SettingsIniPath();
             var now = File.Exists(ini) ? await File.ReadAllTextAsync(ini) : "";
             var next = DlssNr.VodkaIni(now, o);
             if (next != now)
