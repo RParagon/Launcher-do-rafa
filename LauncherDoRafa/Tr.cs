@@ -3554,6 +3554,7 @@ public static partial class Tr
         ["{0} adicionado à Steam. Abra a Steam: ele aparece na biblioteca (dá para usar no Big Picture e com o controle)."] = ("{0} added to Steam. Open Steam: it shows up in your library (works in Big Picture and with a controller).", "{0} añadido a Steam. Abre Steam: aparece en la biblioteca (sirve en Big Picture y con mando).", "{0} добавлен в Steam. Откройте Steam: он появится в библиотеке (работает в Big Picture и с геймпадом)."),
         ["O {0} já estava na Steam."] = ("{0} was already on Steam.", "{0} ya estaba en Steam.", "{0} уже есть в Steam."),
         ["Não deu para adicionar à Steam: {0}"] = ("Couldn't add to Steam: {0}", "No se pudo añadir a Steam: {0}", "Не удалось добавить в Steam: {0}"),
+        ["VOLTAR PARA A VERSÃO DE ANTES"] = ("GO BACK TO THE PREVIOUS VERSION", "VOLVER A LA VERSIÓN ANTERIOR", "ВЕРНУТЬ ПРЕДЫДУЩУЮ ВЕРСИЮ"),
         // o Palmline
         ["F1: configurações"] = ("F1: settings", "F1: configuración", "F1: настройки"),
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = ("The game is open. Palmline's settings are in the game: press F1. To open it again, close the game first.", "El juego está abierto. Los ajustes de Palmline están en el juego: pulsa F1. Para abrirlo de nuevo, cierra el juego primero.", "Игра открыта. Настройки Palmline находятся в игре: нажмите F1. Чтобы открыть снова, сначала закройте игру."),

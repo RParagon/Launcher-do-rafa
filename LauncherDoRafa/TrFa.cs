@@ -3101,6 +3101,7 @@ public static partial class Tr
         ["{0} adicionado à Steam. Abra a Steam: ele aparece na biblioteca (dá para usar no Big Picture e com o controle)."] = "{0} به Steam افزوده شد. Steam را باز کنید: در کتابخانه دیده می‌شود (در Big Picture و با دسته کار می‌کند).",
         ["O {0} já estava na Steam."] = "{0} از قبل در Steam بود.",
         ["Não deu para adicionar à Steam: {0}"] = "افزودن به Steam ممکن نشد: {0}",
+        ["VOLTAR PARA A VERSÃO DE ANTES"] = "بازگشت به نسخه قبلی",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",

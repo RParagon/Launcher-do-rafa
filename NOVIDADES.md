@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- O aviso "O JOGO FECHOU" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher.
 - Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca).
 - O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado).
 - Quando o jogo fecha sozinho, o aviso tem o botão "Abrir uma vez sem os mods": para saber se a queda é de um mod.

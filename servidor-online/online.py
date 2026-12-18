@@ -80,6 +80,7 @@ import coop
 import doacao
 import espelho
 import extras
+import regras
 import geo
 import ia
 import jogadores
@@ -548,13 +549,15 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, votos.board(parse_qs(url.query).get("pc", [""])[0][:64]))
         elif url.path == "/extras":
             self.reply(200, extras.public_list())
+        elif url.path == "/regras-queda":
+            self.reply(200, regras.public())
         elif url.path == "/reportes/meus":
             self.reply(200, reportes.mine(parse_qs(url.query).get("uid", [""])[0]))
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
         elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
                           "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover", "/api/videos/pacote", "/api/videos/pacote/liberar",
-                          "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
+                          "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar", "/api/regras",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
                           "/api/reportes/apagar", "/api/reportes/bloquear", "/api/reportes/liberar", "/api/whiplash",
                           "/api/testes", "/api/testes/lista", "/api/ia", "/api/site", "/api/ranking", "/api/ranking/ocultar"):
@@ -790,6 +793,9 @@ class Handler(BaseHTTPRequestHandler):
                          else reportes.block(rid, q.get("on", ["1"])[0] == "1", q.get("motivo", [""])[0]) if path.endswith("bloquear")
                          else reportes.delete(rid))
             self.reply(code, obj)
+        elif path == "/api/regras":
+            code, obj = regras.admin_list()
+            self.reply(code, obj)
         elif path == "/api/extras/remover":
             code, obj = extras.remove(q.get("caminho", [""])[0])
             self.reply(code, obj)
@@ -991,6 +997,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(400, {"erro": "pedido inválido"})
                 return
             code, obj = whiplash.build(data)
+            self.reply(code, obj)
+            return
+        if path == "/api/regras/salvar":
+            if not self.authed(parse_qs(urlparse(self.path).query)):
+                self.close_connection = True
+                self.reply(403, {"erro": "senha errada"})
+                return
+            data = self.read_json(256_000)
+            if data is None:
+                self.reply(400, {"erro": "pedido inválido"})
+                return
+            code, obj = regras.save(data)
             self.reply(code, obj)
             return
         if path == "/api/reportes/responder":

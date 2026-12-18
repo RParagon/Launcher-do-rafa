@@ -714,6 +714,9 @@ public partial class MainWindow : Window
         _ = LoadPortHealthAsync(); // a bolinha de saúde de cada port e a etiqueta da página
         _ = LoadPortOriginsAsync(); // os ports cujo repositório oficial saiu do ar (só pelo backup)
         _ = SyncServerExtrasAsync(); // os extras publicados pelo painel (em segundo plano)
+        // as regras de queda do painel (CrashRules): a causa nova vista nos reports chega sem lançar versão
+        CrashRules.PortOf = () => PortKey;
+        if (!PreviewMode) _ = Task.Run(() => CrashRules.RefreshAsync(_cfg, _cts.Token));
         await CheckAndUpdateAsync();
         if (_settings.PendingTip.Length > 0)
         {

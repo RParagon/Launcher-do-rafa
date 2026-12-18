@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] =
+            ("The \"THE GAME CLOSED\" warning learns new crash causes straight from the server, without updating the launcher.",
+             "El aviso \"EL JUEGO SE CERRÓ\" aprende causas nuevas de cierre directo del servidor, sin actualizar el launcher.",
+             "Предупреждение \"ИГРА ЗАКРЫЛАСЬ\" узнаёт новые причины вылетов прямо с сервера, без обновления лаунчера."),
         ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] =
             ("Laptops with two graphics cards: the launcher makes the game use the dedicated card (not the much weaker integrated one).",
              "Portátiles con dos tarjetas gráficas: el launcher hace que el juego use la dedicada (y no la integrada, mucho más débil).",
@@ -178,6 +182,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] = "هشدار \"بازی بسته شد\" دلایل تازه بسته شدن را مستقیم از سرور یاد می‌گیرد، بدون نیاز به به‌روزرسانی لانچر.",
         ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] = "لپ‌تاپ با دو کارت گرافیک: لانچر کاری می‌کند که بازی از کارت مجزا استفاده کند (نه کارت داخلی که خیلی ضعیف‌تر است).",
         ["O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado)."] = "آیا رایانه شما آماده است؟ چیزهای بیشتری را بررسی می‌کند: RAM کمتر از سرعت خودش (XMP/EXPO خاموش)، ضبط پس‌زمینه Xbox Game Bar، حالت صرفه‌جویی انرژی یا کار با باتری، بازی روی هارد دیسک و برنامه‌های مزاحم (دسته، اوورلی و والپیپر متحرک).",
         ["Quando o jogo fecha sozinho, o aviso tem o botão \"Abrir uma vez sem os mods\": para saber se a queda é de um mod."] = "وقتی بازی خودش بسته می‌شود، هشدار دکمه \"یک بار بدون مادها باز کن\" را دارد: تا بفهمید آیا یک ماد باعث بسته شدن است.",

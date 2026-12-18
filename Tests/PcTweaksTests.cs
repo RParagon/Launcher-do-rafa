@@ -153,3 +153,34 @@ static class PlayLinkTests
         check(PlayLink.AddToSteam("donnie", "Donnie", exe, [bad]) == 0 && File.ReadAllBytes(bad).Length == 3, "steam: formato estranho fica intocado");
     }
 }
+
+/// <summary>As regras de queda do painel (CrashRules): o formato do servidor, a ordem antes das de dentro e o port.</summary>
+static class CrashRulesTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        const string json = """
+        {"versao": 3, "regras": [
+          {"codigo": "falta_vcredist", "frases": ["vcruntime140.dll", "was not found"], "ports": ["vodka"], "conselho_pt": "Falta o Visual C++ da Microsoft: instale o pacote x64.", "conselho_en": "", "correcao": "Reinstall", "botao_pt": "", "botao_en": "", "port_alvo": ""},
+          {"codigo": "troca", "frases": ["no d3d12 enhanced barriers"], "ports": [], "conselho_pt": "Conselho novo do painel para as RX 580.", "conselho_en": "New advice.", "correcao": "ChangePort", "botao_pt": "IR PARA O OLD WOLF", "botao_en": "", "port_alvo": "oldwolf"},
+          {"codigo": "vazia", "frases": ["abc"], "ports": [], "conselho_pt": "Frase curta demais: não entra.", "correcao": ""},
+          {"codigo": "perigosa", "frases": ["algum erro"], "ports": [], "conselho_pt": "Correção que o painel não pode pedir.", "correcao": "SkipSaveBackup"}
+        ]}
+        """;
+        var rules = CrashRules.Parse(json);
+        check(rules is { Count: 3 }, "regras: a de frase curta fica fora");
+        check(rules?[2].Fix == FixAction.None, "regras: correção fora da lista vira sem botão");
+        check(CrashRules.Parse("{\"x\":1}") is null && CrashRules.Parse("não é json") is null, "regras: formato estranho = fica a de antes");
+        CrashRules.Set(rules!);
+        var hit = CrashRules.Match("The code execution cannot proceed because VCRUNTIME140.dll was not found.", "vodka");
+        check(hit is { Code: "painel_falta_vcredist", Fix: FixAction.Reinstall } && hit.FixLabel == CrashRules.DefaultLabel(FixAction.Reinstall), "regras: pega no port certo, com o botão padrão");
+        check(CrashRules.Match("VCRUNTIME140.dll was not found", "larp") is null, "regras: outro port, não pega");
+        check(CrashRules.Match("VCRUNTIME140.dll", "vodka") is null, "regras: precisa de todas as frases");
+        CrashRules.PortOf = () => "sherex";
+        var over = ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers");
+        check(over is { Code: "painel_troca", PortTarget: "oldwolf", FixLabel: "IR PARA O OLD WOLF" }, "regras: a do painel vale antes da de dentro");
+        CrashRules.Set([]);
+        CrashRules.PortOf = () => "";
+        check(ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers")?.Code == "placa_sem_barreiras", "regras: sem painel, a de dentro");
+    }
+}
