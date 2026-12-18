@@ -421,3 +421,20 @@ static class OptiScalerTests
         check(libs.SequenceEqual([@"C:\Steam", @"D:\SteamLibrary"]), "geração de quadros: as bibliotecas da Steam");
     }
 }
+
+static class FirstRunTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // Rafa, 18/12: a primeira abertura caía no VIctory NVIDIA (port antigo)
+        check(MainWindow.FirstRunPort("nvidia") == Donnie.Key && MainWindow.FirstRunPort("amd") == Donnie.AmdKey && MainWindow.FirstRunPort(null) == Donnie.Key,
+              "primeira abertura: o Donnie da marca da placa");
+        check(MainWindow.FirstRunTarget([], Larp.VodkaKey) == Larp.VodkaKey, "primeira abertura: sem escolher nada, vai para o recomendado");
+        check(MainWindow.FirstRunTarget([Larp.ClancyKey, Larp.VodkaKey], Larp.VodkaKey) == Larp.VodkaKey, "primeira abertura: o recomendado, se marcado");
+        check(MainWindow.FirstRunTarget([Larp.ClancyKey], Larp.VodkaKey) == Larp.ClancyKey, "primeira abertura: senão, o primeiro marcado");
+        check(MainWindow.FirstRunTarget([], null) is null, "primeira abertura: sem dados nem escolha, fica no Donnie");
+        var now = new DateTime(2026, 12, 18, 20, 0, 0);
+        check(MainWindow.ReopenedSoon(now.AddMinutes(-2), now) && !MainWindow.ReopenedSoon(now.AddMinutes(-11), now)
+              && !MainWindow.ReopenedSoon(default, now) && !MainWindow.ReopenedSoon(now.AddMinutes(5), now), "abertura: não repete ao reabrir logo");
+    }
+}

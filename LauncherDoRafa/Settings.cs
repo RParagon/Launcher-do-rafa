@@ -260,6 +260,8 @@ public sealed class Settings
     public bool PortsPicked { get; set; }
     /// <summary>O port do momento (o mais jogado agora para a placa da pessoa), para a abertura de quem ainda não instalou nada.</summary>
     public string MomentPort { get; set; } = "";
+    /// <summary>Quando o launcher fechou pela última vez (reaberto logo depois, ele não mostra a abertura de novo).</summary>
+    public DateTime LastClosedAt { get; set; }
     /// <summary>Os ports marcados nessa escolha: ficam no menu lateral mesmo sem instalar.</summary>
     public List<string> WantedPorts { get; set; } = new();
     /// <summary>VIctory AMD: a v3.1.10/v3.1.11 já pôs uma vez Qualidade e detalhe Alto (a "imagem de antes", desfeita).</summary>

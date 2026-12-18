@@ -174,7 +174,18 @@ public partial class MainWindow
                 if (!_settings.WantedPorts.Contains(port)) _settings.WantedPorts.Add(port);
         _settings.Save();
         ApplySidebarVendor();
+        // primeira abertura, nada instalado: a tela já abre no port que funciona para a placa (não no da abertura)
+        if (!AnyPortInstalled && FirstRunTarget(save ? PickPortsOffered(true).Where(_pickChosen.Contains).ToList() : [], RecommendedPort()) is { } target
+            && target != _settings.Gpu)
+            _ = SwitchVendorAsync(target);
     }
+
+    /// <summary>
+    /// Para onde a primeira abertura vai depois da escolha: o recomendado para a placa (o que menos cai, com dados), se a
+    /// pessoa marcou ele ou não marcou nenhum; senão, o primeiro que ela marcou. null = fica onde está (o Donnie).
+    /// </summary>
+    public static string? FirstRunTarget(IReadOnlyList<string> chosen, string? recommended) =>
+        recommended is not null && (chosen.Count == 0 || chosen.Contains(recommended)) ? recommended : chosen.FirstOrDefault();
 
     /// <summary>Tira o port do menu lateral (ele continua na Biblioteca). Só para os marcados que não estão instalados.</summary>
     private void Unwant(string port)
