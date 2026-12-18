@@ -437,6 +437,7 @@ public partial class MainWindow : Window
             SavesNote.Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF"));
             SavesNote.Text = SavesImportChoice.IsVisible ? T("De onde vem o save? Um .zip que mandaram, ou a pasta do save de outro PC ou launcher (pode ser a pasta \"data\" inteira: o launcher acha o save dentro).") : "";
         };
+        SavesXboxBtn.Click += async (_, _) => await XboxSyncAsync();
         SavesImportZipBtn.Click += async (_, _) => await ImportSaveAsync(fromZip: true);
         SavesImportDirBtn.Click += async (_, _) => await ImportSaveAsync(fromZip: false);
         SavesSourceBtn.Click += async (_, _) => await PickSaveFolderAsync(source: true);
