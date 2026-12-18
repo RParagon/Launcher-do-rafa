@@ -29,11 +29,33 @@ public sealed class SelfUpdater(Config cfg)
     private static string? ExePath => Environment.ProcessPath;
     private static string OldPath(string exe) => exe + ".old";
 
-    /// <summary>Apaga o .old deixado por uma atualização anterior.</summary>
+    /// <summary>
+    /// Apaga o .old deixado por uma atualização. A versão nova abre enquanto a antiga ainda está fechando (o .old ainda
+    /// em uso), então a primeira tentativa costuma falhar: tenta de novo em segundo plano por até um minuto. Antes ele só
+    /// tentava na abertura, e o "LauncherDoRafa.exe.old" ficava na pasta até a abertura seguinte (Discord, 17/12/2026).
+    /// </summary>
     public static void CleanupOld()
     {
         if (ExePath is not { } exe) return;
-        try { if (File.Exists(OldPath(exe))) File.Delete(OldPath(exe)); } catch { /* ainda em uso: fica pra próxima */ }
+        _ = Task.Run(async () =>
+        {
+            for (var i = 0; i < 30; i++)
+            {
+                if (TryDelete(OldPath(exe))) return;
+                await Task.Delay(2000);
+            }
+        });
+    }
+
+    /// <summary>Apaga o arquivo; true se ele não existe mais.</summary>
+    public static bool TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+            return !File.Exists(path);
+        }
+        catch { return false; } // ainda em uso: tenta de novo
     }
 
     /// <summary>
@@ -113,8 +135,9 @@ public sealed class SelfUpdater(Config cfg)
             var old = OldPath(exe);
             if (File.Exists(old)) File.Delete(old);
             File.Move(exe, old);
+            try { File.SetAttributes(old, File.GetAttributes(old) | FileAttributes.Hidden); } catch { /* só para não aparecer na pasta */ }
             try { File.Move(tmp, exe); }
-            catch { File.Move(old, exe); throw; } // desfaz: o launcher atual continua funcionando
+            catch { File.Move(old, exe); try { File.SetAttributes(exe, File.GetAttributes(exe) & ~FileAttributes.Hidden); } catch { } throw; } // desfaz: o launcher atual continua funcionando
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = dir });
         }
         finally

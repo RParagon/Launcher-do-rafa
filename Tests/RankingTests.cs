@@ -23,6 +23,9 @@ static class RankingTests
             var exe = System.Text.Encoding.UTF8.GetBytes("o .exe novo");
             var sig = Convert.ToBase64String(ec.SignData(exe, System.Security.Cryptography.HashAlgorithmName.SHA256));
             check(SelfUpdater.SignatureOk(pub, sig + "\n", new MemoryStream(exe)), "assinatura certa confere");
+            var oldFile = Path.Combine(Path.GetTempPath(), "ldr-old-" + Guid.NewGuid().ToString("N") + ".exe.old");
+            File.WriteAllText(oldFile, "x");
+            check(SelfUpdater.TryDelete(oldFile) && !File.Exists(oldFile) && SelfUpdater.TryDelete(oldFile), "o .exe.old sai (e um que já saiu conta como apagado)");
             check(!SelfUpdater.SignatureOk(pub, sig, new MemoryStream(System.Text.Encoding.UTF8.GetBytes("o .exe trocado"))), "arquivo trocado não confere");
             using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
             check(!SelfUpdater.SignatureOk(pub, Convert.ToBase64String(other.SignData(exe, System.Security.Cryptography.HashAlgorithmName.SHA256)), new MemoryStream(exe)), "assinatura de outra chave não confere");
