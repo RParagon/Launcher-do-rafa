@@ -556,6 +556,7 @@ public sealed class LarpPort
         if (V("LP_FP") == "1") e["LARP_FIRST_PERSON"] = "1";
         // o modo de teclado e mouse do próprio motor do VODKA (o truekeys fica de fora: OwnKeyboardMouse); ganha do LARP_MNK=0 do Sherex
         if ((Vodka || Sherex) && V("LP_KBM") == "own") e["LARP_MNK"] = "1";
+        if ((Vodka || Sherex) && Larp.OwnedIds(V("LP_OWNED")) is { Length: > 0 } owned) e["LARP_OWNED"] = owned; // a Ultimate Edition e o Vice City Pack de quem comprou
         if (!Vodka && !Sherex && V("LP_LANG") != "") e["LARP_LANGUAGE"] = V("LP_LANG"); // no VODKA (e no Sherex) o LP_LANG é o idioma do jogo (LARP_GAME_LANGUAGE)
         if (V("LP_OVERLAY") is "mini" or "1") e["LARP_PERF_OVERLAY"] = V("LP_OVERLAY");
         if (V("LP_AUDIO") is "on" or "off") e["LARP_AUDIO_LOCK"] = V("LP_AUDIO") == "on" ? "1" : "0";
@@ -1747,6 +1748,24 @@ public static class Larp
             [("", "truekeys (padrão)"), ("own", "Do próprio jogo (F10 > Controles)")]);
 
     /// <summary>
+    /// Os conteúdos que a pessoa comprou no console (LARP_OWNED, os ids da loja separados por vírgula): o motor do VODKA
+    /// só dá a licença do que estiver ali (xstore.rs do larp). Discord, 18/12: com LARP_OWNED nas variáveis extras, os itens
+    /// da Ultimate Edition e do Vice City Pack apareceram no jogo; a opção poupa o tutorial.
+    /// </summary>
+    public static readonly VictoryOption OwnedContentOption =
+        new("LP_OWNED", "Conteúdos que você comprou", "Para quem tem a Ultimate Edition ou o Vice City Pack na conta do console e não vê os itens no jogo. Escolha o que você tem; os itens aparecem ao carregar o save. Feche o jogo antes de trocar.",
+            [("", "Nenhum (padrão)"), ("all", "Ultimate Edition e Vice City Pack"), ("ultimate", "Só a Ultimate Edition"), ("vicecity", "Só o Vice City Pack")]);
+
+    /// <summary>Os ids da loja de cada escolha do <see cref="OwnedContentOption"/> (vazio = nenhum).</summary>
+    public static string OwnedIds(string choice) => choice switch
+    {
+        "all" => "9PN4LLBR8RCH,9PLVSSH8849X",
+        "ultimate" => "9PN4LLBR8RCH",
+        "vicecity" => "9PLVSSH8849X",
+        _ => "",
+    };
+
+    /// <summary>
     /// Report #171: com o controle de PlayStation que o VODKA não reconhece (ele fica só com o leitor próprio dele, e esse
     /// leitor não abre o controle), o SDL lê o controle. Os gatilhos adaptáveis e a luz podem não funcionar assim.
     /// </summary>
@@ -1764,12 +1783,12 @@ public static class Larp
              [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
          PlayStationSdlOption,
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
-             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption],
+             [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption, OwnedContentOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_NR", "LP_NRSCALE", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
-        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER", "LP_OWNED"])]);
 
     /// <summary>
     /// As LARP_* fixas do JOGAR-sem-launcher.cmd do Sherex AMD (1.15.28), na ordem dele: o FSR 4, o ray tracing em
@@ -1795,7 +1814,7 @@ public static class Larp
     /// o mod menu: o Sherex abre sem mods.
     /// </summary>
     public static readonly VictoryOption[] SherexOptions = Assemble(
-        [.. OpenPool(dlss: false), .. VodkaBase,
+        [.. OpenPool(dlss: false), .. VodkaBase, OwnedContentOption,
          VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do Sherex)"), ("x", "Series X")] },
          VodkaBase.First(o => o.Var == "LP_BUDGET") with
          {
@@ -1809,7 +1828,7 @@ public static class Larp
         ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
-        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_OWNED"])]);
 
     /// <summary>
     /// As do Radeon City: as do Sherex (o mesmo motor de base e o mesmo F10), com o perfil dele, o limite de 30 fps e a
@@ -1838,7 +1857,7 @@ public static class Larp
         ("QUALIDADE", ["LP_RCPROFILE", "LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
-        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_OWNED"])]);
 
     private const ulong GiB = 1UL << 30;
 
@@ -1903,7 +1922,7 @@ public static class Larp
     /// launcher deles (antes ia pela memória da placa, e uma de 16 GB abria no Series X).
     /// </summary>
     public static readonly VictoryOption[] VodkaRdnaOptions = Assemble(
-        [.. OpenPool(dlss: false), .. VodkaBase,
+        [.. OpenPool(dlss: false), .. VodkaBase, OwnedContentOption,
          VodkaBase.First(o => o.Var == "LP_CONSOLE") with { Values = [("", "Series S (padrão do VODKA RDNA)"), ("x", "Series X")] },
          new("LP_FSRVER", "Versão do FSR", "A mais nova usa o FSR 4 onde a placa tem (Radeon RX 9000). O FSR 3.1 é para quando o mais novo dá problema.", [("", "A mais nova (padrão)"), ("3.1", "FSR 3.1")]),
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do FSR ligado. Ocupa 1,5 a 2 GB da placa. Se o driver reiniciar a placa (0x887A0006), deixe desligada.",
@@ -1912,7 +1931,7 @@ public static class Larp
         ("QUALIDADE", ["LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
-        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER", "LP_OWNED"])]);
 
     /// <summary>
     /// As do Project Kovak: as do VODKA (o motor é o mesmo, com os nomes KOVAK_*), com o console no Series S como o launcher
@@ -2045,7 +2064,7 @@ public static class Larp
         ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_PADCURSOR", "LP_FP"]),
-        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER"])]);
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER", "LP_OWNED"])]);
 
     /// <summary>
     /// As opções do Port Gellhorn: as que o launcher dele tem (o console, o tamanho no Series S, a janela, a versão do FSR,

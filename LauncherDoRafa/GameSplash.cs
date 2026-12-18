@@ -404,6 +404,9 @@ public static class GameSplash
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
 
+    /// <summary>O retângulo da janela do jogo agora (a maior visível dos processos); null = não tem.</summary>
+    public static PixelRect? GameRect(IEnumerable<int> pids) => OperatingSystem.IsWindows() ? FindWindow(pids.Select(p => (uint)p).ToHashSet()) : null;
+
     private static PixelRect? FindWindow(HashSet<uint> pids)
     {
         PixelRect? best = null;
@@ -425,7 +428,7 @@ public static class GameSplash
     }
 
     /// <summary>Não pega o foco do jogo, não aparece no Alt+Tab e o clique passa para o jogo.</summary>
-    private static void MakeClickThrough(Window w)
+    internal static void MakeClickThrough(Window w)
     {
         if (!OperatingSystem.IsWindows() || w.TryGetPlatformHandle()?.Handle is not { } hwnd || hwnd == IntPtr.Zero) return;
         try

@@ -9,6 +9,22 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, "Conteúdos que você comprou" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável.
+- OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver.
+- Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR).
+- TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord.
+- Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador.
+- Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher.
+- Depois de uma queda "device removed", o launcher oferece dar mais tempo para a placa (TDR de 10 segundos), com DESFAZER em SEU PC ESTÁ PRONTO?.
+- Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo.
+- Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes.
+- Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes).
+- Depois de uma partida, o launcher diz o que limita seu FPS (placa de vídeo, processador, memória de vídeo cheia, falta de RAM ou engasgos de shader) e oferece a correção num clique.
+- A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações.
+- VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys).
+- Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela.
+- Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado.
+- O aviso "O JOGO FECHOU" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher.
 - Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca).
 - O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado).
 - Quando o jogo fecha sozinho, o aviso tem o botão "Abrir uma vez sem os mods": para saber se a queda é de um mod.

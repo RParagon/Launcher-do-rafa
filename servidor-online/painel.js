@@ -73,6 +73,7 @@ const TABS = {
   versoes: { title: "Versões", group: "DESEMPENHO", port: true },
   reports: { title: "Reports", group: "PROBLEMAS", port: true },
   erros: { title: "Erros", group: "PROBLEMAS", port: true },
+  regras: { title: "Regras de queda", group: "PROBLEMAS" },
   modmenu: { title: "Mod menu", group: "MOD MENU", port: true },
   mural: { title: "Mural da caixinha", group: "COMUNIDADE" },
   ranking: { title: "Ranking de jogadores", group: "COMUNIDADE" },
@@ -239,7 +240,7 @@ function live() {
 let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
 // as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
 const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], ranking: () => [viewRanking(), viewVotos()], videos: () => viewVideos(),
-                   extras: () => viewExtras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
+                   extras: () => viewExtras(), regras: () => viewRegras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
                    site: () => viewSite() };
 
 function render() {
@@ -952,6 +953,98 @@ function viewExtras() {
     }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar os extras." })));
   }
   refresh();
+  return card;
+}
+
+/**
+ * Regras de queda: uma causa nova vista nos reports vira um aviso em todos os launchers na hora, sem lançar versão.
+ * As frases precisam aparecer todas no erro (sem diferença de maiúsculas). O launcher confere estas antes das de dentro.
+ */
+function viewRegras() {
+  const NOMES = { "": "sem botão", VirtualMemory: "ajustar a memória virtual", Antivirus: "abrir o antivírus", Driver: "atualizar o driver",
+    Versions: "escolher outra versão", ChangePort: "trocar de port", SmartAppControl: "abrir a Segurança do Windows", Hags: "abrir o HAGS no Windows",
+    Rollback: "voltar a versão de antes", PresetPerformance: "usar o preset mais leve", Reinstall: "reinstalar o port",
+    CheckGameFiles: "conferir os arquivos do jogo", RepairGameFiles: "corrigir os arquivos do jogo", GameDvr: "desligar a gravação da Game Bar",
+    PowerPlan: "usar o plano Equilibrado" };
+  const card = el("section", { class: "card" }, el("h2", { text: "REGRAS DE QUEDA" }),
+    el("p", { class: "small muted", text: "Uma causa nova descoberta nos reports vira o aviso do \"O JOGO FECHOU\" em todos os launchers na próxima vez que abrirem, sem lançar versão. Cada regra: as frases que aparecem no erro (uma por linha; todas precisam estar lá), os ports em que vale (vazio = todos), o conselho e, se quiser, o botão que corrige. Estas valem antes das que já vêm dentro do launcher." }));
+  const body = el("div", { class: "rep" }, el("p", { class: "small muted", text: "Carregando…" }));
+  card.append(body);
+  let rules = [], fixes = [""], info = "";
+  const input = (r, k, ph, style) => {
+    const i = el("input", { class: "search", type: "text", placeholder: ph, style: style || "flex:1;min-width:180px" });
+    i.value = Array.isArray(r[k]) ? r[k].join(", ") : (r[k] || "");
+    i.addEventListener("input", () => { r[k] = i.value; });
+    return i;
+  };
+  const area = (r, k, ph, join) => {
+    const a = el("textarea", { placeholder: ph });
+    a.value = Array.isArray(r[k]) ? r[k].join(join) : (r[k] || "");
+    a.addEventListener("input", () => { r[k] = a.value; });
+    return a;
+  };
+  const editor = (r, i) => {
+    const sel = el("select", { class: "search", style: "min-width:220px" }, ...fixes.map(f => { const o = el("option", { value: f, text: NOMES[f] || f }); if ((r.correcao || "") === f) o.selected = true; return o; }));
+    const alvo = input(r, "port_alvo", "port para onde trocar (ex.: oldwolf)", "min-width:200px");
+    alvo.style.display = sel.value === "ChangePort" ? "" : "none";
+    sel.addEventListener("change", () => { r.correcao = sel.value; alvo.style.display = sel.value === "ChangePort" ? "" : "none"; });
+    const on = el("input", { type: "checkbox" }); on.checked = r.ativa !== false;
+    on.addEventListener("change", () => { r.ativa = on.checked; });
+    const rm = el("button", { type: "button", class: "copybtn", style: "background:#3a3550", text: "TIRAR" });
+    rm.addEventListener("click", () => { if (confirm(`Tirar a regra ${r.codigo || i + 1}? (só some depois de SALVAR)`)) { rules.splice(i, 1); draw(); } });
+    return el("div", { class: "err-item", style: "padding:12px 0;display:grid;gap:6px" },
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+        el("b", { text: `#${i + 1}` }), input(r, "codigo", "código (ex.: falta_vcredist)", "width:220px"), input(r, "ports", "ports, separados por vírgula (vazio = todos)"),
+        el("label", { class: "small" }, on, " ativa"), rm),
+      area(r, "frases", "Frases do erro, uma por linha (todas precisam aparecer). Ex.: 0xc0000135", "\n"),
+      area(r, "conselho_pt", "O que a pessoa vê e o que fazer (português)", ""),
+      area(r, "conselho_en", "Opcional: o mesmo em inglês (vale para os outros idiomas; sem ele, vai o português)", ""),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, sel, alvo, input(r, "botao_pt", "texto do botão (vazio = o padrão)", "width:220px"), input(r, "botao_en", "botão em inglês (opcional)", "width:200px")),
+      input(r, "nota", "nota só para você (ex.: report #253)"));
+  };
+  const test = el("textarea", { placeholder: "TESTAR: cole aqui o erro ou um pedaço do log e veja qual regra pega" });
+  const testPort = el("input", { class: "search", type: "text", placeholder: "port (opcional)", style: "width:160px" });
+  const testOut = el("div", { class: "small" });
+  const runTest = () => {
+    const t = test.value.toLowerCase(), port = testPort.value.trim().toLowerCase();
+    if (!t.trim()) { testOut.textContent = ""; return; }
+    const list = v => Array.isArray(v) ? v : String(v || "").split(/[\n,]/);
+    const hit = rules.find(r => r.ativa !== false
+      && (!list(r.ports).map(x => x.trim().toLowerCase()).filter(Boolean).length || list(r.ports).map(x => x.trim().toLowerCase()).includes(port))
+      && list(r.frases).map(x => x.trim().toLowerCase()).filter(x => x.length >= 4).every(f => t.includes(f))
+      && list(r.frases).some(x => x.trim().length >= 4));
+    testOut.textContent = hit ? `Pega a regra ${hit.codigo}: ${hit.conselho_pt}` : "Nenhuma regra do painel pega (o launcher usa as de dentro dele).";
+  };
+  test.addEventListener("input", runTest); testPort.addEventListener("input", runTest);
+  const add = el("button", { type: "button", class: "copybtn", style: "background:#3a3550", text: "+ NOVA REGRA" });
+  add.addEventListener("click", () => { rules.push({ codigo: "", frases: [], ports: [], conselho_pt: "", correcao: "", ativa: true }); draw(); });
+  const save = el("button", { type: "button", class: "copybtn", text: "SALVAR E MANDAR PARA OS LAUNCHERS" });
+  const msg = el("div", { class: "small muted" });
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const r = await fetch("/api/regras/salvar", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ regras: rules }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    save.disabled = false;
+    if (!r || !r.ok) { msg.textContent = `Não salvou: ${d.erro || "a conexão caiu"}`; return; }
+    msg.textContent = `Salvo: versão ${d.versao}, ${d.regras} regra(s). Os launchers pegam na próxima vez que abrirem.`;
+    load();
+  });
+  function draw() {
+    document.getElementById("c-regras").textContent = rules.filter(r => r.ativa !== false).length || "";
+    body.replaceChildren(el("p", { class: "small muted", text: info }),
+      ...(rules.length ? rules.map(editor) : [el("p", { class: "small muted", text: "Nenhuma regra ainda. O launcher usa só as de dentro dele." })]),
+      el("div", { style: "display:flex;gap:8px;margin:12px 0" }, add, save), msg,
+      el("h3", { text: "TESTAR", style: "margin-top:18px" }), el("div", { style: "display:flex;gap:8px;margin-bottom:6px" }, testPort), test, testOut);
+    runTest();
+  }
+  function load() {
+    fetch("/api/regras", { credentials: "same-origin", cache: "no-store" }).then(r => r.json()).then(d => {
+      rules = d.regras || []; fixes = d.correcoes || [""];
+      info = d.versao ? `No ar: versão ${d.versao} · ${ago(d.ts)} · até ${d.max} regras.` : "Nada publicado ainda.";
+      draw();
+    }).catch(() => body.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar as regras." })));
+  }
+  load();
   return card;
 }
 

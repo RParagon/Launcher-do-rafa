@@ -6,6 +6,7 @@ using LauncherDoRafa;
 if (args.Contains("--windows-e2e")) Environment.Exit(await WindowsE2E.Run());
 
 var root = Path.Combine(Path.GetTempPath(), "ldr-whiplash-v2-tests-" + Guid.NewGuid().ToString("N"));
+LauncherDoRafa.CrashRules.Set([]); // as regras do painel guardadas neste PC não entram nos testes
 Directory.CreateDirectory(root);
 int passed = 0;
 void Check(bool condition, string message) { if (!condition) throw new Exception(message); passed++; }
@@ -169,6 +170,18 @@ try
     PreloadPauseTests.Run(Check);
     CrashExtrasTests.Run(Path.Combine(root, "crash-extras"), Check);
     PlayLinkTests.Run(Path.Combine(root, "play-link"), Check);
+    CrashRulesTests.Run(Check);
+    DefenderScanTests.Run(Check);
+    QuickFindTests.Run(Check);
+    SessionMeasureTests.Run(Check);
+    FpsLimitTests.Run(Check);
+    MoreAdvancedSaveTests.Run(Check);
+    OtherLaunchersTests.Run(Check);
+    GameGuardTests.Run(Check);
+    AutoTuneTests.Run(Check);
+    BenchmarkTests.Run(Check);
+    FpsOverlayTests.Run(Check);
+    OptiScalerTests.Run(Check);
     await IaTests.Run(Check);
     await CacheDiscoTests.Run(Path.Combine(root, "cache-disco"), Check);
     Console.WriteLine($"PASS: {passed} assertions");

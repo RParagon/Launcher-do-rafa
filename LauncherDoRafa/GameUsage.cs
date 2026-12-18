@@ -15,12 +15,20 @@ public static class GameUsage
 {
     private const double GB = 1024.0 * 1024 * 1024;
     private static readonly object Gate = new();
-    private static double _ramPeak, _commitPeak, _vramPeak;
+    private static double _ramPeak, _commitPeak, _vramPeak, _gpuSum;
+    private static int _gpuSamples;
     private static double _ramFreeMin = double.MaxValue, _commitFreeMin = double.MaxValue;
     private static int _samples, _busy;
     private static DateTime _last, _lastVram;
 
-    public sealed record Result(double? RamGb, double? CommitGb, double? VramGb, double? RamFreeMinGb, double? CommitFreeMinGb, int Samples);
+    public sealed record Result(double? RamGb, double? CommitGb, double? VramGb, double? RamFreeMinGb, double? CommitFreeMinGb, int Samples)
+    {
+        /// <summary>
+        /// Quanto a placa de vídeo trabalhou para o jogo, em média (0 a 100, o "3D" do Gerenciador de Tarefas). Perto de
+        /// 100 = a placa é o limite; bem abaixo = quem segura é o processador. null = não medido.
+        /// </summary>
+        public double? GpuBusy { get; init; }
+    }
 
     /// <summary>Começa uma partida nova.</summary>
     public static void Reset()
@@ -29,7 +37,12 @@ public static class GameUsage
         {
             _ramPeak = _commitPeak = _vramPeak = 0;
             _ramFreeMin = _commitFreeMin = double.MaxValue;
+            _ramFreeLast = _commitFreeLast = double.MaxValue;
+            _vramLast = 0;
+            _gpuLast = -1;
             _samples = 0;
+            _gpuSum = 0;
+            _gpuSamples = 0;
             _last = _lastVram = DateTime.MinValue;
         }
     }
@@ -52,13 +65,32 @@ public static class GameUsage
         });
     }
 
+    private static double _ramFreeLast = double.MaxValue, _commitFreeLast = double.MaxValue, _vramLast, _gpuLast = -1;
+
+    /// <summary>A última memória de vídeo do jogo (GB) e o último uso da placa (0 a 100), para o mostrador; null = não medido.</summary>
+    public static (double? VramGb, double? GpuBusy) LatestGpu()
+    {
+        lock (Gate) return (_vramLast > 0 ? _vramLast / GB : null, _gpuLast >= 0 ? _gpuLast : null);
+    }
+
+    /// <summary>A última leitura (RAM e memória virtual livres no Windows, em GB, e o número dela), para o GameGuard.</summary>
+    public static (double? RamFreeGb, double? CommitFreeGb, int Sample) Latest()
+    {
+        lock (Gate)
+        {
+            static double? Gb(double bytes) => bytes > 0 && bytes < double.MaxValue ? bytes / GB : null;
+            return (Gb(_ramFreeLast), Gb(_commitFreeLast), _samples);
+        }
+    }
+
     /// <summary>O resumo da partida (null onde não deu para medir).</summary>
     public static Result Take()
     {
         lock (Gate)
         {
             static double? Gb(double bytes) => bytes > 0 && bytes < double.MaxValue ? Math.Round(bytes / GB, 2) : null;
-            return new Result(Gb(_ramPeak), Gb(_commitPeak), Gb(_vramPeak), Gb(_ramFreeMin), Gb(_commitFreeMin), _samples);
+            return new Result(Gb(_ramPeak), Gb(_commitPeak), Gb(_vramPeak), Gb(_ramFreeMin), Gb(_commitFreeMin), _samples)
+                { GpuBusy = _gpuSamples >= 3 ? Math.Round(_gpuSum / _gpuSamples, 1) : null };
         }
     }
 
@@ -82,16 +114,21 @@ public static class GameUsage
         double vram = 0;
         if (withVram)
             foreach (var pid in pids) vram += DedicatedVideoMemory(pid);
+        var gpu = GpuBusy(pids);
         lock (Gate)
         {
             _samples++;
             _ramPeak = Math.Max(_ramPeak, ram);
             _commitPeak = Math.Max(_commitPeak, commit);
             _vramPeak = Math.Max(_vramPeak, vram);
+            if (gpu is { } g) { _gpuSum += g; _gpuSamples++; _gpuLast = g; }
+            if (vram > 0) _vramLast = vram;
             if (ok)
             {
                 _ramFreeMin = Math.Min(_ramFreeMin, st.AvailPhys);
                 _commitFreeMin = Math.Min(_commitFreeMin, st.AvailPageFile);
+                _ramFreeLast = st.AvailPhys;
+                _commitFreeLast = st.AvailPageFile;
             }
         }
     }
@@ -128,6 +165,49 @@ public static class GameUsage
         finally { PdhCloseQuery(query); }
     }
 
+    /// <summary>
+    /// O uso do motor 3D da placa pelos processos do jogo, em 1 segundo (o contador "GPU Engine", o mesmo do
+    /// Gerenciador de Tarefas: pid_N_..._engtype_3D, uma instância por motor). null = não deu para ler.
+    /// </summary>
+    private static double? GpuBusy(int[] pids)
+    {
+        if (PdhOpenQueryW(null, IntPtr.Zero, out var query) != 0) return null;
+        try
+        {
+            var counters = new List<IntPtr>();
+            foreach (var pid in pids)
+                if (PdhAddEnglishCounterW(query, $@"\GPU Engine(pid_{pid}_*engtype_3D)\Utilization Percentage", IntPtr.Zero, out var c) == 0)
+                    counters.Add(c);
+            if (counters.Count == 0 || PdhCollectQueryData(query) != 0) return null;
+            Thread.Sleep(1000); // é um contador de taxa: precisa de duas leituras
+            if (PdhCollectQueryData(query) != 0) return null;
+            double total = 0;
+            var any = false;
+            foreach (var counter in counters)
+            {
+                uint size = 0, count = 0;
+                if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, ref size, ref count, IntPtr.Zero) != PDH_MORE_DATA || size == 0) continue;
+                var buf = Marshal.AllocHGlobal((int)size);
+                try
+                {
+                    if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, ref size, ref count, buf) != 0) continue;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var at = buf + i * 24;
+                        if (Marshal.ReadInt32(at, 8) is not (0 or PDH_CSTATUS_NEW_DATA)) continue;
+                        total += BitConverter.Int64BitsToDouble(Marshal.ReadInt64(at, 16));
+                        any = true;
+                    }
+                }
+                finally { Marshal.FreeHGlobal(buf); }
+            }
+            return any ? Math.Clamp(total, 0, 100) : null;
+        }
+        catch { return null; }
+        finally { PdhCloseQuery(query); }
+    }
+
+    private const uint PDH_FMT_DOUBLE = 0x200;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const uint PDH_FMT_LARGE = 0x400;
     private const uint PDH_MORE_DATA = 0x800007D2;

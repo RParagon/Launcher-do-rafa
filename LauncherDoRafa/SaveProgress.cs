@@ -27,6 +27,22 @@ public sealed record SaveProgress(string Slot, string Mission, int Percent, Date
     /// <summary>"Carros da companhia  ·  70%".</summary>
     public string Text => $"{Mission}  ·  {Percent}%";
 
+    /// <summary>A maior porcentagem da história entre os saves da pasta; null = nenhum save do jogo lido.</summary>
+    public static int? MaxPercent(string? dir) => InFolder(dir) is { Count: > 0 } l ? l.Max(p => p.Percent) : null;
+
+    /// <summary>
+    /// Entre os saves dos outros ports, qual está bem mais avançado na história que o deste (pelo menos
+    /// <paramref name="margin"/> pontos; sem save aqui, qualquer um com história): o índice dele, ou null.
+    /// </summary>
+    public static int? MoreAdvanced(int? mine, IReadOnlyList<int?> others, int margin = 5)
+    {
+        int? best = null;
+        for (var i = 0; i < others.Count; i++)
+            if (others[i] is { } p && p > 0 && p >= (mine ?? 0) + (mine is null ? 0 : margin) && (best is null || p > others[best.Value]))
+                best = i;
+        return best;
+    }
+
     /// <summary>Os saves da pasta do port (a que tem "saves" dentro), do mais novo para o mais velho.</summary>
     public static List<SaveProgress> InFolder(string? dir)
     {

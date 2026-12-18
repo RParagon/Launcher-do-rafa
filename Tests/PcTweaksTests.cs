@@ -153,3 +153,271 @@ static class PlayLinkTests
         check(PlayLink.AddToSteam("donnie", "Donnie", exe, [bad]) == 0 && File.ReadAllBytes(bad).Length == 3, "steam: formato estranho fica intocado");
     }
 }
+
+/// <summary>As regras de queda do painel (CrashRules): o formato do servidor, a ordem antes das de dentro e o port.</summary>
+static class CrashRulesTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        const string json = """
+        {"versao": 3, "regras": [
+          {"codigo": "falta_vcredist", "frases": ["vcruntime140.dll", "was not found"], "ports": ["vodka"], "conselho_pt": "Falta o Visual C++ da Microsoft: instale o pacote x64.", "conselho_en": "", "correcao": "Reinstall", "botao_pt": "", "botao_en": "", "port_alvo": ""},
+          {"codigo": "troca", "frases": ["no d3d12 enhanced barriers"], "ports": [], "conselho_pt": "Conselho novo do painel para as RX 580.", "conselho_en": "New advice.", "correcao": "ChangePort", "botao_pt": "IR PARA O OLD WOLF", "botao_en": "", "port_alvo": "oldwolf"},
+          {"codigo": "vazia", "frases": ["abc"], "ports": [], "conselho_pt": "Frase curta demais: não entra.", "correcao": ""},
+          {"codigo": "perigosa", "frases": ["algum erro"], "ports": [], "conselho_pt": "Correção que o painel não pode pedir.", "correcao": "SkipSaveBackup"}
+        ]}
+        """;
+        var rules = CrashRules.Parse(json);
+        check(rules is { Count: 3 }, "regras: a de frase curta fica fora");
+        check(rules?[2].Fix == FixAction.None, "regras: correção fora da lista vira sem botão");
+        check(CrashRules.Parse("{\"x\":1}") is null && CrashRules.Parse("não é json") is null, "regras: formato estranho = fica a de antes");
+        CrashRules.Set(rules!);
+        var hit = CrashRules.Match("The code execution cannot proceed because VCRUNTIME140.dll was not found.", "vodka");
+        check(hit is { Code: "painel_falta_vcredist", Fix: FixAction.Reinstall } && hit.FixLabel == CrashRules.DefaultLabel(FixAction.Reinstall), "regras: pega no port certo, com o botão padrão");
+        check(CrashRules.Match("VCRUNTIME140.dll was not found", "larp") is null, "regras: outro port, não pega");
+        check(CrashRules.Match("VCRUNTIME140.dll", "vodka") is null, "regras: precisa de todas as frases");
+        CrashRules.PortOf = () => "sherex";
+        var over = ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers");
+        check(over is { Code: "painel_troca", PortTarget: "oldwolf", FixLabel: "IR PARA O OLD WOLF" }, "regras: a do painel vale antes da de dentro");
+        CrashRules.Set([]);
+        CrashRules.PortOf = () => "";
+        check(ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers")?.Code == "placa_sem_barreiras", "regras: sem painel, a de dentro");
+    }
+}
+
+/// <summary>O Windows Defender no port instalado (DefenderScan): o que o MpCmdRun responde e o que conferir.</summary>
+static class DefenderScanTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(DefenderScan.Interpret(0, "Scan starting...\nScan finished.").Outcome == DefenderScan.Outcome.Clean, "defender: 0 = limpo");
+        var t = DefenderScan.Interpret(2, "Scan starting...\nScan finished.\nScanning C:\\x found 1 threats.\n\nThreat                  : Trojan:Win32/Wacatac.B!ml\nResources               : 1 total\n");
+        check(t.Outcome == DefenderScan.Outcome.Threat && t.Threat == "Trojan:Win32/Wacatac.B!ml", "defender: 2 = ameaça, com o nome");
+        check(DefenderScan.Interpret(2, "").Outcome == DefenderScan.Outcome.Threat, "defender: ameaça sem nome");
+        check(DefenderScan.Interpret(-2147024893, "CmdTool: Failed with hr = 0x80070003").Outcome == DefenderScan.Outcome.Unavailable, "defender: erro = não conferido");
+        var game = Path.Combine(Path.GetTempPath(), "jogo-defender");
+        check(DefenderScan.TargetOf(game, Path.Combine("vodka", "vodka.exe")) == Path.GetFullPath(Path.Combine(game, "vodka")), "defender: a pasta do port");
+        check(DefenderScan.TargetOf(game, "victory.exe") == Path.GetFullPath(Path.Combine(game, "victory.exe")), "defender: solto na pasta do jogo, só o exe");
+        check(DefenderScan.TargetOf(game, "") is null, "defender: sem exe, nada");
+    }
+}
+
+/// <summary>Ctrl+K (MainWindow.QuickFind): busca sem acento, com todas as palavras, quem começa pelo nome primeiro.</summary>
+static class QuickFindTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(MainWindow.FoldText("Configurações DO Port") == "configuracoes do port", "ctrl+k: sem acento e minúsculo");
+        var items = new[] { ("VODKA RDNA", "port amd"), ("VODKA", "port nvidia"), ("Histórico de partidas", "tela fps"), ("Sherex AMD", "port vodka fork") };
+        var r = MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vod");
+        check(r.Count == 3 && r[0].Item1.StartsWith("VODKA") && r[2].Item1 == "Sherex AMD", "ctrl+k: os que começam pelo nome antes dos que só têm a palavra");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vodka amd").Select(i => i.Item1).SequenceEqual(new[] { "VODKA RDNA", "Sherex AMD" }), "ctrl+k: todas as palavras");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "historico").Single().Item1 == "Histórico de partidas", "ctrl+k: acha sem o acento");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "  ").Count == 4, "ctrl+k: vazio mostra os primeiros");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "zzz").Count == 0, "ctrl+k: nada");
+    }
+}
+
+static class SessionMeasureTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var r = SessionMeasure.Compute([60, 62, 58, 30, 61, 59, 60]);
+        check(r.Median == 60 && r.P1 == 30 && r.Used == 7, "partida: mediana e 1% pior");
+        check(r.Hold == 44, "partida: o menor FPS mantido (duas leituras seguidas)");
+        check(SessionMeasure.Compute([60, 61]).Median is null, "partida: poucas leituras não dão conta");
+        check(SessionMeasure.Compute([60, 62, 64, 66]).Median == 63, "partida: mediana com número par de leituras");
+
+        var a = new Dictionary<string, string> { ["FSR"] = "1", ["SOMBRA"] = "baixa", ["VAZIO"] = "" };
+        var b = new Dictionary<string, string> { ["SOMBRA"] = "baixa", ["FSR"] = "1" };
+        check(SessionMeasure.ConfigKey(a) == SessionMeasure.ConfigKey(b) && SessionMeasure.ConfigKey(a).Length == 12, "partida: chave das configurações não liga para a ordem nem para os vazios");
+        check(SessionMeasure.ConfigKey(a) != SessionMeasure.ConfigKey(new Dictionary<string, string> { ["FSR"] = "0", ["SOMBRA"] = "baixa" }), "partida: configuração diferente, chave diferente");
+        check(SessionMeasure.ConfigKey(null) == "", "partida: sem configurações, chave vazia");
+
+        var t = new DateTime(2026, 12, 1);
+        SessionLog S(int day, double? med, string ver = "1.0", string cfg = "abc", string port = "vodka") =>
+            new() { Port = port, Version = ver, When = t.AddDays(day), Median = med, CfgKey = cfg };
+        var list = new List<SessionLog> { S(0, 50), S(1, 55, cfg: "outra"), S(2, 70, ver: "2.0"), S(3, 40, port: "outro"), S(4, null), S(5, 58) };
+        check(SessionMeasure.VersusPrevious(list, list[^1]) == "+8", "partida: compara com a anterior igual (mesma versão, configurações e port)");
+        check(SessionMeasure.VersusPrevious(list, list[0]) is null, "partida: a primeira não tem com o que comparar");
+        var down = new List<SessionLog> { S(0, 60), S(1, 54.6) };
+        check(SessionMeasure.VersusPrevious(down, down[1]) == "-5", "partida: menos FPS");
+        var same = new List<SessionLog> { S(0, 60), S(1, 60.3) };
+        check(SessionMeasure.VersusPrevious(same, same[1]) == "=", "partida: igual");
+    }
+}
+
+static class FpsLimitTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        FpsLimit.Input I(double? med = 45, double? p1 = 35, double? gpu = 97, double? vram = 5, double? vtot = 8, double? ram = 4, double? commit = 8, bool pre = true) =>
+            new(med, p1, gpu, vram, vtot, ram, commit, pre);
+        check(FpsLimit.Diagnose(I())?.Code == "gpu", "limite: placa no máximo");
+        check(FpsLimit.Diagnose(I(gpu: 55))?.Code == "cpu", "limite: placa folgada = processador");
+        check(FpsLimit.Diagnose(I(gpu: 75)) is null, "limite: no meio, não diz nada");
+        check(FpsLimit.Diagnose(I(med: 90, p1: 70, gpu: 99)) is null, "limite: FPS bom, não reclama da placa");
+        check(FpsLimit.Diagnose(I(vram: 7.8))?.Code == "vram", "limite: memória de vídeo cheia vem antes da placa");
+        check(FpsLimit.Diagnose(I(commit: 0.6, vram: 7.9))?.Code == "ram", "limite: falta de memória vem primeiro");
+        check(FpsLimit.Diagnose(I(med: 80, p1: 20, pre: false)) is { Code: "shaders", Fix: FixAction.ShowPreload }, "limite: engasgos sem pré-compilar");
+        check(FpsLimit.Diagnose(I(med: 80, p1: 20, pre: true))?.Code == "stutter", "limite: engasgos com shaders prontos");
+        check(FpsLimit.Diagnose(I(med: null)) is null, "limite: sem medida, nada");
+        check(FpsLimit.Diagnose(I(gpu: null)) is null, "limite: sem o uso da placa, não chuta");
+        check(FpsLimit.TitleOf("cpu").Length > 0 && FpsLimit.TitleOf("x") == "", "limite: nome curto");
+    }
+}
+
+static class MoreAdvancedSaveTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(SaveProgress.MoreAdvanced(40, [30, 70, 45]) == 1, "save: o mais avançado entre os outros");
+        check(SaveProgress.MoreAdvanced(68, [70, 50]) is null, "save: só 2 pontos a mais não conta");
+        check(SaveProgress.MoreAdvanced(null, [null, 12]) == 1, "save: sem save aqui, qualquer um com história");
+        check(SaveProgress.MoreAdvanced(10, [null, 0]) is null, "save: nenhum com história");
+    }
+}
+
+static class OtherLaunchersTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "outros-launchers-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "larp", "data", "7952987A", "saves"));
+        Directory.CreateDirectory(Path.Combine(root, "profiles", "2", "data", "7952987A", "saves"));
+        Directory.CreateDirectory(Path.Combine(root, "profiles", "3", "data", "7952987A")); // sem saves
+        Directory.CreateDirectory(Path.Combine(root, "larp", "cache-larp", "shaders"));
+        Directory.CreateDirectory(Path.Combine(root, "engines", "vodka", "cache", "shaders"));
+        Directory.CreateDirectory(Path.Combine(root, "larp", "cache")); // sem shaders
+        try
+        {
+            var saves = OtherLaunchers.SaveFolders("Pasttelito", root).Select(f => f.Label).OrderBy(x => x).ToList();
+            check(saves.SequenceEqual(new[] { "Pasttelito", "Pasttelito (perfil 2)" }), "outros launchers: as pastas de save, com o perfil");
+            var caches = OtherLaunchers.LarpCaches("Pasttelito", root);
+            check(caches.Count == 2 && caches.Any(c => c.Path.EndsWith(Path.Combine("vodka", "cache"))) && caches.Any(c => c.Path.EndsWith("cache-larp")), "outros launchers: só as pastas de cache com shaders");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+}
+
+static class GameGuardTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var g = new GameGuard();
+        var t = new DateTime(2026, 12, 18, 20, 0, 0);
+        check(g.Feed(t, 0.4, 3, 1, false) == GameGuard.Alert.None, "guardião: uma leitura baixa só não avisa");
+        check(g.Feed(t.AddSeconds(2), 0.4, 3, 1, false) == GameGuard.Alert.None, "guardião: a mesma leitura não conta duas vezes");
+        check(g.Feed(t.AddSeconds(10), 0.4, 3, 2, false) == GameGuard.Alert.Memory, "guardião: duas leituras seguidas com pouca RAM avisam");
+        check(g.Feed(t.AddSeconds(20), 0.4, 0.5, 3, false) == GameGuard.Alert.None, "guardião: não repete o aviso logo depois");
+        check(g.Feed(t.AddMinutes(11), 0.4, 0.5, 4, false) == GameGuard.Alert.Memory, "guardião: repete depois de 10 minutos");
+        var h = new GameGuard();
+        check(h.Feed(t, 8, 8, 1, true) == GameGuard.Alert.None && h.Feed(t.AddSeconds(4), 8, 8, 1, true) == GameGuard.Alert.None, "guardião: travou há pouco, ainda não");
+        check(h.Feed(t.AddSeconds(9), 8, 8, 1, true) == GameGuard.Alert.Hung, "guardião: sem responder por 8 s avisa");
+        check(h.Feed(t.AddSeconds(11), 8, 8, 1, false) == GameGuard.Alert.None && h.Feed(t.AddSeconds(13), 8, 8, 1, true) == GameGuard.Alert.None, "guardião: voltou a responder, conta de novo");
+
+        var on = Tdr.Commands(Tdr.Delay, Tdr.DdiDelay);
+        check(on.Count == 2 && on[0].Contains("/v TdrDelay /t REG_DWORD /d 10 /f") && on[1].Contains("/v TdrDdiDelay /t REG_DWORD /d 20"), "tdr: os comandos para subir");
+        var undo = Tdr.Commands(null, 5);
+        check(undo[0].StartsWith("delete") && undo[0].Contains("/v TdrDelay") && undo[1].Contains("/d 5"), "tdr: desfazer volta exatamente o que estava");
+        check(Tdr.Raised(10) && Tdr.Raised(60) && !Tdr.Raised(2) && !Tdr.Raised(null), "tdr: já está alto");
+    }
+}
+
+static class AutoTuneTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(AutoTune.Want(45, 35, 97) == AutoTune.Move.Lighter, "ajuste: FPS baixo e placa cheia desce");
+        check(AutoTune.Want(45, 35, 50) == AutoTune.Move.Cpu, "ajuste: FPS baixo e placa folgada é o processador");
+        check(AutoTune.Want(45, 35, 72) == AutoTune.Move.None, "ajuste: no meio, não mexe");
+        check(AutoTune.Want(95, 70, 60) == AutoTune.Move.Heavier, "ajuste: sobrando FPS sobe");
+        check(AutoTune.Want(95, 30, 60) == AutoTune.Move.None, "ajuste: sobrando FPS mas com engasgo, não sobe");
+        var t = new DateTime(2026, 12, 1);
+        SessionLog S(int d, double med, double gpu, string cfg = "k", double min = 30) => new() { Port = "x", When = t.AddDays(d), Minutes = min, Median = med, P1 = med * 0.8, GpuBusy = gpu, CfgKey = cfg, Result = "ok" };
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95), S(1, 44, 96)]) == (2, AutoTune.Move.Lighter), "ajuste: duas partidas pedindo, desce um degrau");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95)]) is null, "ajuste: uma partida só não basta");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95, "a"), S(1, 44, 96, "b")]) is null, "ajuste: configurações diferentes não contam juntas");
+        check(AutoTune.Decide(null, 3, [S(0, 45, 95), S(1, 44, 96)]) is null, "ajuste: personalizado não mexe");
+        check(AutoTune.Decide(2, 3, [S(0, 45, 95), S(1, 44, 96)]) is null, "ajuste: já no mais leve");
+        check(AutoTune.Decide(1, 3, [S(0, 95, 60), S(1, 99, 55)]) == (0, AutoTune.Move.Heavier), "ajuste: sobe um degrau");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 50), S(1, 44, 55)])?.Move == AutoTune.Move.Cpu, "ajuste: processador, só avisa");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95), S(1, 44, 96, min: 4)]) is null, "ajuste: partida curta não conta");
+    }
+}
+
+static class BenchmarkTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(Benchmark.Compute(Enumerable.Repeat(60.0, 10).ToList()) is null, "teste de fps: poucas leituras não valem");
+        var fps = Enumerable.Range(0, 45).Select(i => i == 7 ? 30.0 : 60.0 + i % 3).ToList();
+        var r = Benchmark.Compute(fps)!;
+        check(r.Samples == 45 && r.Worst == 30 && r.Median == 61 && Math.Abs(r.Avg - fps.Average()) < 0.06, "teste de fps: média, mediana e pior");
+        r.Port = "larp"; r.Version = "v1.3.1"; r.Preset = "Equilíbrio"; r.Gpu = "RTX 4070"; r.When = DateTime.Now;
+        var text = Benchmark.DiscordText([r], p => p.ToUpperInvariant());
+        check(text.Contains("```") && text.Contains("LARP v1.3.1 · Equilíbrio") && text.Contains("RTX 4070"), "teste de fps: o texto do Discord");
+    }
+}
+
+static class FpsOverlayTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(FpsOverlay.Text(61.4, 6.12, 92) == $"61 FPS  ·  {6.1.ToString("0.0", Tr.Culture)} GB de vídeo  ·  placa 92%", "mostrador: tudo");
+        check(FpsOverlay.Text(null, null, 50) == "placa 50%" && FpsOverlay.Text(null, null, null) == "", "mostrador: só o que tiver");
+    }
+}
+
+static class OptiScalerTests
+{
+    // um pacote como o da release (OptiScaler.dll, .ini, a dll da AMD, licenses/, o setup e o leia-me), feito para o teste
+    private const string Package7z = "N3q8ryccAATcBqWYMAEAAAAAAAAWAAAAAAAAAOPYLl0BABx4RExMREFUQVtVcHNjYWxlcnNdCmZmeGxpY2JhdADgAe0BB10AAIEzB64P0B3SfJ85EJxxRPOspJXJC+25KlfZUX8eZ8BaNf8S9aExZSjHjGmkXEGijVW50kPichn+fO1oT2Z/h3+EerNIqcyl81FC1pOjySwMxgaDldF3rfQNvt2/5KTHhofYZclYFhADJkzuhR8G1qqANnKYk1qZffXH+C2+xK0xoWHceeRmCMAP4Z7/zvt8o9zat75lOft8gtSVW/ixfWSVdnnta6YXKs8Er5KQufg6tu3kgbj+QyxYk4IRbTPCcPz5IEP2STTN+JHRfXvk0z+81J0KVQUefaNgUigVvDCM41yoGw8ZCpom7b6p/6aJNTM34YAYJbHV2umLltsN76G6eJP9AAAAFwYhAQmBDwAHCwEAASEhARgMge4AAA==";
+
+    public static void Run(Action<bool, string> check)
+    {
+        check(OptiScaler.Supports(Larp.VodkaKey) && OptiScaler.Supports(Larp.ClancyKey) && !OptiScaler.Supports(Larp.WhiskeyKey), "optiscaler: só VODKA e Clancy");
+        check(OptiScaler.IsPackage("Optiscaler_0.9.0-final.7z") && !OptiScaler.IsPackage("Source code.zip") && !OptiScaler.IsPackage("OptiScaler.dll"), "optiscaler: o asset");
+        check(OptiScaler.Dest("OptiScaler.dll") == "dxgi.dll" && OptiScaler.Dest("setup_windows.bat") is null && OptiScaler.Dest("!! README_EXTRACT ALL FILES TO GAME FOLDER !!.txt") is null
+              && OptiScaler.Dest("licenses/LICENSE.txt") == "OptiScaler-licenses/LICENSE.txt" && OptiScaler.Dest("../x.dll") is null && OptiScaler.Dest("D3D12_Optiscaler/D3D12Core.dll") == "D3D12_Optiscaler/D3D12Core.dll",
+              "optiscaler: para onde vai cada arquivo");
+        check(OptiScaler.Plan(["setup_windows.bat", "OptiScaler.ini"]) is null, "optiscaler: sem o OptiScaler.dll não é o pacote");
+
+        var root = Path.Combine(Path.GetTempPath(), "opti-test-" + Guid.NewGuid().ToString("N"));
+        var port = "teste-opti-" + Guid.NewGuid().ToString("N")[..8];
+        var bin = Path.Combine(root, "bin");
+        Directory.CreateDirectory(bin);
+        var pkg = Path.Combine(root, "Optiscaler_test.7z");
+        File.WriteAllBytes(pkg, Convert.FromBase64String(Package7z));
+        try
+        {
+            File.WriteAllText(Path.Combine(bin, "clancy.exe"), "port");
+            File.WriteAllText(Path.Combine(bin, "OptiScaler.ini"), "meu ini");
+            check(OptiScaler.Install(port, pkg, "v-teste", bin).Count == 0, "optiscaler: instala");
+            check(File.Exists(Path.Combine(bin, "dxgi.dll")) && File.Exists(Path.Combine(bin, "amd_fidelityfx_dx12.dll")) && File.Exists(Path.Combine(bin, "OptiScaler-licenses", "LICENSE.txt"))
+                  && !File.Exists(Path.Combine(bin, "setup_windows.bat")) && !File.Exists(Path.Combine(bin, "OptiScaler.dll")), "optiscaler: os arquivos no lugar");
+            check(File.ReadAllText(Path.Combine(bin, "OptiScaler.ini")) == "meu ini", "optiscaler: o .ini do jogador fica");
+            check(OptiScaler.Installed(port, bin) && OptiScaler.ReadManifest(port)?.Tag == "v-teste", "optiscaler: manifesto");
+            check(OptiScaler.Install(port, pkg, "v-teste2", bin).Count == 0, "optiscaler: reinstala por cima do que é dele");
+            File.WriteAllText(Path.Combine(bin, "OptiScaler.log"), "log");
+            OptiScaler.Remove(port, bin);
+            check(Directory.GetFileSystemEntries(bin).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(["OptiScaler.ini", "clancy.exe"]) && !OptiScaler.Installed(port, bin)
+                  && !File.Exists(OptiScaler.ManifestPath(port)), "optiscaler: remove só o que pôs");
+            // um dxgi.dll que é do port: não instala nada
+            File.WriteAllText(Path.Combine(bin, "dxgi.dll"), "do port");
+            var conflicts = OptiScaler.Install(port, pkg, "v-teste", bin);
+            check(conflicts.SequenceEqual(["dxgi.dll"]) && File.ReadAllText(Path.Combine(bin, "dxgi.dll")) == "do port" && !File.Exists(Path.Combine(bin, "amd_fidelityfx_dx12.dll"))
+                  && !File.Exists(OptiScaler.ManifestPath(port)), "optiscaler: não sobrescreve o que é do port");
+        }
+        finally
+        {
+            try { File.Delete(OptiScaler.ManifestPath(port)); } catch { }
+            try { Directory.Delete(root, true); } catch { }
+        }
+
+        check(FrameGenTips.For("NVIDIA GeForce RTX 4070")!.StartsWith("Smooth Motion") && FrameGenTips.For("NVIDIA GeForce RTX 3060") is null
+              && FrameGenTips.For("AMD Radeon RX 6600")!.StartsWith("AFMF") && FrameGenTips.For("Intel Arc A770") is null, "geração de quadros: a dica da placa");
+        var libs = FrameGenTips.SteamLibraries(@"C:\Steam", "\"libraryfolders\"\n{\n \"0\"\n {\n  \"path\"\t\t\"C:\\Steam\"\n }\n \"1\"\n {\n  \"path\"\t\t\"D:\\SteamLibrary\"\n }\n}");
+        check(libs.SequenceEqual([@"C:\Steam", @"D:\SteamLibrary"]), "geração de quadros: as bibliotecas da Steam");
+    }
+}

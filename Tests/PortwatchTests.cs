@@ -339,6 +339,13 @@ static class PortwatchTests
         var vp = vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_CONSOLE"] = "x", ["LP_FPS"] = "40" });
         check(!vp.Environment.ContainsKey("LARP_MNK") && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own" }).Environment["LARP_MNK"] == "1",
               "VODKA: its bindings.ini decides by default; 'the game's own' forces its keyboard mode on");
+        // Discord, 18/12: os conteúdos comprados (LARP_OWNED) sem precisar das variáveis extras
+        check(!vp.Environment.ContainsKey("LARP_OWNED")
+              && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_OWNED"] = "all" }).Environment["LARP_OWNED"] == "9PN4LLBR8RCH,9PLVSSH8849X"
+              && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_OWNED"] = "vicecity" }).Environment["LARP_OWNED"] == "9PLVSSH8849X"
+              && Larp.VodkaOptions.Any(o => o.Var == "LP_OWNED") && Larp.SherexOptions.Any(o => o.Var == "LP_OWNED") && Larp.KovakOptions.Any(o => o.Var == "LP_OWNED")
+              && Larp.VodkaRdnaOptions.Any(o => o.Var == "LP_OWNED") && Larp.WhiskeyOptions.Any(o => o.Var == "LP_OWNED") && !Larp.ClancyOptions.Any(o => o.Var == "LP_OWNED"),
+              "VODKA: the owned add-ons option");
         // report #171: o controle de PlayStation pelo SDL, quando o leitor próprio do VODKA não o abre
         check(!vp.Environment.ContainsKey("LARP_DS_SDL") && vodka.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_DSSDL"] = "1" }).Environment["LARP_DS_SDL"] == "1"
               && Larp.VodkaRdnaPort.Options.Any(o => o.Var == "LP_DSSDL"), "VODKA: 'PlayStation pad through SDL' sets LARP_DS_SDL=1, off by default");

@@ -43,6 +43,7 @@
     <!-- o player dos vídeos da comunidade (WebView2, o Edge que já vem no Windows): só o Core e o WebView2Loader.dll
          nativo (que vai dentro do .exe); sem as partes de WPF e WinForms -->
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" ExcludeAssets="compile;runtime;build;buildTransitive" GeneratePathProperty="true" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Microsoft.Web.WebView2.Core">

@@ -79,7 +79,11 @@ public static class TrueKeys
         Larp.Sixmoon3Key => [("SIXMOON_CONTROLS", "mnk"), ("SIXMOON_PROMPTS", "xbox")], // as do larp, com o nome do sixmoon
         "vamd" or JaxeNvidia.Key => [("JAXE_CONTROLS", "mnk"), ("JAXE_MNK", "1"), ("JAXE_PROMPTS", "xbox")],
         SandBar.Key or OldWolf.Key or "xmem" or "foxhound" or "revictory" => [("VICTORY_MNK", "1"), ("VICTORY_PROMPTS", "xbox")],
-        Bogdy.Key => [("BOGDY_CONTROLS", "mnk"), ("BOGDY_PROMPTS", "xbox")],
+        // o teclado e mouse do próprio Bogdy (bindings.ini, gameinput/mnk.rs e native_actions.rs) liga sozinho e mexe na
+        // mesma atualização de controles do jogo que o truekeys: com os dois, mirar e atirar no mouse não chegavam ao jogo
+        // (reports #197, #217 e o do draaX no Discord, 18/12, na v2.6.0). Com o truekeys, o do Bogdy sai (BOGDY_MNK=0
+        // desliga o mnk e as native actions juntos); sem o truekeys, fica o dele, como sempre
+        Bogdy.Key => [("BOGDY_CONTROLS", "mnk"), ("BOGDY_PROMPTS", "xbox"), ("BOGDY_MNK", "0")],
         "nvidia" or Turing.Key => [("VICTORY_MNK", "1"), ("VICTORY_PROMPTS", "xbox")],
         "sixmoon" => [("SIXMOON_MNK", "1"), ("SIXMOON_PROMPTS", "xbox")],
         Donnie.Key => [("DONNIE_MNK", "1"), ("DONNIE_PROMPTS", "xbox")],

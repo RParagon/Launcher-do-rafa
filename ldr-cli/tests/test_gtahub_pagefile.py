@@ -47,7 +47,7 @@ class Backup(unittest.TestCase):
         for p in ("victory-nvidia", "jaxe", "razda4a-xen", "mandy"):
             self.assertIn("git.gtahub.st", itens[p]["alt"] or "", p)
         self.assertIn("mandy-leonida", itens)
-        self.assertIsNone(itens["sixmoon"]["alt"])
+        self.assertIn("git.gtahub.st", itens["sixmoon"]["alt"] or "")  # cópia no GTA HUB desde o #364
 
 
 class Pagefile(unittest.TestCase):
