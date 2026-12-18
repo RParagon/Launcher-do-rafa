@@ -86,6 +86,13 @@ public partial class MainWindow
             ShowStatusAction2(FixAction.PresetPerformance, F("USAR O PRESET {0}", T(light.Name).ToUpper(Tr.Culture)));
             return;
         }
+        // a placa parou de responder e o preset leve já está (ou não tem): dar mais tempo para ela (TDR), com desfazer
+        if (known?.Code is "driver_caiu" && OperatingSystem.IsWindows() && !Tdr.Raised(Tdr.Current().Delay))
+        {
+            StatusText.Text += "\n" + T("Dica: o Windows reinicia a placa se um quadro demora mais de 2 segundos. Dar 10 segundos costuma evitar essa queda (pede permissão de administrador e vale depois de reiniciar o PC).");
+            ShowStatusAction2(FixAction.Tdr, T("DAR MAIS TEMPO PARA A PLACA"));
+            return;
+        }
         if (Installed is { } rec && rec.Tag == version && PreviousOf(PortKey) is { Length: > 0 } prev
             && rec.When is { } when && DateTime.Now - when < RollbackWindow)
         {

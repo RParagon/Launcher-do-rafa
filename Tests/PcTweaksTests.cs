@@ -299,3 +299,27 @@ static class OtherLaunchersTests
         finally { try { Directory.Delete(root, true); } catch { } }
     }
 }
+
+static class GameGuardTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var g = new GameGuard();
+        var t = new DateTime(2026, 12, 18, 20, 0, 0);
+        check(g.Feed(t, 0.4, 3, 1, false) == GameGuard.Alert.None, "guardião: uma leitura baixa só não avisa");
+        check(g.Feed(t.AddSeconds(2), 0.4, 3, 1, false) == GameGuard.Alert.None, "guardião: a mesma leitura não conta duas vezes");
+        check(g.Feed(t.AddSeconds(10), 0.4, 3, 2, false) == GameGuard.Alert.Memory, "guardião: duas leituras seguidas com pouca RAM avisam");
+        check(g.Feed(t.AddSeconds(20), 0.4, 0.5, 3, false) == GameGuard.Alert.None, "guardião: não repete o aviso logo depois");
+        check(g.Feed(t.AddMinutes(11), 0.4, 0.5, 4, false) == GameGuard.Alert.Memory, "guardião: repete depois de 10 minutos");
+        var h = new GameGuard();
+        check(h.Feed(t, 8, 8, 1, true) == GameGuard.Alert.None && h.Feed(t.AddSeconds(4), 8, 8, 1, true) == GameGuard.Alert.None, "guardião: travou há pouco, ainda não");
+        check(h.Feed(t.AddSeconds(9), 8, 8, 1, true) == GameGuard.Alert.Hung, "guardião: sem responder por 8 s avisa");
+        check(h.Feed(t.AddSeconds(11), 8, 8, 1, false) == GameGuard.Alert.None && h.Feed(t.AddSeconds(13), 8, 8, 1, true) == GameGuard.Alert.None, "guardião: voltou a responder, conta de novo");
+
+        var on = Tdr.Commands(Tdr.Delay, Tdr.DdiDelay);
+        check(on.Count == 2 && on[0].Contains("/v TdrDelay /t REG_DWORD /d 10 /f") && on[1].Contains("/v TdrDdiDelay /t REG_DWORD /d 20"), "tdr: os comandos para subir");
+        var undo = Tdr.Commands(null, 5);
+        check(undo[0].StartsWith("delete") && undo[0].Contains("/v TdrDelay") && undo[1].Contains("/d 5"), "tdr: desfazer volta exatamente o que estava");
+        check(Tdr.Raised(10) && Tdr.Raised(60) && !Tdr.Raised(2) && !Tdr.Raised(null), "tdr: já está alto");
+    }
+}

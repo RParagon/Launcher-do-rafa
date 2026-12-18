@@ -37,6 +37,7 @@ public static class GameUsage
         {
             _ramPeak = _commitPeak = _vramPeak = 0;
             _ramFreeMin = _commitFreeMin = double.MaxValue;
+            _ramFreeLast = _commitFreeLast = double.MaxValue;
             _samples = 0;
             _gpuSum = 0;
             _gpuSamples = 0;
@@ -60,6 +61,18 @@ public static class GameUsage
             catch { /* sem a medida: a partida vai sem ela */ }
             finally { Interlocked.Exchange(ref _busy, 0); }
         });
+    }
+
+    private static double _ramFreeLast = double.MaxValue, _commitFreeLast = double.MaxValue;
+
+    /// <summary>A última leitura (RAM e memória virtual livres no Windows, em GB, e o número dela), para o GameGuard.</summary>
+    public static (double? RamFreeGb, double? CommitFreeGb, int Sample) Latest()
+    {
+        lock (Gate)
+        {
+            static double? Gb(double bytes) => bytes > 0 && bytes < double.MaxValue ? bytes / GB : null;
+            return (Gb(_ramFreeLast), Gb(_commitFreeLast), _samples);
+        }
     }
 
     /// <summary>O resumo da partida (null onde não deu para medir).</summary>
@@ -105,6 +118,8 @@ public static class GameUsage
             {
                 _ramFreeMin = Math.Min(_ramFreeMin, st.AvailPhys);
                 _commitFreeMin = Math.Min(_commitFreeMin, st.AvailPageFile);
+                _ramFreeLast = st.AvailPhys;
+                _commitFreeLast = st.AvailPageFile;
             }
         }
     }

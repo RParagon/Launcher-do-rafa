@@ -473,6 +473,10 @@ public sealed class Settings
     public HashSet<string> PcCheckIgnored { get; set; } = new();
     /// <summary>Avisos de "versão caindo muito" que a pessoa dispensou: "port|versão".</summary>
     public HashSet<string> AdviceDismissed { get; set; } = new();
+    /// <summary>
+    /// O launcher subiu o TDR (Tdr.cs): os valores de antes, para o DESFAZER ("" = não existia). null = não mexeu.
+    /// </summary>
+    public string? TdrBefore { get; set; }
     /// <summary>CONFIGURAR → AVANÇADO: as variáveis extras de cada port (NOME=valor por linha). O foxhound fica no launcher.ini dele.</summary>
     public Dictionary<string, string> ExtraEnv { get; set; } = new();
     /// <summary>Abrir os ports sem janela preta (a saída vai para o TERMINAL do banner). Desligado: do jeito antigo.</summary>

@@ -2763,6 +2763,35 @@ public partial class MainWindow : Window
     /// <summary>Abaixo disso de RAM livre, o jogo é fechado (o padrão do launcher do Whiplash: 0,6 GB).</summary>
     private const double MemoryGuardGb = 0.6;
     private int _memoryLowTicks;
+    private GameGuard _guard = new();
+
+    /// <summary>
+    /// O guardião (GameGuard): a cada volta do relógio da partida, olha a memória livre e se o jogo responde. No aviso:
+    /// um cartão por cima do jogo e o FECHAR O JOGO no launcher. O Whiplash tem o MemoryGuardTick, que fecha sozinho.
+    /// </summary>
+    private void GameGuardTick()
+    {
+        if (IsWhiplash || DateTime.Now - _gameSeenAt < TimeSpan.FromMinutes(1)) return; // abrindo: carregar trava de verdade
+        var (ram, commit, sample) = GameUsage.Latest();
+        var pids = GamePids().ToList();
+        var alert = _guard.Feed(DateTime.Now, ram, commit, sample, GameGuard.AnyHung(pids));
+        if (alert == GameGuard.Alert.None) return;
+        var free = Math.Min(ram ?? 99, commit ?? 99);
+        var (title, text) = alert == GameGuard.Alert.Memory
+            ? (T("A memória do PC está acabando"), F("Sobraram {0} GB. Salve o jogo e feche: o Windows pode travar. Feche o navegador e outros programas.", free.ToString("0.0", Tr.Culture)))
+            : (T("O jogo parou de responder"), T("Faz alguns segundos que o jogo não responde (a placa pode ter travado). Se não voltar, feche o jogo pelo launcher."));
+        SetStatus("⚠ " + title + ": " + text, Yellow);
+        ShowStatusAction(FixAction.CloseGame, T("FECHAR O JOGO"));
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (await GameSplash.WaitForGameWindowAsync(TimeSpan.FromSeconds(4), CancellationToken.None) is { } rect)
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => GameSplash.ShowAsync("⚠ " + title, text, null, rect));
+            }
+            catch { /* sem o cartão: fica o aviso no launcher */ }
+        });
+    }
     /// <summary>A partida foi fechada pela proteção de memória (o aviso do fim da partida diz por quê).</summary>
     private bool _memoryGuardTripped;
 
@@ -2791,6 +2820,7 @@ public partial class MainWindow : Window
             _userClosedGame = false;
             _memoryGuardTripped = false;
             _memoryLowTicks = 0;
+            _guard = new GameGuard();
             _gameGoneSince = null;
             _gameSeen = GameRunningCheap();
             // o programa do port já abre no JOGAR (Victory, sixmoon): a partida começa agora, não "quando aparecer"
@@ -2830,6 +2860,7 @@ public partial class MainWindow : Window
                 TrueKeysPadTick(); // controle conectado com o jogo aberto: passa a valer, mesmo com o truekeys
                 CheckHiddenGame();
                 if (IsWhiplash) MemoryGuardTick(); // o Whiplash reserva 30 a 45 GB: fecha antes de o Windows travar
+                else GameGuardTick(); // os outros: avisa (memória acabando, jogo sem responder) e deixa fechar
                 // o "warm" do mandy (e o do jaxe NVIDIA, do VIctory AMD e do Donnie AMD) aparece como jogo: mostra a preparação dele
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele

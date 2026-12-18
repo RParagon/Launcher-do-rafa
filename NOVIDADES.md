@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher.
+- Depois de uma queda "device removed", o launcher oferece dar mais tempo para a placa (TDR de 10 segundos), com DESFAZER em SEU PC ESTÁ PRONTO?.
 - Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo.
 - Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes.
 - Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes).

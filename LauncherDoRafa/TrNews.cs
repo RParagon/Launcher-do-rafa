@@ -10,6 +10,14 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher."] =
+            ("In-game guardian: warns over the game when the PC is running out of memory or the game stops responding, with CLOSE THE GAME in the launcher.",
+             "Guardián durante el juego: avisa encima del juego cuando la memoria del PC se está acabando o cuando el juego deja de responder, con CERRAR EL JUEGO en el launcher.",
+             "Страж во время игры: предупреждает поверх игры, когда заканчивается память ПК или игра перестаёт отвечать, с кнопкой ЗАКРЫТЬ ИГРУ в лаунчере."),
+        ["Depois de uma queda \"device removed\", o launcher oferece dar mais tempo para a placa (TDR de 10 segundos), com DESFAZER em SEU PC ESTÁ PRONTO?."] =
+            ("After a \"device removed\" crash, the launcher offers to give the card more time (10-second TDR), with UNDO in IS YOUR PC READY?.",
+             "Después de un cierre \"device removed\", el launcher ofrece dar más tiempo a la tarjeta (TDR de 10 segundos), con DESHACER en ¿TU PC ESTÁ LISTO?.",
+             "После вылета \"device removed\" лаунчер предлагает дать видеокарте больше времени (TDR 10 секунд), с отменой в ВАШ ПК ГОТОВ?."),
         ["Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo."] =
             ("larp-family ports reuse the shaders another port of the family (or the ItsNotPasttelito launcher) already built on the PC: the first session doesn't build everything again.",
              "Los ports de la familia larp aprovechan los shaders que otro port de la familia (o el launcher ItsNotPasttelito) ya armó en el PC: la primera partida no arma todo de nuevo.",
@@ -214,6 +222,8 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher."] = "نگهبان حین بازی: وقتی حافظه کامپیوتر تمام می‌شود یا بازی پاسخ نمی‌دهد، روی بازی هشدار می‌دهد و در لانچر دکمه بستن بازی هست.",
+        ["Depois de uma queda \"device removed\", o launcher oferece dar mais tempo para a placa (TDR de 10 segundos), com DESFAZER em SEU PC ESTÁ PRONTO?."] = "بعد از کرش \"device removed\"، لانچر پیشنهاد می‌دهد به کارت زمان بیشتری بدهد (TDR ده ثانیه‌ای)، با برگرداندن در «کامپیوتر شما آماده است؟».",
         ["Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo."] = "پورت‌های خانواده larp از شیدرهایی که پورت دیگری از این خانواده (یا لانچر ItsNotPasttelito) روی کامپیوتر ساخته استفاده می‌کنند: بازی اول همه چیز را دوباره نمی‌سازد.",
         ["Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes."] = "در صفحه SAVES، سیوهای لانچر ItsNotPasttelito (با پروفایل‌ها) هم برای آوردن به اینجا نشان داده می‌شوند و سیو این پورت اول پشتیبان‌گیری می‌شود.",
         ["Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes)."] = "وقتی پورت دیگری سیوی خیلی جلوتر در داستان دارد، لانچر کنار دکمه بازی خبر می‌دهد و با یک کلیک آن را می‌آورد (سیو این پورت اول پشتیبان‌گیری می‌شود).",
