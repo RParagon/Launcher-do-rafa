@@ -223,6 +223,11 @@ public sealed class Config
     public string KelvaroqRepo { get; set; } = "kelvaroq";
     public string KelvaroqAssetName { get; set; } = "kelvaroq-windows.zip";
     public string KelvaroqMirrorTagPrefix { get; set; } = "kelvaroq-";
+    /// <summary>O Radeon City: o backup junta o Sherex AMD 2.4.28 daqui com o motor da release deles (v0.6.0 vira radeoncity-v0.6.0).</summary>
+    public string RadeonCityOwner { get; set; } = "Motatech2009";
+    public string RadeonCityRepo { get; set; } = "RadeonCity";
+    public string RadeonCityAssetName { get; set; } = "radeoncity-windows.zip";
+    public string RadeonCityMirrorTagPrefix { get; set; } = "radeoncity-";
     public string ClancyOwner { get; set; } = "ka1qux";
     public string ClancyRepo { get; set; } = "clancy-larp";
     public string ClancyAssetName { get; set; } = "clancy-windows.zip";

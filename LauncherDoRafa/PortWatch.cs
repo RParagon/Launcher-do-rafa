@@ -78,6 +78,7 @@ public static class PortWatch
         "palmline" => Larp.PalmlineKey,
         "larp-more-better" => Larp.LarpMbKey,
         "kelvaroq" => Larp.KelvaroqKey,
+        "radeoncity" or "radeon-city" => Larp.RadeonCityKey,
         "vodka-rdna" => Larp.VodkaRdnaKey,
         "clancy-larp" => Larp.ClancyKey,
         "port-gellhorn" => Larp.GellhornKey,

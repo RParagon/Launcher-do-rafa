@@ -440,5 +440,6 @@
  "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.",
  "Desempenho",
  "O larp-frontier (o \"Epoch-3 Frontier\" do larp) com os ajustes da equipe do Larp More Better, num pacote só para NVIDIA e AMD: DLSS com o Streamline (e geração de quadros de 3x a 6x nas RTX 40), FSR, XeSS, ray tracing, HDR nativo, DualSense e o menu F10.",
- "Um motor feito sobre o larp, do fablinoo, com tudo renomeado e muito trabalho próprio em desempenho e imagem. DLSS, FSR, XeSS e geração de quadros no menu F10. Para NVIDIA RTX 20 ou mais nova, Radeon RX 6000 ou mais nova e Intel Arc; as versões ainda são de teste."
+ "Um motor feito sobre o larp, do fablinoo, com tudo renomeado e muito trabalho próprio em desempenho e imagem. DLSS, FSR, XeSS e geração de quadros no menu F10. Para NVIDIA RTX 20 ou mais nova, Radeon RX 6000 ou mais nova e Intel Arc; as versões ainda são de teste.",
+ "O Sherex AMD 2.4.28 com o motor do Motatech2009 e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade: detalhe, pedestres e tráfego a 75%, FSR 3 ou 4 e prioridade às texturas perto da câmera. Para Radeon RX 6000 ou mais nova; as versões ainda são de teste."
 ]

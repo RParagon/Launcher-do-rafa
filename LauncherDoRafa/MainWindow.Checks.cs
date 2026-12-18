@@ -681,7 +681,7 @@ public partial class MainWindow
     {
         // o Donnie e o larp trocam de pacote (NVIDIA <-> AMD), os outros vão para o port da marca que menos cai
         "amd" => PortKey == Donnie.Key ? Donnie.AmdKey : PortKey is Larp.VodkaKey or Larp.WhiskeyKey ? Larp.SherexKey : PortKey == Larp.KovakKey ? Larp.VodkaRdnaKey : PortKey is Larp.Key or Larp.DilihKey or Larp.Sixmoon3Key ? Larp.AmdKey : PortKey == Larp.AlphaKey ? Larp.AlphaAmdKey : PortKey == "vamd" ? "amd" : "vamd",
-        "nvidia" => PortKey == Donnie.AmdKey ? Donnie.Key : PortKey == Larp.AlphaAmdKey ? Larp.AlphaKey : PortKey is Larp.AmdKey or Larp.IceKey ? Larp.Key : PortKey is Larp.SherexKey or Larp.VodkaRdnaKey ? Larp.VodkaKey : PortKey == Larp.GellhornKey ? Larp.Key : PortKey == "nvidia" ? Donnie.Key : "nvidia",
+        "nvidia" => PortKey == Donnie.AmdKey ? Donnie.Key : PortKey == Larp.AlphaAmdKey ? Larp.AlphaKey : PortKey is Larp.AmdKey or Larp.IceKey ? Larp.Key : PortKey is Larp.SherexKey or Larp.RadeonCityKey or Larp.VodkaRdnaKey ? Larp.VodkaKey : PortKey == Larp.GellhornKey ? Larp.Key : PortKey == "nvidia" ? Donnie.Key : "nvidia",
         _ => PortVendor == "amd" ? "nvidia" : "vamd",
     };
 

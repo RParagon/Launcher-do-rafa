@@ -9,6 +9,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR).
+- Depois de uma queda, o launcher não diz mais que desligou a geração de quadros quando ela já estava desligada ("default" no F10), e mostra o conselho certo para a queda do driver.
+- Placa sem mesh shaders (GTX 10, RX 5000 ou mais antigas) em que o port abria no desenhista de software do Windows e fechava: o launcher agora reconhece e indica o Old Wolf.
+- Com o teclado e mouse do próprio jogo, ou com um controle conectado, o truekeys que tinha ficado na pasta do jogo sai antes de abrir (ele podia deixar o controle sem funcionar no jogo).
 - Depois de se atualizar, o launcher não deixa mais o "LauncherDoRafa.exe.old" na pasta: a cópia antiga fica escondida e é apagada logo que a versão antiga termina de fechar (antes ficava até a próxima vez que o launcher abria).
 - Modmee Character Editor (MODS): instalar e atualizar voltou a funcionar com o pacote novo do autor (desde a 0.37 ele vem com o instalador próprio); antes o launcher dizia que o pacote tinha mudado de formato e não instalava nada.
 

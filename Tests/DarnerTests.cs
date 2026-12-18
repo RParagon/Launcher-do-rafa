@@ -73,6 +73,17 @@ static class DarnerTests
             check(ErrorReports.CommandLineError("") is null && ErrorReports.CommandLineError(null) is null, "clap: nothing in, nothing out");
             check(ErrorReports.Classify("error: unrecognized subcommand 'play'")?.Code == "linha_de_comando", "clap: known problem for a refused command");
             check(ErrorReports.Classify("error: unexpected argument '--set' found")?.Code == "linha_de_comando", "clap: unexpected argument too");
+            // report #246: sem placa que sirva, o port abriu no desenhista de software do Windows e caiu nele
+            check(ErrorReports.Classify("INFO larp_gpu::host: host GPU: Microsoft Basic Render Driver vendor=0x1414 device=0x008c vram_mb=0")?.Code == "placa_software"
+                  && ErrorReports.Classify("larp: unhandled exception 0xc0000094 at d3d10warp.dll+0x1f7e77")?.PortTarget == OldWolf.Key, "Windows' software renderer: known problem, Old Wolf");
+            // report #243: o pânico de um pipeline que o larp segura não é a linha da queda
+            var caught = Path.Combine(Path.GetTempPath(), "ldr-crash-" + Guid.NewGuid().ToString("N") + ".log");
+            File.WriteAllText(caught, "thread 'larp-pipelines-1' (8116) panicked at crates\\larp-shader\\src\\structure.rs:311:35:\nindex out of bounds\nnote: run with RUST_BACKTRACE=1\n"
+                + "ERROR larp_gpu::pipeline::make: host pipeline: compilation panicked, marking this pipeline failed key=c6\nINFO fps 16.5\n");
+            var real = Path.Combine(Path.GetTempPath(), "ldr-crash-" + Guid.NewGuid().ToString("N") + ".log");
+            File.WriteAllText(real, "INFO fps 30\nthread 'main' panicked at crates\\larp\\src\\main.rs:10:5:\nboom\n");
+            check(ErrorReports.CrashLine(caught) is null && ErrorReports.CrashLine(real)?.Contains("panicked at") == true, "A caught pipeline panic is not the crash line; a real panic is");
+            File.Delete(caught); File.Delete(real);
 
             // CONFIGURAR: nada do darner-settings.txt para a base nova
             check(DarnerSettings.OptionsFor(newBase: true).Length == 0, "darner settings: no launcher options for the new base");

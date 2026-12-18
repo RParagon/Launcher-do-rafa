@@ -308,6 +308,11 @@ static class PortwatchTests
         var after = File.ReadAllText(Path.Combine(iniDir, "7952987A", "settings.ini"));
         check(after.Contains("frame_generation = off\r\n") && after.Contains("frame_generator = fsr") && after.Contains("upscaler_mode=performance"),
               "larp settings.ini: the other lines stay as they were");
+        // report #239: "default" é a geração de quadros desligada (o motor abre sem ela)
+        var iniDef = Path.Combine(Path.GetTempPath(), "ldr-ini-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(iniDef, "7952987A"));
+        File.WriteAllText(Path.Combine(iniDef, "7952987A", "settings.ini"), "[picture]\r\nframe_generation = default\r\n");
+        check(!LarpPort.FrameGenOn(iniDef), "larp settings.ini: frame_generation = default is off");
         check(LarpPort.SmallCardForFrameGen(8UL << 30) && LarpPort.SmallCardForFrameGen(10UL << 30) && !LarpPort.SmallCardForFrameGen(12UL << 30)
               && !LarpPort.SmallCardForFrameGen(0), "frame generation: cards up to 10 GB count as small");
         check(Larp.AlphaPort.Options.Any(x => x.Var == "LP_FG_MODS") && Larp.Of(Larp.AlphaAmdKey).Options.Any(x => x.Var == "LP_FG_MODS"), "Donnie Alpha: the frame generation with mod menu option is in CONFIGURE");
@@ -602,6 +607,44 @@ static class PortwatchTests
         var shsrc = PortSource.Sherex(new Config());
         check(shsrc.MirrorOnly && shsrc.SubDir == "sherex-amd" && shsrc.ExeName == "vodka.exe" && shsrc.MirrorPrefix == "sherex-"
               && !shsrc.MirrorPrefix.StartsWith(new Config().VodkaMirrorTagPrefix, StringComparison.Ordinal), "Sherex: installs from its own backups");
+
+        // Radeon City (Motatech2009/RadeonCity): o Sherex AMD 2.4.28 com o motor deles no lugar do vodka.exe, os perfis
+        // da RX 7600 (Runtime.cs deles: Create e ApplySherexOptions) e 30 fps
+        var rc = Larp.Of(Larp.RadeonCityKey);
+        check(Larp.Is(Larp.RadeonCityKey) && rc == Larp.RadeonCityPort && rc.Sherex && rc.RadeonCity && !sh.RadeonCity && !rc.Nvidia && rc.ExeFile == "vodka.exe"
+              && Path.GetFileName(rc.DefaultHome) == "radeon-city" && rc.Options == Larp.RadeonCityOptions && Larp.All.Contains(rc)
+              && rc.Store(new Settings()) != sh.Store(new Settings()), "Radeon City: its own Sherex port, vodka.exe, %LOCALAPPDATA%\\radeon-city, its own options");
+        var rcexe = Path.Combine(game, "radeon-city", "vodka.exe");
+        Put(game, "radeon-city/vodka.exe", "x");
+        check(rc.Exe(game, null) == rcexe && sh.Exe(game, null) == shexe, "Radeon City: finds radeon-city\\vodka.exe (and the Sherex keeps its own)");
+        var rcp = rc.PlayInfo(rcexe, game, new Dictionary<string, string>());
+        var rcBudget = Larp.RadeonCityBudget(GpuInfo.VideoMemory);
+        check(string.Join(' ', rcp.ArgumentList.Skip(2)) == "--execute --console series-s" + (rcBudget == "" ? "" : " --stream-budget " + rcBudget)
+              + (Larp.EightGiBClass(GpuInfo.VideoMemory) ? " --card-budget 6500" : "") + " -- -skipToIIS", "Radeon City: arguments as their launcher: " + string.Join(' ', rcp.ArgumentList));
+        check(rcp.Environment["LARP_SHADER_REPLACE"] == Path.Combine(game, "radeon-city", "shader-replace-amd-wide") && rcp.Environment["LARP_FRAME_RATE"] == "30"
+              && rcp.Environment["LARP_UPSCALER"] == "fsr" && rcp.Environment["LARP_UPSCALER_SCALE"] == "0.58" && rcp.Environment["LARP_FSR_VERSION"] == "3"
+              && rcp.Environment["LARP_TEXTURE_DETAIL"] == "1" && rcp.Environment["LARP_DRAW_SCALE"] == "0.75" && rcp.Environment["LARP_RC_CITY_STREAMING"] == "1"
+              && rcp.Environment["LARP_RC_NEAR_TEXTURES"] == "1" && rcp.Environment["LARP_RC_SESSION_METRICS"] == "1" && rcp.Environment["LARP_NO_MODS"] == "1"
+              && rcp.Environment["LARP_RT"] == "hardware" && rcp.Environment["LARP_DATA_DIR"] == rc.DataDir, "Radeon City: the 30 FPS profile by default");
+        var rcNear = rc.PlayInfo(rcexe, game, new Dictionary<string, string> { ["LP_RCPROFILE"] = "near", ["LP_FPS"] = "60", ["LP_BUDGET"] = "3000" });
+        check(rcNear.Environment["LARP_UPSCALER_SCALE"] == "0.6666667" && rcNear.Environment["LARP_FSR_VERSION"] == "4" && rcNear.Environment["LARP_FRAME_RATE"] == "60"
+              && rcNear.ArgumentList.Contains("3000"), "Radeon City: the near textures profile, 60 fps and the chosen budget");
+        var rcOwn = rc.PlayInfo(rcexe, game, new Dictionary<string, string> { ["LP_RCPROFILE"] = "near", ["LP_FSRVER"] = "3.1", ["LP_UPSCALER"] = "fsr quality" });
+        check(rcOwn.Environment["LARP_FSR_VERSION"] == "3" && rcOwn.Environment["LARP_UPSCALER_SCALE"] == Larp.ClancyScale("quality"), "Radeon City: CONFIGURAR wins over the profile");
+        var rcOff = rc.PlayInfo(rcexe, game, new Dictionary<string, string> { ["LP_RCPROFILE"] = "off" });
+        check(!rcOff.Environment.ContainsKey("LARP_UPSCALER_SCALE") && !rcOff.Environment.ContainsKey("LARP_RC_CITY_STREAMING") && rcOff.Environment["LARP_RC_SESSION_METRICS"] == "1",
+              "Radeon City: no profile leaves the F10's");
+        const ulong G = 1UL << 30;
+        var rx = Larp.RadeonCityEnv("", 8 * G, 12, true).ToDictionary(x => x.Name, x => x.Value);
+        var big = Larp.RadeonCityEnv("", 16 * G, 16, false).ToDictionary(x => x.Name, x => x.Value);
+        check(rx["LARP_RC_RDNA3"] == "0" && rx["LARP_SUBRENDER_WORKERS"] == "6" && rx["LARP_DSTORAGE_WORKERS"] == "6" && rx["LARP_DETAIL_GOVERNOR"] == "1" && rx["LARP_VRAM_RESERVE_PCT"] == "85"
+              && !big.ContainsKey("LARP_RC_RDNA3") && big["LARP_SUBRENDER_WORKERS"] == "8" && !big.ContainsKey("LARP_DETAIL_GOVERNOR") && big["LARP_ALIAS_OVERLAP_LIMIT"] == "1"
+              && Larp.RadeonCityBudget(6 * G) == "2000" && Larp.RadeonCityBudget(8 * G) == "2800" && Larp.RadeonCityBudget(12 * G) == "" && Larp.EightGiBClass(8 * G) && !Larp.EightGiBClass(12 * G),
+              "Radeon City: the card decides like their RadeonHardware (RX 7600 of 8 GB, 16 GB card)");
+        check(Larp.RadeonCityOptions.Select(o => o.Var).Distinct().Count() == Larp.RadeonCityOptions.Length && Larp.RadeonCityOptions.All(o => o.Values.Select(v => v.Value).Distinct().Count() == o.Values.Length)
+              && Larp.RadeonCityOptions.Any(o => o.Var == "LP_RCPROFILE") && !Larp.SherexOptions.Any(o => o.Var == "LP_RCPROFILE"), "Radeon City: no repeated option or value");
+        var rcsrc = PortSource.RadeonCity(new Config());
+        check(rcsrc.MirrorOnly && rcsrc.SubDir == "radeon-city" && rcsrc.ExeName == "vodka.exe" && rcsrc.MirrorPrefix == "radeoncity-", "Radeon City: installs from the backups here");
 
         // Whiskey (nerofrizzy/Whiskey): o VODKA renomeado, whiskey.exe na raiz, tudo o mais do VODKA
         var wk = Larp.Of(Larp.WhiskeyKey);
