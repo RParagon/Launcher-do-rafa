@@ -172,6 +172,7 @@ try
     CrashRulesTests.Run(Check);
     DefenderScanTests.Run(Check);
     QuickFindTests.Run(Check);
+    SessionMeasureTests.Run(Check);
     await IaTests.Run(Check);
     await CacheDiscoTests.Run(Path.Combine(root, "cache-disco"), Check);
     Console.WriteLine($"PASS: {passed} assertions");

@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações.
 - VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys).
 - Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela.
 - Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado.

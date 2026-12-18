@@ -217,3 +217,32 @@ static class QuickFindTests
         check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "zzz").Count == 0, "ctrl+k: nada");
     }
 }
+
+static class SessionMeasureTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var r = SessionMeasure.Compute([60, 62, 58, 30, 61, 59, 60]);
+        check(r.Median == 60 && r.P1 == 30 && r.Used == 7, "partida: mediana e 1% pior");
+        check(r.Hold == 44, "partida: o menor FPS mantido (duas leituras seguidas)");
+        check(SessionMeasure.Compute([60, 61]).Median is null, "partida: poucas leituras não dão conta");
+        check(SessionMeasure.Compute([60, 62, 64, 66]).Median == 63, "partida: mediana com número par de leituras");
+
+        var a = new Dictionary<string, string> { ["FSR"] = "1", ["SOMBRA"] = "baixa", ["VAZIO"] = "" };
+        var b = new Dictionary<string, string> { ["SOMBRA"] = "baixa", ["FSR"] = "1" };
+        check(SessionMeasure.ConfigKey(a) == SessionMeasure.ConfigKey(b) && SessionMeasure.ConfigKey(a).Length == 12, "partida: chave das configurações não liga para a ordem nem para os vazios");
+        check(SessionMeasure.ConfigKey(a) != SessionMeasure.ConfigKey(new Dictionary<string, string> { ["FSR"] = "0", ["SOMBRA"] = "baixa" }), "partida: configuração diferente, chave diferente");
+        check(SessionMeasure.ConfigKey(null) == "", "partida: sem configurações, chave vazia");
+
+        var t = new DateTime(2026, 12, 1);
+        SessionLog S(int day, double? med, string ver = "1.0", string cfg = "abc", string port = "vodka") =>
+            new() { Port = port, Version = ver, When = t.AddDays(day), Median = med, CfgKey = cfg };
+        var list = new List<SessionLog> { S(0, 50), S(1, 55, cfg: "outra"), S(2, 70, ver: "2.0"), S(3, 40, port: "outro"), S(4, null), S(5, 58) };
+        check(SessionMeasure.VersusPrevious(list, list[^1]) == "+8", "partida: compara com a anterior igual (mesma versão, configurações e port)");
+        check(SessionMeasure.VersusPrevious(list, list[0]) is null, "partida: a primeira não tem com o que comparar");
+        var down = new List<SessionLog> { S(0, 60), S(1, 54.6) };
+        check(SessionMeasure.VersusPrevious(down, down[1]) == "-5", "partida: menos FPS");
+        var same = new List<SessionLog> { S(0, 60), S(1, 60.3) };
+        check(SessionMeasure.VersusPrevious(same, same[1]) == "=", "partida: igual");
+    }
+}
