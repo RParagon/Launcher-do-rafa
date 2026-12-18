@@ -436,5 +436,11 @@ static class FirstRunTests
         var now = new DateTime(2026, 12, 18, 20, 0, 0);
         check(MainWindow.ReopenedSoon(now.AddMinutes(-2), now) && !MainWindow.ReopenedSoon(now.AddMinutes(-11), now)
               && !MainWindow.ReopenedSoon(default, now) && !MainWindow.ReopenedSoon(now.AddMinutes(5), now), "abertura: não repete ao reabrir logo");
+        // v4.6.0: a primeira abertura em passos e o controle de PlayStation
+        check(MainWindow.WizardPlan(true, true, true).SequenceEqual(["notice", "install", "shortcuts", "play", "ports", "ready"])
+              && MainWindow.WizardPlan(false, false, false).SequenceEqual(["notice", "play", "ready"]), "primeira abertura: os passos");
+        check(MainWindow.PsKey("A") == "✕" && MainWindow.PsKey("B") == "○" && MainWindow.PsKey("X") == "□" && MainWindow.PsKey("Y") == "△"
+              && MainWindow.PsKey("LB RB") == "L1 R1" && MainWindow.PsKey("LT") == "L2" && MainWindow.PsKey("☰") == "☰", "controle: os símbolos do PlayStation");
+        check(Gamepad.IsSonyPath(@"\\?\HID#VID_054C&PID_0CE6&MI_03#8&1a2b") && !Gamepad.IsSonyPath(@"\\?\HID#VID_045E&PID_0B13"), "controle: o da Sony pelo fabricante");
     }
 }

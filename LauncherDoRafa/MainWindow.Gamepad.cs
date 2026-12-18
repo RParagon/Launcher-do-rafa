@@ -42,7 +42,7 @@ public partial class MainWindow
             (T("Direcional"), T("anda entre os botões (o escolhido fica em destaque)")),
             ("A", T("escolhe / aperta")),
             ("B", T("volta e fecha a tela de cima")),
-            ("Start", T("JOGAR")),
+            ("Start", T("JOGAR (segure 1 s: modo TV)")),
             ("Y", T("configurações do port")),
             ("X", T("versões")),
             ("LB  RB", T("troca de port")),
@@ -50,8 +50,9 @@ public partial class MainWindow
             ("View", T("configurações do launcher")),
             (T("Analógico direito"), T("rola a tela")),
         ];
-        foreach (var (key, what) in rows)
+        foreach (var (key0, what) in rows)
         {
+            var key = PsGlyphs ? PsKey(key0) : key0;
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
             g.Children.Add(new Border
             {
@@ -75,9 +76,9 @@ public partial class MainWindow
         _padNavTimer.Start();
         PointerMoved += (_, _) =>
         {
-            if (PadHints.IsVisible && DateTime.UtcNow - _padUsedAt > TimeSpan.FromSeconds(1)) PadHints.IsVisible = false;
+            if (PadHints.IsVisible && !_settings.TvMode && DateTime.UtcNow - _padUsedAt > TimeSpan.FromSeconds(1)) PadHints.IsVisible = false; // no modo TV fica
         };
-        Activated += (_, _) => _pad.Reset(); // voltou do jogo: o botão que estava apertado lá não vale aqui
+        Activated += (_, _) => { _pad.Reset(); _startPending = false; }; // voltou do jogo: o botão que estava apertado lá não vale aqui
     }
 
     private bool? _padWasConnected;
@@ -94,8 +95,10 @@ public partial class MainWindow
             PadBtn.IsVisible = _pad.Connected;
             if (_pad.Connected && first) { _padUsedAt = DateTime.UtcNow; ShowPadHints(); }
         }
+        CheckPadKind(); // da Sony: a legenda com ✕ ○ □ △
         if (scroll != 0) PadScroll(scroll);
         foreach (var b in pressed) OnPad(b);
+        StartTick(); // ☰: tocar = JOGAR, segurar 1 s = modo TV
     }
 
     private void OnPad(PadButton b)
@@ -120,6 +123,8 @@ public partial class MainWindow
         _padCombo = null;
         // o teclado na tela aberto: X apaga, Y espaço, Start e B fecham (o resto anda e escolhe as teclas)
         if (PadKeyboardButton(b)) { ShowPadHints(); return; }
+        // ☰ espera: soltar logo é JOGAR, segurar 1 segundo liga ou desliga o modo TV (StartTick)
+        if (b == PadButton.Start) { StartPressed(); ShowPadHints(); return; }
 
         var layer = PadLayer();
         var main = layer == DesignRoot;
@@ -135,9 +140,6 @@ public partial class MainWindow
                 break;
             case PadButton.B:
                 PadBack();
-                break;
-            case PadButton.Start when main:
-                PadActivate(LibraryShown ? ContinuePlayBtn : PrimaryBtn);
                 break;
             case PadButton.Y when main:
                 if (LibraryShown) ShowPortView(); // o CONFIGURAR é do port (a engrenagem lá em cima saiu: repetia)
@@ -539,7 +541,12 @@ public partial class MainWindow
                                   ("X", T("Versões"), "#2F8FFF"), ("LT", T("Opções"), "#FFFFFF"), ("⧉", T("Pastas"), "#FFFFFF"), ("LB RB", T("Port"), "#FFFFFF") },
                 _ => new[] { ("A", T("Escolher"), "#5DC21E"), ("B", T("Voltar"), "#E63946"), ("RS", T("Rolar"), "#FFFFFF") },
             };
-            foreach (var (key, label, color) in hints) PadHintsList.Children.Add(PadHint(key, label, color));
+            foreach (var (key, label, color) in hints)
+            {
+                var (k, c) = Glyph(key, color); // os símbolos do PlayStation, com um controle da Sony
+                PadHintsList.Children.Add(PadHint(k, label, c));
+            }
+            if (kind == "main") PadHintsList.Children.Add(PadHint(T("segure ☰"), _settings.TvMode ? T("Sair do modo TV") : T("Modo TV"), "#FFFFFF"));
         }
         PadHints.IsVisible = true;
     }

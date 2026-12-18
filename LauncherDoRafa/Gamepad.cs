@@ -105,6 +105,50 @@ public sealed class Gamepad
         _ignoreHeld = true;
     }
 
+    /// <summary>O botão está apertado agora (da última leitura).</summary>
+    public bool IsHeld(PadButton b) => _held.Contains(b);
+
+    /// <summary>
+    /// Tem um controle da Sony (PS4, PS5) ligado no PC? O XInput não diz (o DS4Windows e o Steam o mostram como de Xbox),
+    /// então olha a lista de aparelhos de entrada do Windows pelo fabricante (VID_054C). Só para escolher os símbolos.
+    /// </summary>
+    public static bool SonyConnected()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        try
+        {
+            uint count = 0;
+            var size = (uint)Marshal.SizeOf<RawInputDeviceList>();
+            if (GetRawInputDeviceList(null, ref count, size) != 0 || count == 0) return false;
+            var list = new RawInputDeviceList[count];
+            if (GetRawInputDeviceList(list, ref count, size) == uint.MaxValue) return false;
+            foreach (var d in list.Take((int)count))
+            {
+                if (d.Type != 2) continue; // RIM_TYPEHID (controles); teclado e mouse ficam de fora
+                uint len = 0;
+                GetRawInputDeviceInfo(d.Device, 0x20000007, null, ref len); // RIDI_DEVICENAME
+                if (len == 0 || len > 1024) continue;
+                var name = new char[len];
+                if (GetRawInputDeviceInfo(d.Device, 0x20000007, name, ref len) == uint.MaxValue) continue;
+                if (IsSonyPath(new string(name))) return true;
+            }
+        }
+        catch { /* sem a lista: fica o de Xbox */ }
+        return false;
+    }
+
+    /// <summary>O caminho do aparelho é de um controle da Sony (fabricante 054C).</summary>
+    public static bool IsSonyPath(string path) => path.Contains("VID_054C", StringComparison.OrdinalIgnoreCase);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RawInputDeviceList { public IntPtr Device; public uint Type; }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetRawInputDeviceList([Out] RawInputDeviceList[]? list, ref uint count, uint size);
+
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "GetRawInputDeviceInfoW")]
+    private static extern uint GetRawInputDeviceInfo(IntPtr device, uint command, [Out] char[]? data, ref uint size);
+
     // ---- "a pessoa está usando o controle?" (para o FPS em jogo), sem ler quais botões
     private static uint? _actSlot;
     private static uint _actPacket;

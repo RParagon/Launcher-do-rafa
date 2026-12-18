@@ -260,6 +260,12 @@ public sealed class Settings
     public bool PortsPicked { get; set; }
     /// <summary>O port do momento (o mais jogado agora para a placa da pessoa), para a abertura de quem ainda não instalou nada.</summary>
     public string MomentPort { get; set; } = "";
+    /// <summary>Modo TV: tela cheia, tudo maior e a legenda do controle sempre embaixo (segurar ☰ no controle troca).</summary>
+    public bool TvMode { get; set; }
+    /// <summary>A pergunta "Como você vai jogar?" da primeira abertura já foi respondida.</summary>
+    public bool PlayStyleAsked { get; set; }
+    /// <summary>Os símbolos da legenda do controle: "" automático, "xbox" ou "ps".</summary>
+    public string PadGlyphs { get; set; } = "";
     /// <summary>Quando o launcher fechou pela última vez (reaberto logo depois, ele não mostra a abertura de novo).</summary>
     public DateTime LastClosedAt { get; set; }
     /// <summary>Os ports marcados nessa escolha: ficam no menu lateral mesmo sem instalar.</summary>

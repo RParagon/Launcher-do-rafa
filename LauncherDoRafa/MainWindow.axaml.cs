@@ -273,6 +273,8 @@ public partial class MainWindow : Window
         ShortcutsCancelBtn.Click += (_, _) => CloseShortcuts();
         ShortcutsSaveBtn.Click += (_, _) => SaveShortcuts();
         InitPickPorts();
+        InitPlayStyle();
+        InitPadGlyphsCombo();
         ModsBtn.Click += (_, _) => OpenPage(ModsOverlay, OpenMods);
         ModsCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
         ModsDlCloseBtn.Click += (_, _) => ModsOverlay.IsVisible = false;
@@ -486,6 +488,8 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && WizardEsc()) { } // na primeira abertura, o Esc (e o B) volta um passo
+            else if (e.Key == Key.Escape && PickPortsOverlay.IsVisible) ClosePickPorts(save: false);
             else if (e.Key == Key.Escape && InstallOverlay.IsVisible) CloseInstall();
             else if (e.Key == Key.Escape && FoldersOverlay.IsVisible) CloseFolders();
             else if (e.Key == Key.Escape && SavesOverlay.IsVisible) SavesOverlay.IsVisible = false;
@@ -507,6 +511,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && BindingsOverlay.IsVisible) CloseBindings();
             else if (e.Key == Key.Escape && ModsOverlay.IsVisible) ModsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && ShortcutsOverlay.IsVisible) CloseShortcuts();
+            else if (e.Key == Key.Escape && ReadyOverlay.IsVisible) CloseReady();
             else if (e.Key == Key.Escape && SettingsOverlay.IsVisible) CloseSettings();
             else if (e.Key == Key.F1) OpenSettings();
         };
@@ -2141,6 +2146,7 @@ public partial class MainWindow : Window
         InstallProgressPanel.IsVisible = false;
         InstallLaterBtn.Content = Cap(firstTime ? T("AGORA NÃO") : T("CANCELAR"));
         RefreshInstall();
+        WizardStrip(InstallWizard, "install", firstTime);
         InstallOverlay.IsVisible = true;
     }
 
@@ -3059,11 +3065,13 @@ public partial class MainWindow : Window
             KeepOnScreen();
             // a tela cheia (F11) é de momento: abrir nela, depois de uma atualização, cobria o monitor errado e tirava a
             // barra de tarefas. Quem fechou em tela cheia volta maximizado, no mesmo monitor.
-            WindowState = _settings.WindowMode is "maximized" or "fullscreen" ? WindowState.Maximized : WindowState.Normal;
+            WindowState = _settings.TvMode ? WindowState.FullScreen : _settings.WindowMode is "maximized" or "fullscreen" ? WindowState.Maximized : WindowState.Normal;
+            if (_settings.TvMode) ShowPadHints();
         };
         Closing += (_, _) =>
         {
-            _settings.WindowMode = WindowState switch { WindowState.Maximized => "maximized", WindowState.FullScreen => "fullscreen", _ => "normal" };
+            if (!_settings.TvMode) // o modo TV é tela cheia por conta própria: não vira o jeito da janela normal
+                _settings.WindowMode = WindowState switch { WindowState.Maximized => "maximized", WindowState.FullScreen => "fullscreen", _ => "normal" };
             RememberNormalBounds();
             _settings.Save();
         };
@@ -3136,7 +3144,8 @@ public partial class MainWindow : Window
         var size = RootFrame.Bounds.Size;
         if (size.Width < 50 || size.Height < 50) return;
         var fit = Math.Min(size.Width / DesignW, size.Height / DesignH);
-        var scale = fit <= 1 ? fit : 1 + (fit - 1) * 0.4;
+        // no modo TV, tudo cresce com a tela (de longe, no sofá); na janela, só um pouco
+        var scale = fit <= 1 ? fit : _settings.TvMode ? fit : 1 + (fit - 1) * 0.4;
         DesignRoot.Width = Math.Max(DesignW, Math.Round(size.Width / scale));
         DesignRoot.Height = Math.Max(DesignH, Math.Round(size.Height / scale));
         // o espaço a mais não fica todo no meio: um pouco vira margem, e o logo, o JOGAR e as novidades chegam mais
@@ -6282,7 +6291,11 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ aviso da primeira abertura
 
-    private void ShowNotice() => NoticeOverlay.IsVisible = true;
+    private void ShowNotice()
+    {
+        WizardStrip(NoticeWizard, "notice");
+        NoticeOverlay.IsVisible = true;
+    }
 
     private void AcceptNotice()
     {
@@ -9498,6 +9511,7 @@ public partial class MainWindow : Window
         ShortcutStartCheck.IsChecked = firstTime || Shortcuts.Exists(ShortcutPlace.StartMenu);
         ShortcutsCancelBtn.Content = firstTime ? T("AGORA NÃO") : T("FECHAR");
         ShortcutsNote.Text = "";
+        WizardStrip(ShortcutsWizard, "shortcuts", firstTime);
         ShortcutsOverlay.IsVisible = true;
     }
 
@@ -10114,6 +10128,45 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 OpenInstall(firstTime: true);
+                break;
+            // a primeira abertura em passos (MainWindow.TvMode): onde instalar com a faixa de passos, como jogar, tudo pronto
+            case "passoinstalar" or "comojogar" or "tudopronto":
+                _firstRunSession = true;
+                _wizard = WizardPlan(true, true, true);
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("INSTALAR"), PlayIcon, null);
+                if (state == "passoinstalar")
+                {
+                    Installer.DemoDrives = new() { new("C:\\", "", 61L << 30, 476L << 30, true), new("D:\\", "Jogos", 742L << 30, 931L << 30, false) };
+                    OpenInstall(firstTime: true);
+                }
+                else if (state == "comojogar")
+                {
+                    OfferPlayStyle();
+                    _playStyleTv = true;
+                    PlayStyleNote.Text = T("Controle conectado.");
+                    BuildPlayStyle();
+                }
+                else
+                {
+                    _settings.InstallDir = "D:\\LauncherDoRafa";
+                    _settings.Gpu = Larp.VodkaKey;
+                    _settings.TvMode = true;
+                    _settings.WantedPorts = [Larp.VodkaKey, Larp.ClancyKey];
+                    OfferReady();
+                }
+                break;
+            // o modo TV (a legenda fixa embaixo) e a legenda com os símbolos do PlayStation
+            case "modotv" or "controleps":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                _settings.TvMode = state == "modotv";
+                _settings.PadGlyphs = state == "controleps" ? "ps" : "";
+                FitDesign();
+                _padHintsFor = "";
+                ShowPadHints();
                 break;
             case "cachedisco" or "cachemovido":
                 DemoCacheDisk(state);

@@ -3261,6 +3261,20 @@
                       </StackPanel>
                       <ToggleSwitch Grid.Column="1" x:Name="ConfigIntroToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
                     </Grid>
+                    <Grid Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Modo TV (controle)" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Tela cheia, tudo maior e a legenda dos botões sempre embaixo. No controle: segure ☰ por 1 segundo" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="ConfigTvToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Botões do controle" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Os símbolos da legenda: Xbox (A B X Y) ou PlayStation (✕ ○ □ △). No automático, PlayStation quando um controle da Sony está conectado" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ComboBox Grid.Column="1" x:Name="ConfigPadGlyphsCombo" MinWidth="150" VerticalAlignment="Center"/>
+                    </Grid>
                     <Grid Classes="cfgrow" Tag="geral" ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Terminal do port" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
@@ -3599,6 +3613,7 @@
         <Border Classes="modal" Width="640" Background="#E8120D19" BorderBrush="#1AFFFFFF" BorderThickness="1"
                 CornerRadius="18" Padding="24,22" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 40 100 0 #CC000000">
           <StackPanel>
+            <ContentControl x:Name="InstallWizard" IsVisible="False" Margin="0,0,0,10"/>
             <TextBlock x:Name="InstallKicker" Text="PRIMEIRA VEZ" FontSize="11" FontWeight="ExtraBold" LetterSpacing="1.3" Foreground="#FF6A95"/>
             <TextBlock Text="ONDE INSTALAR?" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="44" Foreground="White" Margin="0,4,0,0"/>
             <TextBlock Text="O cache de shaders pode passar de 10 GB: escolha um disco com folga" FontSize="12" Foreground="#A79FB7" TextWrapping="Wrap" Margin="0,0,0,14"/>
@@ -3627,6 +3642,7 @@
         <Border Classes="modal" Width="440" Background="#EB120D19" BorderBrush="#1AFFFFFF" BorderThickness="1"
                 CornerRadius="16" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel Spacing="14">
+            <ContentControl x:Name="ShortcutsWizard" IsVisible="False"/>
             <StackPanel Spacing="4">
               <TextBlock Classes="h2" Text="Atalhos do launcher"/>
               <TextBlock FontSize="11" Foreground="#A6FFFFFF" TextWrapping="Wrap"
@@ -3653,6 +3669,7 @@
           <DockPanel>
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
               <StackPanel Spacing="3">
+                <ContentControl x:Name="PickPortsWizard" IsVisible="False" Margin="0,0,0,6"/>
                 <TextBlock Classes="eyebrow" Text="PRIMEIRA VEZ"/>
                 <TextBlock Classes="h2" FontSize="18" Text="Quais ports você quer testar?"/>
                 <TextBlock x:Name="PickPortsSub" Classes="sub" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left"/>
@@ -3834,6 +3851,7 @@
               </Rectangle.Fill>
             </Rectangle>
             <StackPanel Margin="26,20,26,22" Spacing="14">
+              <ContentControl x:Name="NoticeWizard" IsVisible="False"/>
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <Border Background="#33FFC14D" BorderBrush="#99FFC14D" BorderThickness="1" CornerRadius="10" Padding="9,3">
                   <TextBlock Text="VERSÃO DE TESTE" FontSize="9.5" FontWeight="Bold" LetterSpacing="1.5" Foreground="#FFD166"/>
@@ -4153,6 +4171,56 @@
                     ToolTip.Tip="Abre direto, sem a introdução"/>
           </StackPanel>
         </Grid>
+      </Border>
+      <!-- ===================== COMO VOCÊ VAI JOGAR? (primeira abertura, MainWindow.TvMode) ===================== -->
+      <Border x:Name="PlayStyleOverlay" IsVisible="False" Background="#D905010C">
+        <Border Classes="modal" Width="640" Background="#EB120D19" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                CornerRadius="18" Padding="24,20,24,20" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 40 100 0 #CC000000">
+          <StackPanel Spacing="12">
+            <ContentControl x:Name="PlayStyleWizard" IsVisible="False"/>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="eyebrow" Text="PRIMEIRA VEZ"/>
+              <TextBlock Text="COMO VOCÊ VAI JOGAR?" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="40" Foreground="White"/>
+              <TextBlock x:Name="PlayStyleSub" Text="Dá para trocar depois: segure ☰ no controle por 1 segundo, ou em Configurações do launcher." FontSize="12" Foreground="#A79FB7" TextWrapping="Wrap"/>
+            </StackPanel>
+            <UniformGrid x:Name="PlayStyleChoices" Columns="2"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="PlayStyleNote" FontSize="11" Foreground="#3DDC97" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+              <Button Grid.Column="1" x:Name="PlayStyleDoneBtn" Classes="cta" Content="CONTINUAR" MinWidth="130" Height="34"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Border>
+      <!-- ===================== TUDO PRONTO (fim da primeira abertura) ===================== -->
+      <Border x:Name="ReadyOverlay" IsVisible="False" Background="#D905010C">
+        <Border Classes="modal" Width="640" Height="330" Background="#EB120D19" BorderBrush="#1AFFFFFF" BorderThickness="1"
+                CornerRadius="18" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 40 100 0 #CC000000">
+          <Grid ColumnDefinitions="230,*">
+            <Panel>
+              <Image x:Name="ReadyArt" Stretch="UniformToFill"/>
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0.55" Color="#00120D19"/>
+                    <GradientStop Offset="1" Color="#FF120D19"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+            </Panel>
+            <StackPanel Grid.Column="1" Spacing="12" Margin="10,20,24,20" VerticalAlignment="Center">
+              <ContentControl x:Name="ReadyWizard" IsVisible="False"/>
+              <StackPanel Spacing="2">
+                <TextBlock Classes="eyebrow" Text="TUDO PRONTO"/>
+                <TextBlock x:Name="ReadyTitle" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="40" Foreground="White" TextWrapping="Wrap"/>
+              </StackPanel>
+              <StackPanel x:Name="ReadyList" Spacing="7"/>
+              <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                <TextBlock x:Name="ReadyNote" FontSize="11" Foreground="#A79FB7" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                <Button Grid.Column="1" x:Name="ReadyBtn" Classes="cta" Content="COMEÇAR" MinWidth="140" Height="38"/>
+              </Grid>
+            </StackPanel>
+          </Grid>
+        </Border>
       </Border>
       <!-- legenda do controle: aparece quando o controle é usado, some quando o mouse mexe (MainWindow.Gamepad) -->
       <Border x:Name="PadHints" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom"
