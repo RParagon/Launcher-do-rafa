@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.28 · 18/12/2026
+
 - Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR).
 - Depois de uma queda, o launcher não diz mais que desligou a geração de quadros quando ela já estava desligada ("default" no F10), e mostra o conselho certo para a queda do driver.
 - Placa sem mesh shaders (GTX 10, RX 5000 ou mais antigas) em que o port abria no desenhista de software do Windows e fechava: o launcher agora reconhece e indica o Old Wolf.
