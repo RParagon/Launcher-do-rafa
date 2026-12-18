@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Primeira abertura em passos, como num console novo: "PASSO 2 DE 6", VOLTAR (também com Esc ou o B do controle), a pergunta "Como você vai jogar?" (na mesa ou na TV com controle) e o "Tudo pronto" no fim, com o port que vai abrir.
+- Modo TV: tela cheia, tudo maior e a legenda dos botões sempre embaixo. Segure ☰ no controle por 1 segundo para ligar ou desligar (ou em Configurações do launcher). Com um controle de PlayStation, a legenda mostra ✕ ○ □ △.
 - Na primeira vez, o launcher abre no Donnie da sua placa e, depois da escolha dos ports, vai para o que funciona melhor nela (antes abria no VIctory NVIDIA, um port antigo).
 - Fechar o jogo com Alt+F4 não fecha mais o launcher junto, e reabrir o launcher logo depois de fechar não repete a abertura.
 - VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, "Conteúdos que você comprou" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável.

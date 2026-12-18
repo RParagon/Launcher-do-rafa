@@ -62,6 +62,7 @@ public partial class MainWindow
         PickPortsSub.Text = (gpu.Length > 0 ? F("Sua placa: {0}.", gpu) + " " : "")
             + T("Só os escolhidos vão para o menu. Os outros continuam na Biblioteca.");
         BuildPickPorts();
+        WizardStrip(PickPortsWizard, "ports");
         PickPortsOverlay.IsVisible = true;
     }
 
@@ -178,6 +179,8 @@ public partial class MainWindow
         if (!AnyPortInstalled && FirstRunTarget(save ? PickPortsOffered(true).Where(_pickChosen.Contains).ToList() : [], RecommendedPort()) is { } target
             && target != _settings.Gpu)
             _ = SwitchVendorAsync(target);
+        // o "Tudo pronto" (primeira abertura), já com o port para onde foi
+        Avalonia.Threading.Dispatcher.UIThread.Post(NextOnboardingStep, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>
