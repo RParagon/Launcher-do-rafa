@@ -65,13 +65,14 @@ public static partial class ExtraMods
     /// <summary>
     /// Um mod da lista. Summary, Warning e Keys são textos do Tr. Darner null = só no larp. Requires: os mods que precisam estar
     /// instalados antes (os plugins do VISE, os addons do Kerosene). Vodka: uma receita só para os ports do motor do VODKA
-    /// (VODKA, VODKA RDNA, Sherex AMD, Whiskey), quando o autor manda outro arquivo para eles; null = a do larp.
+    /// (VODKA, VODKA RDNA, Sherex AMD, Whiskey), quando o autor manda outro arquivo para eles; null = a do larp. Only: o mod só
+    /// serve nestes ports (o que mexe no programa de um port só); null = em todos os que a receita alcança.
     /// </summary>
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
-                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null)
+                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null, Func<string, bool>? Only = null)
     {
         public string Page => $"https://github.com/{Owner}/{Repo}";
-        public bool On(string port) => (!VictoryLike(port) || Darner is not null)
+        public bool On(string port) => (Only is null || Only(port)) && (!VictoryLike(port) || Darner is not null)
                                        && (!NewPort(port) || (Id != "kerosene" && !Needs.Contains("kerosene")))
                                        && LoadsIn(For(port), port);
         public Recipe For(string port) => VictoryLike(port) ? Darner ?? throw new InvalidOperationException(Name)
@@ -179,6 +180,30 @@ public static partial class ExtraMods
         [new("Larp/mods/LeonidaFPV.dll", Place.Mods), new("Larp/mods/LeonidaFPV/", Place.Mods, "LeonidaFPV")],
         [(Place.Mods, "LeonidaFPV.dll"), (Place.Mods, "LeonidaFPV/libfpv.dll")], "No jogo: F2 decola e volta ao personagem; F12 abre o menu do drone.");
 
+    // A segunda leva de 18/12/2026. Onde o formato do zip não está num script do autor, os passos cobrem o zip com os
+    // arquivos soltos, dentro de "scripts/" e com uma pasta por fora (só um dos jeitos acha arquivos).
+    private static readonly Recipe Meritline = InMods(@"^Achievements\.dll$", "Achievements.dll", "No jogo: Ctrl+Shift+F8 (controle: botão Xbox).");
+    private static readonly Recipe SumoNoir = InMods(@"^Achievements\.dll$", "Achievements.dll", "No jogo: F11 (controle: LB + RB + seta para baixo).");
+    private static readonly Recipe Completionist = new(@"^CompletionistVI-v.+\.zip$", [new("scripts/", Place.Bin, "scripts"), new("*/scripts/", Place.Bin, "scripts")],
+        [(Place.Bin, "scripts/completionist.luau")], "No jogo: F3 (controle: segure R3 e aperte a seta para baixo).");
+    private static Step[] InScripts(string[] files, string[] folders) =>
+        [.. new[] { "", "scripts/", "*/scripts/" }.SelectMany(pre => files.Select(x => new Step(pre + x, Place.Bin, "scripts"))
+            .Concat(folders.Select(d => new Step(pre + d + "/", Place.Bin, "scripts/" + d))))];
+    private static readonly Recipe Taxi = new(@"^Taxi-Leonida-v.+\.zip$", InScripts(["taxi-leonida-service.luau"], [".data", "taxi_us", "taxi_fonts"]),
+        [(Place.Bin, "scripts/taxi-leonida-service.luau")], "No jogo: T começa e encerra o turno, no banco do motorista de um táxi.");
+    private static readonly Recipe StreetScene = new(@"^VISE-Street-Scene-v.+\.zip$", InScripts(["street_scene.luau", "street_scene_settings.luau"], ["street_race"]),
+        [(Place.Bin, "scripts/street_scene.luau")], "No carro: segure a buzina por 1 segundo perto de outro carro para desafiar.");
+    // o zip win64 traz também a pasta "source" inteira e os documentos: só os três arquivos que o mod usa
+    private static readonly Recipe Quicksave = new(@"^rotating-quicksave-v.+-win64\.zip$",
+        [new("quicksave_ring.dll", Place.Mods), new("quicksave_ring.ini", Place.Mods), new("quicksave_ring.wav", Place.Mods)],
+        [(Place.Mods, "quicksave_ring.dll")], "No jogo: F6 salva.");
+    private static readonly Recipe Wheel = InMods(@"^gta6_wheel\.dll$", "gta6_wheel.dll", "No jogo: Home abre o menu do volante (controle: View + Menu).");
+    private static readonly Recipe NoHonor = new(@"^NoHonor-\d[\d.]*\.zip$", [new("scripts/no_honor.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/no_honor.luau")],
+        "No menu do VISE: Extensions & Custom Menus > No Honor.");
+    private static readonly Recipe HeavyWeight = new(@"^HeavyWeight-.+\.zip$", [new("mods/", Place.Mods), new("*/mods/", Place.Mods)], [(Place.Mods, "HeavyWeight.asi")],
+        "No menu do Kerosene: Addons > Heavy Weight.");
+    private static readonly Recipe Logos = VisePlugin(@"^show-me-the-logos\.asi$", "show-me-the-logos.asi", "Sem tecla: entre num bairro.");
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -245,7 +270,7 @@ public static partial class ExtraMods
             ViRadio, ViRadio, ["spotify-radio"]),
         new("local-achievements", "Local Achievements", "Kindeeer", "Kindeeer", "local-achievements", "v",
             "Conquistas do jogo no PC: aviso com som quando você desbloqueia uma, e a lista com o progresso. Tudo fica no seu PC.", "",
-            Achievements, Achievements, []),
+            Achievements, Achievements, ["meritline", "sumonoir"]),
         new("modmee", "Modmee Character Editor", "Modmee", "Modmee", "modmee-character-editor", "v",
             "Editor de personagem: corpo, rosto, altura e cabelo do Jason, da Lucia ou de outra pessoa, com personagens salvos.", "",
             Modmee, Modmee, [], ["vise"]),
@@ -290,6 +315,40 @@ public static partial class ExtraMods
         new("leonida-fpv", "LeonidaFPV", "0x-denzel", "0x-denzel", "LeonidaFPV", "v",
             "Drone FPV com a física de um controlador de voo de verdade, pontuação de manobras e interface em português.", "",
             LeonidaFpv, LeonidaFpv, ["larpfpv"]),
+        // ---- a segunda leva de 18/12/2026
+        new("meritline", "Meritline", "iamdopamine", "iamdopamine", "Meritline", "v",
+            "Conquistas com avisos no estilo do Xbox ou do PlayStation e uma central de conquistas no menu de pausa.",
+            "Ele se atualiza sozinho pelo GitHub do autor depois que o jogo fecha. Mexe fundo no jogo: num port recém-atualizado pode parar de funcionar. Os avisos no estilo de console precisam do WebView2 do Windows.",
+            Meritline, null, ["sumonoir", "local-achievements"]),
+        new("sumonoir", "SumoNoir Achievements", "Sumo1433", "Sumo1433", "SumoNoir-Achievements", "v",
+            "Conquistas com aviso e som, a lista do progresso e a lista dos 100% do jogo, em três visuais.", "",
+            SumoNoir, null, ["meritline", "local-achievements"]),
+        new("completionist", "CompletionistVI", "bigFloofster", "bigFloofster", "completionistVI", "v",
+            "O que falta para os 100%: mais de 4.000 itens em 52 listas, com rota no GPS até o mais perto.", "",
+            Completionist, Completionist, [], ["vise"]),
+        new("taxi", "Taxi Leonida", "v3ry", "v3ry", "taxi-leonida", "v",
+            "Carreira de taxista: pegue passageiros, leve até o destino e suba de nível.",
+            "As corridas pagam em dinheiro do jogo, que fica no save.", Taxi, Taxi, [], ["vise"]),
+        new("street-scene", "VISE Street Scene", "null-pointer-it", "null-pointer-it", "vise-street-scene", "v",
+            "Rachas de rua: desafie outros carros na buzina, aposte, suba de reputação e enfrente o chefe.",
+            "As apostas mexem no dinheiro do jogo, e um racha pode deixar você procurado.", StreetScene, StreetScene, [], ["vise"]),
+        new("quicksave", "Rotating Quicksave", "JiggsNephron", "JiggsNephron", "rotating-quicksave", "v",
+            "F6 salva na hora, num rodízio de espaços de save, e dá para ligar um salvamento automático a cada 5 minutos.",
+            "Ele grava nos espaços de save da história. Os saves que você já tinha ficam protegidos enquanto protect_existing_saves estiver ligado no quicksave_ring.ini.",
+            Quicksave, null, [], Only: port => port == LauncherDoRafa.Larp.VodkaKey),
+        new("wheel", "GTA6 Wheel", "kipavy", "kipavy", "gta6-wheel", "v",
+            "Volante de verdade no jogo: force feedback, três pedais, câmbio em H e embreagem.",
+            "Pouco testado com volantes de verdade: a força do volante pode precisar de ajuste no menu dele.",
+            Wheel, null, [], Only: port => port == LauncherDoRafa.Larp.VodkaKey),
+        new("no-honor", "No Honor", "noburuboer", "noburuboer", "gta6-no-honor", "v",
+            "Trava o perfil criminal do Jason e da Lucia em \"Profissional\", faça o que fizer.",
+            "Muda o save para sempre: o perfil continua \"Profissional\" mesmo depois de remover o mod. Use um save separado.",
+            NoHonor, NoHonor, [], ["vise"]),
+        new("heavy-weight", "Heavy Weight", "sweetbellly", "sweetbellly", "heavy-weight-kerosene", "",
+            "Mais dez estágios de peso para o Jason e a Lucia, além dos quatro do jogo, com editor de corpo.", "",
+            HeavyWeight, HeavyWeight, [], ["kerosene"]),
+        new("district-logos", "Show Me The Logos", "rubidadium", "rubidadium", "show-me-the-logos", "",
+            "O logo do bairro aparece toda vez que você entra nele, e não só na primeira.", "", Logos, Logos, [], ["vise"]),
         // o multiplayer do sixm (a página SERVIDORES, Sixm.cs): as duas DLLs do zip dele, soltas na "mods". O sixm_host.dll faz o
         // papel da API de mods que o larp comum não tem; só nos ports do larp (a ponte acha o jogo do jeito do larp: os do VIctory
         // e o Donnie ficam de fora até alguém conferir). Ele mesmo se atualiza pelas releases assinadas do autor (docs/UPDATES.md
@@ -775,9 +834,10 @@ public static partial class ExtraMods
     }
 
     /// <summary>Um arquivo de configuração, que a pessoa pode ter mexido.</summary>
-    /// <summary>O que a pessoa mexe e fica ao atualizar e ao remover: os .ini e a lista de links do Custom Radio.</summary>
+    /// <summary>O que a pessoa mexe e fica ao atualizar e ao remover: os .ini, a lista de links do Custom Radio e os ajustes do Taxi Leonida.</summary>
     private static bool IsConfig(string path) => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
-        || path.Equals("plugins/gta6-custom-radio/youtube.txt", StringComparison.OrdinalIgnoreCase);
+        || path.Equals("plugins/gta6-custom-radio/youtube.txt", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("scripts/.data/taxi-leonida-service.json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>O caminho dentro da pasta; null se sair dela.</summary>
     private static string? Inside(string dir, string path)
