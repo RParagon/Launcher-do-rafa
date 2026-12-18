@@ -29,7 +29,7 @@
   </ItemGroup>
   <!-- Saves prontos (ex.: 70% da história) para quem quer testar sem jogar desde o começo: vão dentro do .exe -->
   <ItemGroup>
-    <EmbeddedResource Include="SavesProntos\*.zip" LogicalName="SavesProntos/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Dados\SavesDoLauncher\*.zip" LogicalName="SavesProntos/%(Filename)%(Extension)" />
     <!-- o que mudou em cada versão: o launcher mostra na primeira abertura de uma versão nova -->
     <EmbeddedResource Include="..\NOVIDADES.md" LogicalName="NOVIDADES.md" />
   </ItemGroup>
