@@ -145,6 +145,7 @@ try
     RankingTests.Run(Check);
     ProtonTests.Run(Path.Combine(root, "proton"), Check);
     ModsCatalogTests.Run(Check);
+    XboxSaveSyncTests.Run(Check);
     GameRepairTests.Run(Check);
     await TorrentRepairTests.Run(Path.Combine(root, "torrent-reparo"), Check);
     await TorrentShareTests.Run(Path.Combine(root, "torrent-compartilhar"), Check);

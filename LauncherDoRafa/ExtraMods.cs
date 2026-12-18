@@ -146,6 +146,39 @@ public static partial class ExtraMods
         [new("scripts/", Place.Bin, "scripts"), new("*/scripts/", Place.Bin, "scripts")], [(Place.Bin, "scripts/hitman_contracts.luau")],
         "No jogo: o app Contracts no celular (ou F10, com um save carregado).", Source: true);
 
+    // A leva de 18/12/2026 (docs/portwatch-analise-mods-2026-12-18.md): treze mods da lista do PortWatch, lidos no código de
+    // cada um. O nome do arquivo de cada release foi conferido na página do GitHub; o formato de cada zip, no script de
+    // release do autor.
+    private static readonly Recipe X3Gps = InMods(@"^x3GPS-v.+\.zip$", "x3GPS.dll", "No jogo: Home abre o menu do GPS.");
+    private static readonly Recipe ViPresence = InMods(@"^VI-Presence\.dll$", "VI-Presence.dll", "Sem tecla: com o Discord aberto, aparece no seu perfil.");
+    private static readonly Recipe BetterSettings = InMods(@"^BetterSettings\.dll$", "BetterSettings.dll",
+        "No celular do jogo: o app BSVI, ou Ajustes > Third-party plugins.");
+    private static readonly Recipe NoFilter = new(@"^nofilter\.luau$", [new("nofilter.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/nofilter.luau")],
+        "No jogo: U compara a imagem com e sem os filtros.");
+    private static readonly Recipe SorryOfficer = new(@"^sorryofficer\.luau$", [new("sorryofficer.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/sorryofficer.luau")],
+        "Sem tecla: dirija acima da velocidade ou passe no sinal vermelho perto de uma viatura.");
+    private static readonly Recipe GpsHud = VisePlugin(@"^GpsArrows-.+\.zip$", "plugins/GpsArrows.asi", "No jogo: F7 liga e desliga as setas. Marque um destino no mapa.");
+    // o zip traz o .asi e o .ini soltos; o .ini que a pessoa já mexeu fica (IsConfig)
+    private static readonly Recipe NativeFirstPerson = new(@"^NativeFirstPerson-v.+\.zip$",
+        [new("NativeFirstPerson.asi", Place.Bin, "plugins"), new("NativeFirstPerson.ini", Place.Bin, "plugins")], [(Place.Bin, "plugins/NativeFirstPerson.asi")],
+        "No controle: abra o menu de câmera do jogo e aperte Y. O campo de visão fica no menu de pausa, em Native First Person.");
+    private static readonly Recipe NativeQuit = new(@"^NativeQuit-v.+\.zip$",
+        [new("NativeQuit.asi", Place.Bin, "plugins"), new("NativeQuit.ini", Place.Bin, "plugins")], [(Place.Bin, "plugins/NativeQuit.asi")],
+        "No menu de pausa: Quit Game.");
+    // só a pasta plugins do zip (ele vem dentro de "GTA6-Custom-Radio/"): o Install-GTA6-Custom-Radio.cmd do autor instala
+    // também o VISE e o Kerosene, e aqui quem cuida deles é a página
+    private static readonly Recipe CustomRadio = new(@"^GTA6-Custom-Radio\.zip$", [new("*/plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/gta6-custom-radio.asi")],
+        "No carro: a estação \"Custom\" na roda de rádios. End e Home trocam a música, Pause pausa, - e = mudam o volume.");
+    private static readonly Recipe NativeEls = InMods(@"^ViceNativeELS\.asi$", "ViceNativeELS.asi",
+        "Num veículo de emergência: J luzes, K sirene, L padrão das luzes, U tom da sirene (controle: LB + setas).");
+    private static readonly Recipe ViceUnbound = InMods(@"^ViceUnbound\.asi$", "ViceUnbound.asi", "Sem tecla: vale assim que o jogo carrega.");
+    private static readonly Recipe SafeExit = InMods(@"^SafeExit\.dll$", "SafeExit.dll", "No jogo: Alt+F4 (ou o X da janela) abre o menu de saída.");
+    // o mesmo formato do LarpFPV, de onde ele saiu: tudo dentro de "Larp/mods/"
+    private static readonly Recipe LeonidaFpv = new(@"^LeonidaFPV-v.+\.zip$",
+        [new("Larp/mods/LeonidaFPV.dll", Place.Mods), new("Larp/mods/LeonidaFPV/", Place.Mods, "LeonidaFPV")],
+        [(Place.Mods, "LeonidaFPV.dll"), (Place.Mods, "LeonidaFPV/libfpv.dll")], "No jogo: F2 decola e volta ao personagem; F12 abre o menu do drone.");
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -185,7 +218,7 @@ public static partial class ExtraMods
             "Pilote um drone FPV pela cidade, com a física e a tela do Betaflight. Dá para usar um rádio de drone de verdade.", "",
             new(@"^LarpFPV-.+\.zip$", [new("Larp/mods/LarpFPV.dll", Place.Mods), new("Larp/mods/LarpFPV/", Place.Mods, "LarpFPV")],
                 [(Place.Mods, "LarpFPV.dll"), (Place.Mods, "LarpFPV/libfpv.dll")], "No jogo: F2 decola e volta ao personagem; F4 abre os ajustes do drone."),
-            null, []),
+            null, ["leonida-fpv"]),
         new("fp-drivecam", "FP DriveCam", "reqlay", "reqlay", "fp-drivecam", "v",
             "Uma câmera de primeira pessoa nova dentro do carro, a DriveCam.", "", DriveCam, DriveCam, []),
         new("spotify-radio", "Spotify Radio", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
@@ -205,7 +238,7 @@ public static partial class ExtraMods
             "Abre as portas quando você chega perto, libera 733 interiores da história e deixa usar armas dentro deles.",
             "Use um save separado: ele muda o que a história permite.", OpenInteriors, OpenInteriors, [], ["vise"]),
         new("lightbar", "Lightbar", "keiranross", "keiranross", "lightbar", "v",
-            "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, [], ["vise"]),
+            "Luzes e sirene de emergência em etapas, no botão da sirene do próprio jogo.", "", Lightbar, Lightbar, ["native-els"], ["vise"]),
         new("vi-radio", "GTA VI Spotify Radio", "c4k3ss", "c4k3ss", "GTA-VI-Spotify-Radio", "v",
             "O seu Spotify vira uma estação de verdade na roda de rádios do carro, com o nome da música e a capa, no volume do jogo.",
             "Ele se atualiza sozinho pelo GitHub do autor quando o jogo abre.",
@@ -216,6 +249,47 @@ public static partial class ExtraMods
         new("modmee", "Modmee Character Editor", "Modmee", "Modmee", "modmee-character-editor", "v",
             "Editor de personagem: corpo, rosto, altura e cabelo do Jason, da Lucia ou de outra pessoa, com personagens salvos.", "",
             Modmee, Modmee, [], ["vise"]),
+        // ---- a leva de 18/12/2026
+        new("x3gps", "x3GPS", "Alexr03", "Alexr03", "x3GPS", "v",
+            "GPS melhor: a rota pode ir pela contramão ou pelo caminho mais curto, e o minimapa ganha zoom.", "",
+            X3Gps, null, []),
+        new("vi-presence", "VI-Presence", "IkBrian", "IkBrian", "VI-Presence", "v",
+            "Mostra no seu Discord a missão, se você está a pé, de carro, de barco ou voando, e as estrelas de procurado.", "",
+            ViPresence, ViPresence, []),
+        new("bsvi", "BetterSettings VI", "Nagatito", "Nagatito", "bsvi", "v",
+            "Papel de parede e toque próprios no celular do jogo, com as suas imagens e músicas.",
+            "Ele tem um atualizador próprio dentro do app: se você atualizar por lá, a versão sai da que o launcher conferiu.",
+            BetterSettings, null, []),
+        new("nofilter", "NoFilter", "keiranross", "keiranross", "nofilter", "v",
+            "Tira a vinheta escura e o tom amarelo-esverdeado da imagem do jogo.", "", NoFilter, NoFilter, [], ["vise"]),
+        new("sorry-officer", "Sorry Officer", "keiranross", "keiranross", "SorryOfficer", "v",
+            "A polícia manda você encostar por excesso de velocidade e por furar o sinal vermelho: pague a multa ou fuja.",
+            "A multa sai do dinheiro do jogo (da carteira e depois do banco).", SorryOfficer, SorryOfficer, [], ["vise"]),
+        new("gps-hud", "GPS HUD", "garuspl", "garuspl", "gta6-gps-hud", "v",
+            "Desenha a rota do GPS em setas brilhantes no asfalto, com placas nas curvas.", "", GpsHud, GpsHud, [], ["vise"]),
+        new("native-first-person", "Native First Person", "0xAuro", "0xAuro", "NativeFirstPerson", "v",
+            "Liga a câmera de primeira pessoa do próprio jogo, com campo de visão de 70 a 120.",
+            "No larp original ele não faz nada (o larp já tem essa câmera). Ao abrir o jogo, ele consulta o GitHub do autor para avisar de versão nova.",
+            NativeFirstPerson, NativeFirstPerson, [], ["vise"]),
+        new("native-quit", "Native Quit", "0xAuro", "0xAuro", "NativeQuit", "v",
+            "Põe \"Sair do jogo\" no menu de pausa, com confirmação.",
+            "Ao abrir o jogo, ele consulta o GitHub do autor para avisar de versão nova.", NativeQuit, NativeQuit, [], ["vise"]),
+        new("custom-radio", "Custom Radio", "kunaiss", "kunaiss", "GTA-6-Custom-Radio-Station", "v",
+            "Uma estação nova na roda de rádios com a sua música: arquivos do PC, YouTube, SoundCloud, Spotify, Plex ou Subsonic.",
+            "Na primeira vez que você usa o YouTube, ele baixa o yt-dlp, o Deno e o FFmpeg direto dos sites deles. A senha do Plex ou do Subsonic fica num arquivo de texto na pasta do mod.",
+            CustomRadio, CustomRadio, [], ["vise"]),
+        new("native-els", "ViceNativeELS", "paulohenriquekavasouza", "paulohenriquekavasouza", "vicenativeels", "v",
+            "Controle completo das luzes e da sirene em viaturas, ambulâncias e caminhões de bombeiro, no teclado e no controle.", "",
+            NativeEls, NativeEls, ["lightbar"], ["kerosene"]),
+        new("vice-unbound", "ViceUnbound", "paulohenriquekavasouza", "paulohenriquekavasouza", "viceunbound", "v",
+            "Tira o teto de altitude dos aviões e o limite do mapa.",
+            "Muito longe do mapa o jogo pode fechar.", ViceUnbound, ViceUnbound, [], ["kerosene"]),
+        new("safe-exit", "SafeExit", "hamzahadu", "hamzahadu", "SafeExit", "v",
+            "O Alt+F4 e o X da janela passam a perguntar: salvar e sair, sair sem salvar ou voltar ao jogo.", "",
+            SafeExit, null, [], ["kerosene"]),
+        new("leonida-fpv", "LeonidaFPV", "0x-denzel", "0x-denzel", "LeonidaFPV", "v",
+            "Drone FPV com a física de um controlador de voo de verdade, pontuação de manobras e interface em português.", "",
+            LeonidaFpv, LeonidaFpv, ["larpfpv"]),
         // o multiplayer do sixm (a página SERVIDORES, Sixm.cs): as duas DLLs do zip dele, soltas na "mods". O sixm_host.dll faz o
         // papel da API de mods que o larp comum não tem; só nos ports do larp (a ponte acha o jogo do jeito do larp: os do VIctory
         // e o Donnie ficam de fora até alguém conferir). Ele mesmo se atualiza pelas releases assinadas do autor (docs/UPDATES.md
@@ -701,7 +775,9 @@ public static partial class ExtraMods
     }
 
     /// <summary>Um arquivo de configuração, que a pessoa pode ter mexido.</summary>
-    private static bool IsConfig(string path) => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
+    /// <summary>O que a pessoa mexe e fica ao atualizar e ao remover: os .ini e a lista de links do Custom Radio.</summary>
+    private static bool IsConfig(string path) => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("plugins/gta6-custom-radio/youtube.txt", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>O caminho dentro da pasta; null se sair dela.</summary>
     private static string? Inside(string dir, string path)
