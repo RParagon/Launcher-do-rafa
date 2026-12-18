@@ -16,10 +16,10 @@ public sealed record SaveBackup(string Path, string Name, DateTime When, long Si
 /// leva saves/ e storage/ na raiz, o mesmo formato do EXPORT SAVE do F1 (dá para importar pelo F1 também).
 /// Se a pessoa escolher outra pasta, o zip leva a pasta inteira.
 /// </summary>
-/// <summary>Um save pronto que vem dentro do launcher (pasta SavesProntos), no mesmo formato dos backups.</summary>
+/// <summary>Um save pronto que vem dentro do launcher (pasta Dados/SavesDoLauncher, recurso "SavesProntos/..."), no mesmo formato dos backups.</summary>
 public sealed record ReadySave(string Resource, string Title, string Detail)
 {
-    /// <summary>Os que existem. O arquivo fica em LauncherDoRafa/SavesProntos/&lt;nome&gt;.zip.</summary>
+    /// <summary>Os que existem. O arquivo fica em LauncherDoRafa/Dados/SavesDoLauncher/&lt;nome&gt;.zip.</summary>
     public static readonly ReadySave[] All =
     [
         new("SavesProntos/historia-20.zip", "20% da história",
