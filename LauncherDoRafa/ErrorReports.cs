@@ -379,6 +379,18 @@ public static class ErrorReports
         return StoppedAt(crash);
     }
 
+    /// <summary>
+    /// O título e o texto do cartão "O JOGO FECHOU": o título vai até o primeiro ponto ou dois-pontos que fecha a frase
+    /// (seguido de espaço ou no fim), não o de um nome de arquivo. Report #252 (18/12): o título saía "não conseguiu ler
+    /// o appdata0" e o texto começava em "rpf: ele falta".
+    /// </summary>
+    public static (string Title, string Text) Headline(string advice)
+    {
+        advice = advice.TrimStart('⚠', ' ');
+        var m = Regex.Match(advice, @"[.:](?=\s|$)");
+        return m.Success && m.Index is > 8 and < 90 ? (advice[..m.Index], advice[(m.Index + 1)..].Trim()) : (advice, "");
+    }
+
     /// <summary>A mensagem de ExitCodeText: a queda só tem o código de saída, sem uma linha de erro no log.</summary>
     public static bool IsExitCodeOnly(string crash) => crash.StartsWith("O jogo saiu com o código ", StringComparison.Ordinal);
 
@@ -395,8 +407,16 @@ public static class ErrorReports
     {
         var low = line.ToLowerInvariant();
         return low.Contains("no d3d12 enhanced barriers") || low.Contains("llvm error: out of memory") || low.Contains("the game needs 6.6")
-               || NoResources(low);
+               || NoD3D12(low) || NoResources(low);
     }
+
+    /// <summary>
+    /// A placa sem Direct3D 12 ("host device: no D3D12 device", "no host D3D12 device"): placas de antes de 2012, como a
+    /// Radeon HD 5570. Report #249 (18/12: Donnie Alpha AMD): a tela ficou branca e o jogo saiu sem linha de queda, e a
+    /// linha que explica estava só no começo do log.
+    /// </summary>
+    private static bool NoD3D12(string low) =>
+        low.Contains("there is no host gpu") || low.Contains("no host d3d12 device") || low.Contains("host device: no d3d12 device");
 
     /// <summary>
     /// "os error 1450" (ERROR_NO_SYSTEM_RESOURCES, 0x800705AA): o Windows recusou ler os arquivos do jogo por falta de
@@ -585,7 +605,7 @@ public static class ErrorReports
                     file ?? Tr.T("um arquivo do jogo")),
                 FixAction.Antivirus, Tr.T("ABRIR O ANTIVÍRUS"));
         }
-        if (t.Contains("there is no host gpu") || t.Contains("no host d3d12 device"))
+        if (NoD3D12(t))
             return new KnownProblem("sem_d3d12", Tr.T("Sua placa de vídeo não roda o Direct3D 12 do jogo (placas antigas, como a GT 730, ou sem driver de vídeo instalado). Atualize o driver da placa; se continuar, o jogo precisa de uma placa mais nova."),
                 FixAction.Driver, Tr.T("ATUALIZAR O DRIVER"));
         if (t.Contains("does not support avx2"))

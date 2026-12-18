@@ -346,10 +346,7 @@ public partial class MainWindow
             : PortName(PortKey) + " · " + T("agora");
         if (known is { Advice.Length: > 0 } k)
         {
-            var advice = k.Advice.TrimStart('⚠', ' ');
-            var cut = advice.IndexOfAny(['.', ':']);
-            CrashCauseTitle.Text = cut is > 8 and < 90 ? advice[..cut] : advice;
-            CrashCauseText.Text = cut is > 8 and < 90 ? advice[(cut + 1)..].Trim() : "";
+            (CrashCauseTitle.Text, CrashCauseText.Text) = ErrorReports.Headline(k.Advice);
             CrashCauseText.IsVisible = CrashCauseText.Text.Length > 0;
         }
         else

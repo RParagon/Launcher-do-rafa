@@ -213,6 +213,16 @@ static class PastaJogoTests
         check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_recursos", Fix: FixAction.VirtualMemory } res && res.Advice.Contains("30 GB"),
             "Exit code only: os error 1450 (no system resources) points to the virtual memory");
         check(ErrorReports.Classify("Insufficient system resources exist to complete the requested service. (os error 1450)") is { Code: "sem_recursos" }, "os error 1450 in English too");
+        // report #249: Radeon HD 5570, tela branca; a linha da placa sem D3D12 só no começo do log
+        File.WriteAllText(exitLog, "WARN larp_gpu::host: host device: skipping unsupported adapter vendor=4098\nERROR larp_gpu::host: host device: no D3D12 device; command lists will not run\nINFO loading\nERROR vodka::copyback: copies back: stopping\n");
+        check(ErrorReports.Classify(exitOnly, exitLog) is { Code: "sem_d3d12", Fix: FixAction.Driver }, "Exit code only: a card without D3D12 (HD 5570)");
+        check(ErrorReports.Classify("dlss           FSR not there: no host D3D12 device") is { Code: "sem_d3d12" }, "no host D3D12 device still says sem_d3d12");
+        // report #252: o título do cartão não corta no ponto de um nome de arquivo
+        var head = ErrorReports.Headline("O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf: ele falta, está corrompido.");
+        check(head.Title == "O jogo parou logo ao abrir porque não conseguiu ler o appdata0.rpf" && head.Text == "ele falta, está corrompido.",
+            "Crash card title: cut after appdata0.rpf, not inside it");
+        check(ErrorReports.Headline("⚠ A placa caiu. Atualize o driver.") == ("A placa caiu", "Atualize o driver."), "Crash card title: first sentence");
+        check(ErrorReports.Headline("Curto. resto") == ("Curto. resto", ""), "Crash card title: too short a title keeps the whole text");
         File.WriteAllText(exitLog, "INFO fine\nINFO still fine\n");
         check(ErrorReports.Classify(exitOnly, exitLog) is null && ErrorReports.ExitOnlyCause(exitLog) is null, "Exit code only, nothing in the log: no guess");
         File.WriteAllText(exitLog, "INFO larp: the gpu supports shader model 6.5 and the game needs 6.6\n");
