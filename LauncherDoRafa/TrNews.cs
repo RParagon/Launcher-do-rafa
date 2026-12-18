@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, \"Conteúdos que você comprou\" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável."] =
+            ("VODKA, Whiskey, Kovak, VODKA RDNA, Sherex and Radeon City: in SETTINGS > Game, \"Content you bought\" unlocks the Ultimate Edition and Vice City Pack items for those who own them, no variable to type.",
+             "VODKA, Whiskey, Kovak, VODKA RDNA, Sherex y Radeon City: en CONFIGURAR > Juego, \"Contenido que compraste\" habilita los objetos de la Ultimate Edition y del Vice City Pack para quien los tiene, sin escribir variables.",
+             "VODKA, Whiskey, Kovak, VODKA RDNA, Sherex и Radeon City: в НАСТРОЙКАХ > Игра пункт «Купленный контент» открывает предметы Ultimate Edition и Vice City Pack для их владельцев, без ввода переменных."),
         ["OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver."] =
             ("OptiScaler on VODKA and Clancy: in SETTINGS, INSTALL OPTISCALER downloads it from the official site (FSR 4, XeSS and frame generation on any card) and REMOVE takes out only what was added. Tips for your card (Smooth Motion, AFMF) and Lossless Scaling, if you have it, show up there too.",
              "OptiScaler en VODKA y Clancy: en CONFIGURAR, INSTALAR OPTISCALER lo descarga del sitio oficial (FSR 4, XeSS y generación de fotogramas en cualquier tarjeta) y QUITAR saca solo lo que se puso. Ahí también aparecen consejos para tu tarjeta (Smooth Motion, AFMF) y Lossless Scaling, si lo tienes.",
@@ -238,6 +242,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, \"Conteúdos que você comprou\" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável."] = "VODKA، Whiskey، Kovak، VODKA RDNA، Sherex و Radeon City: در تنظیمات > بازی، «محتوایی که خریده‌اید» آیتم‌های Ultimate Edition و Vice City Pack را برای دارندگانشان باز می‌کند، بدون نوشتن متغیر.",
         ["OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver."] = "OptiScaler در VODKA و Clancy: در تنظیمات، نصب OPTISCALER آن را از سایت رسمی دانلود می‌کند (FSR 4، XeSS و تولید فریم روی هر کارتی) و حذف فقط چیزهای اضافه‌شده را برمی‌دارد. نکته‌های کارت شما (Smooth Motion، AFMF) و Lossless Scaling، اگر داشته باشید، هم آنجا نمایش داده می‌شوند.",
         ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] = "نمایشگر روی بازی، یکسان در همه پورت‌ها: FPS، حافظه گرافیک و مصرف کارت در گوشه پنجره (در تنظیمات روشن کنید).",
         ["TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord."] = "تست FPS در تاریخچه: ۹۰ ثانیه را در حالی که در یک جا ایستاده‌اید اندازه می‌گیرد، تست‌ها را کنار هم نشان می‌دهد (نسخه‌ها، پریست‌ها، پورت‌ها) و جدول را برای دیسکورد کپی می‌کند.",

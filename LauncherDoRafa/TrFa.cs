@@ -3201,6 +3201,12 @@ public static partial class Tr
         ["Removendo o OptiScaler..."] = "در حال حذف OptiScaler...",
         ["Smooth Motion: no app da NVIDIA, em Gráficos, escolha o jogo e ligue o Smooth Motion. Dobra os quadros por fora do port (RTX 40 e 50)."] = "Smooth Motion: در برنامه NVIDIA، بخش Graphics، بازی را انتخاب کنید و Smooth Motion را روشن کنید. فریم‌ها را از بیرون پورت دو برابر می‌کند (RTX 40 و 50).",
         ["AFMF: com o jogo aberto, aperte Alt+R e ligue o AMD Fluid Motion Frames. Dobra os quadros por fora do port."] = "AFMF: با بازی باز، Alt+R را بزنید و AMD Fluid Motion Frames را روشن کنید. فریم‌ها را از بیرون پورت دو برابر می‌کند.",
+        ["Conteúdos que você comprou"] = "محتوایی که خریده‌اید",
+        ["Para quem tem a Ultimate Edition ou o Vice City Pack na conta do console e não vê os itens no jogo. Escolha o que você tem; os itens aparecem ao carregar o save. Feche o jogo antes de trocar."] = "برای کسانی که Ultimate Edition یا Vice City Pack را در حساب کنسول دارند و آیتم‌ها را در بازی نمی‌بینند. چیزی را که دارید انتخاب کنید؛ آیتم‌ها با بارگذاری سیو ظاهر می‌شوند. قبل از تغییر، بازی را ببندید.",
+        ["Nenhum (padrão)"] = "هیچ (پیش‌فرض)",
+        ["Ultimate Edition e Vice City Pack"] = "Ultimate Edition و Vice City Pack",
+        ["Só a Ultimate Edition"] = "فقط Ultimate Edition",
+        ["Só o Vice City Pack"] = "فقط Vice City Pack",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",
