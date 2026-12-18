@@ -16,6 +16,8 @@ public sealed class PreloadState
     /// <summary>Etapas terminadas e o resumo de cada uma.</summary>
     public readonly Dictionary<PreloadStage, string> Done = new();
     public bool Finished, Stopped;
+    /// <summary>Pausada pelo launcher: a RAM livre do PC acabou (continua sozinha quando ela volta).</summary>
+    public bool PausedLowRam;
     public string? Error;
     public double? Minutes;
     public long ShadersTotal;
@@ -135,7 +137,13 @@ public sealed class ShaderPreload
         _proc.ErrorDataReceived += (_, e) => OnLine(e.Data);
         _proc.BeginOutputReadLine();
         _proc.BeginErrorReadLine();
-        await _proc.WaitForExitAsync();
+        using (var memCts = new CancellationTokenSource())
+        {
+            var watch = WatchMemoryAsync(st, onChange, memCts.Token);
+            await _proc.WaitForExitAsync();
+            memCts.Cancel();
+            await watch;
+        }
         await Task.Delay(200); // as últimas linhas
 
         lock (gate)
@@ -179,6 +187,8 @@ public sealed class ShaderPreload
         }
         catch { log = null; }
         var gate = new object();
+        using var memCts = new CancellationTokenSource();
+        var watch = WatchMemoryAsync(st, onChange, memCts.Token);
         try
         {
             foreach (var psi in steps)
@@ -221,7 +231,12 @@ public sealed class ShaderPreload
                 foreach (var s in Enum.GetValues<PreloadStage>()) st.Done.TryAdd(s, "");
             }
         }
-        finally { log?.Dispose(); }
+        finally
+        {
+            memCts.Cancel();
+            await watch;
+            log?.Dispose();
+        }
         onChange(st);
         return st;
     }
@@ -253,6 +268,31 @@ public sealed class ShaderPreload
         psi.StandardOutputEncoding = System.Text.Encoding.UTF8;
         psi.StandardErrorEncoding = System.Text.Encoding.UTF8;
         return psi;
+    }
+
+    /// <summary>
+    /// Enquanto a pré-compilação roda: com menos de 1 GB de RAM livre ela pausa (o PC de 16 GB travava inteiro), e com
+    /// mais de 2 GB continua. Ao acabar, nunca deixa nada pausado.
+    /// </summary>
+    private static async Task WatchMemoryAsync(PreloadState st, Action<PreloadState> onChange, CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(2000, ct);
+                if (PreloadGuard.PauseDecision(PcCheck.FreeRamGb(), st.PausedLowRam) is { } pause && PreloadGuard.SetPaused(pause) > 0)
+                {
+                    st.PausedLowRam = pause;
+                    onChange(st);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            if (st.PausedLowRam) { PreloadGuard.SetPaused(false); st.PausedLowRam = false; }
+        }
     }
 
     public void Stop()

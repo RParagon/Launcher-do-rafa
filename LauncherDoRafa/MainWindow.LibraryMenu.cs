@@ -161,6 +161,11 @@ public partial class MainWindow
             box.Children.Add(MenuItem(T("Abrir a pasta do port"), () => { fly.Hide(); OpenFolder(dir); }, icon: IcoFolder));
         if (home is not null)
             box.Children.Add(MenuItem(T("Abrir a pasta dos saves e configurações"), () => { fly.Hide(); OpenFolder(home); }, icon: IcoFolder));
+        if (OperatingSystem.IsWindows() || _demoMenu)
+        {
+            box.Children.Add(MenuItem(T("Criar atalho na área de trabalho"), () => { fly.Hide(); MakeDesktopShortcut(port); }, icon: IcoOpen));
+            box.Children.Add(MenuItem(T("Adicionar à Steam"), async () => { fly.Hide(); await AddPortToSteamAsync(port); }, icon: IcoOpen));
+        }
         if (SpaceParts().FirstOrDefault(sp => sp.Port == port) is { CacheDir: { } } part && (_demoMenu || CachesOf(part).Count > 0))
             box.Children.Add(MenuItem(T("Limpar o cache…"), () => { fly.Hide(); OpenClearCacheOf(port); }, icon: IcoTrash));
         box.Children.Add(MenuLine());

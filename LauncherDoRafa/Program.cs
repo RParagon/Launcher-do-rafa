@@ -46,6 +46,7 @@ internal static class Program
         // na auto-atualização, no "abrir como administrador" e na troca de idioma a anterior está fechando.
         // o sinal com nome só existe no Windows: no Linux, a segunda abertura só sai (a primeira continua aberta)
         Coop.SaveInvite(args); // aberto pelo botão de um convite do co-op: a janela (desta ou da que já roda) pega o código
+        PlayLink.Save(args); // "--play <port>" (atalho do port, Steam): a janela abre no port e clica em JOGAR
         using var show = OperatingSystem.IsWindows() ? new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal) : null;
         using var mutex = new Mutex(false, InstanceName);
         _instance = mutex;

@@ -1,0 +1,26 @@
+name: Guarda das issues
+
+# Apaga comentários-isca (comando de PowerShell escondido, zip com senha "da correção") e pede o relatório do launcher
+# quando a issue chega sem ele. Não publica nada e não roda código de quem abriu a issue: só lê o texto do evento.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  guarda:
+    if: github.repository == 'RParagon/Launcher-do-rafa' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Conferir
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -I .github/scripts/issues_guarda.py

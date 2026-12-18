@@ -49,7 +49,7 @@ public partial class MainWindow
         // "no jogo" ou não muda sem aviso da sala: confere de segundo em segundo, só com a página na tela
         _coopTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => { if (CoopOverlay.IsVisible && IsVisible) RefreshCoop(); });
         _coopTimer.Start();
-        if (!PreviewMode) Opened += (_, _) => TakeCoopInvite();
+        if (!PreviewMode) Opened += async (_, _) => { TakeCoopInvite(); await TakePlayLinkAsync(); };
         RefreshCoop();
     }
 

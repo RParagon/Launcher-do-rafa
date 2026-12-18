@@ -235,6 +235,12 @@ public partial class MainWindow
             var tkText = ErrorReports.Tail(tk);
             sb.Append($"\n\n===== truekeys ({Path.GetFileName(tk)}) =====\n").Append(tkText.Length > 60_000 ? tkText[^60_000..] : tkText);
         }
+        // o relatório de queda do próprio jogo (tempo de jogo, missão), dos últimos 2 dias
+        if (port == PortKey && ErrorReports.GameCrashReport(PortDataDir(), DateTime.Now.AddDays(-2)) is { } crash)
+        {
+            var c = ErrorReports.Tail(crash);
+            sb.Append($"\n\n===== relatório de queda do jogo ({Path.GetFileName(crash)}{(ErrorReports.GameCrashSummary(c) is { Length: > 0 } sum ? ": " + sum : "")}) =====\n").Append(c.Length > 40_000 ? c[..40_000] : c);
+        }
         if (_settings.ModMenuOn)
             foreach (var file in ModLogs(port))
             {

@@ -4,7 +4,7 @@ using Microsoft.Win32;
 namespace LauncherDoRafa;
 
 /// <summary>O que dá para fazer sobre um aviso (um botão no aviso e no status).</summary>
-public enum FixAction { None, VirtualMemory, Antivirus, Driver, Versions, RemoveSourceMarker, ChangeFolder, ChangePort, SmartAppControl, Hags, SkipSaveBackup, Rollback, PresetPerformance, ShowPreload, SceneSize, Reinstall, Retry, CheckGameFiles, RepairGameFiles, RepairAppData, CheckGameTorrent, ConfirmTorrentRepair, StopRepair }
+public enum FixAction { None, VirtualMemory, Antivirus, Driver, Versions, RemoveSourceMarker, ChangeFolder, ChangePort, SmartAppControl, Hags, SkipSaveBackup, Rollback, PresetPerformance, ShowPreload, SceneSize, Reinstall, Retry, CheckGameFiles, RepairGameFiles, RepairAppData, CheckGameTorrent, ConfirmTorrentRepair, StopRepair, GameDvr, PowerPlan }
 
 /// <summary>Um item da checagem: verde (ok), amarelo (atenção) ou vermelho (o jogo provavelmente não roda assim).</summary>
 public sealed record PcItem(string Code, int Level, string Title, string Detail, FixAction Fix = FixAction.None, string FixLabel = "")
@@ -184,6 +184,9 @@ public static class PcCheck
         if (port == MiniVi.Key) items.AddRange(MiniViNeeds());
         if (port == Turing.Key) items.AddRange(TuringNeeds(gpuName, nvCard));
 
+        // o Windows: placa do notebook, velocidade da RAM, gravação da Game Bar, energia, HD e programas que atrapalham
+        items.AddRange(WindowsItems(gameDir));
+
         // Frame Generation ligado: precisa do agendamento de GPU acelerado por hardware
         if (frameGen && HardwareScheduling() is false)
             items.Add(new PcItem("hags", PcItem.Warn, Tr.T("Frame Generation sem o agendamento de GPU"),
@@ -238,6 +241,66 @@ public static class PcCheck
                 items.Add(new PcItem("folder", PcItem.Warn, Tr.T("Jogo em Arquivos de Programas"), Tr.T("Lá o Windows pede administrador para gravar, e os ports gravam na pasta do jogo. Mova para uma pasta comum (ex.: C:\\Jogos)."), FixAction.ChangeFolder, Tr.T("ESCOLHER OUTRA PASTA")));
         }
         return items;
+    }
+
+    /// <summary>
+    /// O que o Windows deste PC faz contra o jogo (PcTweaks): notebook com duas placas, RAM abaixo da velocidade dela,
+    /// gravação em segundo plano da Game Bar, plano de economia ou bateria, jogo num HD e programas que atrapalham.
+    /// </summary>
+    private static IEnumerable<PcItem> WindowsItems(string? gameDir)
+    {
+        if (!OperatingSystem.IsWindows()) yield break;
+        if (PcTweaks.HybridPc)
+            yield return HybridItem(PcTweaks.InstalledCards());
+        if (PcTweaks.RamSpeeds() is { } ram && RamSpeedItem(ram) is { } slow) yield return slow;
+        if (PcTweaks.BackgroundRecording() is true) yield return GameBarItem();
+        if (PowerItem(PcTweaks.ActivePowerPlan(), PcTweaks.OnBattery()) is { } power) yield return power;
+        if (DriveOf(gameDir) is { } drive && PcTweaks.IsSpinningDisk(drive) is true) yield return SpinningDiskItem(drive);
+        if (ConflictsItem(PcTweaks.RunningConflicts()) is { } apps) yield return apps;
+    }
+
+    public static PcItem HybridItem(IReadOnlyCollection<string> cards) =>
+        new("gpu-hibrida", PcItem.Ok, Tr.T("Notebook com duas placas"),
+            Tr.F("Este PC tem a {0}. O launcher manda o Windows abrir o port na placa de alto desempenho (a mesma opção de Configurações > Sistema > Tela > Gráficos), sem trocar uma escolha que você já tenha feito. Jogue com o carregador ligado.",
+                string.Join(Tr.T(" e a "), cards)));
+
+    public static PcItem? RamSpeedItem((int Rated, int Configured) s) => PcTweaks.RamBelowRated(s)
+        ? new PcItem("ram-xmp", PcItem.Warn, Tr.T("Memória RAM abaixo da velocidade dela"),
+            Tr.F("Os pentes de RAM suportam {0} MT/s, mas estão rodando a {1}. Quase sempre é o XMP (Intel) ou EXPO (AMD) desligado na BIOS da placa-mãe: ligado, o jogo ganha FPS e engasga menos. Procure \"XMP\", \"EXPO\" ou \"DOCP\" na BIOS e escolha o perfil 1.", s.Rated, s.Configured))
+        : null;
+
+    public static PcItem GameBarItem() =>
+        new("gamebar", PcItem.Warn, Tr.T("Game Bar gravando em segundo plano"),
+            Tr.T("A Xbox Game Bar está gravando os últimos minutos o tempo todo (\"Gravar o que aconteceu\"). Isso usa a placa de vídeo e a memória dela enquanto você joga. Desligar não tira os prints nem a gravação manual (Win+Alt+R)."),
+            FixAction.GameDvr, Tr.T("DESLIGAR A GRAVAÇÃO"));
+
+    public static PcItem? PowerItem(Guid? plan, bool? battery)
+    {
+        if (battery is true)
+            return new PcItem("energia", PcItem.Warn, Tr.T("Notebook na bateria"),
+                Tr.T("Sem o carregador, o Windows e a placa seguram o desempenho para durar a bateria: o FPS cai pela metade ou mais. Ligue o carregador para jogar."));
+        if (plan == PcTweaks.PowerSaverPlan)
+            return new PcItem("energia", PcItem.Warn, Tr.T("Plano de energia \"Economia de energia\""),
+                Tr.T("Com esse plano o Windows segura o processador e o jogo perde FPS. O \"Equilibrado\" (o padrão do Windows) já dá o desempenho todo quando o jogo pede."),
+                FixAction.PowerPlan, Tr.T("USAR O EQUILIBRADO"));
+        return null;
+    }
+
+    public static PcItem SpinningDiskItem(string drive) =>
+        new("hd", PcItem.Warn, Tr.T("Jogo num HD"),
+            Tr.F("A pasta do jogo está em {0}, que é um HD (disco mecânico). O jogo lê milhares de pedaços dos arquivos enquanto você anda pela cidade: num HD ele demora a carregar, engasga e às vezes fecha esperando. Num SSD roda bem melhor.", drive));
+
+    public static PcItem? ConflictsItem(IReadOnlyCollection<PcTweaks.Conflict> apps)
+    {
+        if (apps.Count == 0) return null;
+        var parts = new List<string>();
+        if (apps.Where(a => a.Kind == "controle").Select(a => a.Name).ToList() is { Count: > 0 } pads)
+            parts.Add(Tr.F("{0} troca o controle por um de Xbox virtual: o port pode ver dois controles ou os botões trocados. Feche ele para jogar (os ports já leem o DualShock e o DualSense direto).", string.Join(", ", pads)));
+        if (apps.Where(a => a.Kind == "overlay").Select(a => a.Name).ToList() is { Count: > 0 } overlays)
+            parts.Add(Tr.F("{0} se pendura na imagem do jogo (overlay ou captura), o que costuma derrubar os ports na abertura. Feche ou desligue o overlay para este jogo.", string.Join(", ", overlays)));
+        if (apps.Where(a => a.Kind == "peso").Select(a => a.Name).ToList() is { Count: > 0 } heavy)
+            parts.Add(Tr.F("{0} usa a placa de vídeo e a memória dela o tempo todo. Pause ou feche enquanto joga.", string.Join(", ", heavy)));
+        return new PcItem("programas", PcItem.Warn, Tr.T("Programas abertos que atrapalham o jogo"), string.Join(" ", parts));
     }
 
     /// <summary>

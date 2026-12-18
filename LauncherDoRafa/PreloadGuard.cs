@@ -88,6 +88,55 @@ public static class PreloadGuard
     private static IntPtr _job;
     private static readonly object Gate = new();
 
+    /// <summary>
+    /// Pausa (ou continua) todos os processos da pré-compilação (os do job), para o PC não travar quando a RAM livre
+    /// acaba. Ideia do ViceLauncher (pente fino, 18/12/2026). Devolve quantos processos mudaram.
+    /// </summary>
+    public static int SetPaused(bool paused)
+    {
+        if (!OperatingSystem.IsWindows()) return 0;
+        IntPtr job;
+        lock (Gate) job = _job;
+        if (job == IntPtr.Zero) return 0;
+        var changed = 0;
+        try
+        {
+            // JOBOBJECT_BASIC_PROCESS_ID_LIST: dois uint (quantos cabem, quantos vieram) e os ids
+            const int max = 256;
+            var size = 8 + IntPtr.Size * max;
+            var buf = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.WriteInt32(buf, max);
+                if (!QueryInformationJobObject(job, 3, buf, (uint)size, IntPtr.Zero)) return 0;
+                var count = Marshal.ReadInt32(buf, 4);
+                for (var i = 0; i < count; i++)
+                {
+                    var pid = (uint)Marshal.ReadIntPtr(buf, 8 + i * IntPtr.Size).ToInt64();
+                    var h = OpenProcess(0x0800 /* PROCESS_SUSPEND_RESUME */, false, pid);
+                    if (h == IntPtr.Zero) continue;
+                    try { if ((paused ? NtSuspendProcess(h) : NtResumeProcess(h)) == 0) changed++; }
+                    finally { CloseHandle(h); }
+                }
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        catch { /* sem conseguir: segue como antes */ }
+        return changed;
+    }
+
+    /// <summary>Abaixo disto de RAM livre a pré-compilação pausa, e acima de <see cref="ResumeFreeGb"/> ela continua.</summary>
+    public const double PauseFreeGb = 1.0, ResumeFreeGb = 2.0;
+
+    /// <summary>O que fazer com a RAM livre agora: true = pausar, false = continuar, null = deixar como está.</summary>
+    public static bool? PauseDecision(double? freeGb, bool pausedNow) => freeGb switch
+    {
+        null => pausedNow ? false : null,
+        < PauseFreeGb when !pausedNow => true,
+        > ResumeFreeGb when pausedNow => false,
+        _ => null,
+    };
+
     /// <summary>Põe o processo (e o que ele abrir depois) no job que o Windows encerra quando o launcher acaba.</summary>
     public static void TieToLauncher(Process p)
     {
@@ -152,6 +201,10 @@ public static class PreloadGuard
 
     [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateJobObjectW(IntPtr attrs, string? name);
+    [DllImport("kernel32.dll")] private static extern bool QueryInformationJobObject(IntPtr job, int cls, IntPtr info, uint size, IntPtr returned);
+    [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("ntdll.dll")] private static extern int NtSuspendProcess(IntPtr process);
+    [DllImport("ntdll.dll")] private static extern int NtResumeProcess(IntPtr process);
     [DllImport("kernel32.dll")] private static extern bool SetInformationJobObject(IntPtr job, int cls, IntPtr info, uint size);
     [DllImport("kernel32.dll")] private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
