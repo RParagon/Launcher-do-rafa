@@ -9,6 +9,9 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica.
+- O título do aviso "O JOGO FECHOU" não corta mais no meio de um nome de arquivo (como "appdata0.rpf").
+
 ## v4.5.28 · 18/12/2026
 
 - Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR).

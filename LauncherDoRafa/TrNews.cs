@@ -10,6 +10,14 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica."] =
+            ("Graphics cards without Direct3D 12 (like the Radeon HD 5570) where the game stayed on a white screen and closed: the launcher now recognizes it and explains.",
+             "Tarjetas gráficas sin Direct3D 12 (como la Radeon HD 5570) en las que el juego se quedaba en pantalla blanca y se cerraba: el launcher ahora lo reconoce y lo explica.",
+             "Видеокарты без Direct3D 12 (например, Radeon HD 5570), на которых игра оставалась на белом экране и закрывалась: теперь лаунчер это распознаёт и объясняет."),
+        ["O título do aviso \"O JOGO FECHOU\" não corta mais no meio de um nome de arquivo (como \"appdata0.rpf\")."] =
+            ("The title of the \"THE GAME CLOSED\" notice no longer cuts in the middle of a file name (like \"appdata0.rpf\").",
+             "El título del aviso \"EL JUEGO SE CERRÓ\" ya no se corta en medio de un nombre de archivo (como \"appdata0.rpf\").",
+             "Заголовок уведомления «ИГРА ЗАКРЫЛАСЬ» больше не обрывается посреди имени файла (например, «appdata0.rpf»)."),
         ["Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR)."] =
             ("New port: Radeon City, by Motatech2009 (Sherex AMD 2.4.28 with its own engine and profiles measured on an 8 GB Radeon RX 7600 to hold 30 fps in the city; the profile is in SETTINGS).",
              "Port nuevo: Radeon City, de Motatech2009 (el Sherex AMD 2.4.28 con un motor propio y perfiles medidos en una Radeon RX 7600 de 8 GB para mantener 30 fps en la ciudad; el perfil está en CONFIGURAR).",
@@ -142,6 +150,8 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica."] = "کارت‌های گرافیک بدون Direct3D 12 (مثل Radeon HD 5570) که بازی روی صفحه سفید می‌ماند و بسته می‌شد: لانچر حالا آن را تشخیص می‌دهد و توضیح می‌دهد.",
+        ["O título do aviso \"O JOGO FECHOU\" não corta mais no meio de um nome de arquivo (como \"appdata0.rpf\")."] = "عنوان پیام «بازی بسته شد» دیگر وسط نام فایل (مثل «appdata0.rpf») قطع نمی‌شود.",
         ["Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR)."] = "پورت جدید: Radeon City از Motatech2009 (Sherex AMD 2.4.28 با موتوری مخصوص و پروفایل‌هایی که روی Radeon RX 7600 با ۸ گیگابایت برای نگه‌داشتن ۳۰ فریم در شهر اندازه‌گیری شده‌اند؛ پروفایل در تنظیمات است).",
         ["Depois de uma queda, o launcher não diz mais que desligou a geração de quadros quando ela já estava desligada (\"default\" no F10), e mostra o conselho certo para a queda do driver."] = "بعد از کرش، لانچر دیگر نمی‌گوید تولید فریم را خاموش کرده وقتی از قبل خاموش بود («default» در F10)، و توصیهٔ درست برای کرش درایور را نشان می‌دهد.",
         ["Placa sem mesh shaders (GTX 10, RX 5000 ou mais antigas) em que o port abria no desenhista de software do Windows e fechava: o launcher agora reconhece e indica o Old Wolf."] = "کارت‌های بدون mesh shaders (GTX 10، RX 5000 یا قدیمی‌تر) که پورت روی رندرکنندهٔ نرم‌افزاری ویندوز باز می‌شد و بسته می‌شد: لانچر حالا آن را تشخیص می‌دهد و Old Wolf را پیشنهاد می‌کند.",
