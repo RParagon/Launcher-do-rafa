@@ -469,6 +469,7 @@ public partial class MainWindow : Window
         SensitivitySlider.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) OnSensitivityChanged(); };
         // Capturando uma tecla: pega antes de qualquer outra coisa (Esc, F1, Tab, Enter...).
         AddHandler(KeyDownEvent, OnCaptureKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        InitQuickFind(); // Ctrl+K: achar qualquer port ou tela
         AddHandler(PointerPressedEvent, OnCapturePointer, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerWheelChangedEvent, OnCaptureWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
@@ -714,6 +715,9 @@ public partial class MainWindow : Window
         _ = LoadPortHealthAsync(); // a bolinha de saúde de cada port e a etiqueta da página
         _ = LoadPortOriginsAsync(); // os ports cujo repositório oficial saiu do ar (só pelo backup)
         _ = SyncServerExtrasAsync(); // os extras publicados pelo painel (em segundo plano)
+        // as regras de queda do painel (CrashRules): a causa nova vista nos reports chega sem lançar versão
+        CrashRules.PortOf = () => PortKey;
+        if (!PreviewMode) _ = Task.Run(() => CrashRules.RefreshAsync(_cfg, _cts.Token));
         await CheckAndUpdateAsync();
         if (_settings.PendingTip.Length > 0)
         {
@@ -1001,6 +1005,7 @@ public partial class MainWindow : Window
             ApplyDefaultPreset(); // port novo: já com o preset de todos os ports
             if (IsDonnie) _ = RefreshDonnieMenuAsync(); // as opções do F1 da versão instalada
             SetReady(F("Atualizado para {0}! Pronto para jogar.", rel.Tag));
+            if (!PreviewMode && exe.Length > 0) _ = ScanInstalledAsync(port, rel.Tag, exe); // o Windows Defender no port novo
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (!rel.FromMirror && !IsLinuxPort && IsDownloadFailure(ex))
@@ -1081,6 +1086,23 @@ public partial class MainWindow : Window
     /// der (disco cheio, pasta sem permissão), não troca nada e oferece ATUALIZAR SEM BACKUP. Não faz nada na primeira
     /// instalação nem sem save. false = parou aqui.
     /// </summary>
+    /// <summary>
+    /// O Windows Defender no port que acabou de instalar (DefenderScan), em segundo plano: "conferido" em verde ou um
+    /// alerta amarelo (alarme falso é comum em ports). Sem Defender, nada. Só fala se a pessoa ainda está no mesmo port.
+    /// </summary>
+    private async Task ScanInstalledAsync(string port, string tag, string exe)
+    {
+        var target = DefenderScan.TargetOf(_settings.GamePath, exe);
+        if (target is null) return;
+        var r = await Task.Run(() => DefenderScan.ScanAsync(target, _cts.Token));
+        if (r.Outcome == DefenderScan.Outcome.Unavailable || PortKey != port || _launching) return;
+        if (r.Outcome == DefenderScan.Outcome.Clean)
+            SetStatus(F("{0} conferido pelo Windows Defender: nenhuma ameaça. Pronto para jogar.", tag), Green);
+        else
+            SetStatus(F("O Windows Defender marcou um arquivo do {0}{1}. Pode ser alarme falso (comum em ports), mas na dúvida não jogue e mande um REPORTAR UM PROBLEMA.",
+                InfoOf(port).Name, r.Threat.Length > 0 ? $" ({r.Threat})" : ""), Yellow);
+    }
+
     private async Task<bool> GuardSaveBeforeInstallAsync(InstallRecord? before, ReleaseInfo rel)
     {
         if (_skipSaveGuard) { _skipSaveGuard = false; return true; }
@@ -9980,6 +10002,17 @@ public partial class MainWindow : Window
                     menu.VerticalAlignment = VerticalAlignment.Top;
                     menu.Margin = new Thickness(430, 150, 0, 0);
                     ((Grid)((Border)Content!).Child!).Children.Add(menu);
+                }
+                break;
+            case "ctrlk": // o Ctrl+K com "vod" digitado
+                ShowLibrary();
+                DemoLibrary(true);
+                {
+                    var (panel, _) = QuickFindPanel(new Flyout(), "vod");
+                    panel.HorizontalAlignment = HorizontalAlignment.Center;
+                    panel.VerticalAlignment = VerticalAlignment.Top;
+                    panel.Margin = new Thickness(0, 120, 0, 0);
+                    ((Grid)((Border)Content!).Child!).Children.Add(panel);
                 }
                 break;
             case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":

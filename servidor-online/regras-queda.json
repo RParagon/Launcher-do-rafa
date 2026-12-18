@@ -1,0 +1,25 @@
+{
+ "versao": 1,
+ "ts": 1797618332,
+ "regras": [
+  {
+   "codigo": "falta_vcredist",
+   "frases": [
+    "vcruntime140.dll",
+    "was not found"
+   ],
+   "ports": [
+    "sherex",
+    "vodka"
+   ],
+   "conselho_pt": "Falta o Visual C++ da Microsoft. Instale o pacote 2015-2022 x64 e abra de novo.",
+   "conselho_en": "",
+   "correcao": "ChangePort",
+   "botao_pt": "",
+   "botao_en": "",
+   "port_alvo": "oldwolf",
+   "ativa": true,
+   "nota": "report #999"
+  }
+ ]
+}

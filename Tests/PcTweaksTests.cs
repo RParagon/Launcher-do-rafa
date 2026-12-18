@@ -153,3 +153,67 @@ static class PlayLinkTests
         check(PlayLink.AddToSteam("donnie", "Donnie", exe, [bad]) == 0 && File.ReadAllBytes(bad).Length == 3, "steam: formato estranho fica intocado");
     }
 }
+
+/// <summary>As regras de queda do painel (CrashRules): o formato do servidor, a ordem antes das de dentro e o port.</summary>
+static class CrashRulesTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        const string json = """
+        {"versao": 3, "regras": [
+          {"codigo": "falta_vcredist", "frases": ["vcruntime140.dll", "was not found"], "ports": ["vodka"], "conselho_pt": "Falta o Visual C++ da Microsoft: instale o pacote x64.", "conselho_en": "", "correcao": "Reinstall", "botao_pt": "", "botao_en": "", "port_alvo": ""},
+          {"codigo": "troca", "frases": ["no d3d12 enhanced barriers"], "ports": [], "conselho_pt": "Conselho novo do painel para as RX 580.", "conselho_en": "New advice.", "correcao": "ChangePort", "botao_pt": "IR PARA O OLD WOLF", "botao_en": "", "port_alvo": "oldwolf"},
+          {"codigo": "vazia", "frases": ["abc"], "ports": [], "conselho_pt": "Frase curta demais: não entra.", "correcao": ""},
+          {"codigo": "perigosa", "frases": ["algum erro"], "ports": [], "conselho_pt": "Correção que o painel não pode pedir.", "correcao": "SkipSaveBackup"}
+        ]}
+        """;
+        var rules = CrashRules.Parse(json);
+        check(rules is { Count: 3 }, "regras: a de frase curta fica fora");
+        check(rules?[2].Fix == FixAction.None, "regras: correção fora da lista vira sem botão");
+        check(CrashRules.Parse("{\"x\":1}") is null && CrashRules.Parse("não é json") is null, "regras: formato estranho = fica a de antes");
+        CrashRules.Set(rules!);
+        var hit = CrashRules.Match("The code execution cannot proceed because VCRUNTIME140.dll was not found.", "vodka");
+        check(hit is { Code: "painel_falta_vcredist", Fix: FixAction.Reinstall } && hit.FixLabel == CrashRules.DefaultLabel(FixAction.Reinstall), "regras: pega no port certo, com o botão padrão");
+        check(CrashRules.Match("VCRUNTIME140.dll was not found", "larp") is null, "regras: outro port, não pega");
+        check(CrashRules.Match("VCRUNTIME140.dll", "vodka") is null, "regras: precisa de todas as frases");
+        CrashRules.PortOf = () => "sherex";
+        var over = ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers");
+        check(over is { Code: "painel_troca", PortTarget: "oldwolf", FixLabel: "IR PARA O OLD WOLF" }, "regras: a do painel vale antes da de dentro");
+        CrashRules.Set([]);
+        CrashRules.PortOf = () => "";
+        check(ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers")?.Code == "placa_sem_barreiras", "regras: sem painel, a de dentro");
+    }
+}
+
+/// <summary>O Windows Defender no port instalado (DefenderScan): o que o MpCmdRun responde e o que conferir.</summary>
+static class DefenderScanTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(DefenderScan.Interpret(0, "Scan starting...\nScan finished.").Outcome == DefenderScan.Outcome.Clean, "defender: 0 = limpo");
+        var t = DefenderScan.Interpret(2, "Scan starting...\nScan finished.\nScanning C:\\x found 1 threats.\n\nThreat                  : Trojan:Win32/Wacatac.B!ml\nResources               : 1 total\n");
+        check(t.Outcome == DefenderScan.Outcome.Threat && t.Threat == "Trojan:Win32/Wacatac.B!ml", "defender: 2 = ameaça, com o nome");
+        check(DefenderScan.Interpret(2, "").Outcome == DefenderScan.Outcome.Threat, "defender: ameaça sem nome");
+        check(DefenderScan.Interpret(-2147024893, "CmdTool: Failed with hr = 0x80070003").Outcome == DefenderScan.Outcome.Unavailable, "defender: erro = não conferido");
+        var game = Path.Combine(Path.GetTempPath(), "jogo-defender");
+        check(DefenderScan.TargetOf(game, Path.Combine("vodka", "vodka.exe")) == Path.GetFullPath(Path.Combine(game, "vodka")), "defender: a pasta do port");
+        check(DefenderScan.TargetOf(game, "victory.exe") == Path.GetFullPath(Path.Combine(game, "victory.exe")), "defender: solto na pasta do jogo, só o exe");
+        check(DefenderScan.TargetOf(game, "") is null, "defender: sem exe, nada");
+    }
+}
+
+/// <summary>Ctrl+K (MainWindow.QuickFind): busca sem acento, com todas as palavras, quem começa pelo nome primeiro.</summary>
+static class QuickFindTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(MainWindow.FoldText("Configurações DO Port") == "configuracoes do port", "ctrl+k: sem acento e minúsculo");
+        var items = new[] { ("VODKA RDNA", "port amd"), ("VODKA", "port nvidia"), ("Histórico de partidas", "tela fps"), ("Sherex AMD", "port vodka fork") };
+        var r = MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vod");
+        check(r.Count == 3 && r[0].Item1.StartsWith("VODKA") && r[2].Item1 == "Sherex AMD", "ctrl+k: os que começam pelo nome antes dos que só têm a palavra");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vodka amd").Select(i => i.Item1).SequenceEqual(new[] { "VODKA RDNA", "Sherex AMD" }), "ctrl+k: todas as palavras");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "historico").Single().Item1 == "Histórico de partidas", "ctrl+k: acha sem o acento");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "  ").Count == 4, "ctrl+k: vazio mostra os primeiros");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "zzz").Count == 0, "ctrl+k: nada");
+    }
+}

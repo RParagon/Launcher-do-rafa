@@ -581,6 +581,8 @@ public static class ErrorReports
     private static KnownProblem? ClassifyText(string? text)
     {
         if (string.IsNullOrEmpty(text)) return null;
+        // primeiro as regras do painel (CrashRules): uma causa nova, ou um conselho corrigido, sem lançar versão
+        if (CrashRules.Match(text) is { } painel) return painel;
         var t = text.ToLowerInvariant();
         // a linha de comando recusada pelo port (CommandLineError): a versão instalada mudou o jeito de abrir
         if (t.StartsWith("error: ", StringComparison.Ordinal)
