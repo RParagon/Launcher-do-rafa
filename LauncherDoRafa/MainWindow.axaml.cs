@@ -2862,6 +2862,7 @@ public partial class MainWindow : Window
                 if (IsWhiplash) MemoryGuardTick(); // o Whiplash reserva 30 a 45 GB: fecha antes de o Windows travar
                 else GameGuardTick(); // os outros: avisa (memória acabando, jogo sem responder) e deixa fechar
                 if (_bench != BenchState.Off) BenchTick(GamePids().ToList()); // TESTE DE FPS armado ou medindo
+                if (_settings.FpsOverlay) OverlayTick(GamePids().ToList()); // o mostrador por cima do jogo
                 // o "warm" do mandy (e o do jaxe NVIDIA, do VIctory AMD e do Donnie AMD) aparece como jogo: mostra a preparação dele
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele
@@ -3454,6 +3455,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void CheckGameEnded(bool seen, TimeSpan since)
     {
+        FpsOverlay.Hide(); // o mostrador sai com o jogo
         var port = PortKey;
         StopConsoleSoon(port);
         var started = _gameStarted;
@@ -5605,6 +5607,7 @@ public partial class MainWindow : Window
         _presetButtons.Clear();
         if (!IsDarnerNew && BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
+        SettingsList.Children.Add(BuildOverlayRow()); // o mostrador por cima do jogo (todos os ports)
         // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
         StackPanel? panel = null;
         StackPanel Section(string title)
@@ -6084,6 +6087,27 @@ public partial class MainWindow : Window
         SettingsNote.Text = index >= 0 ? F("✓ {0} em todos os ports: cada um recebe quando você abrir ele.", T(Presets[index].Name)) : T("Cada port com as opções dele.");
     }
     private TextBlock? _presetNote;
+
+    /// <summary>A opção do mostrador de FPS por cima do jogo (FpsOverlay), em todos os ports.</summary>
+    private Control BuildOverlayRow()
+    {
+        var box = new CheckBox
+        {
+            Content = new TextBlock { Text = T("Mostrar o FPS, a memória de vídeo e o uso da placa no canto do jogo (todos os ports)"), FontSize = 10.5, TextWrapping = TextWrapping.Wrap },
+            IsChecked = _settings.FpsOverlay, Margin = new Thickness(0, 0, 0, 8), Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
+        };
+        box.IsCheckedChanged += (_, _) => { _settings.FpsOverlay = box.IsChecked == true; _settings.Save(); if (!_settings.FpsOverlay) FpsOverlay.Hide(); };
+        return box;
+    }
+
+    /// <summary>Uma volta do relógio da partida: atualiza o mostrador por cima do jogo (só com o jogo na frente).</summary>
+    private void OverlayTick(List<int> pids)
+    {
+        if (!_settings.FpsOverlay) return;
+        if (!GameSplash.GameInFront(pids)) { FpsOverlay.Hide(); return; }
+        var (vram, gpu) = GameUsage.LatestGpu();
+        FpsOverlay.Update(FpsOverlay.Text(GameSplash.ReadCaption(pids)?.Fps, vram, gpu), GameSplash.GameRect(pids));
+    }
 
     private Border BuildPresetsRow()
     {

@@ -38,6 +38,8 @@ public static class GameUsage
             _ramPeak = _commitPeak = _vramPeak = 0;
             _ramFreeMin = _commitFreeMin = double.MaxValue;
             _ramFreeLast = _commitFreeLast = double.MaxValue;
+            _vramLast = 0;
+            _gpuLast = -1;
             _samples = 0;
             _gpuSum = 0;
             _gpuSamples = 0;
@@ -63,7 +65,13 @@ public static class GameUsage
         });
     }
 
-    private static double _ramFreeLast = double.MaxValue, _commitFreeLast = double.MaxValue;
+    private static double _ramFreeLast = double.MaxValue, _commitFreeLast = double.MaxValue, _vramLast, _gpuLast = -1;
+
+    /// <summary>A última memória de vídeo do jogo (GB) e o último uso da placa (0 a 100), para o mostrador; null = não medido.</summary>
+    public static (double? VramGb, double? GpuBusy) LatestGpu()
+    {
+        lock (Gate) return (_vramLast > 0 ? _vramLast / GB : null, _gpuLast >= 0 ? _gpuLast : null);
+    }
 
     /// <summary>A última leitura (RAM e memória virtual livres no Windows, em GB, e o número dela), para o GameGuard.</summary>
     public static (double? RamFreeGb, double? CommitFreeGb, int Sample) Latest()
@@ -113,7 +121,8 @@ public static class GameUsage
             _ramPeak = Math.Max(_ramPeak, ram);
             _commitPeak = Math.Max(_commitPeak, commit);
             _vramPeak = Math.Max(_vramPeak, vram);
-            if (gpu is { } g) { _gpuSum += g; _gpuSamples++; }
+            if (gpu is { } g) { _gpuSum += g; _gpuSamples++; _gpuLast = g; }
+            if (vram > 0) _vramLast = vram;
             if (ok)
             {
                 _ramFreeMin = Math.Min(_ramFreeMin, st.AvailPhys);

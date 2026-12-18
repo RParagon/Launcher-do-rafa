@@ -499,6 +499,8 @@ public sealed class Settings
     public int DefaultPreset { get; set; } = -1;
     /// <summary>Ajuste automático entre partidas (AutoTune): troca o preset sozinho. Desligado = só sugere.</summary>
     public bool AutoTune { get; set; }
+    /// <summary>O mostrador de FPS, memória de vídeo e uso da placa por cima do jogo (FpsOverlay).</summary>
+    public bool FpsOverlay { get; set; }
     /// <summary>Que preset padrão cada port já recebeu (recebe uma vez; depois a pessoa muda à vontade).</summary>
     public Dictionary<string, int> PresetApplied { get; set; } = new();
     /// <summary>As últimas partidas (de todos os ports), só neste PC.</summary>

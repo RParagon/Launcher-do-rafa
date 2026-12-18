@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] =
+            ("Overlay on top of the game, the same in every port: FPS, video memory and graphics card load in the corner of the window (turn it on in CONFIGURE).",
+             "Indicador encima del juego, igual en todos los ports: FPS, memoria de video y uso de la tarjeta en la esquina de la ventana (actívalo en CONFIGURAR).",
+             "Оверлей поверх игры, одинаковый во всех портах: FPS, видеопамять и загрузка видеокарты в углу окна (включается в НАСТРОЙКАХ)."),
         ["TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord."] =
             ("FPS TEST in HISTORY: measures 90 seconds with you standing in the same spot, shows the tests side by side (versions, presets, ports) and copies the table for Discord.",
              "PRUEBA DE FPS en HISTORIAL: mide 90 segundos contigo quieto en el mismo lugar, muestra las pruebas lado a lado (versiones, presets, ports) y copia la tabla para Discord.",
@@ -230,6 +234,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] = "نمایشگر روی بازی، یکسان در همه پورت‌ها: FPS، حافظه گرافیک و مصرف کارت در گوشه پنجره (در تنظیمات روشن کنید).",
         ["TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord."] = "تست FPS در تاریخچه: ۹۰ ثانیه را در حالی که در یک جا ایستاده‌اید اندازه می‌گیرد، تست‌ها را کنار هم نشان می‌دهد (نسخه‌ها، پریست‌ها، پورت‌ها) و جدول را برای دیسکورد کپی می‌کند.",
         ["Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador."] = "تنظیم خودکار پریست: بعد از دو بازی با FPS پایین (یا اضافه)، لانچر پریست کناری را پیشنهاد می‌دهد یا اگر در تنظیمات روشن کنید خودش عوض می‌کند. به تغییرات دستی دست نمی‌زند و وقتی محدودیت از پردازنده است خبر می‌دهد.",
         ["Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher."] = "نگهبان حین بازی: وقتی حافظه کامپیوتر تمام می‌شود یا بازی پاسخ نمی‌دهد، روی بازی هشدار می‌دهد و در لانچر دکمه بستن بازی هست.",

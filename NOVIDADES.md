@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR).
 - TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord.
 - Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador.
 - Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher.

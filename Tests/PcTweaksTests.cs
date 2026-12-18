@@ -359,3 +359,12 @@ static class BenchmarkTests
         check(text.Contains("```") && text.Contains("LARP v1.3.1 · Equilíbrio") && text.Contains("RTX 4070"), "teste de fps: o texto do Discord");
     }
 }
+
+static class FpsOverlayTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(FpsOverlay.Text(61.4, 6.12, 92) == $"61 FPS  ·  {6.1.ToString("0.0", Tr.Culture)} GB de vídeo  ·  placa 92%", "mostrador: tudo");
+        check(FpsOverlay.Text(null, null, 50) == "placa 50%" && FpsOverlay.Text(null, null, null) == "", "mostrador: só o que tiver");
+    }
+}

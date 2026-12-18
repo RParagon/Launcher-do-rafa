@@ -3179,6 +3179,8 @@ public static partial class Tr
         ["✓ Teste de FPS pronto: {0} FPS de média, mediana {1}, pior momento {2}. Compare e copie em HISTÓRICO."] = "✓ تست FPS آماده: میانگین {0} FPS، میانه {1}، بدترین لحظه {2}. در تاریخچه مقایسه و کپی کنید.",
         ["TESTE DE FPS (90 s)"] = "تست FPS (۹۰ ثانیه)",
         ["Mede 90 segundos com você parado no mesmo lugar, para comparar versões, presets e ports"] = "۹۰ ثانیه را در حالی که در یک جا ایستاده‌اید اندازه می‌گیرد تا نسخه‌ها، پریست‌ها و پورت‌ها را مقایسه کنید",
+        ["Mostrar o FPS, a memória de vídeo e o uso da placa no canto do jogo (todos os ports)"] = "نمایش FPS، حافظه گرافیک و مصرف کارت در گوشه بازی (همه پورت‌ها)",
+        ["placa {0}%"] = "کارت {0}٪",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",
