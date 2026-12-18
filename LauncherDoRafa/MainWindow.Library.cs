@@ -18,7 +18,7 @@ public partial class MainWindow
 {
     private string _libFilter = "all";
     private string _libSearch = "";
-    private readonly Dictionary<string, Border> _libCovers = [];
+    private readonly List<Border> _libCovers = [];
 
     private void InitLibrary()
     {
@@ -51,6 +51,7 @@ public partial class MainWindow
         // a roda do mouse anda uma fileira inteira por vez: nunca para com um cartão cortado embaixo
         LibraryScroll.AddHandler(PointerWheelChangedEvent, (_, e) =>
         {
+            if (ShelfWheel(e)) { e.Handled = true; return; } // Shift + roda em cima de uma fileira: anda nela
             if (_libRowH < 20 || e.Delta.Y == 0) return;
             var max = Math.Max(0, LibraryScroll.Extent.Height - LibraryScroll.Viewport.Height);
             var row = Math.Round(LibraryScroll.Offset.Y / _libRowH) - Math.Sign(e.Delta.Y);
@@ -275,7 +276,7 @@ public partial class MainWindow
     private void BuildLibrarySort()
     {
         LibrarySort.Children.Clear();
-        if (_settings.LibrarySort is not ("" or "recentes" or "antigos" or "estaveis")) _settings.LibrarySort = "";
+        if (_settings.LibrarySort is not ("" or "recentes" or "antigos" or "estaveis" or "fileiras")) _settings.LibrarySort = "";
         LibrarySort.IsVisible = AllPorts.Length > 1;
         var sorts = new (string Key, string Label, string Tip)[]
         {
@@ -283,6 +284,7 @@ public partial class MainWindow
             ("recentes", T("Mais recentes"), T("Os ports que entraram no launcher por último primeiro")),
             ("antigos", T("Mais antigos"), T("Os ports que estão no launcher há mais tempo primeiro")),
             ("estaveis", T("Menos caem"), T("Os que menos caíram nos últimos 14 dias primeiro (com pelo menos 20 partidas)")),
+            ("fileiras", T("Em fileiras"), T("Como num console: continuar jogando, os da sua placa, os novos e todos, cada um na sua fileira")),
         };
         foreach (var (key, label, tip) in sorts)
         {
@@ -305,6 +307,7 @@ public partial class MainWindow
             "recentes" => T("Os mais recentes no launcher"),
             "antigos" => T("Os mais antigos no launcher"),
             "estaveis" => T("Os que menos caem"),
+            "fileiras" => T("Sua biblioteca"),
             _ => T("Todos os ports"),
         };
     }
@@ -418,9 +421,17 @@ public partial class MainWindow
     private void BuildLibrary()
     {
         LibraryRow.Children.Clear();
+        LibraryShelves.Children.Clear();
         _libCovers.Clear();
         var mine = SuggestedGpu();
         var recommended = RecommendedPort();
+        LibraryRow.IsVisible = !ShelvesOn;
+        LibraryShelves.IsVisible = ShelvesOn;
+        if (ShelvesOn)
+        {
+            BuildShelves(mine, recommended);
+            return;
+        }
         // em Todos, NVIDIA e AMD: PRINCIPAIS primeiro, depois o cartão ARQUIVADOS com os que a pessoa arquivou (aberto
         // ou recolhido junto com a lista lateral; o port aberto agora fica na frente). Em Instalados e Só backup, todos.
         var sections = _libFilter is "all" or "nvidia" or "amd";
@@ -579,7 +590,7 @@ public partial class MainWindow
         top.Children.Add(corner);
         layers.Children.Add(top);
         cover.Child = layers;
-        _libCovers[port] = cover;
+        _libCovers.Add(cover);
 
         var card = new Button { Classes = { "libcard" }, Margin = new Thickness(0, 0, 10, 10), Tag = port };
         // botão direito (ou a tecla de menu do teclado) no card: o mesmo menu do "⋯"
@@ -682,29 +693,31 @@ public partial class MainWindow
             LibraryHeader.Margin = new Thickness(2, 8, right, 6); // a ordem termina junto com a borda dos cartões
         }
         var height = Math.Round(width * 0.72);
+        // em fileiras: cada uma tem o título em cima; a capa fica no formato de sempre (não estica para fechar a altura)
+        var head = ShelvesOn ? ShelfHead : 0;
         // as fileiras enchem a altura certinho: a última que aparece termina na mesma linha do painel AGORA (antes um
         // cartão ficava cortado no meio, embaixo). A rolagem anda de fileira em fileira (InitLibrary), então continua assim
         // as fileiras se ajustam à altura com o banner pequeno (o de depois de rolar): com ele grande, no topo, a última
         // fileira fica um pouco para baixo, e os cartões não mudam de tamanho enquanto o banner encolhe ou cresce
         var viewH = LibraryScroll.Viewport.Height - (ContinueCard.Bounds.Height > 0 ? ContinueSmall - ContinueCard.Bounds.Height : 0);
-        if (viewH > 40)
+        if (viewH > 40 && head == 0)
         {
             var rows = Math.Max(1, Math.Round((viewH + 10) / (height + 10)));
             var fitH = Math.Floor((viewH + 10) / rows - 10);
             if (fitH >= width * 0.58 && fitH <= width * 0.9) height = fitH;
         }
-        _libRowH = height + 10;
+        _libRowH = height + 10 + head;
         // o banner grande: a grade (com o banner pequeno, viewH) menos uma fileira inteira
         if (viewH > 40)
         {
-            var big = Math.Floor(ContinueSmall + viewH - (height + 2));
+            var big = Math.Floor(ContinueSmall + viewH - (height + 2 + head));
             if (Math.Abs(big - _continueBigH) > 1)
             {
                 _continueBigH = big;
                 if (_continueBig) Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_continueBig) ContinueCard.Height = ContinueBigHeight(); });
             }
         }
-        foreach (var c in _libCovers.Values)
+        foreach (var c in _libCovers)
         {
             c.Height = height;
             if (c.Parent is Button card) card.Width = width;

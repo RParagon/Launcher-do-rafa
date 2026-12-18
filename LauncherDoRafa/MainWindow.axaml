@@ -1676,6 +1676,7 @@
               <ScrollViewer x:Name="LibraryScroll" Classes="slim" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                   <WrapPanel x:Name="LibraryRow" Orientation="Horizontal" Margin="0,0,0,-10"/>
+                  <StackPanel x:Name="LibraryShelves" IsVisible="False" Margin="0,0,0,-10"/>
                   <TextBlock x:Name="LibraryEmpty" IsVisible="False" FontSize="12.5" Foreground="#B8B2C6" Margin="4,18,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </ScrollViewer>
@@ -3267,6 +3268,13 @@
                         <TextBlock Text="Tela cheia, tudo maior e a legenda dos botões sempre embaixo. No controle: segure ☰ por 1 segundo" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
                       </StackPanel>
                       <ToggleSwitch Grid.Column="1" x:Name="ConfigTvToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Sons de navegação" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="Um toque bem leve ao andar, confirmar e voltar com o controle" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="ConfigNavSoundToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
                     </Grid>
                     <Grid Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
