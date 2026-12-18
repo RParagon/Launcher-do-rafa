@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] =
+            ("After installing or updating a port, the launcher scans it with Windows Defender and tells you the result.",
+             "Después de instalar o actualizar un port, el launcher lo revisa con Windows Defender y avisa el resultado.",
+             "После установки или обновления порта лаунчер проверяет его Защитником Windows и сообщает результат."),
         ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] =
             ("The \"THE GAME CLOSED\" warning learns new crash causes straight from the server, without updating the launcher.",
              "El aviso \"EL JUEGO SE CERRÓ\" aprende causas nuevas de cierre directo del servidor, sin actualizar el launcher.",
@@ -182,6 +186,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] = "پس از نصب یا به‌روزرسانی یک پورت، لانچر آن را با Windows Defender بررسی می‌کند و نتیجه را می‌گوید.",
         ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] = "هشدار \"بازی بسته شد\" دلایل تازه بسته شدن را مستقیم از سرور یاد می‌گیرد، بدون نیاز به به‌روزرسانی لانچر.",
         ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] = "لپ‌تاپ با دو کارت گرافیک: لانچر کاری می‌کند که بازی از کارت مجزا استفاده کند (نه کارت داخلی که خیلی ضعیف‌تر است).",
         ["O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado)."] = "آیا رایانه شما آماده است؟ چیزهای بیشتری را بررسی می‌کند: RAM کمتر از سرعت خودش (XMP/EXPO خاموش)، ضبط پس‌زمینه Xbox Game Bar، حالت صرفه‌جویی انرژی یا کار با باتری، بازی روی هارد دیسک و برنامه‌های مزاحم (دسته، اوورلی و والپیپر متحرک).",

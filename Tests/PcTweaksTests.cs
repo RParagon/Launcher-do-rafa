@@ -184,3 +184,20 @@ static class CrashRulesTests
         check(ErrorReports.Classify("error: the host device has no d3d12 enhanced barriers")?.Code == "placa_sem_barreiras", "regras: sem painel, a de dentro");
     }
 }
+
+/// <summary>O Windows Defender no port instalado (DefenderScan): o que o MpCmdRun responde e o que conferir.</summary>
+static class DefenderScanTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(DefenderScan.Interpret(0, "Scan starting...\nScan finished.").Outcome == DefenderScan.Outcome.Clean, "defender: 0 = limpo");
+        var t = DefenderScan.Interpret(2, "Scan starting...\nScan finished.\nScanning C:\\x found 1 threats.\n\nThreat                  : Trojan:Win32/Wacatac.B!ml\nResources               : 1 total\n");
+        check(t.Outcome == DefenderScan.Outcome.Threat && t.Threat == "Trojan:Win32/Wacatac.B!ml", "defender: 2 = ameaça, com o nome");
+        check(DefenderScan.Interpret(2, "").Outcome == DefenderScan.Outcome.Threat, "defender: ameaça sem nome");
+        check(DefenderScan.Interpret(-2147024893, "CmdTool: Failed with hr = 0x80070003").Outcome == DefenderScan.Outcome.Unavailable, "defender: erro = não conferido");
+        var game = Path.Combine(Path.GetTempPath(), "jogo-defender");
+        check(DefenderScan.TargetOf(game, Path.Combine("vodka", "vodka.exe")) == Path.GetFullPath(Path.Combine(game, "vodka")), "defender: a pasta do port");
+        check(DefenderScan.TargetOf(game, "victory.exe") == Path.GetFullPath(Path.Combine(game, "victory.exe")), "defender: solto na pasta do jogo, só o exe");
+        check(DefenderScan.TargetOf(game, "") is null, "defender: sem exe, nada");
+    }
+}

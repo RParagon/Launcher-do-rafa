@@ -1004,6 +1004,7 @@ public partial class MainWindow : Window
             ApplyDefaultPreset(); // port novo: já com o preset de todos os ports
             if (IsDonnie) _ = RefreshDonnieMenuAsync(); // as opções do F1 da versão instalada
             SetReady(F("Atualizado para {0}! Pronto para jogar.", rel.Tag));
+            if (!PreviewMode && exe.Length > 0) _ = ScanInstalledAsync(port, rel.Tag, exe); // o Windows Defender no port novo
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (!rel.FromMirror && !IsLinuxPort && IsDownloadFailure(ex))
@@ -1084,6 +1085,23 @@ public partial class MainWindow : Window
     /// der (disco cheio, pasta sem permissão), não troca nada e oferece ATUALIZAR SEM BACKUP. Não faz nada na primeira
     /// instalação nem sem save. false = parou aqui.
     /// </summary>
+    /// <summary>
+    /// O Windows Defender no port que acabou de instalar (DefenderScan), em segundo plano: "conferido" em verde ou um
+    /// alerta amarelo (alarme falso é comum em ports). Sem Defender, nada. Só fala se a pessoa ainda está no mesmo port.
+    /// </summary>
+    private async Task ScanInstalledAsync(string port, string tag, string exe)
+    {
+        var target = DefenderScan.TargetOf(_settings.GamePath, exe);
+        if (target is null) return;
+        var r = await Task.Run(() => DefenderScan.ScanAsync(target, _cts.Token));
+        if (r.Outcome == DefenderScan.Outcome.Unavailable || PortKey != port || _launching) return;
+        if (r.Outcome == DefenderScan.Outcome.Clean)
+            SetStatus(F("{0} conferido pelo Windows Defender: nenhuma ameaça. Pronto para jogar.", tag), Green);
+        else
+            SetStatus(F("O Windows Defender marcou um arquivo do {0}{1}. Pode ser alarme falso (comum em ports), mas na dúvida não jogue e mande um REPORTAR UM PROBLEMA.",
+                InfoOf(port).Name, r.Threat.Length > 0 ? $" ({r.Threat})" : ""), Yellow);
+    }
+
     private async Task<bool> GuardSaveBeforeInstallAsync(InstallRecord? before, ReleaseInfo rel)
     {
         if (_skipSaveGuard) { _skipSaveGuard = false; return true; }

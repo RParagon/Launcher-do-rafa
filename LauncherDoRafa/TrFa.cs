@@ -3102,6 +3102,8 @@ public static partial class Tr
         ["O {0} já estava na Steam."] = "{0} از قبل در Steam بود.",
         ["Não deu para adicionar à Steam: {0}"] = "افزودن به Steam ممکن نشد: {0}",
         ["VOLTAR PARA A VERSÃO DE ANTES"] = "بازگشت به نسخه قبلی",
+        ["{0} conferido pelo Windows Defender: nenhuma ameaça. Pronto para jogar."] = "{0} توسط Windows Defender بررسی شد: هیچ تهدیدی نیست. آماده بازی.",
+        ["O Windows Defender marcou um arquivo do {0}{1}. Pode ser alarme falso (comum em ports), mas na dúvida não jogue e mande um REPORTAR UM PROBLEMA."] = "Windows Defender یک فایل از {0}{1} را علامت زد. ممکن است هشدار اشتباه باشد (در پورت‌ها رایج است)، اما اگر مطمئن نیستید بازی نکنید و گزارش مشکل بفرستید.",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",
