@@ -128,6 +128,7 @@ static class TrueKeysTests
         check(TrueKeys.Supported(Larp.Key, false) && !TrueKeys.Supported(Whiplash.AmdKey, false) && TrueKeys.Supported(Whiplash.AmdKey, true)
               && !TrueKeys.Supported("amd", false) && !TrueKeys.Supported(Donnie.AmdKey, false), "Only the ports that load the game folder's DLL");
         check(TrueKeys.Env(Larp.Key).Contains(("LARP_CONTROLS", "mnk")) && TrueKeys.Env("nvidia").Contains(("VICTORY_MNK", "1")), "The port delivers the mouse");
+        check(TrueKeys.Env(Bogdy.Key).Contains(("BOGDY_MNK", "0")), "Bogdy: com o truekeys, o teclado e mouse do próprio Bogdy sai (os dois juntos travavam mirar e atirar)");
         check(new[] { Larp.VodkaKey, "vamd", JaxeNvidia.Key, SandBar.Key, OldWolf.Key, "xmem", "foxhound", "revictory" }.All(p => TrueKeys.Supported(p, false) && TrueKeys.Env(p).Length > 0)
               && TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MNK", "0")) && !TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MNK", "1")) && TrueKeys.Env("vamd").Contains(("JAXE_CONTROLS", "mnk")), "VODKA, jaxe and the VIctory ports get truekeys too; VODKA's own keyboard mode is off with it (the two fight)");
         check(TrueKeys.Env(Larp.VodkaKey).Contains(("LARP_MOUSE_RAW_THREAD", "0")), "VODKA's own raw-input thread is off with truekeys, so the game window keeps the mouse WM_INPUT");

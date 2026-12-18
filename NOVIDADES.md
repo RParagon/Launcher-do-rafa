@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys).
 - Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela.
 - Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado.
 - O aviso "O JOGO FECHOU" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher.
