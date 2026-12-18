@@ -2209,6 +2209,7 @@
                     <!-- uma linha cada (na janela pequena o card não tem espaço): o texto inteiro fica na dica -->
                     <TextBlock x:Name="LastSessionText" FontSize="11" Foreground="#D9FFFFFF" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="LastSessionCompare" IsVisible="False" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="LastSessionLimit" IsVisible="False" FontSize="10.5" Foreground="#E6FFD27A" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                   <TextBlock x:Name="HeroTagline" IsVisible="False" Text="Sempre na última versão." FontSize="11" Foreground="#80FFFFFF" TextWrapping="Wrap"
                              MaxLines="4" TextTrimming="CharacterEllipsis"/>

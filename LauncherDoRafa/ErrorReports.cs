@@ -57,6 +57,8 @@ public sealed record SessionReport(string Result, string PortKey, string Version
     public double? FpsHold { get; init; }
     /// <summary>A chave das configurações da partida (SessionMeasure.ConfigKey): no servidor, junta as partidas iguais.</summary>
     public string? CfgKey { get; init; }
+    /// <summary>O que limitou o FPS na partida (FpsLimit.Finding.Code); null = nada ou não deu para dizer.</summary>
+    public string? Limit { get; init; }
 }
 
 /// <summary>
@@ -147,6 +149,8 @@ public static class ErrorReports
                 ["fps_p1"] = s.FpsP1,
                 ["fps_hold"] = s.FpsHold,
                 ["cfg_key"] = s.CfgKey,
+                ["gpu_busy"] = s.Usage?.GpuBusy,
+                ["fps_limit"] = s.Limit,
                 ["mod_menu"] = s.ModMenu,
                 // o pico de RAM, de memória reservada e de memória de vídeo do jogo, e o mínimo livre no Windows (GB)
                 ["ram_game"] = s.Usage?.RamGb,

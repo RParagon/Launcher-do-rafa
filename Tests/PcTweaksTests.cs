@@ -246,3 +246,23 @@ static class SessionMeasureTests
         check(SessionMeasure.VersusPrevious(same, same[1]) == "=", "partida: igual");
     }
 }
+
+static class FpsLimitTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        FpsLimit.Input I(double? med = 45, double? p1 = 35, double? gpu = 97, double? vram = 5, double? vtot = 8, double? ram = 4, double? commit = 8, bool pre = true) =>
+            new(med, p1, gpu, vram, vtot, ram, commit, pre);
+        check(FpsLimit.Diagnose(I())?.Code == "gpu", "limite: placa no máximo");
+        check(FpsLimit.Diagnose(I(gpu: 55))?.Code == "cpu", "limite: placa folgada = processador");
+        check(FpsLimit.Diagnose(I(gpu: 75)) is null, "limite: no meio, não diz nada");
+        check(FpsLimit.Diagnose(I(med: 90, p1: 70, gpu: 99)) is null, "limite: FPS bom, não reclama da placa");
+        check(FpsLimit.Diagnose(I(vram: 7.8))?.Code == "vram", "limite: memória de vídeo cheia vem antes da placa");
+        check(FpsLimit.Diagnose(I(commit: 0.6, vram: 7.9))?.Code == "ram", "limite: falta de memória vem primeiro");
+        check(FpsLimit.Diagnose(I(med: 80, p1: 20, pre: false)) is { Code: "shaders", Fix: FixAction.ShowPreload }, "limite: engasgos sem pré-compilar");
+        check(FpsLimit.Diagnose(I(med: 80, p1: 20, pre: true))?.Code == "stutter", "limite: engasgos com shaders prontos");
+        check(FpsLimit.Diagnose(I(med: null)) is null, "limite: sem medida, nada");
+        check(FpsLimit.Diagnose(I(gpu: null)) is null, "limite: sem o uso da placa, não chuta");
+        check(FpsLimit.TitleOf("cpu").Length > 0 && FpsLimit.TitleOf("x") == "", "limite: nome curto");
+    }
+}

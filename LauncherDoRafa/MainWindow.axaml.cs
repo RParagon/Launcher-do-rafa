@@ -3435,6 +3435,7 @@ public partial class MainWindow : Window
         var samples = _fpsSamples.ToList();
         _fpsSamples.Clear();
         var usage = GameUsage.Take();
+        var precompiled = PreloadRec is not null && PreloadStaleReason() is null; // do port escolhido (o que acabou de jogar)
         var withMods = _gameWithMods;
         _gameWithMods = false;
         var gameDir = _settings.GamePath;
@@ -3541,13 +3542,15 @@ public partial class MainWindow : Window
             var (avg, low, fg, used, keptFps) = FpsStats(samples);
             var measure = SessionMeasure.Compute(keptFps);
             var cfgKey = SessionMeasure.ConfigKey(settingsNow);
+            var limit = !seen || crash is not null ? null : FpsLimit.Diagnose(new FpsLimit.Input(measure.Median, measure.P1, usage?.GpuBusy, usage?.VramGb,
+                GpuInfo.VideoMemory > 0 ? GpuInfo.VideoMemory / (double)(1UL << 30) : null, usage?.RamFreeMinGb, usage?.CommitFreeMinGb, precompiled));
             var result = !seen ? "nao_abriu" : crash is not null ? "caiu" : "ok";
             var modReport = !withMods ? null
                 : ModMenu.ZroxFamily(_gameModEngine) ? ModMenu.ReportZrox(port, gameDir, modTag, started, _gameModEngine)
                 : ModMenu.Report(gameDir, modTag, started, _gameModEngine);
             _ = ErrorReports.SendSessionAsync(_settings, _cfg, new SessionReport(result, port, version, played.TotalMinutes, avg, low, known?.Code, settingsNow)
                 { Samples = used, ActiveMinutes = used * 4 / 60.0, FpsFrameGen = fg, ModMenu = modReport, Usage = seen ? usage : null,
-                  FpsMedian = measure.Median, FpsP1 = measure.P1, FpsHold = measure.Hold, CfgKey = cfgKey });
+                  FpsMedian = measure.Median, FpsP1 = measure.P1, FpsHold = measure.Hold, CfgKey = cfgKey, Limit = limit?.Code });
             var menuInvisible = ModMenu.MenuInvisible(modReport);
 
             ErrorReport? r =
@@ -3561,7 +3564,8 @@ public partial class MainWindow : Window
                 RecordSession(new SessionLog { Port = port, Version = version, When = started, Minutes = played.TotalMinutes,
                                                Avg = avg, Low = low, Result = result, Known = known?.Code,
                                                Median = measure.Median, P1 = measure.P1, Hold = measure.Hold, CfgKey = cfgKey,
-                                               RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null });
+                                               RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null,
+                                               GpuBusy = seen ? usage?.GpuBusy : null, Limit = limit?.Code });
                 if (r is not null) Report(r with { PortKey = port, Version = version, Known = known?.Code,
                                                    GameSettings = settingsNow, ModMenuOn = withMods, Minutes = played.TotalMinutes });
                 var modTip = r is null ? "" : ExtraModsCrashTip(port);
@@ -3570,6 +3574,12 @@ public partial class MainWindow : Window
                 // o mod menu ligou (os atalhos F5 a F9 funcionam), mas o menu não apareceu na tela: diz o porquê e o que fazer
                 else if (menuInvisible && r is null)
                     SetStatus(T("Mod menu: ele ligou (F5 a F9 funcionam), mas o menu do F4 não conseguiu aparecer na tela. Desligue a geração de quadros e os overlays (MSI Afterburner / RivaTuner, Discord, Steam, GeForce) e jogue de novo."), Yellow);
+                // partida boa: o que limitou o FPS, com o que fazer (só com a janela aberta: não vira aviso guardado)
+                else if (limit is not null && r is null && port == PortKey && IsVisible && !_inBackground && played >= TimeSpan.FromMinutes(5))
+                {
+                    SetStatus(F("O que limita seu FPS: {0}", limit.Advice), Yellow);
+                    if (limit.Fix != FixAction.None) ShowStatusAction(limit.Fix, limit.FixLabel);
+                }
                 // fechou em menos de 3 minutos, sem erro: pergunta por quê (metade das partidas é assim; ninguém sabia a razão)
                 if (r is null && seen && played < TimeSpan.FromMinutes(3) && port == PortKey && IsVisible && !_inBackground)
                     AskShortReason(port, version, played);

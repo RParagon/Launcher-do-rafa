@@ -223,6 +223,11 @@ public partial class MainWindow
         ToolTip.SetTip(LastSessionText, LastSessionText.Text + "\n\n" + F("Versão {0}. O FPS é medido com o jogo na frente e você jogando (sem menus e telas de carregamento); o mínimo é a média dos 10% piores momentos. Fica só no seu PC.",
             last.Version.Length > 0 ? last.Version : "?") + LastSessionDetails(last));
 
+        // o que limitou o FPS nessa partida (FpsLimit), com a placa trabalhando quanto
+        var limitTitle = FpsLimit.TitleOf(last.Limit);
+        LastSessionLimit.IsVisible = limitTitle.Length > 0;
+        LastSessionLimit.Text = F("O que limita seu FPS: {0}", limitTitle);
+        ToolTip.SetTip(LastSessionLimit, last.GpuBusy is { } busy ? F("A placa de vídeo trabalhou {0}% do tempo na partida.", Math.Round(busy)) : null);
         // comparação com a versão de antes: a média das partidas medidas de cada uma (as 5 últimas)
         LastSessionCompare.IsVisible = false;
         if (last.Avg is null || last.Version.Length == 0) { SetLastSessionVisible(true); return; }
@@ -256,6 +261,7 @@ public partial class MainWindow
         if (s.Hold is { } h) lines.Add(F("O menor FPS que durou uns 8 segundos: {0}", Math.Round(h)));
         static string Gb(double x) => x.ToString("0.0", CultureInfo.InvariantCulture);
         if (s.RamGb is { } r) lines.Add(s.VramGb is { } v ? F("O jogo usou até {0} GB de RAM e {1} GB de memória de vídeo", Gb(r), Gb(v)) : F("O jogo usou até {0} GB de RAM", Gb(r)));
+        if (s.GpuBusy is { } g) lines.Add(F("A placa de vídeo trabalhou {0}% do tempo na partida.", Math.Round(g)));
         if (s.CfgKey is not null) lines.Add(T("O \"vs anterior\" compara só com a partida anterior da mesma versão e com as mesmas configurações."));
         return lines.Count == 0 ? "" : "\n\n" + string.Join("\n", lines);
     }
@@ -309,7 +315,7 @@ public partial class MainWindow
             new() { Port = PortKey, Version = v1, When = now.AddDays(-2), Minutes = 40, Avg = 53, Low = 39, Result = "ok" },
             new() { Port = PortKey, Version = v2, When = now.AddDays(-1), Minutes = 30, Avg = 54, Low = 39, Median = 55, CfgKey = "a1b2c3d4e5f6", Result = "ok" },
             new() { Port = PortKey, Version = v2, When = now.AddHours(-2), Minutes = 87, Avg = 58, Low = 41, Result = state == "aftercrash" ? "caiu" : "ok",
-                    Median = 59, P1 = 33, Hold = 44, CfgKey = "a1b2c3d4e5f6", RamGb = 9.4, VramGb = 6.1 },
+                    Median = 59, P1 = 33, Hold = 44, CfgKey = "a1b2c3d4e5f6", RamGb = 9.4, VramGb = 6.1, GpuBusy = 58, Limit = "cpu" },
         ];
         _settings.SetInstalled(@"D:\Jogos\MeuBuild", new InstallRecord { Tag = v2, Previous = v1, When = now.AddHours(-20) }, PortKey);
         ShowLastSession();

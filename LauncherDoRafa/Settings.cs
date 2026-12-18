@@ -55,6 +55,9 @@ public sealed class SessionLog
     /// <summary>O pico de RAM e de memória de vídeo do jogo (GB); null = não medido.</summary>
     public double? RamGb { get; set; }
     public double? VramGb { get; set; }
+    /// <summary>Quanto a placa trabalhou (0 a 100) e o que limitou o FPS (FpsLimit: "gpu", "cpu", "vram"...); null = nada.</summary>
+    public double? GpuBusy { get; set; }
+    public string? Limit { get; set; }
 }
 
 /// <summary>Um perfil de mods: quais ficam ligados (os outros instalados ficam desligados, sem remover).</summary>
