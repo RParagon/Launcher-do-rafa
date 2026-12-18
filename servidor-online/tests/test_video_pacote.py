@@ -123,3 +123,27 @@ class VideoPacoteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PacoteJaPagoTests(VideoPacoteTests):
+    def test_pacote(self):  # o de cima já roda na outra classe
+        pass
+
+    def test_liberar_pacote_pago_por_fora(self):
+        vid = self.first_video()
+        self.assertEqual(videos.grant_pack(vid, 0, 80)[0], 400)
+        self.assertEqual(videos.grant_pack(99999, 10, 80)[0], 404)
+        code, r = videos.grant_pack(vid, 10, 80)
+        self.assertEqual(code, 200, r)
+        self.assertEqual((r["qtd"], r["creditos"]), (10, 10))
+        # sem Mercado Pago nenhum: já vale, em qualquer port
+        info = videos.listing("larp", self.uid)
+        self.assertEqual((info["pix"], info["creditos"]), (False, 10))
+        for i, port in enumerate(["larp", "sherex", "kovak"]):
+            code, s = self.send(port, ip=f"6.6.6.{i}")
+            self.assertEqual(code, 200, s)
+        self.assertEqual(videos.listing("larp", self.uid)["creditos"], 7)
+        videos._settle()  # o conferir do Mercado Pago não mexe no pacote já pago
+        self.assertEqual(videos.listing("larp", self.uid)["creditos"], 7)
+        packs = [p for p in videos.admin_list()["pacotes"] if p["video"] == vid]
+        self.assertEqual([(p["status"], p["qtd"], p["valor"]) for p in packs], [("pago", 10, 80.0)])

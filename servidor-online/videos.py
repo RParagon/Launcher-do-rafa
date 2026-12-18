@@ -28,12 +28,15 @@ Arquivos em DATA_DIR/videos/<id>.mp4 (o volume /data no Easypanel).
     GET  /videos/miniatura/<id>             a miniatura (JPEG, feita com o ffmpeg ao receber o vídeo)
     painel (senha): /api/videos · /api/videos/arquivo?id= · /api/videos/decidir?id=&ok=1|0
                     /api/videos/pacote?id=&qtd=&valor=   cobra um pacote de envios do PC que mandou o vídeo <id>
+                    /api/videos/pacote/liberar?id=&qtd=&valor=   põe o pacote já pago por fora (sem Pix) nesse PC
 
 Pacote de envios (créditos), pedido em 18/12/2026: quem quer mandar vários vídeos paga um valor só (ex.: R$ 80 por 10
 envios). O painel cria o Pix do pacote ligado ao PC do vídeo escolhido; quando o Mercado Pago confirma que aquele Pix
 (com a descrição do pacote e o valor certo) foi pago, o servidor põe os créditos sozinho, uma vez só. Com saldo, o
 /videos/pix desse PC responde "sem_pix" (o launcher já sabe enviar assim) e o envio gasta um crédito em vez do Pix de
 R$ 1; um vídeo recusado devolve o crédito. Continua valendo um vídeo por PC por port e a aprovação no painel.
+O pacote pago por fora (o primeiro, R$ 80 por 10 envios, pago antes de o Pix do pacote existir) o painel libera direto:
+os créditos entram na hora no PC do vídeo escolhido, e o pacote fica na lista como pago, com o valor informado.
 """
 
 import base64
@@ -590,6 +593,34 @@ def create_pack(vid, qtd, valor, ip):
                   (pix["id"], r["uid"], qtd, pix["valor"], time.time(), "esperando", vid, r["nick"]))
         c.commit()
     return 200, {**pix, "qtd": qtd, "nick": r["nick"]}
+
+
+def grant_pack(vid, qtd, valor):
+    """Painel: um pacote que a pessoa já pagou por fora. Os `qtd` créditos entram agora no PC que mandou o vídeo `vid`
+    (servem em qualquer port, um envio cada), e o pacote fica registrado como pago."""
+    try:
+        vid, qtd, valor = int(vid), int(qtd), round(float(valor), 2)
+    except (TypeError, ValueError):
+        return 400, {"erro": "id, quantidade ou valor inválido"}
+    if not 1 <= qtd <= PACK_MAX:
+        return 400, {"erro": f"a quantidade vai de 1 a {PACK_MAX}"}
+    if valor < 0:
+        return 400, {"erro": "valor inválido"}
+    now = time.time()
+    with relatorios._db_lock:
+        c = _db()
+        r = c.execute("SELECT uid, nick FROM videos WHERE id=?", (vid,)).fetchone()
+        if not r or not r["uid"]:
+            return 404, {"erro": "esse vídeo não existe"}
+        pid = "manual-" + hashlib.sha256(f"{vid}:{now}:{os.urandom(8).hex()}".encode()).hexdigest()[:16]
+        c.execute("INSERT INTO video_pacotes (pid, uid, qtd, valor, ts, status, pago, video, nick) VALUES (?,?,?,?,?,?,?,?,?)",
+                  (pid, r["uid"], qtd, valor, now, "pago", now, vid, r["nick"]))
+        c.execute("INSERT INTO video_creditos (uid, saldo, comprados, ts) VALUES (?,?,?,?) "
+                  "ON CONFLICT(uid) DO UPDATE SET saldo=saldo+excluded.saldo, comprados=comprados+excluded.comprados, ts=excluded.ts",
+                  (r["uid"], qtd, qtd, now))
+        c.commit()
+        saldo = _balance(c, r["uid"])
+    return 200, {"qtd": qtd, "valor": valor, "nick": r["nick"], "creditos": saldo}
 
 
 def decide(vid, approve):

@@ -957,7 +957,7 @@ function viewExtras() {
 /** Vídeos dos ports: os que esperam aprovação (com o player) e os aprovados de cada port. */
 function viewVideos() {
   const card = el("section", { class: "card" }, el("h2", { text: "VÍDEOS DOS PORTS" }),
-    el("p", { class: "small muted", text: "Quem joga manda um vídeo (até 300 MB, com Pix de R$ 1) e ele aparece na página do port, com as especificações do PC. Um vídeo por PC em cada port; o dono pode trocar quando quiser (o novo volta para cá). COBRAR PACOTE DE ENVIOS cria um Pix (ex.: R$ 80 por 10 envios) para o PC daquele vídeo: pago, os envios dele saem sem o Pix de R$ 1." }));
+    el("p", { class: "small muted", text: "Quem joga manda um vídeo (até 300 MB, com Pix de R$ 1) e ele aparece na página do port, com as especificações do PC. Um vídeo por PC em cada port; o dono pode trocar quando quiser (o novo volta para cá). COBRAR PACOTE DE ENVIOS cria um Pix (ex.: R$ 80 por 10 envios) para o PC daquele vídeo: pago, os envios dele saem sem o Pix de R$ 1. LIBERAR PACOTE JÁ PAGO põe os envios na hora, para quem já pagou por fora." }));
   const list = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
   card.append(list);
   const act = async (url) => {
@@ -987,6 +987,19 @@ function viewVideos() {
       el("b", { text: `Pix do pacote: ${d.qtd} envios por R$ ${Number(d.valor).toFixed(2).replace(".", ",")} para ${d.nick}` }),
       el("div", { class: "small muted", text: "Mande o Pix copia e cola para a pessoa. Ele vale 30 minutos. Quando cair, os créditos entram sozinhos (atualize esta aba para ver)." }),
       code, el("div", { style: "margin-top:6px" }, copy)));
+  };
+  // pacote pago por fora: os créditos entram na hora no PC do vídeo (valem em qualquer port, um envio cada)
+  const grant = async (v) => {
+    const qtd = prompt(`Pacote já pago de ${v.nick}: quantos envios?`, "10");
+    if (qtd === null) return;
+    const valor = prompt(`Quanto ${v.nick} pagou (R$)?`, "80");
+    if (valor === null) return;
+    if (!confirm(`Liberar ${qtd} envios para ${v.nick} agora, sem Pix?`)) return;
+    const r = await fetch(`/api/videos/pacote/liberar?id=${v.id}&qtd=${encodeURIComponent(qtd)}&valor=${encodeURIComponent(valor.replace(",", "."))}`, { credentials: "same-origin" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(d.erro || "Não deu."); return; }
+    alert(`Pronto: ${d.nick} tem ${d.creditos} envios. Valem em qualquer port, um por vídeo, e saem sem o Pix de R$ 1.`);
+    render();
   };
   fetch("/api/videos", { credentials: "same-origin" }).then(r => r.json()).then(d => {
     const vids = d.videos || [];
@@ -1022,7 +1035,9 @@ function viewVideos() {
       if (d.pacote_ligado) {
         const pk = el("button", { type: "button", class: "copybtn", style: "background:#2d4a3e;margin-top:6px", text: "COBRAR PACOTE DE ENVIOS" });
         pk.addEventListener("click", () => pack(v));
-        box.append(pk);
+        const gr = el("button", { type: "button", class: "copybtn", style: "background:#3a3550;margin-top:6px;margin-left:8px", text: "LIBERAR PACOTE JÁ PAGO" });
+        gr.addEventListener("click", () => grant(v));
+        box.append(pk, gr);
       }
       return box;
     }) : [el("p", { class: "small muted", text: "Nenhum vídeo ainda." })]));
