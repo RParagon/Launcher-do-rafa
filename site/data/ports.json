@@ -717,5 +717,23 @@
   "status": "teste",
   "group": "main",
   "pw": "DekompileDisDih/larp-xmem"
+ },
+ {
+  "key": "pengvin",
+  "name": "PengVIn",
+  "by": "PengVIn",
+  "url": "https://git.gtahub.st/Panzanella/PengVIn",
+  "vendor": "linux",
+  "tags": [
+   "Linux",
+   "AMD",
+   "FSR 4",
+   "Frame Gen"
+  ],
+  "desc": "O jogo direto no Linux, sem Wine nem Proton, para Radeon RX 6000+. Na instalação ele compila o driver RADV dele no seu PC. Ainda em alpha.",
+  "color": "#4FB3FF",
+  "status": "teste",
+  "group": "main",
+  "pw": "rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b@iris.radicle.network"
  }
 ]

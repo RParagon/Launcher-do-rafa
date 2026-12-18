@@ -85,6 +85,7 @@ public static class PortWatch
         "victory-sandbar" => SandBar.Key,
         "victoryx" => Revive.Key,
         "larp-xmem" => LarpXmem.Key,
+        "pengvin" => PengVin.Key,
         "whiplash" => vendor == "amd" ? Whiplash.AmdKey : Whiplash.NvidiaKey,
         _ => null,
     };

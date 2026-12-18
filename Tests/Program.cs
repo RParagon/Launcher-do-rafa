@@ -136,6 +136,7 @@ try
     DonnieAlphaTests.Run(Path.Combine(root, "donnie-alpha"), Check);
     ModsPortsTests.Run(Path.Combine(root, "mods-ports"), Check);
     LarpXmemTests.Run(Check);
+    PengVinTests.Run(Check);
     CoopTests.Run(Check);
     await TrueKeysTests.Run(Path.Combine(root, "truekeys"), Check);
     TrueKeysKeysTests.Run(Path.Combine(root, "truekeys-keys"), Check);

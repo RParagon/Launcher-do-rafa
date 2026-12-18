@@ -18,7 +18,7 @@ Só a biblioteca padrão do Python 3 (nenhum pip install). Tudo fica na memória
 volta sozinha (os launchers reconectam). Nenhum IP é guardado em disco (só na memória, para limitar quantos
 códigos cada IP pode mandar).
 
-    POST /ping    {"id": "<32 hex>", "port": "nvidia|amd|sixmoon|donnie|donnieamd|darner|coolfox|foxhound|vamd|mandy|jaxenv|scarlett|revictory|oldwolf|belobug|revive|larp|larpamd|larpice|larpdilih|vodka|clancy|gellhorn|sherex|whiskey|vodkardna|kovak|coop4|donniealpha|donniealphaamd|bogdy|sandbar|minivi|turing|leila|whipamd|whipnv|xmem|larpxmem|yotikz|palmline|larpmb|kelvaroq|radeoncity", "playing": true|false,
+    POST /ping    {"id": "<32 hex>", "port": "nvidia|amd|sixmoon|donnie|donnieamd|darner|coolfox|foxhound|vamd|mandy|jaxenv|scarlett|revictory|oldwolf|belobug|revive|larp|larpamd|larpice|larpdilih|vodka|clancy|gellhorn|sherex|whiskey|vodkardna|kovak|coop4|donniealpha|donniealphaamd|bogdy|sandbar|minivi|turing|leila|whipamd|whipnv|xmem|larpxmem|pengvin|yotikz|palmline|larpmb|kelvaroq|radeoncity", "playing": true|false,
                    "server": "<64 hex: o certificado do servidor do sixm em que entrou pelo launcher, só com o jogo aberto>"}
     POST /bye     {"id": "<32 hex>"}
     GET  /online  → {"online": 248, "playing": 97, "ports": {"nvidia": {"online": 120, "playing": 50}, ...}, "peak": 310,
@@ -100,7 +100,7 @@ MAX_STREAMS = 5_000     # teto de conexões abertas no /stream (todas numa threa
 MAX_BODY = 1024
 MAX_REPORT = 700_000    # um relatório de erro, com o fim do log
 REPORTS_PER_HOUR = 30   # por IP (relatórios de erro + partidas): ninguém enche o banco
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq", "radeoncity"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "pengvin", "yotikz", "palmline", "larpmb", "kelvaroq", "radeoncity"}
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "RParagon/Launcher-do-rafa")  # de onde vêm as estrelas

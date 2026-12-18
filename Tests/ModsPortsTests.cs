@@ -38,7 +38,7 @@ static class ModsPortsTests
         string[] added = [Larp.AlphaKey, Larp.AlphaAmdKey, Larp.ClancyKey, Larp.SherexKey, Larp.GellhornKey, Larp.Coop4Key, MiniVi.Key, Donnie.Key, "sixmoon", SandBar.Key, Turing.Key];
         check(added.All(ExtraMods.Supported), "MODS: the second wave of ports is on the list");
         check(ExtraMods.Ports.Distinct().Count() == ExtraMods.Ports.Length, "MODS: no port twice on the list");
-        string[] without = ["nvidia", "amd", "foxhound", "coolfox", "mandy", "scarlett", Donnie.AmdKey, OldWolf.Key, Belobug.Key, Bogdy.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key];
+        string[] without = ["nvidia", "amd", "foxhound", "coolfox", "mandy", "scarlett", Donnie.AmdKey, OldWolf.Key, Belobug.Key, Bogdy.Key, Leila.Key, Whiplash.AmdKey, Whiplash.NvidiaKey, "xmem", LarpXmem.Key, PengVin.Key];
         check(!without.Any(ExtraMods.Supported), "MODS: the ports with no mod loader stay out");
         var oldWolf = Exe(Path.Combine(game, OldWolf.Folder), OldWolf.ExeName);
         check(ExtraMods.FoldersOf(OldWolf.Key, game) is null, "MODS: Old Wolf installed still has no mods folder");

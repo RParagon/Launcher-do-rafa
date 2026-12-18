@@ -35,9 +35,9 @@ DISCORD_ALERTS_WEBHOOK = os.environ.get("DISCORD_ALERTS_WEBHOOK", "")
 LOGS_PER_ERROR = 5                                   # logs de exemplo guardados por tipo de erro (os mais novos)
 MAX_LOG = 600_000                                    # bytes de log aceitos por relatório
 KEEP_DAYS = 120                                      # depois disso, o detalhe sai (a conta do tipo de erro fica)
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq", "radeoncity"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "pengvin", "yotikz", "palmline", "larpmb", "kelvaroq", "radeoncity"}
 PORT_NAMES = {"nvidia": "Victory NVIDIA", "amd": "RAZDA4A XEN", "sixmoon": "sixmoon", "donnie": "Donnie", "donnieamd": "Donnie AMD", "darner": "Darner", "coolfox": "cool_fox", "foxhound": "foxhound",
-              "vamd": "VIctory AMD", "mandy": "mandy", "jaxenv": "jaxe NVIDIA", "scarlett": "ScarlettPort", "revictory": "ReVIctory", "oldwolf": "Old Wolf", "belobug": "Belobug", "revive": "ReVIve", "larp": "larp", "larpamd": "larp AMD", "larpice": "larp iceboerg", "larpdilih": "larp DILIH", "vodka": "VODKA", "clancy": "Clancy", "gellhorn": "Port Gellhorn", "sherex": "Sherex AMD", "whiskey": "Whiskey", "vodkardna": "VODKA RDNA", "kovak": "Project Kovak", "coop4": "4 Players Co-op", "sixmoon3": "sixmoon 3", "donniealpha": "Donnie Alpha", "donniealphaamd": "Donnie Alpha AMD", "bogdy": "VIctory Bogdy", "sandbar": "SandBar", "minivi": "MiniXS", "turing": "Turing", "leila": "Leila", "whipamd": "Whiplash AMD", "whipnv": "Whiplash NVIDIA", "xmem": "VIctory xmem", "larpxmem": "larp-xmem", "yotikz": "Yotikz", "palmline": "Palmline", "larpmb": "Larp More Better", "kelvaroq": "Kelvaroq", "radeoncity": "Radeon City"}
+              "vamd": "VIctory AMD", "mandy": "mandy", "jaxenv": "jaxe NVIDIA", "scarlett": "ScarlettPort", "revictory": "ReVIctory", "oldwolf": "Old Wolf", "belobug": "Belobug", "revive": "ReVIve", "larp": "larp", "larpamd": "larp AMD", "larpice": "larp iceboerg", "larpdilih": "larp DILIH", "vodka": "VODKA", "clancy": "Clancy", "gellhorn": "Port Gellhorn", "sherex": "Sherex AMD", "whiskey": "Whiskey", "vodkardna": "VODKA RDNA", "kovak": "Project Kovak", "coop4": "4 Players Co-op", "sixmoon3": "sixmoon 3", "donniealpha": "Donnie Alpha", "donniealphaamd": "Donnie Alpha AMD", "bogdy": "VIctory Bogdy", "sandbar": "SandBar", "minivi": "MiniXS", "turing": "Turing", "leila": "Leila", "whipamd": "Whiplash AMD", "whipnv": "Whiplash NVIDIA", "xmem": "VIctory xmem", "larpxmem": "larp-xmem", "pengvin": "PengVIn", "yotikz": "Yotikz", "palmline": "Palmline", "larpmb": "Larp More Better", "kelvaroq": "Kelvaroq", "radeoncity": "Radeon City"}
 RESULTS = {"ok", "caiu", "nao_abriu"}
 # O FPS só conta de partidas com pelo menos 45 leituras "em jogo" (3 minutos jogando de verdade: janela do jogo na
 # frente, a pessoa mexendo, o mundo na tela). Menos que isso, a partida ainda pegava menu e compilação de shaders.
@@ -603,6 +603,7 @@ MAIN_SETTINGS = {
     "donnieamd": [("DONNIEAMD_QUALITY", "qualidade"), ("DONNIEAMD_CONSOLE", "console"), ("DONNIEAMD_UPSCALER", "upscaler"), ("DONNIEAMD_FRAMEGEN", "FG")],
     "mandy": [("MANDY_PROFILE", "perfil"), ("MANDY_RESOLUTION", "resolução"), ("MANDY_FRAMEGEN", "FG"), ("MANDY_RAYTRACING", "RT")],
     "jaxenv": [("JNV_CONSOLE", "console"), ("JNV_PICTURE", "imagem"), ("JNV_LOD", "detalhe"), ("JNV_FRAMEGEN", "FG"), ("JNV_RAYTRACING", "RT")],
+    "pengvin": [("PV_CONSOLE", "console"), ("PV_UPSCALER", "upscaler"), ("PV_QUALITY", "qualidade"), ("PV_FRAMEGEN", "FG"), ("PV_FPS", "limite de quadro (ms)"), ("PV_DRIVER", "driver")],
     "larpxmem": [("LARP_CONSOLE", "console"), ("LARP_UPSCALER_SCALE", "FSR"), ("LARP_FRAME_GENERATION", "FG"), ("LP_BUDGET", "texturas"), ("LARP_FRAME_RATE", "fps")],
     "xmem": [("CONSOLE", "console"), ("VICTORY_OUTPUT", "saída"), ("VICTORY_FSR_4K", "FSR 4"), ("VICTORY_BVH_BUILDER", "RT")],
     "revictory": [("REV_FSR", "FSR"), ("REV_FRAMEGEN", "FG"), ("REV_CAP", "FPS"), ("REV_SERIES_S", "Series S")],
@@ -848,7 +849,7 @@ def _fail_upper(failed, sessions, z=1.96):
     return (c + m) / d
 
 
-MOD_PORTS = PORTS - {"xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq"}  # os ports com mod menu: todos menos os de Linux (xmem e larp-xmem), o Palmline (tem o dele no F2), o Larp More Better e o Kelvaroq (ainda sem); ReVIctory e Old Wolf desde 04/12
+MOD_PORTS = PORTS - {"xmem", "larpxmem", "pengvin", "yotikz", "palmline", "larpmb", "kelvaroq"}  # os ports com mod menu: todos menos os de Linux (xmem, larp-xmem e PengVIn), o Palmline (tem o dele no F2), o Larp More Better e o Kelvaroq (ainda sem); ReVIctory e Old Wolf desde 04/12
 
 
 REC_FRESH_S = 300          # o /recomenda muda devagar (14 dias de partidas): 5 minutos de cache

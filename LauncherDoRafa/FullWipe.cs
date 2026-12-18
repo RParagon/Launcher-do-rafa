@@ -266,6 +266,7 @@ public static class FullWipe
         Turing.Key => s.TuringOptions,
         Leila.Key => s.LeilaOptions,
         LarpXmem.Key => s.LarpXmemOptions,
+        PengVin.Key => s.PengVinOptions,
         _ when Larp.Is(port) => Larp.Of(port).Store(s),
         _ => null,
     };

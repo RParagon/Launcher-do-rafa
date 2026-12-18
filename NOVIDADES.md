@@ -18,6 +18,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - O REPORTAR UM PROBLEMA também manda o relatório de queda que o próprio jogo grava, quando ele existe.
 - Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica.
 - O título do aviso "O JOGO FECHOU" não corta mais no meio de um nome de arquivo (como "appdata0.rpf").
+- 🐧 **Port novo no Linux: PengVIn.** Roda o jogo direto no Linux, sem Wine nem Proton, em placa AMD (RX 6000 ou mais nova). Escolha **PENGVIN** na lista de ports; o launcher baixa o pacote (compilado por ele a partir do código) e prepara o driver do PengVIn no seu PC, o que demora na primeira vez. Se faltar algum pacote no sistema, o launcher mostra o comando para instalar. Ainda em alpha, e só para Linux.
 
 ## v4.5.28 · 18/12/2026
 
