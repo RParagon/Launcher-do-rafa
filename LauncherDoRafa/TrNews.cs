@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys)."] =
+            ("VIctory Bogdy with truekeys: aiming and shooting with the mouse work again (Bogdy's own keyboard and mouse was fighting truekeys).",
+             "VIctory Bogdy con truekeys: apuntar y disparar con el ratón vuelven a funcionar (el teclado y ratón propio de Bogdy chocaba con truekeys).",
+             "VIctory Bogdy с truekeys: прицеливание и стрельба мышью снова работают (собственное управление Bogdy конфликтовало с truekeys)."),
         ["Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela."] =
             ("Ctrl+K: type the name of a port or screen and the launcher goes straight to it.",
              "Ctrl+K: escribe el nombre de un port o de una pantalla y el launcher va directo a ella.",
@@ -190,6 +194,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys)."] = "VIctory Bogdy با truekeys: نشانه‌گیری و شلیک با ماوس دوباره کار می‌کند (کیبورد و ماوس خود Bogdy با truekeys تداخل داشت).",
         ["Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela."] = "Ctrl+K: نام یک پورت یا صفحه را بنویسید و لانچر مستقیم به آن می‌رود.",
         ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] = "پس از نصب یا به‌روزرسانی یک پورت، لانچر آن را با Windows Defender بررسی می‌کند و نتیجه را می‌گوید.",
         ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] = "هشدار \"بازی بسته شد\" دلایل تازه بسته شدن را مستقیم از سرور یاد می‌گیرد، بدون نیاز به به‌روزرسانی لانچر.",
