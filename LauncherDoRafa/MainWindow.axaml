@@ -3005,6 +3005,8 @@
               <ComboBox x:Name="SavesPortBox" Width="150" Height="30" FontSize="11.5" VerticalAlignment="Center" ToolTip.Tip="De qual port são os saves"/>
               <Button x:Name="SavesImportBtn" Classes="mklk" Content="Importar"
                       ToolTip.Tip="Trazer um save de fora: de outro PC, de outro launcher ou de um .zip que mandaram"/>
+              <Button x:Name="SavesXboxBtn" Classes="mklk" Content="Xbox"
+                      ToolTip.Tip="Sincronizar com o save do Xbox: puxa o save da nuvem do Xbox para este port (pelo Xbox Save Sync, um programa à parte)"/>
               <Button x:Name="SavesNowBtn" Classes="mk1" Content="Fazer backup agora"/>
               <Button x:Name="SavesCloseBtn" IsVisible="False"/>
               <Button x:Name="SavesDoneBtn" IsVisible="False"/>
