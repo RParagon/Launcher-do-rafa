@@ -3648,6 +3648,7 @@ public partial class MainWindow : Window
                 // SUA ÚLTIMA PARTIDA (fica só no PC)
                 RecordSession(new SessionLog { Port = port, Version = version, When = started, Minutes = played.TotalMinutes,
                                                Avg = avg, Low = low, Result = result, Known = known?.Code,
+                                               Saved = seen ? SaveProgress.SavedSince(SaveFolderOf(port), started) : null,
                                                Median = measure.Median, P1 = measure.P1, Hold = measure.Hold, CfgKey = cfgKey,
                                                RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null,
                                                GpuBusy = seen ? usage?.GpuBusy : null, Limit = limit?.Code });
@@ -7926,13 +7927,19 @@ public partial class MainWindow : Window
             {
                 new TextBlock { Text = F("{0}% da história", sv.Percent).ToUpper(Tr.Culture), FontSize = 9.5, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.8, Foreground = new SolidColorBrush(Color.Parse("#7CF0BE")) },
                 new TextBlock { Text = mission.ToUpper(Tr.Culture), FontFamily = new FontFamily("avares://LauncherDoRafa/Assets/Fonts#Bebas Neue"), FontSize = 22, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, -3) },
-                new TextBlock { Text = (auto ? T("automático") : SlotLabel(sv.Slot)) + " · " + when, FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) },
+                // um save que o jogo não vai carregar: o aviso no lugar da linha do espaço
+                sv.Damaged || sv.Ps5
+                    ? new TextBlock { Text = "⚠ " + (sv.Ps5 ? T("save de PS5: o port não abre") : T("save danificado: o jogo não carrega")), FontSize = 10, FontWeight = FontWeight.SemiBold, Foreground = Yellow, TextTrimming = TextTrimming.CharacterEllipsis }
+                    : new TextBlock { Text = (auto ? T("automático") : SlotLabel(sv.Slot)) + " · " + when, FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")) },
                 track,
             },
         });
         var armed = _slotDeleteArmed == sv.Slot;
         var card = new Border { CornerRadius = new CornerRadius(14), ClipToBounds = true, Margin = new Thickness(0, 0, 10, 0), BorderBrush = armed ? Pink : new SolidColorBrush(Color.Parse("#17FFFFFF")), BorderThickness = new Thickness(armed ? 2 : 1), Child = g };
-        ToolTip.SetTip(card, sv.Text + "\n" + sv.When.ToString("g", Tr.Culture) + "\n" + T("Botão direito: abrir a pasta, fazer backup ou apagar"));
+        ToolTip.SetTip(card, sv.Text + "\n" + sv.When.ToString("g", Tr.Culture) + "\n"
+            + (sv.Ps5 ? T("Este save é de PS5. Os ports só leem saves de Xbox: ele precisa ser convertido antes (por exemplo, com o GTA 6 Save to Anything).") + "\n"
+               : sv.Damaged ? T("O cabeçalho deste save não confere com a soma que o próprio jogo grava nele: o arquivo foi cortado ou alterado, e o jogo não carrega. Restaure um backup em BACKUPS.") + "\n" : "")
+            + T("Botão direito: abrir a pasta, fazer backup ou apagar"));
         if (!PreviewMode && folder is null) return card;
         // o menu do cartão: botão direito, ou o "⋯" no canto
         card.ContextMenu = SaveCardMenu(sv, folder);

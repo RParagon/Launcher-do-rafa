@@ -77,6 +77,7 @@ static class PortwatchTests
                 check(inZip.Count >= 1 && inZip.All(s => (!at70 || s.Percent == 70) && s.Percent is > 0 and <= 100 && s.Mission.Length > 0), "Ready saves read mission and percent: " + ready.Resource);
                 check(inZip.All(s => s.Slot.StartsWith("SARC")), "The profile is not a save slot");
                 check(inZip.All(s => s.When.Year == 2026), "The time comes from the save itself, not from the zip");
+                check(inZip.All(s => !s.Damaged && !s.Ps5), "Ready saves pass the game's own header checksum, and are Xbox saves: " + ready.Resource);
                 var folder = Path.Combine(dir, Path.GetFileNameWithoutExtension(ready.Resource));
                 ZipFile.ExtractToDirectory(zip, folder);
                 check(SaveProgress.InFolder(folder).SequenceEqual(inZip), "Folder and zip read the same");
@@ -85,6 +86,32 @@ static class PortwatchTests
         }
         var accents = SaveProgress.InFolder(Path.Combine(dir, "historia-70-dinheiro"));
         check(accents.Any(s => s.Mission == "(Salvamento automático) Carros da companhia"), "Titles keep their accents");
+        // o cabeçalho: um byte trocado no título já não confere com a soma; um save de PS5 (versão 1) confere e é reconhecido
+        var money = Path.Combine(dir, "historia-70-dinheiro");
+        var datas = Directory.GetFiles(money, "*", SearchOption.AllDirectories)
+            .Select(f => (File: f, Bytes: File.ReadAllBytes(f), Stamp: File.GetLastWriteTime(f)))
+            .Where(x => x.Bytes.Length >= SaveProgress.HeaderBytes && x.Bytes.AsSpan(0, 4).SequenceEqual("ASAV"u8)).ToList();
+        var count = SaveProgress.InFolder(money).Count;
+        check(datas.Count >= count && count > 0 && datas.All(x => SaveProgress.HeaderIntact(x.Bytes) == true)
+              && SaveProgress.HeaderIntact(datas[0].Bytes.AsSpan(0, 0x100)) is null && SaveProgress.HeaderIntact(new byte[0x200]) is null,
+            "Header checksum: every real save passes; a short file or another format is not judged");
+        void Rewrite(Func<byte[], byte[]> change)
+        {
+            foreach (var x in datas) { File.WriteAllBytes(x.File, change((byte[])x.Bytes.Clone())); File.SetLastWriteTime(x.File, x.Stamp); }
+        }
+        Rewrite(b => { b[0x15C] ^= 0x01; return b; });
+        check(SaveProgress.InFolder(money) is { } bent && bent.Count == count && bent.All(s => s.Damaged && !s.Ps5), "One changed byte in the header: the save is marked as damaged");
+        Rewrite(b => { b[4] = 1; BitConverter.GetBytes(SaveProgress.HeaderChecksum(b)).CopyTo(b, 0x160); return b; });
+        check(SaveProgress.InFolder(money) is { } ps && ps.Count == count && ps.All(s => s.Ps5 && !s.Damaged), "A PS5 save (header version 1) is recognised, not called damaged");
+        Rewrite(b => b);
+        check(SaveProgress.InFolder(money).All(s => !s.Damaged && !s.Ps5), "Back to the original bytes, nothing is flagged");
+        // a partida gravou algum save?
+        foreach (var f in Directory.GetFiles(Path.Combine(money, "saves"), "*", SearchOption.AllDirectories)) File.SetLastWriteTime(f, new DateTime(2026, 12, 18, 19, 0, 0));
+        check(SaveProgress.SavedSince(money, new DateTime(2026, 12, 18, 19, 30, 0)) == false, "Saved during the session: nothing written since it started");
+        File.SetLastWriteTime(datas[0].File, new DateTime(2026, 12, 18, 20, 0, 0));
+        check(SaveProgress.SavedSince(money, new DateTime(2026, 12, 18, 19, 30, 0)) == true
+              && SaveProgress.SavedSince(Path.Combine(dir, "nao-existe"), DateTime.MinValue) is null && SaveProgress.SavedSince(null, DateTime.MinValue) is null,
+            "Saved during the session: one file written after it started counts; no saves folder means unknown");
         var manifest = Directory.GetFiles(Path.Combine(dir, "historia-70"), "manifest", SearchOption.AllDirectories);
         foreach (var m in manifest) File.WriteAllBytes(m, [255, 255, 255, 127, 1]);
         check(SaveProgress.InFolder(Path.Combine(dir, "historia-70")).Count == 0, "A broken manifest is skipped, not an error");

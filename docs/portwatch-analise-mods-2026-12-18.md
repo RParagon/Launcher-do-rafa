@@ -87,6 +87,17 @@ Vêm do código do save-to-anything, do rotating-quicksave e do SafeExit, e pode
 5. **Importar save de PS5.** Mesmo conteúdo cifrado; só mudam a versão do cabeçalho, a soma e o final. Código MIT.
 6. **"O jogo fechou sem salvar desde as HH:MM".** Olhar a data do arquivo mais novo em `saves` ao fechar o jogo.
 
+**Como ficou (18/12, depois de ler o código do launcher):**
+
+- 1, 2 e 4 já estavam cobertos: o `SaveLayout` ignora as pastas `v<N>.new`, `.new` e `.gone` e confere o arquivo `blobs`
+  quando ele existe (sem ele, o save vale), e os cartões já mostram "espaço N" e "automático".
+- 3 e 6 foram feitos: o cartão marca o save danificado (a soma do cabeçalho foi conferida nos 83 arquivos dos saves
+  prontos do launcher, todos batendo) e o save de PS5; e a última partida avisa "nada foi salvo" depois de 10 minutos
+  jogados sem o jogo gravar save nenhum.
+- 5 não foi feito: converter um save de PS5 exige refazer o final de integridade do arquivo, e para isso o launcher
+  teria que levar embutidas a chave e os valores de integridade do jogo. Fica com o programa de fora; o launcher
+  reconhece o save de PS5 e diz que ele precisa ser convertido.
+
 ---
 
 ## 2. Mods que valem entrar na página MODS

@@ -42,6 +42,8 @@ public sealed class SessionLog
     public double? Low { get; set; }
     /// <summary>"ok", "caiu" ou "nao_abriu".</summary>
     public string Result { get; set; } = "ok";
+    /// <summary>O jogo gravou algum save durante a partida? null = partida antiga, ou não deu para saber (sem pasta de saves).</summary>
+    public bool? Saved { get; set; }
     public string? Known { get; set; }
     /// <summary>
     /// A mediana, o 1% das piores leituras e o menor FPS mantido por ~8 s, sem os 2 minutos de aquecimento

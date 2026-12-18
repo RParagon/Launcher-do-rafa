@@ -364,6 +364,14 @@ public static partial class Tr
         ["No menu do Kerosene: Addons > Heavy Weight"] = ("In the Kerosene menu: Addons > Heavy Weight", "En el menú de Kerosene: Addons > Heavy Weight", "В меню Kerosene: Addons > Heavy Weight"),
         ["Logo do bairro"] = ("District logo", "Logo del barrio", "Логотип района"),
         ["Sem tecla: entre num bairro"] = ("No key: enter a district", "Sin tecla: entra en un barrio", "Без клавиши: войдите в район"),
+
+        // ---- SAVES: o save danificado ou de PS5, e a partida em que nada foi salvo
+        ["save de PS5: o port não abre"] = ("PS5 save: the port can't open it", "partida de PS5: el port no la abre", "сохранение PS5: порт его не откроет"),
+        ["save danificado: o jogo não carrega"] = ("damaged save: the game won't load it", "partida dañada: el juego no la carga", "сохранение повреждено: игра его не загрузит"),
+        ["Este save é de PS5. Os ports só leem saves de Xbox: ele precisa ser convertido antes (por exemplo, com o GTA 6 Save to Anything)."] = ("This is a PS5 save. The ports only read Xbox saves: it has to be converted first (for example, with GTA 6 Save to Anything).", "Esta partida es de PS5. Los ports solo leen partidas de Xbox: hay que convertirla antes (por ejemplo, con GTA 6 Save to Anything).", "Это сохранение с PS5. Порты читают только сохранения Xbox: сначала его нужно конвертировать (например, через GTA 6 Save to Anything)."),
+        ["O cabeçalho deste save não confere com a soma que o próprio jogo grava nele: o arquivo foi cortado ou alterado, e o jogo não carrega. Restaure um backup em BACKUPS."] = ("This save's header doesn't match the checksum the game itself writes into it: the file was cut short or changed, and the game won't load it. Restore a backup in BACKUPS.", "La cabecera de esta partida no coincide con la suma que el propio juego graba en ella: el archivo se cortó o se alteró, y el juego no la carga. Restaura una copia en COPIAS.", "Заголовок этого сохранения не совпадает с контрольной суммой, которую игра сама в него записывает: файл обрезан или изменён, и игра его не загрузит. Восстановите резервную копию в разделе КОПИИ."),
+        ["nada foi salvo"] = ("nothing was saved", "no se guardó nada", "ничего не сохранено"),
+        ["O jogo não gravou nenhum save nessa partida: o progresso dela não ficou. O jogo só salva sozinho em alguns pontos da história: para garantir, salve pelo jogo antes de fechar."] = ("The game wrote no save during that session: its progress was not kept. The game only saves by itself at certain points of the story: to be sure, save in the game before closing.", "El juego no guardó ninguna partida en esa sesión: su progreso no quedó. El juego solo guarda por sí mismo en algunos puntos de la historia: para asegurarte, guarda desde el juego antes de cerrar.", "За эту сессию игра не записала ни одного сохранения: её прогресс не сохранился. Игра сама сохраняется только в некоторых точках сюжета: чтобы наверняка, сохранитесь в игре перед закрытием."),
     };
 
     private static readonly Dictionary<string, string> FaMods = new()
@@ -695,5 +703,13 @@ public static partial class Tr
         ["No menu do Kerosene: Addons > Heavy Weight"] = "در منوی Kerosene: Addons > Heavy Weight",
         ["Logo do bairro"] = "لوگوی محله",
         ["Sem tecla: entre num bairro"] = "بدون کلید: وارد یک محله شوید",
+
+        // ---- SAVES: o save danificado ou de PS5, e a partida em que nada foi salvo
+        ["save de PS5: o port não abre"] = "ذخیرهٔ PS5: پورت آن را باز نمی‌کند",
+        ["save danificado: o jogo não carrega"] = "ذخیرهٔ خراب: بازی آن را بارگذاری نمی‌کند",
+        ["Este save é de PS5. Os ports só leem saves de Xbox: ele precisa ser convertido antes (por exemplo, com o GTA 6 Save to Anything)."] = "این ذخیره برای PS5 است. پورت‌ها فقط ذخیره‌های Xbox را می‌خوانند: اول باید تبدیل شود (مثلاً با GTA 6 Save to Anything).",
+        ["O cabeçalho deste save não confere com a soma que o próprio jogo grava nele: o arquivo foi cortado ou alterado, e o jogo não carrega. Restaure um backup em BACKUPS."] = "سرآیند این ذخیره با جمع‌آزمایی که خود بازی در آن می‌نویسد نمی‌خواند: فایل ناقص یا تغییر کرده است و بازی آن را بارگذاری نمی‌کند. از بخش پشتیبان‌ها یک پشتیبان را برگردانید.",
+        ["nada foi salvo"] = "چیزی ذخیره نشد",
+        ["O jogo não gravou nenhum save nessa partida: o progresso dela não ficou. O jogo só salva sozinho em alguns pontos da história: para garantir, salve pelo jogo antes de fechar."] = "بازی در آن نوبت هیچ ذخیره‌ای ننوشت: پیشرفت آن نماند. بازی فقط در بعضی نقاط داستان خودش ذخیره می‌کند: برای اطمینان، پیش از بستن از داخل بازی ذخیره کنید.",
     };
 }
