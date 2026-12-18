@@ -123,9 +123,9 @@ static class RankingTests
         {
             ("project-kovak", Larp.KovakKey), ("palmline", Larp.PalmlineKey), ("larp-more-better", Larp.LarpMbKey), ("kelvaroq", Larp.KelvaroqKey), ("radeoncity", Larp.RadeonCityKey), ("vodka-rdna", Larp.VodkaRdnaKey), ("clancy-larp", Larp.ClancyKey),
             ("port-gellhorn", Larp.GellhornKey), ("victory-sandbar", SandBar.Key), ("victoryx", Revive.Key),
-            ("larp-xmem", LarpXmem.Key), ("vodka", Larp.VodkaKey), ("razda4a-xen", "amd"),
+            ("larp-xmem", LarpXmem.Key), ("pengvin", PengVin.Key), ("vodka", Larp.VodkaKey), ("razda4a-xen", "amd"),
         })
-            check(PortWatch.LauncherPort(id, "nvidia") == key && (MainWindow.IsWindowsPort(key) || key is SandBar.Key or LarpXmem.Key),
+            check(PortWatch.LauncherPort(id, "nvidia") == key && (MainWindow.IsWindowsPort(key) || key is SandBar.Key or LarpXmem.Key or PengVin.Key),
                 $"o {id} do PortWatch abre o {key} do launcher");
         var votes = PortVotes.Parse("""{"votos":{"yotikz":12,"kestrel":3},"meus":["yotikz"],"max":5}""");
         check(votes is { Max: 5 } && votes.Votes["yotikz"] == 12 && votes.Mine.Contains("yotikz") && !votes.Mine.Contains("kestrel"),

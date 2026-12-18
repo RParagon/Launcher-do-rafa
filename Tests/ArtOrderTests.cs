@@ -30,7 +30,7 @@ static class ArtOrderTests
         var noDate = order.Where(k => !added.Contains(k)).ToList();
         check(noDate.Count == 0, "Biblioteca: todo port na PortAddedOrder (port novo entra no FIM dela)" + (noDate.Count > 0 ? ": falta " + string.Join(", ", noDate) : ""));
         check(added.Distinct().Count() == added.Length, "Biblioteca: a PortAddedOrder sem chave repetida");
-        check(added[^1] == Larp.RadeonCityKey && Array.IndexOf(added, "nvidia") == 0, "Biblioteca: o Victory NVIDIA é o mais antigo e o Radeon City o mais novo");
+        check(added[^1] == PengVin.Key && Array.IndexOf(added, "nvidia") == 0, "Biblioteca: o Victory NVIDIA é o mais antigo e o PengVIn o mais novo");
     }
 }
 

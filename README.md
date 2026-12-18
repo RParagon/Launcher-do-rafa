@@ -27,6 +27,7 @@ Launcher open-source que deixa a sua versão do port sempre atualizada, para pla
 | **NVIDIA RTX 20 com 6 GB e 16 GB de RAM** (em teste) | [VIctory-Turing](https://github.com/AirKyzzZ/VIctory-Turing) | compilado pelo launcher: só o `victory.exe`, do commit mais novo deles (`build-turing.yml`, a cada 12 horas: eles não têm releases), com o D3D12 Agility SDK e o FSR 3 da AMD |
 | **Linux, AMD** (em teste) | [VIctory xmem](https://github.com/lobomfz/VIctory-xmem) | branch `main`, preparado no seu PC pelo `setup.sh` dele |
 | **Linux, AMD** (em teste) | [larp-xmem](https://git.gtahub.st/github/DekompileDisDih--larp-xmem) | versão 1.6.1, compilada pelo launcher a partir da cópia do código |
+| **Linux, AMD, sem Wine nem Proton** (em teste) | [PengVIn](https://git.gtahub.st/Panzanella/PengVIn) (a origem é o Radicle, `rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`) | canal estável, compilado pelo launcher a partir do código (`build-pengvin.yml`); o driver RADV dele é compilado no seu PC |
 
 Você abre, ele confere o GitHub, baixa a versão nova se tiver e é só clicar em **JOGAR**.
 
@@ -81,7 +82,7 @@ Se a pasta não tiver o `game_scarlett_master.exe`, o launcher instala o port me
 
 ## Linux (placa AMD)
 
-No Linux o launcher mostra os dois ports feitos para ele, **VIctory xmem** e **larp-xmem**, e também os ports da família do larp (larp, Sherex, VODKA, Yotikz, Kovak, Clancy...), que rodam pelo Proton da Steam ([detalhes](#ports-do-windows-pelo-proton)). Os outros abrem por janelas e scripts de Windows e ficam só no Windows.
+No Linux o launcher mostra os ports feitos para ele, **VIctory xmem**, **larp-xmem** e **PengVIn**, e também os ports da família do larp (larp, Sherex, VODKA, Yotikz, Kovak, Clancy...), que rodam pelo Proton da Steam ([detalhes](#ports-do-windows-pelo-proton)). Os outros abrem por janelas e scripts de Windows e ficam só no Windows.
 
 ### VIctory xmem
 
@@ -102,6 +103,19 @@ O [larp-xmem](https://git.gtahub.st/github/DekompileDisDih--larp-xmem) é o larp
 4. **JOGAR** roda o `linux/run.sh`; **CONFIGURAR** tem as opções do launcher dele (console, FSR, geração de quadros, HDR, limite de fps, memória para texturas, GameMode, MangoHud, gamescope). No jogo, **F10** abre as configurações e **F9** o painel de desempenho. Prefixo, saves, cache e o `play.log` ficam em `~/.local/share/LauncherDoRafa/larp-xmem-dados`.
 
 Em teste: foi compilado e os scripts foram conferidos com o pacote, mas ainda não foi jogado por nós num PC com Linux.
+
+### PengVIn
+
+O PengVIn roda o jogo direto no Linux, sem Wine nem Proton: é um programa nativo (em Rust), para placa AMD (RX 6000 ou mais nova; o mais afinado é para a RX 9000). Ainda está em alpha, e o autor já avisou que não vai ter versão para Windows. A origem oficial é o [Radicle](https://radicle.network/nodes/iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b), que o launcher não fala: o código é lido do [espelho no GTA HUB](https://git.gtahub.st/Panzanella/PengVIn) (uma cópia não oficial, atualizada de hora em hora), num commit fixo conferido com o Radicle, e compilado pelo launcher (workflow `build-pengvin.yml`). O repositório inteiro também fica no backup.
+
+1. Você precisa de um processador com **AVX2**, um Linux com **glibc 2.39 ou mais novo** e, para compilar o driver, de `git`, um compilador de C/C++, `python3`, `ninja`, `glslang` e os pacotes de desenvolvimento do X11 e do Wayland. Não precisa decorar: se faltar algum, o launcher mostra o comando da sua distribuição para instalar.
+2. No launcher, escolha **PENGVIN** na lista de ports e, em **PASTA DO JOGO**, a pasta do seu dump (a que tem o `game_scarlett_master.exe` e o `shaders.rpf`).
+3. O launcher baixa o pacote em `~/.local/share/LauncherDoRafa/pengvin` e roda o `pengvin setup`, que baixa o Mesa e compila o **RADV modificado** do PengVIn no seu PC. **Na primeira vez demora bastante.** Para pular essa parte e usar o driver que já está no sistema, escolha "O do sistema" em **CONFIGURAR > Driver de vídeo** (o PengVIn recomenda o dele).
+4. **JOGAR** roda o `pengvin run --game <pasta do jogo>`; **CONFIGURAR** tem as opções do `config.toml` dele (console, upscaler, qualidade do FSR, geração de quadros, tela cheia, HDR, limite de fps, VSync, shaders antes de abrir, painel de desempenho, MangoHud, driver). No jogo, o menu de pausa tem uma página **PengVIn** com o resto, e **F3** troca o painel de desempenho. Configuração, saves, cache, logs e o driver compilado ficam em `~/.local/share/LauncherDoRafa/pengvin-dados`: um PengVIn que você já use por fora (instalado pelo Radicle) não é mexido.
+
+O atualizador do próprio PengVIn (que pede o Radicle) não é usado: as versões são as que o launcher compila.
+
+Em teste: o programa foi compilado e os comandos conferidos com ele, mas ainda não foi jogado por nós num PC com Linux e Radeon.
 
 ### Ports do Windows pelo Proton
 

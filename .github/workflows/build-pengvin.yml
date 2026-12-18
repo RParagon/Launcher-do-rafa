@@ -1,0 +1,166 @@
+# Compila o PengVIn para o Launcher do Rafa no Linux.
+#
+# O PengVIn roda o jogo direto no Linux, sem Wine nem Proton (um programa nativo em Rust), em placa AMD (RDNA 2, 3 ou
+# 4). A origem oficial é o Radicle (rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b), que o launcher não fala; o código é lido da
+# cópia em git.gtahub.st/Panzanella/PengVIn (um espelho não oficial, que copia o Radicle de hora em hora). Os pacotes
+# prontos desse espelho são compilados por um terceiro: aqui o pacote sai do código, numa release
+# "pengvin-v<versão>-<commit>" (não vira a "latest" do launcher):
+#
+#   pengvin-linux.zip   o programa "pengvin", a licença, o README, os avisos de terceiros e as teclas
+#   pengvin-codigo.zip  o código-fonte inteiro do commit compilado (GPL-3.0-or-later)
+#   SHA256SUMS.txt
+#
+# O commit é fixado pelo hash: o git confere cada objeto, então o código é o mesmo venha do espelho ou do backup daqui
+# (release "codigo-pengvin", do backup-codigo.yml). O hash abaixo é o do branch "main" (o canal estável) no próprio
+# Radicle, conferido em https://iris.radicle.network/api/v1/repos/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b.
+#
+# O .cargo/config.toml deles compila para o processador da máquina (target-cpu=native), o que num pacote para os
+# outros daria um programa que só abre num processador igual ao do runner. Aqui vai para x86-64-v3 (AVX2), que é o
+# que o README deles pede e o que o código assume. Fora isso, é o mesmo comando do install.sh deles. Nenhum arquivo do jogo.
+#
+# Segurança: o código de fora é compilado num job só de leitura; a release é publicada por outro job, a partir do pacote.
+#
+# Roda à mão (Actions > "Compilar o PengVIn"). Um push num branch claude/... que muda este arquivo só compila.
+# Para uma versão nova: trocar VERSION, COMMIT e TAG (o commit do "main" no Radicle) e rodar com "publicar".
+name: Compilar o PengVIn
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/build-pengvin.yml']
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar a release (o launcher no Linux passa a oferecer esta versão)'
+        type: boolean
+        default: false
+      forcar:
+        description: 'Publicar de novo mesmo se a release já existe (troca os arquivos)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MIRROR: https://git.gtahub.st/Panzanella/PengVIn.git
+  # o "main" do Radicle em 18/12/2026 (o canal estável deles)
+  VERSION: '0.2.3'
+  COMMIT: 9c429fc9749d17b821b8e0e235018af358363dd5
+  TAG: pengvin-v0.2.3-9c429fc9
+  BACKUP_TAG: codigo-pengvin
+
+jobs:
+  # só leitura: o código de fora roda aqui (os build.rs do PengVIn), sem o token de escrita
+  build:
+    # o glibc deste runner (2.39) vira o mínimo do programa: o mesmo que os pacotes do espelho pedem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar o código no commit fixado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git init -q src
+          # com o histórico: o build.rs deles grava no programa o número de commits e a data
+          if git -C src fetch -q "$MIRROR" "$COMMIT"; then
+            echo "commit $COMMIT de $MIRROR"
+          else
+            # o espelho não respondeu: o backup daqui (o bundle mais novo tem o repositório inteiro)
+            mkdir bk
+            last=$(gh release view "$BACKUP_TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -E '\.bundle$' | sort | tail -1)
+            gh release download "$BACKUP_TAG" -R "$GITHUB_REPOSITORY" -p "$last" -D bk
+            git -C src fetch -q "$PWD/bk/$last" '+refs/heads/*:refs/remotes/bk/*' '+refs/tags/*:refs/tags/*'
+            echo "commit $COMMIT do backup $last"
+          fi
+          test "$(git -C src cat-file -t "$COMMIT")" = commit
+          git -C src -c advice.detachedHead=false checkout -q --detach "$COMMIT"
+          test "$(git -C src rev-parse HEAD)" = "$COMMIT"
+          grep -qx "version = \"$VERSION\"" src/Cargo.toml
+
+      - name: Cache do cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: pengvin-cargo-${{ env.COMMIT }}
+          restore-keys: pengvin-cargo-
+
+      - name: Compilar (o comando do install.sh deles, para x86-64-v3)
+        working-directory: src
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+        run: |
+          set -euo pipefail
+          # o rust-toolchain.toml deles fixa a versão do Rust: o rustup baixa a que falta
+          rustc --version
+          cargo build --release --locked -p pengvin
+          test -x target/release/pengvin
+          target/release/pengvin --version
+
+      - name: Montar o pacote
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/pkg" out="$RUNNER_TEMP/out"
+          mkdir -p "$pkg" "$out"
+          cp src/target/release/pengvin "$pkg/pengvin"
+          chmod +x "$pkg/pengvin"
+          cp src/LICENSE src/README.md src/THIRD-PARTY.md src/KEYBINDS.txt src/config.example.toml "$pkg/"
+          {
+            echo "PengVIn $VERSION para o Launcher do Rafa (Linux, placa AMD)"
+            echo "Origem: Radicle rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b (canal estável, branch main)"
+            echo "Cópia do código: ${MIRROR%.git}"
+            echo "Commit: $COMMIT"
+            echo "Licença: GPL-3.0-or-later (LICENSE). O código-fonte deste commit está em pengvin-codigo.zip, na mesma release."
+            echo "Compilado com \"cargo build --release --locked -p pengvin\" (o comando do install.sh deles), para x86-64-v3"
+            echo "(AVX2) em vez do processador da máquina. Sem mudança no código. Nenhum arquivo do jogo."
+            echo "Versão: $("$pkg/pengvin" --version)"
+            echo "Rust: $(cd src && rustc --version)"
+            echo "pengvin SHA-256: $(sha256sum "$pkg/pengvin" | cut -d' ' -f1)"
+          } > "$pkg/ORIGEM.txt"
+          cat "$pkg/ORIGEM.txt"
+          (cd "$pkg" && zip -q -r -X "$out/pengvin-linux.zip" .)
+          git -C src archive --format=zip --prefix="pengvin-$VERSION/" -o "$out/pengvin-codigo.zip" "$COMMIT"
+          (cd "$out" && sha256sum pengvin-linux.zip pengvin-codigo.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cp "$pkg/ORIGEM.txt" "$out/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pengvin
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publicar:
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pengvin
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.forcar }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$FORCE" != "true" ]; then echo "A release $TAG já existe. Para trocar os arquivos, rode com \"forcar\"."; exit 1; fi
+            gh release upload "$TAG" pengvin-linux.zip pengvin-codigo.zip SHA256SUMS.txt -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" pengvin-linux.zip pengvin-codigo.zip SHA256SUMS.txt -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --latest=false --title "PengVIn $VERSION (Linux)" --notes-file ORIGEM.txt
+          fi

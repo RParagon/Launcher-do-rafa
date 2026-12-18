@@ -49,6 +49,7 @@ const PORTS = [
   { key: "whipnv", name: "Whiplash NVIDIA", color: "var(--p-whipnv)" },
   { key: "xmem", name: "VIctory xmem", color: "var(--p-xmem)" },
   { key: "larpxmem", name: "larp-xmem", color: "var(--p-larpxmem)" },
+  { key: "pengvin", name: "PengVIn", color: "var(--p-pengvin)" },
 ];
 const PORT = Object.fromEntries(PORTS.map(p => [p.key, p]));
 const KNOWN = {

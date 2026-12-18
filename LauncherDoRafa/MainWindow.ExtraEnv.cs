@@ -39,6 +39,7 @@ public partial class MainWindow
         Larp.KelvaroqKey => ["KELVAROQ_", "RTX_MFG_"], // o Kelvaroq lê KELVAROQ_* (e o MFG Unlocker dele, RTX_MFG_*)
         Larp.YotikzKey => ["YOTIKZ_"], // o Yotikz lê YOTIKZ_* (nenhuma LARP_*)
         "vamd" or Donnie.AmdKey => null, // o script deles tira as variáveis que herda
+        PengVin.Key => null, // as opções vão pelo CONFIGURAR (--set chave=valor): o PengVIn não lê variáveis de opção
         LarpXmem.Key => null, // as opções vão pelo CONFIGURAR (o run.sh só recebe as LARP_* que o launcher escolhe)
         "xmem" => null, // o run.sh dele tira as VICTORY_* que herda: as opções vão pelo CONFIGURAR (VAR=valor)
         _ => ["VICTORY_", "MIMALLOC_"], // Victory NVIDIA, XEN, cool_fox, foxhound (no foxhound sem o prefixo também vale)

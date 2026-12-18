@@ -1392,6 +1392,7 @@
                 <Button x:Name="VendorWhipNvBtn" Classes="vendor portrow" Content="WHIPLASH NVIDIA"/>
                 <Button x:Name="VendorXmemBtn" Classes="vendor portrow" Content="VICTORY XMEM"/>
                 <Button x:Name="VendorLarpXmemBtn" Classes="vendor portrow" Content="LARP-XMEM"/>
+                <Button x:Name="VendorPengVinBtn" Classes="vendor portrow" Content="PENGVIN"/>
               </StackPanel>
             </ScrollViewer>
             <Border x:Name="SidebarFadeTop" Height="34" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0">
