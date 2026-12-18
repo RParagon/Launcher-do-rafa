@@ -18,9 +18,43 @@ namespace LauncherDoRafa;
 /// ASAV traz 70,29).
 /// Só leitura: nada aqui mexe no save.
 /// </summary>
-public sealed record SaveProgress(string Slot, string Mission, int Percent, DateTime When)
+/// <param name="Damaged">O cabeçalho não confere com a soma que o próprio jogo grava nele: o jogo não carrega esse save.</param>
+/// <param name="Ps5">Um save de PS5 (a versão 1 do cabeçalho): os ports só leem os de Xbox (versão 2).</param>
+public sealed record SaveProgress(string Slot, string Mission, int Percent, DateTime When, bool Damaged = false, bool Ps5 = false)
 {
     private const int HeadBytes = 0x15C;
+    /// <summary>
+    /// O cabeçalho inteiro do "Save Game Data" (0x170 bytes): a versão em 0x04 (1 = PS5, 2 = Xbox e ports), o tamanho do
+    /// cabeçalho em 0x14 e, em 0x160, a soma do próprio cabeçalho: Jenkins one-at-a-time com os bytes com sinal e a semente
+    /// 0x4BF672ED, calculada com os 4 bytes da soma zerados. Descrito no gta6-save-to-anything (Noamb15, MIT, src/asav.rs)
+    /// e conferido nos 83 arquivos dos saves prontos do launcher, todos batendo. Não precisa de chave nenhuma.
+    /// </summary>
+    public const int HeaderBytes = 0x170;
+    private const int ChecksumAt = 0x160;
+
+    /// <summary>A soma que deveria estar em 0x160 para este cabeçalho (os 0x170 primeiros bytes do arquivo).</summary>
+    public static uint HeaderChecksum(ReadOnlySpan<byte> header)
+    {
+        var x = 0x4BF672EDu;
+        for (var i = 0; i < HeaderBytes; i++)
+        {
+            var c = i is >= ChecksumAt and < ChecksumAt + 4 ? (byte)0 : header[i];
+            x += unchecked((uint)(sbyte)c);
+            x += x << 10;
+            x ^= x >> 6;
+        }
+        x += x << 3;
+        x ^= x >> 11;
+        return x + (x << 15);
+    }
+
+    /// <summary>
+    /// O cabeçalho está inteiro? null = não dá para dizer (arquivo curto demais ou um cabeçalho de outro tamanho: aí não se
+    /// acusa nada).
+    /// </summary>
+    public static bool? HeaderIntact(ReadOnlySpan<byte> b) =>
+        b.Length < HeaderBytes || !b[..4].SequenceEqual("ASAV"u8) || BitConverter.ToInt32(b[0x14..]) != HeaderBytes ? null
+        : BitConverter.ToUInt32(b[ChecksumAt..]) == HeaderChecksum(b);
     private static readonly Regex VersionDir = new(@"^v(\d{1,9})$", RegexOptions.IgnoreCase);
     private static readonly Regex GameSlot = new(@"^SARC\d{1,6}$", RegexOptions.IgnoreCase);
 
@@ -41,6 +75,22 @@ public sealed record SaveProgress(string Slot, string Mission, int Percent, Date
             if (others[i] is { } p && p > 0 && p >= (mine ?? 0) + (mine is null ? 0 : margin) && (best is null || p > others[best.Value]))
                 best = i;
         return best;
+    }
+
+    /// <summary>
+    /// O jogo gravou algum save nesta pasta desde <paramref name="since"/>? Olha a data de todo arquivo debaixo de "saves"
+    /// (vale para o save automático e para os ports que guardam arquivos soltos). null = sem pasta de saves, não dá para dizer.
+    /// </summary>
+    public static bool? SavedSince(string? dir, DateTime since)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) return null;
+        var saves = Path.Combine(dir, "saves");
+        try
+        {
+            if (!Directory.Exists(saves)) return null;
+            return Directory.EnumerateFiles(saves, "*", SearchOption.AllDirectories).Take(20000).Any(f => File.GetLastWriteTime(f) >= since);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>Os saves da pasta do port (a que tem "saves" dentro), do mais novo para o mais velho.</summary>
@@ -114,22 +164,26 @@ public sealed record SaveProgress(string Slot, string Mission, int Percent, Date
                 if (head(manifest, 64 * 1024) is not { } bytes || Strings(bytes) is not { Count: > 2 } m || !GameSlot.IsMatch(m[0])) continue;
                 var dir = manifest[..(manifest.LastIndexOf('/') + 1)];
                 string? mission = null;
+                var damaged = false;
+                var ps5 = false;
                 var percent = -1;
                 DateTime? when = null;
                 for (var i = 0; i < Math.Min(m.Count - 2, 8); i++)
                 {
-                    if (head(dir + i, HeadBytes) is not { } b) continue;
+                    if (head(dir + i, HeaderBytes) is not { } b) continue;
                     if (b.Length >= HeadBytes && b.AsSpan(0, 4).SequenceEqual("ASAV"u8))
                     {
                         mission = Title(b, 0x28, 0x158);
                         var p = BitConverter.ToSingle(b, 0x158);
                         percent = p is >= 0f and <= 100f ? (int)p : -1; // para baixo, como o jogo mostra: 99,9 ainda não é 100
+                        damaged = HeaderIntact(b) == false;
+                        ps5 = BitConverter.ToInt32(b, 4) == 1;
                     }
                     else if (b.Length >= 24 && BitConverter.ToInt32(b, 0) == 6 && BitConverter.ToInt64(b, 16) is > 1_750_000_000 and < 4_102_444_800 and var unix)
                         when = DateTimeOffset.FromUnixTimeSeconds(unix).LocalDateTime;
                 }
                 if (string.IsNullOrWhiteSpace(mission) || percent < 0) continue;
-                list.Add(new SaveProgress(m[0], mission, percent, when ?? written(manifest)));
+                list.Add(new SaveProgress(m[0], mission, percent, when ?? written(manifest), damaged, ps5));
             }
             catch { /* um save que não dá para ler: fica de fora da lista */ }
         }
