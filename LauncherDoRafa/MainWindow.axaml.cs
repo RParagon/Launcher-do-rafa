@@ -10264,6 +10264,30 @@ public partial class MainWindow : Window
             case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":
                 DemoWipe(state);
                 break;
+            // a biblioteca em fileiras (fileirastv: no modo TV, com uma capa escolhida pelo controle)
+            case "fileiras" or "fileirastv":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                foreach (var p in new[] { Larp.SherexKey, Larp.VodkaKey, Larp.ClancyKey }) _demoInstalled.Add(p);
+                _settings.PortUsedAt[Larp.VodkaKey] = DateTime.Now.AddHours(-3);
+                _settings.PortUsedAt[Larp.ClancyKey] = DateTime.Now.AddDays(-2);
+                _settings.LibrarySort = "fileiras";
+                _settings.TvMode = state == "fileirastv";
+                BuildLibrarySort();
+                DemoLibrary(true);
+                if (state == "fileirastv")
+                {
+                    FitDesign();
+                    _padHintsFor = "";
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
+                        if (LibraryShelves.Children.OfType<StackPanel>().Skip(1).FirstOrDefault() is { } shelf2 && Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(shelf2).OfType<Button>().FirstOrDefault(b => b.Classes.Contains("libcard")) is { } card)
+                            PadFocus(card);
+                        ShowPadHints();
+                    }, Avalonia.Threading.DispatcherPriority.Background);
+                }
+                break;
             case "library" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado" or "libraryrecentes" or "libraryestaveis":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;

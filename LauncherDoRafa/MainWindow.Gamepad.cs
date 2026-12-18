@@ -110,9 +110,14 @@ public partial class MainWindow
         if (_padCombo is { IsDropDownOpen: true } combo)
         {
             if (b is PadButton.Up or PadButton.Down)
+            {
+                var was = combo.SelectedIndex;
                 combo.SelectedIndex = Math.Clamp(combo.SelectedIndex + (b == PadButton.Down ? 1 : -1), 0, Math.Max(0, combo.ItemCount - 1));
+                if (combo.SelectedIndex != was) NavSound.Play(NavSound.Kind.Move);
+            }
             else if (b is PadButton.A or PadButton.B)
             {
+                NavSound.Play(b == PadButton.A ? NavSound.Kind.Select : NavSound.Kind.Back);
                 combo.IsDropDownOpen = false;
                 combo.Focus(NavigationMethod.Directional);
                 _padCombo = null;
@@ -122,13 +127,15 @@ public partial class MainWindow
         }
         _padCombo = null;
         // o teclado na tela aberto: X apaga, Y espaço, Start e B fecham (o resto anda e escolhe as teclas)
-        if (PadKeyboardButton(b)) { ShowPadHints(); return; }
+        if (PadKeyboardButton(b)) { NavSound.Play(b == PadButton.A ? NavSound.Kind.Select : b == PadButton.B ? NavSound.Kind.Back : NavSound.Kind.Move); ShowPadHints(); return; }
         // ☰ espera: soltar logo é JOGAR, segurar 1 segundo liga ou desliga o modo TV (StartTick)
         if (b == PadButton.Start) { StartPressed(); ShowPadHints(); return; }
 
         var layer = PadLayer();
         var main = layer == DesignRoot;
         if (main) _padMainFocus = PadFocused(layer) ?? _padMainFocus;
+        var focusBefore = PadFocused(layer);
+        var sliderBefore = (focusBefore as Slider)?.Value;
         switch (b)
         {
             case PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right:
@@ -161,11 +168,39 @@ public partial class MainWindow
                 PadScroll(b == PadButton.LB ? 8 : -8); // numa janela de cima: rola uma página
                 break;
         }
+        PadSound(b, layer, focusBefore, sliderBefore);
         // abriu uma janela de cima (ou um menu): já escolhe a primeira opção dela
         var after = PadLayer();
         if (after != layer && after != DesignRoot)
             Dispatcher.UIThread.Post(() => { var l = PadLayer(); if (PadFocused(l) is null) PadMove(l, PadButton.Down); }, DispatcherPriority.Background);
         ShowPadHints();
+    }
+
+    /// <summary>
+    /// O sonzinho de cada botão (NavSound): o tique só quando a seleção andou mesmo (no fim de uma fileira, parado, não
+    /// toca), o plim ao confirmar e o de voltar no B.
+    /// </summary>
+    private void PadSound(PadButton b, Control layer, Control? focusBefore, double? sliderBefore)
+    {
+        switch (b)
+        {
+            case PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right:
+                var now = PadFocused(PadLayer());
+                if (now is not null && (now != focusBefore || now is Slider s && s.Value != sliderBefore)) NavSound.Play(NavSound.Kind.Move);
+                break;
+            case PadButton.A:
+                NavSound.Play(focusBefore is not null ? NavSound.Kind.Select : NavSound.Kind.Move); // sem nada escolhido, o A só escolhe o principal
+                break;
+            case PadButton.X or PadButton.Y or PadButton.View or PadButton.LT when layer == DesignRoot:
+                NavSound.Play(NavSound.Kind.Select);
+                break;
+            case PadButton.B:
+                NavSound.Play(NavSound.Kind.Back);
+                break;
+            case PadButton.LB or PadButton.RB when layer == DesignRoot:
+                NavSound.Play(NavSound.Kind.Move);
+                break;
+        }
     }
 
     /// <summary>A camada em que o controle mexe: a janela de cima aberta (a mais da frente), o menu de idioma, ou a tela principal.</summary>
@@ -320,6 +355,8 @@ public partial class MainWindow
     {
         c.Focus(NavigationMethod.Directional); // com destaque (o :focus-visible dos estilos)
         c.BringIntoView();                     // dentro de uma lista comprida, rola até ele
+        // uma capa das fileiras da biblioteca: a fileira inteira aparece (com o título em cima), não só a capa
+        if (c.FindAncestorOfType<ScrollViewer>() is { } shelf && shelf.Classes.Contains("shelf") && shelf.Parent is Control whole) whole.BringIntoView();
     }
 
     /// <summary>A: o mesmo que clicar (botão), abrir (lista) ou marcar (caixa de marcar).</summary>

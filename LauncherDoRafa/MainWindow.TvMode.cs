@@ -70,6 +70,15 @@ public partial class MainWindow
             _settings.Save();
             RefreshPadGlyphs();
         };
+        NavSound.Enabled = _settings.NavSounds;
+        ConfigNavSoundToggle.IsChecked = _settings.NavSounds;
+        ConfigNavSoundToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (ConfigNavSoundToggle.IsChecked == true == _settings.NavSounds) return;
+            _settings.NavSounds = NavSound.Enabled = ConfigNavSoundToggle.IsChecked == true;
+            _settings.Save();
+            NavSound.Play(NavSound.Kind.Select); // ligou: já ouve como fica
+        };
         ConfigTvToggle.IsChecked = _settings.TvMode;
         ConfigTvToggle.IsCheckedChanged += (_, _) =>
         {
@@ -102,6 +111,7 @@ public partial class MainWindow
         else if (DateTime.UtcNow - _startAt >= StartHold)
         {
             _startPending = false;
+            NavSound.Play(NavSound.Kind.Select);
             SetTvMode(!_settings.TvMode);
         }
     }
@@ -110,6 +120,7 @@ public partial class MainWindow
     private void StartTapped()
     {
         if (PadLayer() != DesignRoot) return;
+        NavSound.Play(NavSound.Kind.Select);
         PadActivate(LibraryShown ? ContinuePlayBtn : PrimaryBtn);
         ShowPadHints();
     }
@@ -119,6 +130,8 @@ public partial class MainWindow
     private void SetTvMode(bool on)
     {
         _settings.TvMode = on;
+        // no modo TV a biblioteca fica em fileiras, como num console (se a pessoa não tinha escolhido outra ordem)
+        if (on && _settings.LibrarySort == "") { _settings.LibrarySort = "fileiras"; BuildLibrarySort(); if (LibraryShown) BuildLibrary(); }
         _settings.Save();
         ConfigTvToggle.IsChecked = on;
         ApplyTvMode();
