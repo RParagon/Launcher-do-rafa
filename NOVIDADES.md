@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo.
+- Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes.
 - Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes).
 - Depois de uma partida, o launcher diz o que limita seu FPS (placa de vídeo, processador, memória de vídeo cheia, falta de RAM ou engasgos de shader) e oferece a correção num clique.
 - A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações.

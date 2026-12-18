@@ -10,6 +10,14 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo."] =
+            ("larp-family ports reuse the shaders another port of the family (or the ItsNotPasttelito launcher) already built on the PC: the first session doesn't build everything again.",
+             "Los ports de la familia larp aprovechan los shaders que otro port de la familia (o el launcher ItsNotPasttelito) ya armó en el PC: la primera partida no arma todo de nuevo.",
+             "Порты семейства larp используют шейдеры, которые другой порт семейства (или лаунчер ItsNotPasttelito) уже собрал на ПК: первая игра не собирает всё заново."),
+        ["Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes."] =
+            ("On the SAVES page, saves from the ItsNotPasttelito launcher (with its profiles) also show up to bring over, with this port's save backed up first.",
+             "En la página SAVES, los saves del launcher ItsNotPasttelito (con los perfiles) también aparecen para traerlos, con el save de este port guardado antes.",
+             "На странице SAVES также появляются сохранения из лаунчера ItsNotPasttelito (с профилями), чтобы перенести их сюда; сохранение этого порта сначала копируется."),
         ["Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes)."] =
             ("When another port has a save much further along in the story than this one, the launcher tells you next to PLAY and brings it over in one click (this port's save is backed up first).",
              "Cuando otro port tiene un save mucho más avanzado en la historia que el de este, el launcher avisa junto a JUGAR y lo trae en un clic (el save de este port se guarda antes).",
@@ -206,6 +214,8 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo."] = "پورت‌های خانواده larp از شیدرهایی که پورت دیگری از این خانواده (یا لانچر ItsNotPasttelito) روی کامپیوتر ساخته استفاده می‌کنند: بازی اول همه چیز را دوباره نمی‌سازد.",
+        ["Na página SAVES, os saves do launcher ItsNotPasttelito (com os perfis) também aparecem para trazer para cá, com o save deste port guardado antes."] = "در صفحه SAVES، سیوهای لانچر ItsNotPasttelito (با پروفایل‌ها) هم برای آوردن به اینجا نشان داده می‌شوند و سیو این پورت اول پشتیبان‌گیری می‌شود.",
         ["Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes)."] = "وقتی پورت دیگری سیوی خیلی جلوتر در داستان دارد، لانچر کنار دکمه بازی خبر می‌دهد و با یک کلیک آن را می‌آورد (سیو این پورت اول پشتیبان‌گیری می‌شود).",
         ["Depois de uma partida, o launcher diz o que limita seu FPS (placa de vídeo, processador, memória de vídeo cheia, falta de RAM ou engasgos de shader) e oferece a correção num clique."] = "بعد از هر بازی، لانچر می‌گوید چه چیزی FPS شما را محدود می‌کند (کارت گرافیک، پردازنده، حافظه گرافیک پر، کمبود رم یا لگ شیدر) و راه‌حل را با یک کلیک پیشنهاد می‌دهد.",
         ["A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações."] = "آخرین بازی، در کارت پورت، FPS را بهتر می‌سنجد (میانه، ۱٪ بدترین و کمترین که حدود ۸ ثانیه ماند)، نشان می‌دهد بازی چقدر رم و حافظه گرافیک مصرف کرد و می‌گوید از بازی قبلی با همان تنظیمات چقدر FPS بیشتر یا کمتر گرفتید.",

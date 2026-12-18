@@ -4032,22 +4032,24 @@ public partial class MainWindow : Window
                 SetBusy(F("Não deu para gravar o shader heap ({0}). O jogo abre do mesmo jeito.", ex.Message), true);
             }
         }
-        // o Donnie Alpha tem o mesmo tradutor de shaders do larp: a primeira partida aproveita o que o larp (NVIDIA
-        // ou AMD, o mesmo da base) já montou, em vez de montar tudo de novo (ver CacheSeed)
-        if (lp.Alpha)
+        // a família larp tem o mesmo formato de cache (endereçado pelo conteúdo): a primeira partida de um port aproveita o
+        // que outro da família (de preferência o larp da mesma base) já montou neste PC, em vez de montar tudo de novo
+        // (ver CacheSeed)
+        try
         {
-            var from = (lp.Nvidia ? Larp.NvidiaPort : Larp.AmdPort).CacheDir;
-            try
+            // sem um port nosso com shaders: o cache de outro launcher do jogo com o larp (OtherLaunchers)
+            var src = await Task.Run(() =>
+                CacheSeed.SourceFor(lp, Larp.All, p => p.CacheDir) is { } s ? (s.Name, Dir: s.CacheDir)
+                : !CacheSeed.SharesCache(lp) ? default
+                : OtherLaunchers.Roots().SelectMany(r => OtherLaunchers.LarpCaches(r.Name, r.Root)).Select(f => (Name: f.Label, Dir: f.Path)).FirstOrDefault());
+            if (src.Dir is not null && await Task.Run(() => CacheSeed.Wanted(src.Dir, lp.CacheDir)))
             {
-                if (await Task.Run(() => CacheSeed.Wanted(from, lp.CacheDir)))
-                {
-                    SetBusy(T("Aproveitando os shaders que o larp já montou neste PC (só na primeira vez)…"), true);
-                    var r = await Task.Run(() => CacheSeed.Seed(from, lp.CacheDir));
-                    Debug.WriteLine($"Donnie Alpha: cache do larp aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
-                }
+                SetBusy(F("Aproveitando os shaders que o {0} já montou neste PC (só na primeira vez)…", src.Name), true);
+                var r = await Task.Run(() => CacheSeed.Seed(src.Dir, lp.CacheDir));
+                Debug.WriteLine($"{lp.Name}: cache do {src.Name} aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
             }
-            catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do larp ficou de fora: {ex.Message}"); }
         }
+        catch (Exception ex) { Debug.WriteLine($"{lp.Name}: o cache da família larp ficou de fora: {ex.Message}"); }
         // o Palmline: antes da primeira partida de cada versão, o "shaders" e o "warm --used" (o README e o launcher deles:
         // prepara uma vez, e o jogo abre sem montar nada na janela). Se falhar, o "run" monta o que faltar sozinho.
         if (lp.Palmline && !await Task.Run(() => lp.PalmlinePrepared(exe)))
@@ -7445,6 +7447,15 @@ public partial class MainWindow : Window
             }
             catch { /* uma pasta que não dá para ler: pula */ }
         }
+        // os saves de outros launchers do jogo neste PC (OtherLaunchers): "ext:" + de onde vem
+        try
+        {
+            foreach (var (name, root) in OtherLaunchers.Roots())
+                foreach (var f in OtherLaunchers.SaveFolders(name, root))
+                    if (SaveLayout.LastSaved(System.IO.Path.Combine(f.Path, "saves")) is { } when)
+                        list.Add(new PortSave("ext:" + f.Label, f.Path, when));
+        }
+        catch { /* sem os outros launchers */ }
         return list.OrderByDescending(x => x.When).ToList();
     }
 
@@ -7458,6 +7469,7 @@ public partial class MainWindow : Window
 
     private string PortName(string port) => port switch
     {
+        _ when port.StartsWith("ext:", StringComparison.Ordinal) => port[4..],
         "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.KovakKey => "Project Kovak", Larp.PalmlineKey => "Palmline", Larp.LarpMbKey => "Larp More Better", Larp.KelvaroqKey => "Kelvaroq", Larp.RadeonCityKey => "Radeon City", Larp.YotikzKey => "Yotikz", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA",
     };
 

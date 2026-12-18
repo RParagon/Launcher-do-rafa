@@ -277,3 +277,25 @@ static class MoreAdvancedSaveTests
         check(SaveProgress.MoreAdvanced(10, [null, 0]) is null, "save: nenhum com história");
     }
 }
+
+static class OtherLaunchersTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "outros-launchers-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "larp", "data", "7952987A", "saves"));
+        Directory.CreateDirectory(Path.Combine(root, "profiles", "2", "data", "7952987A", "saves"));
+        Directory.CreateDirectory(Path.Combine(root, "profiles", "3", "data", "7952987A")); // sem saves
+        Directory.CreateDirectory(Path.Combine(root, "larp", "cache-larp", "shaders"));
+        Directory.CreateDirectory(Path.Combine(root, "engines", "vodka", "cache", "shaders"));
+        Directory.CreateDirectory(Path.Combine(root, "larp", "cache")); // sem shaders
+        try
+        {
+            var saves = OtherLaunchers.SaveFolders("Pasttelito", root).Select(f => f.Label).OrderBy(x => x).ToList();
+            check(saves.SequenceEqual(new[] { "Pasttelito", "Pasttelito (perfil 2)" }), "outros launchers: as pastas de save, com o perfil");
+            var caches = OtherLaunchers.LarpCaches("Pasttelito", root);
+            check(caches.Count == 2 && caches.Any(c => c.Path.EndsWith(Path.Combine("vodka", "cache"))) && caches.Any(c => c.Path.EndsWith("cache-larp")), "outros launchers: só as pastas de cache com shaders");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+}
