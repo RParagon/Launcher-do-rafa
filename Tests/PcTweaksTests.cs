@@ -345,3 +345,17 @@ static class AutoTuneTests
         check(AutoTune.Decide(1, 3, [S(0, 45, 95), S(1, 44, 96, min: 4)]) is null, "ajuste: partida curta não conta");
     }
 }
+
+static class BenchmarkTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(Benchmark.Compute(Enumerable.Repeat(60.0, 10).ToList()) is null, "teste de fps: poucas leituras não valem");
+        var fps = Enumerable.Range(0, 45).Select(i => i == 7 ? 30.0 : 60.0 + i % 3).ToList();
+        var r = Benchmark.Compute(fps)!;
+        check(r.Samples == 45 && r.Worst == 30 && r.Median == 61 && Math.Abs(r.Avg - fps.Average()) < 0.06, "teste de fps: média, mediana e pior");
+        r.Port = "larp"; r.Version = "v1.3.1"; r.Preset = "Equilíbrio"; r.Gpu = "RTX 4070"; r.When = DateTime.Now;
+        var text = Benchmark.DiscordText([r], p => p.ToUpperInvariant());
+        check(text.Contains("```") && text.Contains("LARP v1.3.1 · Equilíbrio") && text.Contains("RTX 4070"), "teste de fps: o texto do Discord");
+    }
+}

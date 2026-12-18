@@ -503,6 +503,8 @@ public sealed class Settings
     public Dictionary<string, int> PresetApplied { get; set; } = new();
     /// <summary>As últimas partidas (de todos os ports), só neste PC.</summary>
     public List<SessionLog> Sessions { get; set; } = new();
+    /// <summary>Os testes de FPS (Benchmark), os últimos 40.</summary>
+    public List<BenchResult> Benchmarks { get; set; } = new();
     /// <summary>Campanha das estrelas: a pessoa disse que já deu estrela (não mostra mais) e quando a tela apareceu por último.</summary>
     public bool StarsNagDone { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>

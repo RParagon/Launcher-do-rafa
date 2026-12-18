@@ -2861,6 +2861,7 @@ public partial class MainWindow : Window
                 CheckHiddenGame();
                 if (IsWhiplash) MemoryGuardTick(); // o Whiplash reserva 30 a 45 GB: fecha antes de o Windows travar
                 else GameGuardTick(); // os outros: avisa (memória acabando, jogo sem responder) e deixa fechar
+                if (_bench != BenchState.Off) BenchTick(GamePids().ToList()); // TESTE DE FPS armado ou medindo
                 // o "warm" do mandy (e o do jaxe NVIDIA, do VIctory AMD e do Donnie AMD) aparece como jogo: mostra a preparação dele
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele

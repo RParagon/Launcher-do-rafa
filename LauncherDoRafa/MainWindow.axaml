@@ -3428,7 +3428,11 @@
           <Border DockPanel.Dock="Top" x:Name="HistoryProfile" IsVisible="False" Margin="0,0,0,12"/>
           <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
             <TextBlock x:Name="HistoryNote" FontSize="10.5" Foreground="#A79FB7" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,12,0"/>
-            <Button Grid.Column="1" x:Name="HistoryClearBtn" Classes="mklk" Content="Apagar o histórico"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+              <Button x:Name="HistoryBenchBtn" Classes="ghost" Content="TESTE DE FPS (90 s)" Padding="12,5" FontSize="10.5"
+                      ToolTip.Tip="Mede 90 segundos com você parado no mesmo lugar, para comparar versões, presets e ports"/>
+              <Button x:Name="HistoryClearBtn" Classes="mklk" Content="Apagar o histórico"/>
+            </StackPanel>
           </Grid>
           <Grid ColumnDefinitions="*,12,1.25*">
             <Border Background="#B80E0A14" BorderBrush="#17FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
