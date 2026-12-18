@@ -198,6 +198,49 @@ static class PortwatchTests
         ExtraMods.Install(fpv, Larp.Key, f, Zip(Path.Combine(game, "fpv.zip"), ("Larp\\mods\\LarpFPV.dll", "a"), ("Larp\\mods\\LarpFPV\\libfpv.dll", "b"), ("Larp\\mods\\LarpFPV\\mods\\larp_fpv.toml", "c"), ("licenses\\GPL-3.0.txt", "x")), "v0.7");
         check(File.Exists(At("mods/LarpFPV.dll")) && File.Exists(At("mods/LarpFPV/mods/larp_fpv.toml")) && !File.Exists(At("mods/GPL-3.0.txt")), "LarpFPV in mods");
 
+        // a leva de 18/12/2026: cada zip no formato que o script de release do autor monta
+        ExtraMods.Mod M(string id) => ExtraMods.All.Single(m => m.Id == id);
+        var radio = M("custom-radio");
+        (string, string)[] rz(string links) => [("GTA6-Custom-Radio/plugins/gta6-custom-radio.asi", "radio"), ("GTA6-Custom-Radio/plugins/gta6-custom-radio/youtube.txt", links),
+            ("GTA6-Custom-Radio/plugins/gta6-custom-radio/radio.ini", "volume=1"), ("GTA6-Custom-Radio/plugins/gta6-custom-radio/fonts/a.ttf", "f"),
+            ("GTA6-Custom-Radio/Install-GTA6-Custom-Radio.cmd", "x"), ("GTA6-Custom-Radio/README.txt", "x"), ("GTA6-Custom-Radio/VERSION", "1")];
+        ExtraMods.Install(radio, Larp.Key, f, Zip(Path.Combine(game, "r1.zip"), rz("")), "v1.9.2");
+        check(File.Exists(At("bin/plugins/gta6-custom-radio.asi")) && File.Exists(At("bin/plugins/gta6-custom-radio/fonts/a.ttf")) && !Tree().Any(p => p.EndsWith(".cmd") || p.EndsWith("VERSION")),
+            "Custom Radio: only the plugins folder, not the author's installer");
+        Put(f.Root, "bin/plugins/gta6-custom-radio/youtube.txt", "meus links");
+        ExtraMods.Install(radio, Larp.Key, f, Zip(Path.Combine(game, "r2.zip"), rz("novo")), "v1.9.3");
+        check(File.ReadAllText(At("bin/plugins/gta6-custom-radio/youtube.txt")) == "meus links", "Custom Radio: the person's list of links survives the update");
+        ExtraMods.Remove(radio, f);
+        check(!File.Exists(At("bin/plugins/gta6-custom-radio.asi")) && File.Exists(At("bin/plugins/gta6-custom-radio/youtube.txt")), "Custom Radio leaves, the links stay");
+        Directory.Delete(At("bin/plugins/gta6-custom-radio"), true);
+
+        ExtraMods.Install(M("gps-hud"), Larp.Key, f, Zip(Path.Combine(game, "g.zip"), ("plugins/GpsArrows.asi", "g"), ("README.md", "x")), "v1.6.0");
+        ExtraMods.Install(M("native-first-person"), Larp.Key, f, Zip(Path.Combine(game, "n.zip"), ("NativeFirstPerson.asi", "n"), ("NativeFirstPerson.ini", "fov=90")), "v0.2.1");
+        ExtraMods.Install(M("native-quit"), Larp.Key, f, Zip(Path.Combine(game, "q.zip"), ("NativeQuit.asi", "q"), ("NativeQuit.ini", "a=1")), "v0.1.1");
+        var nf = Path.Combine(game, "nofilter.luau"); File.WriteAllText(nf, "-- nofilter");
+        ExtraMods.Install(M("nofilter"), Larp.Key, f, nf, "v1.2.0");
+        check(File.Exists(At("bin/plugins/GpsArrows.asi")) && File.Exists(At("bin/plugins/NativeFirstPerson.asi")) && File.Exists(At("bin/plugins/NativeFirstPerson.ini"))
+              && File.Exists(At("bin/plugins/NativeQuit.asi")) && File.Exists(At("bin/scripts/nofilter.luau")) && !File.Exists(At("bin/README.md")) && !File.Exists(At("bin/plugins/README.md")),
+            "The new VISE plugins and scripts land beside VISE");
+        ExtraMods.Remove(M("native-first-person"), f); ExtraMods.Remove(M("native-quit"), f); // os .ini saem iguais como vieram
+        ExtraMods.Install(M("x3gps"), Larp.Key, f, Zip(Path.Combine(game, "x.zip"), ("x3GPS.dll", "x"), ("LICENSE.txt", "l")), "v0.2.0");
+        var pd = Path.Combine(game, "VI-Presence.dll"); File.WriteAllText(pd, "p");
+        ExtraMods.Install(M("vi-presence"), Larp.Key, f, pd, "v1.3.0");
+        check(File.Exists(At("mods/x3GPS.dll")) && File.Exists(At("mods/VI-Presence.dll")) && !File.Exists(At("mods/LICENSE.txt")), "x3GPS and VI-Presence: one DLL each in mods");
+        check(!M("x3gps").On(Darner.Key) && M("vi-presence").On(Darner.Key) && M("vi-presence").On(Donnie.Key) && !M("leonida-fpv").On(Donnie.Key), "A lone DLL loads on the DLL-only ports, a folder does not");
+        var lfz = Zip(Path.Combine(game, "lf.zip"), ("Larp\\mods\\LeonidaFPV.dll", "a"), ("Larp\\mods\\LeonidaFPV\\libfpv.dll", "b"), ("Larp\\mods\\LeonidaFPV\\mods\\leonida_fpv.toml", "c"), ("licenses\\GPL-3.0.txt", "x"), ("README.txt", "x"));
+        Throws(() => ExtraMods.Install(M("leonida-fpv"), Larp.Key, f, lfz, "v1.1.0"), check, "LeonidaFPV and LarpFPV are not installed together");
+        ExtraMods.Remove(fpv, f);
+        ExtraMods.Install(M("leonida-fpv"), Larp.Key, f, lfz, "v1.1.0");
+        check(File.Exists(At("mods/LeonidaFPV.dll")) && File.Exists(At("mods/LeonidaFPV/mods/leonida_fpv.toml")) && !File.Exists(At("mods/README.txt")), "LeonidaFPV in mods");
+        Throws(() => ExtraMods.Install(fpv, Larp.Key, f, Zip(Path.Combine(game, "fpv2.zip"), ("Larp\\mods\\LarpFPV.dll", "a"), ("Larp\\mods\\LarpFPV\\libfpv.dll", "b")), "v1"), check, "...in either order");
+        // os que usam o ViceHook pedem o Kerosene, e só aparecem onde o Kerosene entra
+        var els = Path.Combine(game, "ViceNativeELS.asi"); File.WriteAllText(els, "e");
+        Throws(() => ExtraMods.Install(M("native-els"), Larp.Key, f, els, "v1.1.0"), check, "A ViceHook mod needs Kerosene");
+        check(M("native-els").On(Larp.Key) && M("native-els").On(Darner.Key) && !M("native-els").On(Larp.VodkaKey) && !M("native-els").On(Donnie.Key)
+              && M("safe-exit").On(Larp.Key) && !M("safe-exit").On(Darner.Key) && M("vice-unbound").On(Darner.Key), "ViceHook mods: where Kerosene goes, and never a .asi on a DLL-only port");
+        check(M("native-els").Conflicts.Contains("lightbar") && M("lightbar").Conflicts.Contains("native-els"), "The two emergency-light mods exclude each other, both ways");
+
         // importar: um zip com a pasta de fora, e um .asi solto
         var iz = Zip(Path.Combine(game, "Meu Mod 1.0.zip"), ("MeuMod/README.md", "x"), ("MeuMod/Install.cmd", "x"), ("MeuMod/tool.exe", "x"), ("MeuMod/source/a.cpp", "x"),
             ("MeuMod/plugins/meu.asi", "p"), ("MeuMod/mods/outro.dll", "o"), ("MeuMod/meu.ini", "i"), ("MeuMod/extra.luau", "l"));

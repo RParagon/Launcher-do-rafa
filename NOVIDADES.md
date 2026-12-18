@@ -21,6 +21,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - O REPORTAR UM PROBLEMA também manda o relatório de queda que o próprio jogo grava, quando ele existe.
 - Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica.
 - O título do aviso "O JOGO FECHOU" não corta mais no meio de um nome de arquivo (como "appdata0.rpf").
+- 13 mods novos na página MODS, escolhidos num pente fino nos 239 da lista do PortWatch: x3GPS (GPS melhor e zoom do minimapa), VI-Presence (a missão no seu Discord), BetterSettings VI (papel de parede e toque no celular do jogo), NoFilter (tira a vinheta e o tom amarelado), Sorry Officer (a polícia multa), GPS HUD (a rota em setas no asfalto), Native First Person, Native Quit (sair do jogo pelo menu de pausa), Custom Radio (a sua música numa estação do rádio), ViceNativeELS (luzes e sirene completas), ViceUnbound (sem limite de altitude e de mapa), SafeExit (o Alt+F4 pergunta se salva) e LeonidaFPV (drone).
 
 ## v4.5.28 · 18/12/2026
 
