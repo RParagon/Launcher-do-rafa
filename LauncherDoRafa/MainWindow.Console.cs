@@ -348,6 +348,15 @@ public partial class MainWindow
     private Process? StartPort(ProcessStartInfo psi, string port)
     {
         QuietPreloadQuestion(psi, port);
+        // "Abrir uma vez sem os mods" (cartão da queda): os carregadores de mods dos ports desligam por estas variáveis
+        if (_noModsOnce)
+        {
+            _noModsOnce = false;
+            foreach (var v in new[] { "LARP_NO_MODS", "VICTORYX_NO_MODS", "CLANCY_NO_MODS" }) psi.Environment[v] = "1";
+            psi.Environment.Remove("VICTORY_MODS"); // o ReVIctory só carrega com ele
+        }
+        // notebook com duas placas: o port na de alto desempenho (sem trocar uma escolha que a pessoa já fez)
+        if (PcTweaks.EnsureHighPerformance(psi.FileName)) Debug.WriteLine($"{port}: placa de alto desempenho para {psi.FileName}");
         try { _lastCommand = CommandLine.Describe(psi); } catch { _lastCommand = ""; }
         ConsoleCmdBtn.IsVisible = _lastCommand.Length > 0;
         ToolTip.SetTip(ConsoleCmdBtn, _lastCommand);

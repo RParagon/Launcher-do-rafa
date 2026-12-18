@@ -566,6 +566,18 @@ public partial class MainWindow
                     ? T("Na janela que abriu: aba Avançado → Memória virtual → Alterar → desmarque \"Gerenciar automaticamente\", escolha o SSD mais rápido, \"Tamanho personalizado\" com 32768 no inicial e no máximo → Definir. Depois reinicie o PC.")
                     : T("Na janela que abriu: aba Avançado → Memória virtual → Alterar → \"Gerenciar automaticamente\". Depois reinicie o PC."), Yellow);
                 break;
+            case FixAction.GameDvr:
+                SetStatus(PcTweaks.StopBackgroundRecording()
+                    ? T("Pronto: a gravação em segundo plano da Game Bar foi desligada.")
+                    : T("Não deu para desligar daqui. Abra a Xbox Game Bar (Win+G) → Configurações → Capturas e desligue \"Gravar o que aconteceu\"."),
+                    Green);
+                await RunPcCheckAsync();
+                break;
+            case FixAction.PowerPlan:
+                if (PcTweaks.UseBalancedPlan()) SetStatus(T("Pronto: o plano de energia agora é o Equilibrado."), Green);
+                else { StartTool("powercfg.cpl"); SetStatus(T("Na janela que abriu, escolha o plano Equilibrado."), Yellow); }
+                await RunPcCheckAsync();
+                break;
             case FixAction.Hags:
                 StartTool("ms-settings:display-advancedgraphics");
                 SetStatus(T("Ligue \"Agendamento de GPU acelerado por hardware\" e reinicie o PC. Depois o Frame Generation liga."), Yellow);

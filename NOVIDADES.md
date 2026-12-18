@@ -9,6 +9,13 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca).
+- O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado).
+- Quando o jogo fecha sozinho, o aviso tem o botão "Abrir uma vez sem os mods": para saber se a queda é de um mod.
+- O aviso de queda explica mais motivos: falta de memória virtual e arquivo do jogo bloqueado pelo antivírus.
+- A pré-compilação dá uma pausa sozinha quando a memória RAM livre acaba (em vez de travar o PC) e continua quando sobra memória.
+- No ⋯ de um port instalado na biblioteca: "Criar atalho na área de trabalho" e "Adicionar à Steam", que abrem o launcher e já clicam em JOGAR (na Steam, dá para jogar pelo Big Picture e com o controle).
+- O REPORTAR UM PROBLEMA também manda o relatório de queda que o próprio jogo grava, quando ele existe.
 - Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica.
 - O título do aviso "O JOGO FECHOU" não corta mais no meio de um nome de arquivo (como "appdata0.rpf").
 

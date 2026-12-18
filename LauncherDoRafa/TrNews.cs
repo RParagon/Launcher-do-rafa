@@ -10,6 +10,34 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] =
+            ("Laptops with two graphics cards: the launcher makes the game use the dedicated card (not the much weaker integrated one).",
+             "Portátiles con dos tarjetas gráficas: el launcher hace que el juego use la dedicada (y no la integrada, mucho más débil).",
+             "Ноутбуки с двумя видеокартами: лаунчер заставляет игру использовать дискретную (а не гораздо более слабую встроенную)."),
+        ["O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado)."] =
+            ("IS YOUR PC READY? checks more things: RAM running below its speed (XMP/EXPO off), Xbox Game Bar background recording, power saver mode or running on battery, the game on a hard disk and programs that get in the way (controller tools, overlays and animated wallpapers).",
+             "¿TU PC ESTÁ LISTO? revisa más cosas: memoria RAM por debajo de su velocidad (XMP/EXPO apagado), grabación en segundo plano de la Xbox Game Bar, modo de ahorro de energía o con batería, el juego en un disco duro y programas que molestan (de mando, superposiciones y fondos animados).",
+             "ВАШ ПК ГОТОВ? проверяет больше: RAM ниже своей частоты (XMP/EXPO выключен), фоновую запись Xbox Game Bar, режим энергосбережения или работу от батареи, игру на HDD и мешающие программы (для геймпада, оверлеи и живые обои)."),
+        ["Quando o jogo fecha sozinho, o aviso tem o botão \"Abrir uma vez sem os mods\": para saber se a queda é de um mod."] =
+            ("When the game closes by itself, the warning has an \"Open once without mods\" button: to find out if a mod is causing the crash.",
+             "Cuando el juego se cierra solo, el aviso tiene el botón \"Abrir una vez sin mods\": para saber si el cierre es por un mod.",
+             "Когда игра закрывается сама, в предупреждении есть кнопка \"Открыть один раз без модов\": чтобы понять, не мод ли виноват."),
+        ["O aviso de queda explica mais motivos: falta de memória virtual e arquivo do jogo bloqueado pelo antivírus."] =
+            ("The crash warning explains more causes: not enough virtual memory and a game file blocked by the antivirus.",
+             "El aviso de cierre explica más motivos: falta de memoria virtual y un archivo del juego bloqueado por el antivirus.",
+             "Предупреждение о вылете объясняет больше причин: нехватку виртуальной памяти и файл игры, заблокированный антивирусом."),
+        ["A pré-compilação dá uma pausa sozinha quando a memória RAM livre acaba (em vez de travar o PC) e continua quando sobra memória."] =
+            ("Pre-compiling pauses by itself when free RAM runs out (instead of freezing the PC) and continues when there's memory again.",
+             "La precompilación se pausa sola cuando se acaba la RAM libre (en vez de congelar el PC) y sigue cuando vuelve a haber memoria.",
+             "Предкомпиляция сама ставится на паузу, когда кончается свободная RAM (вместо зависания ПК), и продолжается, когда память освобождается."),
+        ["No ⋯ de um port instalado na biblioteca: \"Criar atalho na área de trabalho\" e \"Adicionar à Steam\", que abrem o launcher e já clicam em JOGAR (na Steam, dá para jogar pelo Big Picture e com o controle)."] =
+            ("In the ⋯ of an installed port in the library: \"Create desktop shortcut\" and \"Add to Steam\", which open the launcher and click PLAY (on Steam, you can play from Big Picture and with a controller).",
+             "En el ⋯ de un port instalado en la biblioteca: \"Crear acceso directo en el escritorio\" y \"Añadir a Steam\", que abren el launcher y pulsan JUGAR (en Steam se puede jugar desde Big Picture y con mando).",
+             "В меню ⋯ установленного порта в библиотеке: \"Создать ярлык на рабочем столе\" и \"Добавить в Steam\" — они открывают лаунчер и сразу нажимают ИГРАТЬ (в Steam можно играть через Big Picture и с геймпада)."),
+        ["O REPORTAR UM PROBLEMA também manda o relatório de queda que o próprio jogo grava, quando ele existe."] =
+            ("REPORT A PROBLEM also sends the crash report the game itself writes, when there is one.",
+             "REPORTAR UN PROBLEMA también envía el informe de cierre que graba el propio juego, cuando existe.",
+             "СООБЩИТЬ О ПРОБЛЕМЕ также отправляет отчёт о вылете, который пишет сама игра, если он есть."),
         ["Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica."] =
             ("Graphics cards without Direct3D 12 (like the Radeon HD 5570) where the game stayed on a white screen and closed: the launcher now recognizes it and explains.",
              "Tarjetas gráficas sin Direct3D 12 (como la Radeon HD 5570) en las que el juego se quedaba en pantalla blanca y se cerraba: el launcher ahora lo reconoce y lo explica.",
@@ -150,6 +178,13 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] = "لپ‌تاپ با دو کارت گرافیک: لانچر کاری می‌کند که بازی از کارت مجزا استفاده کند (نه کارت داخلی که خیلی ضعیف‌تر است).",
+        ["O SEU PC ESTÁ PRONTO? confere mais coisas: memória RAM abaixo da velocidade dela (XMP/EXPO desligado), gravação em segundo plano da Xbox Game Bar, modo de economia de energia ou na bateria, jogo num HD e programas que atrapalham (de controle, sobreposições e papel de parede animado)."] = "آیا رایانه شما آماده است؟ چیزهای بیشتری را بررسی می‌کند: RAM کمتر از سرعت خودش (XMP/EXPO خاموش)، ضبط پس‌زمینه Xbox Game Bar، حالت صرفه‌جویی انرژی یا کار با باتری، بازی روی هارد دیسک و برنامه‌های مزاحم (دسته، اوورلی و والپیپر متحرک).",
+        ["Quando o jogo fecha sozinho, o aviso tem o botão \"Abrir uma vez sem os mods\": para saber se a queda é de um mod."] = "وقتی بازی خودش بسته می‌شود، هشدار دکمه \"یک بار بدون مادها باز کن\" را دارد: تا بفهمید آیا یک ماد باعث بسته شدن است.",
+        ["O aviso de queda explica mais motivos: falta de memória virtual e arquivo do jogo bloqueado pelo antivírus."] = "هشدار بسته شدن دلایل بیشتری را توضیح می‌دهد: کمبود حافظه مجازی و فایل بازی که آنتی‌ویروس مسدود کرده است.",
+        ["A pré-compilação dá uma pausa sozinha quando a memória RAM livre acaba (em vez de travar o PC) e continua quando sobra memória."] = "پیش‌کامپایل وقتی RAM آزاد تمام می‌شود خودش مکث می‌کند (به جای هنگ کردن رایانه) و وقتی حافظه آزاد شد ادامه می‌دهد.",
+        ["No ⋯ de um port instalado na biblioteca: \"Criar atalho na área de trabalho\" e \"Adicionar à Steam\", que abrem o launcher e já clicam em JOGAR (na Steam, dá para jogar pelo Big Picture e com o controle)."] = "در ⋯ یک پورت نصب‌شده در کتابخانه: \"ساخت میانبر روی دسکتاپ\" و \"افزودن به Steam\" که لانچر را باز می‌کنند و بازی را می‌زنند (در Steam می‌توان از Big Picture و با دسته بازی کرد).",
+        ["O REPORTAR UM PROBLEMA também manda o relatório de queda que o próprio jogo grava, quando ele existe."] = "گزارش مشکل همچنین گزارش بسته شدنی را که خود بازی می‌نویسد، اگر وجود داشته باشد، می‌فرستد.",
         ["Placa de vídeo sem Direct3D 12 (como a Radeon HD 5570) em que o jogo ficava em tela branca e fechava: o launcher agora reconhece e explica."] = "کارت‌های گرافیک بدون Direct3D 12 (مثل Radeon HD 5570) که بازی روی صفحه سفید می‌ماند و بسته می‌شد: لانچر حالا آن را تشخیص می‌دهد و توضیح می‌دهد.",
         ["O título do aviso \"O JOGO FECHOU\" não corta mais no meio de um nome de arquivo (como \"appdata0.rpf\")."] = "عنوان پیام «بازی بسته شد» دیگر وسط نام فایل (مثل «appdata0.rpf») قطع نمی‌شود.",
         ["Port novo: Radeon City, do Motatech2009 (o Sherex AMD 2.4.28 com um motor próprio e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade; o perfil fica em CONFIGURAR)."] = "پورت جدید: Radeon City از Motatech2009 (Sherex AMD 2.4.28 با موتوری مخصوص و پروفایل‌هایی که روی Radeon RX 7600 با ۸ گیگابایت برای نگه‌داشتن ۳۰ فریم در شهر اندازه‌گیری شده‌اند؛ پروفایل در تنظیمات است).",

@@ -558,6 +558,8 @@ public static class ErrorReports
         ("+0xb5a5f8 (cool_fox na abertura)", "unhandled exception 0xc0000005 at x.dll+0xb5a5f8"),
         ("0xC0E90002 / Win32 4551 (Controle Inteligente de Aplicativos)", "0xc0e90002"),
         ("0xC0000135 / DLL was not found", "0xc0000135"),
+        ("0xC000012D / 0xC0000017 (o Windows sem memória para o jogo)", "0xc000012d"),
+        ("0xC0000142 / 0xC0000022 (DLL que não iniciou, acesso negado)", "0xc0000142"),
         ("+0x2279daa (carregamento do mapa travou)", "unhandled exception 0x80000003 at x-image.dll+0x2279daa"),
         ("0x80000003 em +0x1dac734 (conferência na abertura)", "unhandled exception 0x80000003 at x-image.dll+0x1dac734"),
         ("+0x2215c35 ou +0x23cf683 (vigia de 30 s)", "unhandled exception 0x80000003 at x-image.dll+0x2215c35"),
@@ -793,6 +795,13 @@ public static class ErrorReports
         if (t.Contains("0xc0e90002") || t.Contains("c0e90002") || t.Contains("(4551)") || t.Contains("integrity policy"))
             return new KnownProblem("smart_app_control", Tr.T("O Windows bloqueou os arquivos que o port prepara para abrir o jogo (Controle Inteligente de Aplicativos): ele não deixa rodar arquivos novos sem assinatura digital, e os ports não têm. Para jogar, desligue em Segurança do Windows → Controle de aplicativos e do navegador → Controle Inteligente de Aplicativos. Atenção: desligado, ele só volta reinstalando o Windows."),
                 FixAction.SmartAppControl, Tr.T("ABRIR A SEGURANÇA DO WINDOWS"));
+        // códigos de saída do Windows sem linha no log (ideia do Kira Launcher, pente fino 18/12/2026)
+        if (t.Contains("0xc000012d") || t.Contains("0xc0000017"))
+            return new KnownProblem("sem_memoria", Tr.T("O Windows não tinha mais memória para dar ao jogo (RAM + memória virtual) e ele fechou. Aumente a memória virtual (16 a 32 GB, num SSD) e feche o que pesa (navegador, gravação de tela) antes de jogar."),
+                FixAction.VirtualMemory, Tr.T("AJUSTAR A MEMÓRIA VIRTUAL"));
+        if (t.Contains("0xc0000142") || t.Contains("0xc0000022"))
+            return new KnownProblem("dll_bloqueada", Tr.T("O Windows não deixou um arquivo do port abrir (acesso negado ou a DLL não conseguiu iniciar). Quase sempre é o antivírus segurando o arquivo: adicione a pasta do jogo nas exclusões. Se continuar, instale o Visual C++ 2015-2022 (x64) da Microsoft."),
+                FixAction.Antivirus, Tr.T("ABRIR O ANTIVÍRUS"));
         if (t.Contains("0xc0000135") || t.Contains("dll was not found") || t.Contains("não foi encontrad") || t.Contains("missing dll"))
             return new KnownProblem("arquivo_faltando", Tr.T("Falta um arquivo do port ou do jogo. Confira se a pasta do jogo está completa e clique em TENTAR NOVAMENTE para o launcher baixar o port de novo."));
         // report #184 (VODKA, 36 min): o jogo sumiu sem erro nenhum, e o resumo de memória do larp mostrava a memória
@@ -801,6 +810,35 @@ public static class ErrorReports
             return new KnownProblem("sem_memoria", Tr.T("O Windows ficou sem memória (RAM + memória virtual) e fechou o jogo: no fim, sobravam menos de 3 GB. Aumente a memória virtual (16 a 32 GB, num SSD) e feche o que pesa (navegador, gravação de tela) antes de jogar."),
                 FixAction.VirtualMemory, Tr.T("AJUSTAR A MEMÓRIA VIRTUAL"));
         return null;
+    }
+
+    /// <summary>
+    /// O relatório de queda que o próprio jogo grava (o Breakpad dele: data\7952987A\temp\&lt;exe&gt;-AAAAMMDD-HHMMSS-&lt;pid&gt;.crash.log,
+    /// com o tempo de jogo, o quadro e a missão), o mais novo desde <paramref name="since"/>, dentro da pasta de dados do
+    /// port (até 5 níveis). null = não tem. Ideia do TZ-VI Launcher (pente fino, 18/12/2026): vai junto no report.
+    /// </summary>
+    public static string? GameCrashReport(string? home, DateTime since)
+    {
+        if (string.IsNullOrWhiteSpace(home) || !Directory.Exists(home)) return null;
+        try
+        {
+            var opts = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 5, IgnoreInaccessible = true };
+            return new DirectoryInfo(home).EnumerateFiles("*.crash.log", opts)
+                .Where(f => f.LastWriteTime >= since).OrderByDescending(f => f.LastWriteTime).FirstOrDefault()?.FullName;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>O resumo de um relatório de queda do jogo: o tempo de jogo e a missão ("" = sem nada útil).</summary>
+    public static string GameCrashSummary(string text)
+    {
+        string? Field(string key) => text.Replace("\r", "").Split('\n').Select(l => l.Trim())
+            .FirstOrDefault(l => l.StartsWith(key, StringComparison.OrdinalIgnoreCase)) is { } l ? l[key.Length..].Trim() : null;
+        var parts = new List<string>();
+        if (Field("Game Running Time:") is { Length: > 0 } t) parts.Add("tempo de jogo " + t);
+        if (Field("Current Mission Name:") is { Length: > 0 } m && m.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0] is var id && id != "0x0" && id != "0")
+            parts.Add("missão " + m);
+        return string.Join(" · ", parts);
     }
 
     /// <summary>A última memória livre do PC (RAM + memória virtual, MB) que o resumo de memória do larp escreveu.</summary>
@@ -906,6 +944,9 @@ public static class ErrorReports
             0xC00000FD => "estouro de pilha",
             0xC0000135 => "DLL faltando (Visual C++?)",
             0xC0000017 => "sem memória",
+            0xC000012D => "limite de memória (RAM + memória virtual)",
+            0xC0000142 => "uma DLL não conseguiu iniciar",
+            0xC0000022 => "acesso negado",
             0x80000003 => "breakpoint (assert do jogo)",
             0x887A0005 or 0x887A0006 or 0x887A0007 => "a placa de vídeo parou de responder (device removed)",
             3 => "abort",

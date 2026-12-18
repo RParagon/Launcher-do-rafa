@@ -372,13 +372,37 @@ public partial class MainWindow
             _crashFix = () => _primaryAction?.Invoke() ?? Task.CompletedTask;
         }
         CrashAgainBtn.IsVisible = _crashFix is not null && CrashFixText.Text != T("Abrir de novo");
+        // com mods ligados: abrir uma vez sem eles (os carregadores de mods dos ports desligam pela variável), para saber se era um mod
+        var mods = PreviewMode ? ["VISE"] : CrashMods(PortKey);
+        CrashNoModsBtn.IsVisible = mods.Count > 0 && (PreviewMode || _primaryAction is not null);
+        CrashNoModsText.Text = F("Abrir uma vez sem os mods ({0})", string.Join(", ", mods));
         CrashOverlay.IsVisible = true;
+    }
+
+    /// <summary>O próximo JOGAR abre sem os mods (LARP_NO_MODS e as variáveis dos outros carregadores), uma vez só.</summary>
+    private bool _noModsOnce;
+
+    /// <summary>
+    /// Os mods (da página MODS) ligados neste port, nos ports cujo carregador de mods desliga por uma variável (a família do
+    /// larp, o Clancy e o ReVIctory; os outros do VIctory não têm como, e o ReVIve abre por outro caminho). Vazio = nenhum.
+    /// </summary>
+    private List<string> CrashMods(string port)
+    {
+        try { return HasFolder && ExtraMods.Supported(port) && (!ExtraMods.VictoryLike(port) || port == "revictory") ? ExtraMods.Active(port, _settings.GamePath).Select(m => m.Name).ToList() : []; }
+        catch { return []; }
     }
 
     private void InitCrashCard()
     {
         CrashFixBtn.Click += async (_, _) => { CrashOverlay.IsVisible = false; if (_crashFix is { } f) await f(); };
         CrashAgainBtn.Click += async (_, _) => { CrashOverlay.IsVisible = false; if (_primaryAction is { } a) await a(); };
+        CrashNoModsBtn.Click += async (_, _) =>
+        {
+            CrashOverlay.IsVisible = false;
+            _noModsOnce = true;
+            SetStatus(T("Abrindo sem os mods desta vez. Se não cair mais, era um mod: desligue ele na página MODS."), Yellow);
+            if (_primaryAction is { } a) await a();
+        };
         CrashCopyBtn.Click += async (_, _) => await CopyDiagnosticAsync();
         CrashReportBtn.Click += (_, _) => { CrashOverlay.IsVisible = false; OpenReports(); };
         // clicar fora fecha (o cartão de jogar continua com os mesmos botões)

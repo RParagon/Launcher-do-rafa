@@ -7280,7 +7280,14 @@ public partial class MainWindow : Window
             else if (st.Stage == stage && _preloadRunning)
             {
                 info.Foreground = Brushes.White;
-                if (stage == PreloadStage.Shaders && st.ShaderPct is { } pct)
+                if (st.PausedLowRam)
+                {
+                    // a RAM livre acabou: o launcher pausou (continua sozinho quando ela volta)
+                    bar.IsIndeterminate = false;
+                    info.Text = T("pausada: pouca RAM livre (feche o navegador)");
+                    info.Foreground = Yellow;
+                }
+                else if (stage == PreloadStage.Shaders && st.ShaderPct is { } pct)
                 {
                     // ScarlettPort: a porcentagem de verdade (pelos bytes dos arquivos de shaders já lidos)
                     bar.IsIndeterminate = false; bar.Value = pct;
@@ -8682,6 +8689,7 @@ public partial class MainWindow : Window
         Activate();
         HideTray();
         TakeCoopInvite(); // abriram o launcher de novo pelo link de um convite
+        _ = TakePlayLinkAsync(); // ou pelo atalho de um port (área de trabalho, Steam)
     }
 
     private void ShowTray()

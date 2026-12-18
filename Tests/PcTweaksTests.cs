@@ -1,0 +1,155 @@
+using LauncherDoRafa;
+
+/// <summary>
+/// O que o pente fino nos launchers do PortWatch trouxe para o "SEU PC ESTÁ PRONTO?" (PcTweaks): placa integrada x
+/// dedicada, a velocidade da RAM pelo SMBIOS, programas que atrapalham e os itens de cada um.
+/// </summary>
+static class PcTweaksTests
+{
+    /// <summary>Um pente (SMBIOS tipo 17, 0x22 bytes formatados) com o tamanho, a velocidade e a configurada.</summary>
+    private static byte[] Dimm(ushort sizeMb, ushort speed, ushort configured)
+    {
+        var s = new byte[0x22];
+        s[0] = 17; s[1] = 0x22;
+        BitConverter.GetBytes(sizeMb).CopyTo(s, 0x0C);
+        BitConverter.GetBytes(speed).CopyTo(s, 0x15);
+        BitConverter.GetBytes(configured).CopyTo(s, 0x20);
+        return [.. s, (byte)'A', 0, 0]; // uma string e o fim
+    }
+
+    private static byte[] Raw(params byte[][] structures)
+    {
+        var table = structures.SelectMany(x => x).Concat(new byte[] { 127, 4, 0, 0, 0, 0 }).ToArray();
+        var head = new byte[8];
+        BitConverter.GetBytes((uint)table.Length).CopyTo(head, 4);
+        return [.. head, .. table];
+    }
+
+    public static void Run(Action<bool, string> check)
+    {
+        // placas
+        check(PcTweaks.IsIntegrated("Intel(R) UHD Graphics 620") && PcTweaks.IsIntegrated("Intel(R) Arc(TM) Graphics"), "Intel UHD and Arc iGPU are integrated");
+        check(!PcTweaks.IsIntegrated("Intel(R) Arc(TM) A770 Graphics") && !PcTweaks.IsIntegrated("Intel(R) Arc(TM) B580 Graphics"), "Intel Arc A770/B580 are dedicated");
+        check(PcTweaks.IsIntegrated("AMD Radeon(TM) Graphics") && PcTweaks.IsIntegrated("AMD Radeon 780M Graphics"), "Ryzen iGPU is integrated");
+        check(!PcTweaks.IsIntegrated("NVIDIA GeForce RTX 4060 Laptop GPU") && !PcTweaks.IsIntegrated("AMD Radeon RX 7600"), "Dedicated cards");
+        check(PcTweaks.IsHybrid(["Intel(R) UHD Graphics", "NVIDIA GeForce RTX 3050 Laptop GPU"]), "Laptop with iGPU + dGPU is hybrid");
+        check(!PcTweaks.IsHybrid(["NVIDIA GeForce RTX 4070"]) && !PcTweaks.IsHybrid(["Intel(R) UHD Graphics"]), "Single card is not hybrid");
+
+        // RAM: XMP desligado (3600 rodando a 2133), o pente mais lento manda, soquete vazio não conta
+        var slow = PcTweaks.ParseRamSpeeds(Raw(Dimm(16384, 3600, 2133), Dimm(0, 0, 0), Dimm(16384, 3600, 2133)));
+        check(slow == (3600, 2133) && PcTweaks.RamBelowRated(slow!.Value), "SMBIOS: XMP off is detected: " + slow);
+        check(PcCheck.RamSpeedItem(slow!.Value) is { Code: "ram-xmp", Level: PcItem.Warn } x && x.Detail.Contains("3600") && x.Detail.Contains("XMP"), "XMP item names both speeds");
+        var ok = PcTweaks.ParseRamSpeeds(Raw(Dimm(8192, 3200, 3200)));
+        check(ok == (3200, 3200) && PcCheck.RamSpeedItem(ok!.Value) is null, "RAM at rated speed: no item");
+        check(PcTweaks.ParseRamSpeeds(Raw()) is null && PcTweaks.ParseRamSpeeds([1, 2]) is null, "No DIMM / broken table: null");
+
+        // programas que atrapalham
+        var apps = PcTweaks.ConflictsIn(["explorer", "DS4Windows", "RTSS", "obs64", "wallpaper64", "chrome"]);
+        check(apps.Select(a => a.Name).SequenceEqual(["DS4Windows", "RivaTuner (RTSS)", "OBS Studio", "Wallpaper Engine"]), "Known conflicts only: " + string.Join(",", apps.Select(a => a.Name)));
+        check(PcCheck.ConflictsItem(apps) is { Code: "programas", Level: PcItem.Warn } c && c.Detail.Contains("DS4Windows") && c.Detail.Contains("overlay") && c.Detail.Contains("Wallpaper"),
+            "Conflict item explains each group");
+        check(PcCheck.ConflictsItem([]) is null, "No conflicts: no item");
+
+        // energia
+        check(PcCheck.PowerItem(PcTweaks.PowerSaverPlan, false) is { Fix: FixAction.PowerPlan }, "Power saver plan: offers Balanced");
+        check(PcCheck.PowerItem(PcTweaks.BalancedPlan, true) is { Code: "energia", Fix: FixAction.None } b && b.Title.Contains("bateria"), "On battery: plug the charger");
+        check(PcCheck.PowerItem(PcTweaks.BalancedPlan, false) is null && PcCheck.PowerItem(null, null) is null, "Balanced on AC: no item");
+
+        check(PcCheck.GameBarItem().Fix == FixAction.GameDvr && PcCheck.SpinningDiskItem("D:\\").Detail.Contains("D:\\"), "Game Bar and HDD items");
+        check(PcCheck.HybridItem(["Intel(R) UHD Graphics", "NVIDIA GeForce RTX 3050 Laptop GPU"]).Detail.Contains("RTX 3050"), "Hybrid item names the cards");
+        check(!PcTweaks.EnsureHighPerformance("cmd.exe") && !PcTweaks.EnsureHighPerformance("run.bat"), "GPU preference only for a port .exe");
+    }
+}
+
+/// <summary>O cartão da queda: o relatório do próprio jogo e os códigos de saída do Windows.</summary>
+static class CrashExtrasTests
+{
+    public static void Run(string root, Action<bool, string> check)
+    {
+        var temp = Path.Combine(root, "home", "data", "7952987A", "temp");
+        Directory.CreateDirectory(temp);
+        var old = Path.Combine(temp, "game_scarlett_master-20261201-100000-1.crash.log");
+        File.WriteAllText(old, "old");
+        File.SetLastWriteTime(old, DateTime.Now.AddDays(-5));
+        var fresh = Path.Combine(temp, "game_scarlett_master-20261218-235706-6516.crash.log");
+        File.WriteAllText(fresh, "Crash report\r\n  Game Running Time: 00:13:36\r\n  Current Mission Name: 0x1A2B3C4D (FIN_HEIST)\r\nFrame: 41234\r\n");
+        check(ErrorReports.GameCrashReport(Path.Combine(root, "home"), DateTime.Now.AddDays(-2)) == fresh, "Newest game crash.log since the cutoff");
+        check(ErrorReports.GameCrashReport(Path.Combine(root, "nada"), DateTime.MinValue) is null, "No folder: null");
+        check(ErrorReports.GameCrashSummary(File.ReadAllText(fresh)) == "tempo de jogo 00:13:36 · missão 0x1A2B3C4D (FIN_HEIST)", "Crash summary: " + ErrorReports.GameCrashSummary(File.ReadAllText(fresh)));
+        check(ErrorReports.GameCrashSummary("Current Mission Name: 0x0\nGame Running Time:") == "", "No mission and no time: empty");
+
+        check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC000012D)), null) is { Code: "sem_memoria", Fix: FixAction.VirtualMemory }, "0xC000012D: virtual memory");
+        check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC0000142)), null) is { Code: "dll_bloqueada", Fix: FixAction.Antivirus }, "0xC0000142: antivirus / VC++");
+        check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC0000022)), null) is { Code: "dll_bloqueada" }, "0xC0000022: access denied");
+        check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC0000135)), null) is { Code: "arquivo_faltando" }, "0xC0000135 unchanged");
+    }
+}
+
+static class PreloadPauseTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(PreloadGuard.PauseDecision(0.6, false) == true, "Under 1 GB free: pause");
+        check(PreloadGuard.PauseDecision(1.5, true) is null && PreloadGuard.PauseDecision(1.5, false) is null, "Between 1 and 2 GB: keep as is");
+        check(PreloadGuard.PauseDecision(3.0, true) == false, "Over 2 GB: resume");
+        check(PreloadGuard.PauseDecision(null, true) == false && PreloadGuard.PauseDecision(null, false) is null, "Unknown memory: never stay paused");
+        check(PreloadGuard.SetPaused(true) == 0 || OperatingSystem.IsWindows(), "No job outside Windows: nothing paused");
+    }
+}
+
+/// <summary>"--play &lt;port&gt;" (atalho do port, Steam) e o shortcuts.vdf da Steam lido e regravado sem perder nada.</summary>
+static class PlayLinkTests
+{
+    public static void Run(string dir, Action<bool, string> check)
+    {
+        check(PlayLink.Parse(["--play", "Donnie"]) == "donnie", "play: --play <port>, em minúsculas");
+        check(PlayLink.Parse(["--play=radeoncity"]) == "radeoncity", "play: --play=port");
+        check(PlayLink.Parse(["--play", "..\\x"]) is null, "play: recusa caminho no lugar do port");
+        check(PlayLink.Parse(["--play"]) is null && PlayLink.Parse([]) is null, "play: sem o port, nada");
+        check(PlayLink.Parse(["--coop", "AB12", "--play", "vise"]) == "vise", "play: junto com outros argumentos");
+        check(PlayLink.ShortcutName("Victory: AMD") == "Victory AMD · Launcher do Rafa.lnk" || !OperatingSystem.IsWindows(), "play: nome do atalho sem caractere proibido");
+        check(PlayLink.SteamAppId("\"C:\\Jogos\\LauncherDoRafa.exe\"", "Donnie (Launcher do Rafa)") == 3513068610u, "play: appid da Steam = CRC32 com o bit de cima (igual ao zlib)");
+
+        // um shortcuts.vdf com um jogo de outra pessoa, com tipos variados: lido e regravado igual
+        var other = new PlayLink.Vdf.Node(PlayLink.Vdf.Map, "shortcuts", new List<PlayLink.Vdf.Node>
+        {
+            new(PlayLink.Vdf.Map, "0", new List<PlayLink.Vdf.Node>
+            {
+                new(PlayLink.Vdf.Int, "appid", -12345),
+                new(PlayLink.Vdf.Text, "AppName", "Outro Jogo ção"),
+                new(PlayLink.Vdf.Text, "exe", "\"D:\\outro.exe\""),
+                new(PlayLink.Vdf.Float, "f", 1.5f),
+                new(PlayLink.Vdf.UInt64, "u", 9_000_000_000UL),
+                new(PlayLink.Vdf.Int64, "l", -9_000_000_000L),
+                new(PlayLink.Vdf.Map, "tags", new List<PlayLink.Vdf.Node> { new(PlayLink.Vdf.Text, "0", "Favoritos") }),
+            }),
+        });
+        var bytes = PlayLink.Vdf.Write(other);
+        var back = PlayLink.Vdf.Read(bytes);
+        check(back is not null && PlayLink.Vdf.Write(back).SequenceEqual(bytes), "vdf: lê e regrava byte a byte");
+        check(bytes[^1] == PlayLink.Vdf.End && bytes[^2] == PlayLink.Vdf.End, "vdf: termina com dois 0x08");
+        check(PlayLink.Vdf.Read([0x09, 0x41, 0, 0x08]) is null, "vdf: tipo desconhecido = não mexe");
+        check(PlayLink.Vdf.Read([0x00, 0x73]) is null, "vdf: arquivo cortado = não mexe");
+
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, "shortcuts.vdf");
+        File.WriteAllBytes(file, bytes);
+        var exe = "C:\\Jogos\\LauncherDoRafa.exe";
+        check(PlayLink.AddToSteam("donnie", "Donnie", exe, [file]) == 1, "steam: adiciona");
+        var after = PlayLink.Vdf.Read(File.ReadAllBytes(file));
+        var items = after?.Value as List<PlayLink.Vdf.Node>;
+        check(items?.Count == 2 && items[0].Key == "0" && items[1].Key == "1", "steam: o jogo que já estava fica, o novo é o 1");
+        var mine = items?[1].Value as List<PlayLink.Vdf.Node>;
+        check(mine is not null && PlayLink.Vdf.Str(mine, "LaunchOptions") == "--play donnie" && PlayLink.Vdf.Str(mine, "Exe") == $"\"{exe}\"", "steam: exe entre aspas e o --play");
+        check(mine?.FirstOrDefault(n => n.Key == "appid")?.Value is int id && unchecked((uint)id) == PlayLink.SteamAppId($"\"{exe}\"", "Donnie (Launcher do Rafa)"), "steam: appid gravado");
+        check(File.Exists(file + ".antes-do-launcher-do-rafa") && File.ReadAllBytes(file + ".antes-do-launcher-do-rafa").SequenceEqual(bytes), "steam: cópia do arquivo de antes");
+        check(PlayLink.AddToSteam("donnie", "Donnie", exe, [file]) == 0, "steam: não duplica");
+        check(PlayLink.AddToSteam("vise", "VISE", exe, [file]) == 1 && File.ReadAllBytes(file + ".antes-do-launcher-do-rafa").SequenceEqual(bytes), "steam: outro port entra; a cópia continua a original");
+        var fresh = Path.Combine(dir, "nova", "shortcuts.vdf");
+        Directory.CreateDirectory(Path.GetDirectoryName(fresh)!);
+        check(PlayLink.AddToSteam("donnie", "Donnie", exe, [fresh]) == 1 && PlayLink.Vdf.Read(File.ReadAllBytes(fresh)) is not null, "steam: conta sem shortcuts.vdf ganha um");
+        var bad = Path.Combine(dir, "ruim.vdf");
+        File.WriteAllBytes(bad, [0x09, 0x41, 0]);
+        check(PlayLink.AddToSteam("donnie", "Donnie", exe, [bad]) == 0 && File.ReadAllBytes(bad).Length == 3, "steam: formato estranho fica intocado");
+    }
+}
