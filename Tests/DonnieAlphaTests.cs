@@ -38,6 +38,14 @@ static class DonnieAlphaTests
         Directory.CreateDirectory(Path.GetDirectoryName(mine)!);
         File.WriteAllText(mine, "do alpha");
         check(CacheSeed.IsEntry(entry) && CacheSeed.IsEntry(blob) && !CacheSeed.IsEntry(list), "Seed: entries are the files in two-hex-digit folders");
+        // a família toda: de onde aproveitar (o larp da mesma base primeiro; sixmoon 3, Yotikz e Kelvaroq ficam de fora)
+        string CacheOf(LarpPort p) => p.Key == Larp.Key ? larpCache : p.Key == Larp.VodkaKey ? Path.Combine(root, "seed", "vodka", "cache") : Path.Combine(root, "seed", "vazio-" + p.Key, "cache");
+        Directory.CreateDirectory(Path.Combine(root, "seed", "vodka", "cache", "shaders", "aa"));
+        File.WriteAllText(Path.Combine(root, "seed", "vodka", "cache", "shaders", "aa", "1"), "vodka");
+        check(CacheSeed.SourceFor(Larp.ClancyPort, Larp.All, CacheOf)?.Key == Larp.Key, "Seed: a fork reuses the base larp first");
+        check(CacheSeed.SourceFor(Larp.NvidiaPort, Larp.All, CacheOf)?.Key == Larp.VodkaKey, "Seed: the base larp can reuse a fork");
+        check(CacheSeed.SourceFor(Larp.YotikzPort, Larp.All, CacheOf) is null && CacheSeed.SourceFor(Larp.Sixmoon3Port, Larp.All, CacheOf) is null, "Seed: other cache formats stay out");
+        check(CacheSeed.SourceFor(Larp.ClancyPort, Larp.All.Where(p => p.Key != Larp.Key && p.Key != Larp.VodkaKey), CacheOf) is null, "Seed: nothing to reuse");
         check(CacheSeed.Wanted(larpCache, alphaCache) && !CacheSeed.Wanted(Path.Combine(root, "seed", "nada"), alphaCache), "Seed: wanted only with larp shaders to reuse");
         var seeded = CacheSeed.Seed(larpCache, alphaCache);
         var aEntry = Path.Combine(alphaCache, "shaders", "ab", "cdef0123");

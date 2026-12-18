@@ -3,6 +3,9 @@ using System.Runtime.InteropServices;
 namespace LauncherDoRafa;
 
 /// <summary>
+/// Aproveita num port da família larp os shaders que outro dela já montou neste PC (era só o Donnie Alpha; agora
+/// todos os que guardam o cache no formato do larp, pelo LARP_CACHE_DIR). Ideia do XUMA, Pasttelito e Six Apples.
+/// O texto abaixo explica no caso do Alpha, que foi o primeiro:
 /// Aproveita no Donnie Alpha os shaders que o larp já montou: o Alpha é o larp com patches que não mexem no
 /// tradutor de shaders, mas guarda o cache em %LOCALAPPDATA%\donnie-alpha (ou donnie-alpha-amd), e quem vinha do larp
 /// montava tudo de novo na primeira partida.
@@ -29,6 +32,29 @@ public static class CacheSeed
     private const long MaxCopy = 64L << 20;
 
     public sealed record Result(int Linked, int Copied, int Skipped, bool NoLinks);
+
+    /// <summary>
+    /// O port guarda o cache no formato do larp (o LARP_CACHE_DIR)? O sixmoon 3, o Yotikz e o Kelvaroq têm a pasta e o
+    /// formato deles: ficam de fora, nos dois sentidos.
+    /// </summary>
+    public static bool SharesCache(LarpPort p) => !p.Sixmoon3 && !p.Yotikz && !p.Kelvaroq;
+
+    /// <summary>
+    /// De onde aproveitar para <paramref name="to"/>: primeiro o larp da mesma base (NVIDIA ou AMD), depois o outro, depois
+    /// os outros ports da família, o primeiro que já tem shaders montados. null = nenhum (ou o port não divide o formato).
+    /// </summary>
+    public static LarpPort? SourceFor(LarpPort to, IEnumerable<LarpPort> all, Func<LarpPort, string> cacheOf)
+    {
+        if (!SharesCache(to)) return null;
+        var order = all.Where(p => p.Key != to.Key && SharesCache(p))
+            .OrderBy(p => p.Key == Larp.Key || p.Key == Larp.AmdKey ? (p.Nvidia == to.Nvidia ? 0 : 1) : 2);
+        foreach (var p in order)
+            if (!SameDir(cacheOf(p), cacheOf(to)) && HasFiles(Path.Combine(cacheOf(p), "shaders"))) return p;
+        return null;
+    }
+
+    private static bool SameDir(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Precisa aproveitar? O cache do larp tem shaders e o do Alpha ainda não recebeu.</summary>
     public static bool Wanted(string fromCache, string toCache) =>

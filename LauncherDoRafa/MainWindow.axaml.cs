@@ -2763,6 +2763,35 @@ public partial class MainWindow : Window
     /// <summary>Abaixo disso de RAM livre, o jogo é fechado (o padrão do launcher do Whiplash: 0,6 GB).</summary>
     private const double MemoryGuardGb = 0.6;
     private int _memoryLowTicks;
+    private GameGuard _guard = new();
+
+    /// <summary>
+    /// O guardião (GameGuard): a cada volta do relógio da partida, olha a memória livre e se o jogo responde. No aviso:
+    /// um cartão por cima do jogo e o FECHAR O JOGO no launcher. O Whiplash tem o MemoryGuardTick, que fecha sozinho.
+    /// </summary>
+    private void GameGuardTick()
+    {
+        if (IsWhiplash || DateTime.Now - _gameSeenAt < TimeSpan.FromMinutes(1)) return; // abrindo: carregar trava de verdade
+        var (ram, commit, sample) = GameUsage.Latest();
+        var pids = GamePids().ToList();
+        var alert = _guard.Feed(DateTime.Now, ram, commit, sample, GameGuard.AnyHung(pids));
+        if (alert == GameGuard.Alert.None) return;
+        var free = Math.Min(ram ?? 99, commit ?? 99);
+        var (title, text) = alert == GameGuard.Alert.Memory
+            ? (T("A memória do PC está acabando"), F("Sobraram {0} GB. Salve o jogo e feche: o Windows pode travar. Feche o navegador e outros programas.", free.ToString("0.0", Tr.Culture)))
+            : (T("O jogo parou de responder"), T("Faz alguns segundos que o jogo não responde (a placa pode ter travado). Se não voltar, feche o jogo pelo launcher."));
+        SetStatus("⚠ " + title + ": " + text, Yellow);
+        ShowStatusAction(FixAction.CloseGame, T("FECHAR O JOGO"));
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (await GameSplash.WaitForGameWindowAsync(TimeSpan.FromSeconds(4), CancellationToken.None) is { } rect)
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => GameSplash.ShowAsync("⚠ " + title, text, null, rect));
+            }
+            catch { /* sem o cartão: fica o aviso no launcher */ }
+        });
+    }
     /// <summary>A partida foi fechada pela proteção de memória (o aviso do fim da partida diz por quê).</summary>
     private bool _memoryGuardTripped;
 
@@ -2791,6 +2820,7 @@ public partial class MainWindow : Window
             _userClosedGame = false;
             _memoryGuardTripped = false;
             _memoryLowTicks = 0;
+            _guard = new GameGuard();
             _gameGoneSince = null;
             _gameSeen = GameRunningCheap();
             // o programa do port já abre no JOGAR (Victory, sixmoon): a partida começa agora, não "quando aparecer"
@@ -2830,6 +2860,9 @@ public partial class MainWindow : Window
                 TrueKeysPadTick(); // controle conectado com o jogo aberto: passa a valer, mesmo com o truekeys
                 CheckHiddenGame();
                 if (IsWhiplash) MemoryGuardTick(); // o Whiplash reserva 30 a 45 GB: fecha antes de o Windows travar
+                else GameGuardTick(); // os outros: avisa (memória acabando, jogo sem responder) e deixa fechar
+                if (_bench != BenchState.Off) BenchTick(GamePids().ToList()); // TESTE DE FPS armado ou medindo
+                if (_settings.FpsOverlay) OverlayTick(GamePids().ToList()); // o mostrador por cima do jogo
                 // o "warm" do mandy (e o do jaxe NVIDIA, do VIctory AMD e do Donnie AMD) aparece como jogo: mostra a preparação dele
                 if (IsMandy || IsJaxeNv || IsDonnieAmd) UpdatePortLoading(); // o VIctory AMD como na v3.1.7
                 if (_inBackground && !QuietMode.Active) EnterQuietMode(); // escondido com o jogo aberto: não tira nada dele
@@ -3422,6 +3455,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void CheckGameEnded(bool seen, TimeSpan since)
     {
+        FpsOverlay.Hide(); // o mostrador sai com o jogo
         var port = PortKey;
         StopConsoleSoon(port);
         var started = _gameStarted;
@@ -3435,6 +3469,7 @@ public partial class MainWindow : Window
         var samples = _fpsSamples.ToList();
         _fpsSamples.Clear();
         var usage = GameUsage.Take();
+        var precompiled = PreloadRec is not null && PreloadStaleReason() is null; // do port escolhido (o que acabou de jogar)
         var withMods = _gameWithMods;
         _gameWithMods = false;
         var gameDir = _settings.GamePath;
@@ -3541,13 +3576,15 @@ public partial class MainWindow : Window
             var (avg, low, fg, used, keptFps) = FpsStats(samples);
             var measure = SessionMeasure.Compute(keptFps);
             var cfgKey = SessionMeasure.ConfigKey(settingsNow);
+            var limit = !seen || crash is not null ? null : FpsLimit.Diagnose(new FpsLimit.Input(measure.Median, measure.P1, usage?.GpuBusy, usage?.VramGb,
+                GpuInfo.VideoMemory > 0 ? GpuInfo.VideoMemory / (double)(1UL << 30) : null, usage?.RamFreeMinGb, usage?.CommitFreeMinGb, precompiled));
             var result = !seen ? "nao_abriu" : crash is not null ? "caiu" : "ok";
             var modReport = !withMods ? null
                 : ModMenu.ZroxFamily(_gameModEngine) ? ModMenu.ReportZrox(port, gameDir, modTag, started, _gameModEngine)
                 : ModMenu.Report(gameDir, modTag, started, _gameModEngine);
             _ = ErrorReports.SendSessionAsync(_settings, _cfg, new SessionReport(result, port, version, played.TotalMinutes, avg, low, known?.Code, settingsNow)
                 { Samples = used, ActiveMinutes = used * 4 / 60.0, FpsFrameGen = fg, ModMenu = modReport, Usage = seen ? usage : null,
-                  FpsMedian = measure.Median, FpsP1 = measure.P1, FpsHold = measure.Hold, CfgKey = cfgKey });
+                  FpsMedian = measure.Median, FpsP1 = measure.P1, FpsHold = measure.Hold, CfgKey = cfgKey, Limit = limit?.Code });
             var menuInvisible = ModMenu.MenuInvisible(modReport);
 
             ErrorReport? r =
@@ -3561,7 +3598,8 @@ public partial class MainWindow : Window
                 RecordSession(new SessionLog { Port = port, Version = version, When = started, Minutes = played.TotalMinutes,
                                                Avg = avg, Low = low, Result = result, Known = known?.Code,
                                                Median = measure.Median, P1 = measure.P1, Hold = measure.Hold, CfgKey = cfgKey,
-                                               RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null });
+                                               RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null,
+                                               GpuBusy = seen ? usage?.GpuBusy : null, Limit = limit?.Code });
                 if (r is not null) Report(r with { PortKey = port, Version = version, Known = known?.Code,
                                                    GameSettings = settingsNow, ModMenuOn = withMods, Minutes = played.TotalMinutes });
                 var modTip = r is null ? "" : ExtraModsCrashTip(port);
@@ -3570,6 +3608,14 @@ public partial class MainWindow : Window
                 // o mod menu ligou (os atalhos F5 a F9 funcionam), mas o menu não apareceu na tela: diz o porquê e o que fazer
                 else if (menuInvisible && r is null)
                     SetStatus(T("Mod menu: ele ligou (F5 a F9 funcionam), mas o menu do F4 não conseguiu aparecer na tela. Desligue a geração de quadros e os overlays (MSI Afterburner / RivaTuner, Discord, Steam, GeForce) e jogue de novo."), Yellow);
+                // ajuste automático entre partidas (AutoTune): troca ou sugere o preset vizinho
+                else if (r is null && port == PortKey && TryAutoTune()) { }
+                // partida boa: o que limitou o FPS, com o que fazer (só com a janela aberta: não vira aviso guardado)
+                else if (limit is not null && r is null && port == PortKey && IsVisible && !_inBackground && played >= TimeSpan.FromMinutes(5))
+                {
+                    SetStatus(F("O que limita seu FPS: {0}", limit.Advice), Yellow);
+                    if (limit.Fix != FixAction.None) ShowStatusAction(limit.Fix, limit.FixLabel);
+                }
                 // fechou em menos de 3 minutos, sem erro: pergunta por quê (metade das partidas é assim; ninguém sabia a razão)
                 if (r is null && seen && played < TimeSpan.FromMinutes(3) && port == PortKey && IsVisible && !_inBackground)
                     AskShortReason(port, version, played);
@@ -4022,22 +4068,24 @@ public partial class MainWindow : Window
                 SetBusy(F("Não deu para gravar o shader heap ({0}). O jogo abre do mesmo jeito.", ex.Message), true);
             }
         }
-        // o Donnie Alpha tem o mesmo tradutor de shaders do larp: a primeira partida aproveita o que o larp (NVIDIA
-        // ou AMD, o mesmo da base) já montou, em vez de montar tudo de novo (ver CacheSeed)
-        if (lp.Alpha)
+        // a família larp tem o mesmo formato de cache (endereçado pelo conteúdo): a primeira partida de um port aproveita o
+        // que outro da família (de preferência o larp da mesma base) já montou neste PC, em vez de montar tudo de novo
+        // (ver CacheSeed)
+        try
         {
-            var from = (lp.Nvidia ? Larp.NvidiaPort : Larp.AmdPort).CacheDir;
-            try
+            // sem um port nosso com shaders: o cache de outro launcher do jogo com o larp (OtherLaunchers)
+            var src = await Task.Run(() =>
+                CacheSeed.SourceFor(lp, Larp.All, p => p.CacheDir) is { } s ? (s.Name, Dir: s.CacheDir)
+                : !CacheSeed.SharesCache(lp) ? default
+                : OtherLaunchers.Roots().SelectMany(r => OtherLaunchers.LarpCaches(r.Name, r.Root)).Select(f => (Name: f.Label, Dir: f.Path)).FirstOrDefault());
+            if (src.Dir is not null && await Task.Run(() => CacheSeed.Wanted(src.Dir, lp.CacheDir)))
             {
-                if (await Task.Run(() => CacheSeed.Wanted(from, lp.CacheDir)))
-                {
-                    SetBusy(T("Aproveitando os shaders que o larp já montou neste PC (só na primeira vez)…"), true);
-                    var r = await Task.Run(() => CacheSeed.Seed(from, lp.CacheDir));
-                    Debug.WriteLine($"Donnie Alpha: cache do larp aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
-                }
+                SetBusy(F("Aproveitando os shaders que o {0} já montou neste PC (só na primeira vez)…", src.Name), true);
+                var r = await Task.Run(() => CacheSeed.Seed(src.Dir, lp.CacheDir));
+                Debug.WriteLine($"{lp.Name}: cache do {src.Name} aproveitado ({r.Linked} links, {r.Copied} cópias, {r.Skipped} puladas, sem links: {r.NoLinks})");
             }
-            catch (Exception ex) { Debug.WriteLine($"Donnie Alpha: o cache do larp ficou de fora: {ex.Message}"); }
         }
+        catch (Exception ex) { Debug.WriteLine($"{lp.Name}: o cache da família larp ficou de fora: {ex.Message}"); }
         // o Palmline: antes da primeira partida de cada versão, o "shaders" e o "warm --used" (o README e o launcher deles:
         // prepara uma vez, e o jogo abre sem montar nada na janela). Se falhar, o "run" monta o que faltar sozinho.
         if (lp.Palmline && !await Task.Run(() => lp.PalmlinePrepared(exe)))
@@ -5559,6 +5607,8 @@ public partial class MainWindow : Window
         _presetButtons.Clear();
         if (!IsDarnerNew && BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
+        SettingsList.Children.Add(BuildOverlayRow()); // o mostrador por cima do jogo (todos os ports)
+        if (BuildFrameGenRow() is { } fg) SettingsList.Children.Add(fg); // OptiScaler (VODKA, Clancy) e as dicas da placa
         // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
         StackPanel? panel = null;
         StackPanel Section(string title)
@@ -6039,6 +6089,27 @@ public partial class MainWindow : Window
     }
     private TextBlock? _presetNote;
 
+    /// <summary>A opção do mostrador de FPS por cima do jogo (FpsOverlay), em todos os ports.</summary>
+    private Control BuildOverlayRow()
+    {
+        var box = new CheckBox
+        {
+            Content = new TextBlock { Text = T("Mostrar o FPS, a memória de vídeo e o uso da placa no canto do jogo (todos os ports)"), FontSize = 10.5, TextWrapping = TextWrapping.Wrap },
+            IsChecked = _settings.FpsOverlay, Margin = new Thickness(0, 0, 0, 8), Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
+        };
+        box.IsCheckedChanged += (_, _) => { _settings.FpsOverlay = box.IsChecked == true; _settings.Save(); if (!_settings.FpsOverlay) FpsOverlay.Hide(); };
+        return box;
+    }
+
+    /// <summary>Uma volta do relógio da partida: atualiza o mostrador por cima do jogo (só com o jogo na frente).</summary>
+    private void OverlayTick(List<int> pids)
+    {
+        if (!_settings.FpsOverlay) return;
+        if (!GameSplash.GameInFront(pids)) { FpsOverlay.Hide(); return; }
+        var (vram, gpu) = GameUsage.LatestGpu();
+        FpsOverlay.Update(FpsOverlay.Text(GameSplash.ReadCaption(pids)?.Fps, vram, gpu), GameSplash.GameRect(pids));
+    }
+
     private Border BuildPresetsRow()
     {
         if (Presets.Length == 0) return new Border(); // cool_fox: o perfil já é o "preset"
@@ -6095,6 +6166,16 @@ public partial class MainWindow : Window
         box.Children.Add(grid);
         box.Children.Add(_presetNote);
         if (Presets.Length >= 3) box.Children.Add(_presetAll);
+        if (Presets.Length >= 2)
+        {
+            var auto = new CheckBox
+            {
+                Content = new TextBlock { Text = T("Ajustar o preset sozinho entre partidas (pelo FPS medido; não mexe no que você mudou à mão)"), FontSize = 10.5, TextWrapping = TextWrapping.Wrap },
+                IsChecked = _settings.AutoTune, Margin = new Thickness(0, 2, 0, 0), Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
+            };
+            auto.IsCheckedChanged += (_, _) => { _settings.AutoTune = auto.IsChecked == true; _settings.Save(); };
+            box.Children.Add(auto);
+        }
         return new Border { Child = box, Margin = new Thickness(0, 0, 0, 6) };
     }
 
@@ -7435,6 +7516,15 @@ public partial class MainWindow : Window
             }
             catch { /* uma pasta que não dá para ler: pula */ }
         }
+        // os saves de outros launchers do jogo neste PC (OtherLaunchers): "ext:" + de onde vem
+        try
+        {
+            foreach (var (name, root) in OtherLaunchers.Roots())
+                foreach (var f in OtherLaunchers.SaveFolders(name, root))
+                    if (SaveLayout.LastSaved(System.IO.Path.Combine(f.Path, "saves")) is { } when)
+                        list.Add(new PortSave("ext:" + f.Label, f.Path, when));
+        }
+        catch { /* sem os outros launchers */ }
         return list.OrderByDescending(x => x.When).ToList();
     }
 
@@ -7448,6 +7538,7 @@ public partial class MainWindow : Window
 
     private string PortName(string port) => port switch
     {
+        _ when port.StartsWith("ext:", StringComparison.Ordinal) => port[4..],
         "amd" => "RAZDA4A XEN", "sixmoon" => "sixmoon", Donnie.Key => "Donnie", Donnie.AmdKey => "Donnie AMD", Darner.Key => "Darner", "coolfox" => "cool_fox", "foxhound" => "foxhound", "vamd" => "VIctory AMD", "mandy" => "mandy", JaxeNvidia.Key => "jaxe NVIDIA", "scarlett" => "ScarlettPort", "revictory" => "ReVIctory", OldWolf.Key => "Old Wolf", Belobug.Key => "Belobug", Revive.Key => "ReVIve", Bogdy.Key => Bogdy.Name, Larp.Key => "larp", Larp.AmdKey => "larp AMD", Larp.IceKey => "larp iceboerg", Larp.DilihKey => "larp DILIH", Larp.VodkaKey => "VODKA", Larp.ClancyKey => "Clancy", Larp.GellhornKey => "Port Gellhorn", Larp.SherexKey => "Sherex AMD", Larp.WhiskeyKey => "Whiskey", Larp.VodkaRdnaKey => "VODKA RDNA", Larp.KovakKey => "Project Kovak", Larp.PalmlineKey => "Palmline", Larp.LarpMbKey => "Larp More Better", Larp.KelvaroqKey => "Kelvaroq", Larp.RadeonCityKey => "Radeon City", Larp.YotikzKey => "Yotikz", Larp.Coop4Key => "4 Players Co-op", Larp.Sixmoon3Key => "sixmoon 3", Larp.AlphaKey => "Donnie Alpha", Larp.AlphaAmdKey => "Donnie Alpha AMD", SandBar.Key => "SandBar", MiniVi.Key => "MiniXS", Turing.Key => "Turing", Leila.Key => "Leila", Whiplash.AmdKey => "Whiplash AMD", Whiplash.NvidiaKey => "Whiplash NVIDIA", "xmem" => "VIctory xmem", LarpXmem.Key => LarpXmem.Name, _ => "Victory NVIDIA",
     };
 
@@ -7478,9 +7569,30 @@ public partial class MainWindow : Window
         var newest = OtherPortSaves().FirstOrDefault();
         if (newest is null) return;
         var mine = SaveSource is { } src ? SaveBackups.LastSaved(src) : null;
-        if (mine is { } m && newest.When - m < TimeSpan.FromMinutes(2)) return;
-        if (_settings.AdviceDismissed.Contains(PortSaveKey(newest))) return;
+        if (mine is { } m && newest.When - m < TimeSpan.FromMinutes(2) || _settings.AdviceDismissed.Contains(PortSaveKey(newest)))
+        {
+            _ = OfferMoreAdvancedSaveAsync(); // não tem save mais novo: talvez um bem mais avançado na história
+            return;
+        }
         ShowPortSaveTip(newest, mine is null);
+    }
+
+    /// <summary>
+    /// "Save mais avançado": outro port tem um save bem mais adiante na história (5 pontos ou mais) que o deste, mesmo
+    /// mais velho. Lê as porcentagens fora da tela; trazer guarda o save deste port antes, como sempre.
+    /// </summary>
+    private async Task OfferMoreAdvancedSaveAsync()
+    {
+        var port = PortKey;
+        var others = OtherPortSaves();
+        var src = SaveSource;
+        if (others.Count == 0) return;
+        var (mine, pcts) = await Task.Run(() => (SaveProgress.MaxPercent(src), others.Select(o => SaveProgress.MaxPercent(o.Folder)).ToList()));
+        if (port != PortKey || PortSaveTip.IsVisible) return;
+        if (SaveProgress.MoreAdvanced(mine, pcts) is not { } i) return;
+        var ps = others[i];
+        if (_settings.AdviceDismissed.Contains(PortSaveKey(ps))) return;
+        ShowPortSaveTip(ps, mine is null, pcts[i]);
     }
 
     /// <summary>
@@ -7573,10 +7685,12 @@ public partial class MainWindow : Window
     private static string PortSaveKey(PortSave ps) => $"save|{ps.Port}|{ps.When.Ticks}";
     private PortSave? _portSaveTip;
 
-    private void ShowPortSaveTip(PortSave ps, bool noSaveHere)
+    private void ShowPortSaveTip(PortSave ps, bool noSaveHere, int? percent = null)
     {
         _portSaveTip = ps;
-        PortSaveTipTitle.Text = noSaveHere ? F("Seu save do {0} pode vir para cá", PortName(ps.Port)) : F("Save mais novo: {0}", PortName(ps.Port));
+        PortSaveTipTitle.Text = noSaveHere ? F("Seu save do {0} pode vir para cá", PortName(ps.Port))
+            : percent is { } pct ? F("Save mais avançado: {0} ({1}% da história)", PortName(ps.Port), pct)
+            : F("Save mais novo: {0}", PortName(ps.Port));
         PortSaveTipText.Text = F("Salvo {0} · trazer para cá?", ps.When.ToString(Tr.Lang == "en" ? "MM/dd HH:mm" : "dd/MM HH:mm", Tr.Culture));
         ToolTip.SetTip(PortSaveTip, F("O save do {0} (salvo em {1}) pode vir para o {2}. O save do {2} é guardado antes.",
             PortName(ps.Port), ps.When.ToString("g", Tr.Culture), PortName(PortKey)));

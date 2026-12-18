@@ -19,6 +19,12 @@ class Medidas(unittest.TestCase):
                                 "fps_median": 61.5, "fps_p1": 33.2, "fps_hold": 41, "cfg_key": "A1B2c3d4e5f6"})
         self.assertEqual(tuple(self.ultima()), (61.5, 33.2, 41.0, "a1b2c3d4e5f6"))
 
+    def test_limite(self):
+        relatorios.add_session({"pc": "c" * 32, "port": "vodka", "minutes": 30, "result": "ok", "gpu_busy": 57.5, "fps_limit": "CPU"})
+        relatorios.add_session({"pc": "c" * 32, "port": "vodka", "minutes": 30, "result": "ok", "gpu_busy": 500, "fps_limit": "hack"})
+        rows = relatorios.db().execute("SELECT gpu_busy, fps_limit FROM sessions WHERE rowid > (SELECT MAX(rowid) - 2 FROM sessions) ORDER BY rowid").fetchall()
+        self.assertEqual([tuple(r) for r in rows], [(57.5, "cpu"), (None, None)])
+
     def test_launcher_velho_e_lixo(self):
         relatorios.add_session({"pc": "b" * 32, "port": "vodka", "minutes": 3, "result": "ok"})
         self.assertEqual(tuple(self.ultima()), (None, None, None, None))

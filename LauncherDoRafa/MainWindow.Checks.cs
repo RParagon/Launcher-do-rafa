@@ -115,6 +115,11 @@ public partial class MainWindow
         try { items = await Task.Run(() => PcCheck.Run(port, game, data, gpu, mesh, frameGen)); }
         catch { return; }
         if (await RequirementItemAsync(port) is { } req) items.Add(req); // o seu PC x quem joga bem este port
+        // o TDR que o launcher subiu depois de um "device removed": fica na lista com o DESFAZER
+        if (_settings.TdrBefore is not null && Tdr.Raised(Tdr.Current().Delay))
+            items.Add(new PcItem("tdr", PcItem.Ok, T("Tempo da placa (TDR): 10 segundos"),
+                T("O launcher deu mais tempo para a placa depois de uma queda \"device removed\". Se preferir o padrão do Windows (2 segundos), desfaça."),
+                FixAction.TdrUndo, T("DESFAZER")));
         if (run != _pcCheckRun) return; // trocou de port ou de pasta enquanto isso
         _pcItems = items;
         ShowPcCheckButton();
@@ -226,7 +231,7 @@ public partial class MainWindow
         row.Children.Add(sq);
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
-        if (item.Fix != FixAction.None && item.Level > PcItem.Ok)
+        if (item.Fix != FixAction.None && (item.Level > PcItem.Ok || item.Fix == FixAction.TdrUndo)) // o desfazer do TDR fica mesmo no verde
         {
             var fix = item.Fix;
             // a primeira (o problema mais grave) em gradiente, as outras de vidro, como na maquete
@@ -577,6 +582,47 @@ public partial class MainWindow
                 if (PcTweaks.UseBalancedPlan()) SetStatus(T("Pronto: o plano de energia agora é o Equilibrado."), Green);
                 else { StartTool("powercfg.cpl"); SetStatus(T("Na janela que abriu, escolha o plano Equilibrado."), Yellow); }
                 await RunPcCheckAsync();
+                break;
+            case FixAction.Tdr:
+            {
+                var (delay, ddi) = Tdr.Current();
+                if (await Tdr.RunElevatedAsync(Tdr.Commands(Tdr.Delay, Tdr.DdiDelay)))
+                {
+                    _settings.TdrBefore = $"{delay?.ToString() ?? ""}|{ddi?.ToString() ?? ""}";
+                    _settings.Save();
+                    SetStatus(T("Pronto: a placa agora tem 10 segundos antes de o Windows reiniciar o driver. Reinicie o PC para valer. Para desfazer: SEU PC ESTÁ PRONTO?."), Green);
+                    await RunPcCheckAsync();
+                }
+                else SetStatus(T("Não mudou nada (a permissão de administrador foi recusada)."), Yellow);
+                break;
+            }
+            case FixAction.TdrUndo:
+            {
+                var parts = (_settings.TdrBefore ?? "|").Split('|');
+                int? Back(string s) => int.TryParse(s, out var v) ? v : null;
+                if (await Tdr.RunElevatedAsync(Tdr.Commands(Back(parts[0]), Back(parts.ElementAtOrDefault(1) ?? ""))))
+                {
+                    _settings.TdrBefore = null;
+                    _settings.Save();
+                    SetStatus(T("Pronto: o tempo da placa voltou ao que era. Reinicie o PC para valer."), Green);
+                    await RunPcCheckAsync();
+                }
+                else SetStatus(T("Não mudou nada (a permissão de administrador foi recusada)."), Yellow);
+                break;
+            }
+            case FixAction.AutoTunePreset:
+                if (_autoTuneOffer >= 0 && _autoTuneOffer < Presets.Length)
+                {
+                    ApplyPreset(Presets[_autoTuneOffer].Values);
+                    SetStatus(F("✓ Preset {0} aplicado. Vale no próximo JOGAR (dá para mudar em CONFIGURAR).", T(Presets[_autoTuneOffer].Name)), Green);
+                }
+                break;
+            case FixAction.CloseGame:
+                foreach (var id in GamePids().ToList())
+                {
+                    try { using var p = System.Diagnostics.Process.GetProcessById(id); p.CloseMainWindow(); } catch { /* já fechou */ }
+                }
+                SetStatus(T("Pedi para o jogo fechar. Se ele não fechar em alguns segundos, feche pelo Gerenciador de Tarefas."), Yellow);
                 break;
             case FixAction.Hags:
                 StartTool("ms-settings:display-advancedgraphics");

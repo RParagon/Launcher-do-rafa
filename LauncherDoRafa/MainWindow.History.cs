@@ -21,6 +21,7 @@ public partial class MainWindow
         NavHistoryBtn.Click += (_, _) => OpenPage(HistoryOverlay, OpenHistory);
         HistoryCloseBtn.Click += (_, _) => HistoryOverlay.IsVisible = false;
         HistoryClearBtn.Click += (_, _) => ClearHistory();
+        HistoryBenchBtn.Click += (_, _) => ArmBenchmark();
         // a linha SUA ÚLTIMA PARTIDA da tela do port leva para cá, já no port
         LastSessionBox.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
         LastSessionBox.PointerPressed += (_, _) => { _historyPort = PortKey; OpenPage(HistoryOverlay, ShowHistory); };
@@ -123,6 +124,8 @@ public partial class MainWindow
             HistoryPorts.Children.Add(row);
         }
 
+        // à direita, em cima: os testes de FPS (TESTE DE FPS), lado a lado
+        if (BenchmarkBlock(_historyPort) is { } bench) HistoryList.Children.Add(bench);
         // à direita: as partidas, uma por linha (o nome e a versão, quando, quanto tempo, o FPS e como terminou)
         foreach (var s in mine.OrderByDescending(s => s.When).Take(80))
         {
@@ -199,6 +202,11 @@ public partial class MainWindow
             new() { Port = Larp.Key, Version = "v1.3.1", When = now.AddDays(-1), Minutes = 134, Avg = 61, Low = 44, Result = "ok" },
             new() { Port = Darner.Key, Version = "v0.9.3", When = now.AddHours(-20), Minutes = 18, Avg = 41, Low = 22, Result = "caiu" },
             new() { Port = Larp.Key, Version = "v1.3.1", When = now.AddHours(-2), Minutes = 87, Avg = 60, Low = 43, Result = "ok" },
+        ];
+        _settings.Benchmarks =
+        [
+            new() { Port = Larp.Key, Version = "v1.3.0", When = now.AddDays(-3), Preset = "Equilíbrio", Avg = 57.4, Median = 58, Worst = 41, Samples = 45 },
+            new() { Port = Larp.Key, Version = "v1.3.1", When = now.AddHours(-3), Preset = "Equilíbrio", Avg = 61.2, Median = 62, Worst = 47, Samples = 45 },
         ];
         _historyPort = onePort ? Larp.Key : "";
         _historyRank = PlayersRank.Parse("""

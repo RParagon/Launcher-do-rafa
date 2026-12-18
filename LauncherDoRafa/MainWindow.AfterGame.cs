@@ -86,6 +86,13 @@ public partial class MainWindow
             ShowStatusAction2(FixAction.PresetPerformance, F("USAR O PRESET {0}", T(light.Name).ToUpper(Tr.Culture)));
             return;
         }
+        // a placa parou de responder e o preset leve já está (ou não tem): dar mais tempo para ela (TDR), com desfazer
+        if (known?.Code is "driver_caiu" && OperatingSystem.IsWindows() && !Tdr.Raised(Tdr.Current().Delay))
+        {
+            StatusText.Text += "\n" + T("Dica: o Windows reinicia a placa se um quadro demora mais de 2 segundos. Dar 10 segundos costuma evitar essa queda (pede permissão de administrador e vale depois de reiniciar o PC).");
+            ShowStatusAction2(FixAction.Tdr, T("DAR MAIS TEMPO PARA A PLACA"));
+            return;
+        }
         if (Installed is { } rec && rec.Tag == version && PreviousOf(PortKey) is { Length: > 0 } prev
             && rec.When is { } when && DateTime.Now - when < RollbackWindow)
         {
@@ -94,6 +101,51 @@ public partial class MainWindow
             ShowStatusAction2(FixAction.Rollback, F("VOLTAR PARA A {0}", prev));
         }
     }
+
+    /// <summary>
+    /// Depois de uma partida boa: o AutoTune pede o preset vizinho? Ligado em CONFIGURAR, troca e avisa; desligado,
+    /// sugere com o botão. true = disse alguma coisa (o status já está ocupado).
+    /// </summary>
+    private bool TryAutoTune()
+    {
+        if (Presets.Length < 2 || !IsVisible || _inBackground) return false;
+        if (_settingsCombos.Count == 0) BuildSettingsPanel();
+        var sel = SelectedSettings();
+        int? current = null;
+        for (var i = 0; i < Presets.Length; i++)
+            if (Presets[i].Values.All(p => sel.GetValueOrDefault(p.Key) == p.Value)) { current = i; break; }
+        var mine = _settings.Sessions.Where(s => s.Port == PortKey).ToList();
+        if (AutoTune.Decide(current, Presets.Length, mine) is not { } d) return false;
+        // a mesma sugestão (port, configurações e degrau) uma vez só: sem insistir a cada partida
+        var seenKey = $"autotune|{PortKey}|{mine[^1].CfgKey}|{d.Index}|{d.Move}";
+        if (!_settings.AutoTune || d.Move == AutoTune.Move.Cpu)
+        {
+            if (!_settings.AdviceDismissed.Add(seenKey)) return false;
+            _settings.Save();
+        }
+        if (d.Move == AutoTune.Move.Cpu)
+        {
+            SetStatus(T("Ajuste automático: nas duas últimas partidas o FPS ficou baixo com a placa folgada. Quem segura é o processador; baixar o preset quase não muda nada. Feche o que estiver aberto e diminua a distância de visão e o trânsito, se o port tiver."), Yellow);
+            return true;
+        }
+        var name = T(Presets[d.Index].Name);
+        var why = d.Move == AutoTune.Move.Lighter ? T("o FPS ficou abaixo de 55 nas duas últimas partidas") : T("sobrou FPS nas duas últimas partidas");
+        if (_settings.AutoTune)
+        {
+            ApplyPreset(Presets[d.Index].Values);
+            SetStatus(F("Ajuste automático: {0}, então o preset agora é {1}. Vale no próximo JOGAR (desligue em CONFIGURAR).", why, name), Green);
+        }
+        else
+        {
+            SetStatus(F("Sugestão: {0}. O preset {1} deve ficar melhor.", why, name), Yellow);
+            _autoTuneOffer = d.Index;
+            ShowStatusAction(FixAction.AutoTunePreset, F("USAR O PRESET {0}", name.ToUpper(Tr.Culture)));
+        }
+        return true;
+    }
+
+    /// <summary>O preset que a sugestão do ajuste automático oferece (o botão do status).</summary>
+    private int _autoTuneOffer = -1;
 
     private void ApplyLightPreset()
     {
@@ -223,6 +275,11 @@ public partial class MainWindow
         ToolTip.SetTip(LastSessionText, LastSessionText.Text + "\n\n" + F("Versão {0}. O FPS é medido com o jogo na frente e você jogando (sem menus e telas de carregamento); o mínimo é a média dos 10% piores momentos. Fica só no seu PC.",
             last.Version.Length > 0 ? last.Version : "?") + LastSessionDetails(last));
 
+        // o que limitou o FPS nessa partida (FpsLimit), com a placa trabalhando quanto
+        var limitTitle = FpsLimit.TitleOf(last.Limit);
+        LastSessionLimit.IsVisible = limitTitle.Length > 0;
+        LastSessionLimit.Text = F("O que limita seu FPS: {0}", limitTitle);
+        ToolTip.SetTip(LastSessionLimit, last.GpuBusy is { } busy ? F("A placa de vídeo trabalhou {0}% do tempo na partida.", Math.Round(busy)) : null);
         // comparação com a versão de antes: a média das partidas medidas de cada uma (as 5 últimas)
         LastSessionCompare.IsVisible = false;
         if (last.Avg is null || last.Version.Length == 0) { SetLastSessionVisible(true); return; }
@@ -256,6 +313,7 @@ public partial class MainWindow
         if (s.Hold is { } h) lines.Add(F("O menor FPS que durou uns 8 segundos: {0}", Math.Round(h)));
         static string Gb(double x) => x.ToString("0.0", CultureInfo.InvariantCulture);
         if (s.RamGb is { } r) lines.Add(s.VramGb is { } v ? F("O jogo usou até {0} GB de RAM e {1} GB de memória de vídeo", Gb(r), Gb(v)) : F("O jogo usou até {0} GB de RAM", Gb(r)));
+        if (s.GpuBusy is { } g) lines.Add(F("A placa de vídeo trabalhou {0}% do tempo na partida.", Math.Round(g)));
         if (s.CfgKey is not null) lines.Add(T("O \"vs anterior\" compara só com a partida anterior da mesma versão e com as mesmas configurações."));
         return lines.Count == 0 ? "" : "\n\n" + string.Join("\n", lines);
     }
@@ -309,7 +367,7 @@ public partial class MainWindow
             new() { Port = PortKey, Version = v1, When = now.AddDays(-2), Minutes = 40, Avg = 53, Low = 39, Result = "ok" },
             new() { Port = PortKey, Version = v2, When = now.AddDays(-1), Minutes = 30, Avg = 54, Low = 39, Median = 55, CfgKey = "a1b2c3d4e5f6", Result = "ok" },
             new() { Port = PortKey, Version = v2, When = now.AddHours(-2), Minutes = 87, Avg = 58, Low = 41, Result = state == "aftercrash" ? "caiu" : "ok",
-                    Median = 59, P1 = 33, Hold = 44, CfgKey = "a1b2c3d4e5f6", RamGb = 9.4, VramGb = 6.1 },
+                    Median = 59, P1 = 33, Hold = 44, CfgKey = "a1b2c3d4e5f6", RamGb = 9.4, VramGb = 6.1, GpuBusy = 58, Limit = "cpu" },
         ];
         _settings.SetInstalled(@"D:\Jogos\MeuBuild", new InstallRecord { Tag = v2, Previous = v1, When = now.AddHours(-20) }, PortKey);
         ShowLastSession();

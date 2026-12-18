@@ -93,7 +93,9 @@ def db():
                           ("ram_free_min", "REAL"), ("commit_free_min", "REAL"),
                           # medidas melhores (launcher 4.5.29+): mediana, 1% das leituras, o menor mantido por ~8 s e a
                           # chave das configurações da partida (para comparar só partidas com as mesmas configurações)
-                          ("fps_median", "REAL"), ("fps_p1", "REAL"), ("fps_hold", "REAL"), ("cfg_key", "TEXT")):
+                          ("fps_median", "REAL"), ("fps_p1", "REAL"), ("fps_hold", "REAL"), ("cfg_key", "TEXT"),
+                          # quanto a placa trabalhou (0 a 100) e o que limitou o FPS (gpu, cpu, vram, ram, shaders, stutter)
+                          ("gpu_busy", "REAL"), ("fps_limit", "TEXT")):
             if col not in have:
                 conn.execute(f"ALTER TABLE sessions ADD COLUMN {col} {kind}")
         # os detalhes para o autor do port (driver, Windows, opções da partida...): em cada log guardado e o driver
@@ -358,6 +360,10 @@ def _usage(rows):
     return out
 
 
+# o que o launcher diz que limitou o FPS (FpsLimit.cs)
+FPS_LIMITS = {"gpu", "cpu", "vram", "ram", "shaders", "stutter"}
+
+
 def add_session(d):
     """Uma partida: funcionou (ok), caiu no meio (caiu) ou não abriu (nao_abriu), com o desempenho."""
     result = d.get("result") if d.get("result") in RESULTS else "ok"
@@ -366,8 +372,9 @@ def add_session(d):
         c = db()
         c.execute("""INSERT INTO sessions (ts, pc, port, version, launcher, gpu, gpu_key, vram, ram, cpu, os, result, minutes,
                      fps_avg, fps_low, known, settings, samples, active_minutes, fps_fg, mod_menu,
-                     ram_game, commit_game, vram_game, ram_free_min, commit_free_min, fps_median, fps_p1, fps_hold, cfg_key)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                     ram_game, commit_game, vram_game, ram_free_min, commit_free_min, fps_median, fps_p1, fps_hold, cfg_key,
+                     gpu_busy, fps_limit)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
             time.time(), pc_hash(_s(d.get("pc"), 64)), port_of(d.get("port")), _s(d.get("version"), 60), _s(d.get("launcher"), 20),
             gpu, gpu_key(gpu), _f(d.get("vram"), 0, 512), _f(d.get("ram"), 0, 4096), _s(d.get("cpu"), 120), _s(d.get("os"), 120),
             result, _f(d.get("minutes"), 0, 100000), _f(d.get("fps_avg"), 0, 1000), _f(d.get("fps_low"), 0, 1000),
@@ -377,7 +384,8 @@ def add_session(d):
             _f(d.get("ram_game"), 0, 4096), _f(d.get("commit_game"), 0, 4096), _f(d.get("vram_game"), 0, 512),
             _f(d.get("ram_free_min"), 0, 4096), _f(d.get("commit_free_min"), 0, 4096),
             _f(d.get("fps_median"), 0, 1000), _f(d.get("fps_p1"), 0, 1000), _f(d.get("fps_hold"), 0, 1000),
-            re.sub(r"[^0-9a-f]", "", _s(d.get("cfg_key"), 16).lower()) or None))
+            re.sub(r"[^0-9a-f]", "", _s(d.get("cfg_key"), 16).lower()) or None,
+            _f(d.get("gpu_busy"), 0, 100), _s(d.get("fps_limit"), 10).lower() if _s(d.get("fps_limit"), 10).lower() in FPS_LIMITS else None))
         c.commit()
 
 

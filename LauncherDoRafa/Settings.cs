@@ -55,6 +55,9 @@ public sealed class SessionLog
     /// <summary>O pico de RAM e de memória de vídeo do jogo (GB); null = não medido.</summary>
     public double? RamGb { get; set; }
     public double? VramGb { get; set; }
+    /// <summary>Quanto a placa trabalhou (0 a 100) e o que limitou o FPS (FpsLimit: "gpu", "cpu", "vram"...); null = nada.</summary>
+    public double? GpuBusy { get; set; }
+    public string? Limit { get; set; }
 }
 
 /// <summary>Um perfil de mods: quais ficam ligados (os outros instalados ficam desligados, sem remover).</summary>
@@ -470,6 +473,10 @@ public sealed class Settings
     public HashSet<string> PcCheckIgnored { get; set; } = new();
     /// <summary>Avisos de "versão caindo muito" que a pessoa dispensou: "port|versão".</summary>
     public HashSet<string> AdviceDismissed { get; set; } = new();
+    /// <summary>
+    /// O launcher subiu o TDR (Tdr.cs): os valores de antes, para o DESFAZER ("" = não existia). null = não mexeu.
+    /// </summary>
+    public string? TdrBefore { get; set; }
     /// <summary>CONFIGURAR → AVANÇADO: as variáveis extras de cada port (NOME=valor por linha). O foxhound fica no launcher.ini dele.</summary>
     public Dictionary<string, string> ExtraEnv { get; set; } = new();
     /// <summary>Abrir os ports sem janela preta (a saída vai para o TERMINAL do banner). Desligado: do jeito antigo.</summary>
@@ -490,10 +497,16 @@ public sealed class Settings
     public bool DlssNovoTouched { get; set; }
     /// <summary>PRESET PARA TODOS OS PORTS: 0 Qualidade, 1 Equilíbrio, 2 Desempenho (o mais leve); -1 = cada port com o seu.</summary>
     public int DefaultPreset { get; set; } = -1;
+    /// <summary>Ajuste automático entre partidas (AutoTune): troca o preset sozinho. Desligado = só sugere.</summary>
+    public bool AutoTune { get; set; }
+    /// <summary>O mostrador de FPS, memória de vídeo e uso da placa por cima do jogo (FpsOverlay).</summary>
+    public bool FpsOverlay { get; set; }
     /// <summary>Que preset padrão cada port já recebeu (recebe uma vez; depois a pessoa muda à vontade).</summary>
     public Dictionary<string, int> PresetApplied { get; set; } = new();
     /// <summary>As últimas partidas (de todos os ports), só neste PC.</summary>
     public List<SessionLog> Sessions { get; set; } = new();
+    /// <summary>Os testes de FPS (Benchmark), os últimos 40.</summary>
+    public List<BenchResult> Benchmarks { get; set; } = new();
     /// <summary>Campanha das estrelas: a pessoa disse que já deu estrela (não mostra mais) e quando a tela apareceu por último.</summary>
     public bool StarsNagDone { get; set; }
     /// <summary>A barra lateral recolhida (só os ícones).</summary>
