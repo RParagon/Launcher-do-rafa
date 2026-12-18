@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações."] =
+            ("The last session, on the port card, measures FPS better (median, 1% low and the lowest that lasted about 8 seconds), shows how much RAM and video memory the game used and tells you how much FPS you gained or lost since the previous session with the same settings.",
+             "La última partida, en la tarjeta del port, mide mejor el FPS (mediana, 1% peor y el más bajo que duró unos 8 segundos), muestra cuánta RAM y memoria de video usó el juego y dice cuánto FPS ganaste o perdiste desde la partida anterior con los mismos ajustes.",
+             "Последняя игра в карточке порта точнее измеряет FPS (медиана, 1% худших и самый низкий, державшийся около 8 секунд), показывает, сколько ОЗУ и видеопамяти заняла игра, и сколько FPS вы выиграли или потеряли с прошлой игры с теми же настройками."),
         ["VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys)."] =
             ("VIctory Bogdy with truekeys: aiming and shooting with the mouse work again (Bogdy's own keyboard and mouse was fighting truekeys).",
              "VIctory Bogdy con truekeys: apuntar y disparar con el ratón vuelven a funcionar (el teclado y ratón propio de Bogdy chocaba con truekeys).",
@@ -194,6 +198,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações."] = "آخرین بازی، در کارت پورت، FPS را بهتر می‌سنجد (میانه، ۱٪ بدترین و کمترین که حدود ۸ ثانیه ماند)، نشان می‌دهد بازی چقدر رم و حافظه گرافیک مصرف کرد و می‌گوید از بازی قبلی با همان تنظیمات چقدر FPS بیشتر یا کمتر گرفتید.",
         ["VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys)."] = "VIctory Bogdy با truekeys: نشانه‌گیری و شلیک با ماوس دوباره کار می‌کند (کیبورد و ماوس خود Bogdy با truekeys تداخل داشت).",
         ["Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela."] = "Ctrl+K: نام یک پورت یا صفحه را بنویسید و لانچر مستقیم به آن می‌رود.",
         ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] = "پس از نصب یا به‌روزرسانی یک پورت، لانچر آن را با Windows Defender بررسی می‌کند و نتیجه را می‌گوید.",

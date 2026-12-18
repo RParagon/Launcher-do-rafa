@@ -51,6 +51,12 @@ public sealed record SessionReport(string Result, string PortKey, string Version
     public GameUsage.Result? Usage { get; init; }
     /// <summary>Partida aberta pelo botão MOD MENU: o resumo do que o menu fez (ModMenu.Report). null = sem mod menu.</summary>
     public IReadOnlyDictionary<string, object?>? ModMenu { get; init; }
+    /// <summary>A mediana, o 1% das piores leituras e o menor FPS mantido por ~8 s (SessionMeasure).</summary>
+    public double? FpsMedian { get; init; }
+    public double? FpsP1 { get; init; }
+    public double? FpsHold { get; init; }
+    /// <summary>A chave das configurações da partida (SessionMeasure.ConfigKey): no servidor, junta as partidas iguais.</summary>
+    public string? CfgKey { get; init; }
 }
 
 /// <summary>
@@ -137,6 +143,10 @@ public static class ErrorReports
                 ["fps_avg"] = s.FpsAvg is { } a ? Math.Round(a, 1) : null,
                 ["fps_low"] = s.FpsLow is { } l ? Math.Round(l, 1) : null,
                 ["fps_fg"] = s.FpsFrameGen is { } g ? Math.Round(g, 1) : null,
+                ["fps_median"] = s.FpsMedian,
+                ["fps_p1"] = s.FpsP1,
+                ["fps_hold"] = s.FpsHold,
+                ["cfg_key"] = s.CfgKey,
                 ["mod_menu"] = s.ModMenu,
                 // o pico de RAM, de memória reservada e de memória de vídeo do jogo, e o mínimo livre no Windows (GB)
                 ["ram_game"] = s.Usage?.RamGb,

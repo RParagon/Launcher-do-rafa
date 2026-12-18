@@ -3317,7 +3317,7 @@ public partial class MainWindow : Window
     /// daquela partida (o percentil 75), não é o jogo de verdade. Sem amostras suficientes: nada. FrameGen: a média do
     /// FPS na tela com a geração de quadros, nas mesmas amostras (só se ela esteve ligada na maior parte delas).
     /// </summary>
-    private static (double? Avg, double? Low, double? FrameGen, int Used) FpsStats(List<(double Fps, double? Draws, double? FrameGen)> samples)
+    private static (double? Avg, double? Low, double? FrameGen, int Used, List<double> Kept) FpsStats(List<(double Fps, double? Draws, double? FrameGen)> samples)
     {
         // impossível jogando esses ports hoje (é menu, pausa ou tela preta)
         var kept = samples.Where(s => s.Fps <= MaxPlausibleFps).ToList();
@@ -3330,10 +3330,10 @@ public partial class MainWindow : Window
             var floor = Math.Max(normal * 0.6, MinWorldDraws);
             kept = kept.Where(s => s.Draws is not { } d || d >= floor).ToList();
         }
-        if (kept.Count < 3) return (null, null, null, kept.Count);
+        if (kept.Count < 3) return (null, null, null, kept.Count, kept.Select(s => s.Fps).ToList());
         var sorted = kept.Select(s => s.Fps).OrderBy(x => x).ToList();
         var fg = kept.Where(s => s.FrameGen is not null).Select(s => s.FrameGen!.Value).ToList();
-        return (kept.Average(s => s.Fps), sorted[(int)(sorted.Count * 0.1)], fg.Count * 2 > kept.Count ? fg.Average() : null, kept.Count);
+        return (kept.Average(s => s.Fps), sorted[(int)(sorted.Count * 0.1)], fg.Count * 2 > kept.Count ? fg.Average() : null, kept.Count, kept.Select(s => s.Fps).ToList());
     }
 
     /// <summary>
@@ -3538,13 +3538,16 @@ public partial class MainWindow : Window
             _settings.Save();
 
             // a partida, para a conta de compatibilidade (funcionou ou não, e o FPS)
-            var (avg, low, fg, used) = FpsStats(samples);
+            var (avg, low, fg, used, keptFps) = FpsStats(samples);
+            var measure = SessionMeasure.Compute(keptFps);
+            var cfgKey = SessionMeasure.ConfigKey(settingsNow);
             var result = !seen ? "nao_abriu" : crash is not null ? "caiu" : "ok";
             var modReport = !withMods ? null
                 : ModMenu.ZroxFamily(_gameModEngine) ? ModMenu.ReportZrox(port, gameDir, modTag, started, _gameModEngine)
                 : ModMenu.Report(gameDir, modTag, started, _gameModEngine);
             _ = ErrorReports.SendSessionAsync(_settings, _cfg, new SessionReport(result, port, version, played.TotalMinutes, avg, low, known?.Code, settingsNow)
-                { Samples = used, ActiveMinutes = used * 4 / 60.0, FpsFrameGen = fg, ModMenu = modReport, Usage = seen ? usage : null });
+                { Samples = used, ActiveMinutes = used * 4 / 60.0, FpsFrameGen = fg, ModMenu = modReport, Usage = seen ? usage : null,
+                  FpsMedian = measure.Median, FpsP1 = measure.P1, FpsHold = measure.Hold, CfgKey = cfgKey });
             var menuInvisible = ModMenu.MenuInvisible(modReport);
 
             ErrorReport? r =
@@ -3556,7 +3559,9 @@ public partial class MainWindow : Window
             {
                 // SUA ÚLTIMA PARTIDA (fica só no PC)
                 RecordSession(new SessionLog { Port = port, Version = version, When = started, Minutes = played.TotalMinutes,
-                                               Avg = avg, Low = low, Result = result, Known = known?.Code });
+                                               Avg = avg, Low = low, Result = result, Known = known?.Code,
+                                               Median = measure.Median, P1 = measure.P1, Hold = measure.Hold, CfgKey = cfgKey,
+                                               RamGb = seen ? usage?.RamGb : null, VramGb = seen ? usage?.VramGb : null });
                 if (r is not null) Report(r with { PortKey = port, Version = version, Known = known?.Code,
                                                    GameSettings = settingsNow, ModMenuOn = withMods, Minutes = played.TotalMinutes });
                 var modTip = r is null ? "" : ExtraModsCrashTip(port);

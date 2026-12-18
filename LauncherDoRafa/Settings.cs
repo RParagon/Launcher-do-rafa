@@ -43,6 +43,18 @@ public sealed class SessionLog
     /// <summary>"ok", "caiu" ou "nao_abriu".</summary>
     public string Result { get; set; } = "ok";
     public string? Known { get; set; }
+    /// <summary>
+    /// A mediana, o 1% das piores leituras e o menor FPS mantido por ~8 s, sem os 2 minutos de aquecimento
+    /// (SessionMeasure); null = partida antiga ou curta demais.
+    /// </summary>
+    public double? Median { get; set; }
+    public double? P1 { get; set; }
+    public double? Hold { get; set; }
+    /// <summary>A chave das configurações da partida (SessionMeasure.ConfigKey); "" = tudo no padrão, null = partida antiga.</summary>
+    public string? CfgKey { get; set; }
+    /// <summary>O pico de RAM e de memória de vídeo do jogo (GB); null = não medido.</summary>
+    public double? RamGb { get; set; }
+    public double? VramGb { get; set; }
 }
 
 /// <summary>Um perfil de mods: quais ficam ligados (os outros instalados ficam desligados, sem remover).</summary>

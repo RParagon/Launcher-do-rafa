@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Media;
 
@@ -204,8 +205,13 @@ public partial class MainWindow
         var last = mine[^1];
         var parts = new List<string> { When(last.When) };
         if (last.Result != "nao_abriu") parts.Add(Duration(last.Minutes));
-        if (last.Avg is { } avg)
-            parts.Add(last.Low is { } low ? F("{0} FPS (mín. {1})", Math.Round(avg), Math.Round(low)) : F("{0} FPS", Math.Round(avg)));
+        if ((last.Median ?? last.Avg) is { } avg)
+        {
+            var fps = last.Low is { } low ? F("{0} FPS (mín. {1})", Math.Round(avg), Math.Round(low)) : F("{0} FPS", Math.Round(avg));
+            // a diferença para a partida anterior igual (mesma versão e mesmas configurações)
+            if (SessionMeasure.VersusPrevious(mine, last) is { } vs) fps += " " + (vs == "=" ? T("(igual à anterior)") : F("({0} vs anterior)", vs));
+            parts.Add(fps);
+        }
         parts.Add(last.Result switch
         {
             "caiu" => T("o jogo caiu"),
@@ -215,7 +221,7 @@ public partial class MainWindow
         LastSessionText.Text = F("Última partida: {0}", string.Join(", ", parts));
         LastSessionText.Foreground = last.Result == "ok" ? new SolidColorBrush(Color.Parse("#D9FFFFFF")) : Yellow;
         ToolTip.SetTip(LastSessionText, LastSessionText.Text + "\n\n" + F("Versão {0}. O FPS é medido com o jogo na frente e você jogando (sem menus e telas de carregamento); o mínimo é a média dos 10% piores momentos. Fica só no seu PC.",
-            last.Version.Length > 0 ? last.Version : "?"));
+            last.Version.Length > 0 ? last.Version : "?") + LastSessionDetails(last));
 
         // comparação com a versão de antes: a média das partidas medidas de cada uma (as 5 últimas)
         LastSessionCompare.IsVisible = false;
@@ -239,6 +245,19 @@ public partial class MainWindow
             LastSessionCompare.IsVisible = true;
         }
         SetLastSessionVisible(true);
+    }
+
+    /// <summary>As contas a mais da partida (mediana, 1% pior, o mínimo mantido, RAM e vídeo), para a dica do card.</summary>
+    private static string LastSessionDetails(SessionLog s)
+    {
+        var lines = new List<string>();
+        if (s.Median is { } m) lines.Add(F("Mediana: {0} FPS", Math.Round(m)));
+        if (s.P1 is { } p) lines.Add(F("1% pior: {0} FPS", Math.Round(p)));
+        if (s.Hold is { } h) lines.Add(F("O menor FPS que durou uns 8 segundos: {0}", Math.Round(h)));
+        static string Gb(double x) => x.ToString("0.0", CultureInfo.InvariantCulture);
+        if (s.RamGb is { } r) lines.Add(s.VramGb is { } v ? F("O jogo usou até {0} GB de RAM e {1} GB de memória de vídeo", Gb(r), Gb(v)) : F("O jogo usou até {0} GB de RAM", Gb(r)));
+        if (s.CfgKey is not null) lines.Add(T("O \"vs anterior\" compara só com a partida anterior da mesma versão e com as mesmas configurações."));
+        return lines.Count == 0 ? "" : "\n\n" + string.Join("\n", lines);
     }
 
     /// <summary>
@@ -288,7 +307,9 @@ public partial class MainWindow
         [
             new() { Port = PortKey, Version = v1, When = now.AddDays(-3), Minutes = 64, Avg = 51, Low = 37, Result = "ok" },
             new() { Port = PortKey, Version = v1, When = now.AddDays(-2), Minutes = 40, Avg = 53, Low = 39, Result = "ok" },
-            new() { Port = PortKey, Version = v2, When = now.AddHours(-2), Minutes = 87, Avg = 58, Low = 41, Result = state == "aftercrash" ? "caiu" : "ok" },
+            new() { Port = PortKey, Version = v2, When = now.AddDays(-1), Minutes = 30, Avg = 54, Low = 39, Median = 55, CfgKey = "a1b2c3d4e5f6", Result = "ok" },
+            new() { Port = PortKey, Version = v2, When = now.AddHours(-2), Minutes = 87, Avg = 58, Low = 41, Result = state == "aftercrash" ? "caiu" : "ok",
+                    Median = 59, P1 = 33, Hold = 44, CfgKey = "a1b2c3d4e5f6", RamGb = 9.4, VramGb = 6.1 },
         ];
         _settings.SetInstalled(@"D:\Jogos\MeuBuild", new InstallRecord { Tag = v2, Previous = v1, When = now.AddHours(-20) }, PortKey);
         ShowLastSession();
