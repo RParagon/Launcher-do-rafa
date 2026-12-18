@@ -553,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
         elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
-                          "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover", "/api/videos/pacote",
+                          "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover", "/api/videos/pacote", "/api/videos/pacote/liberar",
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
                           "/api/reportes/apagar", "/api/reportes/bloquear", "/api/reportes/liberar", "/api/whiplash",
@@ -737,6 +737,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(code, obj)
         elif path == "/api/videos/pacote":
             code, obj = videos.create_pack(q.get("id", [""])[0], q.get("qtd", ["10"])[0], q.get("valor", ["80"])[0], self.client_ip())
+            self.reply(code, obj)
+        elif path == "/api/videos/pacote/liberar":
+            code, obj = videos.grant_pack(q.get("id", [""])[0], q.get("qtd", ["10"])[0], q.get("valor", ["80"])[0])
             self.reply(code, obj)
         elif path == "/api/extras":
             self.reply(200, extras.admin_state())
