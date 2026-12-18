@@ -102,6 +102,51 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Depois de uma partida boa: o AutoTune pede o preset vizinho? Ligado em CONFIGURAR, troca e avisa; desligado,
+    /// sugere com o botão. true = disse alguma coisa (o status já está ocupado).
+    /// </summary>
+    private bool TryAutoTune()
+    {
+        if (Presets.Length < 2 || !IsVisible || _inBackground) return false;
+        if (_settingsCombos.Count == 0) BuildSettingsPanel();
+        var sel = SelectedSettings();
+        int? current = null;
+        for (var i = 0; i < Presets.Length; i++)
+            if (Presets[i].Values.All(p => sel.GetValueOrDefault(p.Key) == p.Value)) { current = i; break; }
+        var mine = _settings.Sessions.Where(s => s.Port == PortKey).ToList();
+        if (AutoTune.Decide(current, Presets.Length, mine) is not { } d) return false;
+        // a mesma sugestão (port, configurações e degrau) uma vez só: sem insistir a cada partida
+        var seenKey = $"autotune|{PortKey}|{mine[^1].CfgKey}|{d.Index}|{d.Move}";
+        if (!_settings.AutoTune || d.Move == AutoTune.Move.Cpu)
+        {
+            if (!_settings.AdviceDismissed.Add(seenKey)) return false;
+            _settings.Save();
+        }
+        if (d.Move == AutoTune.Move.Cpu)
+        {
+            SetStatus(T("Ajuste automático: nas duas últimas partidas o FPS ficou baixo com a placa folgada. Quem segura é o processador; baixar o preset quase não muda nada. Feche o que estiver aberto e diminua a distância de visão e o trânsito, se o port tiver."), Yellow);
+            return true;
+        }
+        var name = T(Presets[d.Index].Name);
+        var why = d.Move == AutoTune.Move.Lighter ? T("o FPS ficou abaixo de 55 nas duas últimas partidas") : T("sobrou FPS nas duas últimas partidas");
+        if (_settings.AutoTune)
+        {
+            ApplyPreset(Presets[d.Index].Values);
+            SetStatus(F("Ajuste automático: {0}, então o preset agora é {1}. Vale no próximo JOGAR (desligue em CONFIGURAR).", why, name), Green);
+        }
+        else
+        {
+            SetStatus(F("Sugestão: {0}. O preset {1} deve ficar melhor.", why, name), Yellow);
+            _autoTuneOffer = d.Index;
+            ShowStatusAction(FixAction.AutoTunePreset, F("USAR O PRESET {0}", name.ToUpper(Tr.Culture)));
+        }
+        return true;
+    }
+
+    /// <summary>O preset que a sugestão do ajuste automático oferece (o botão do status).</summary>
+    private int _autoTuneOffer = -1;
+
     private void ApplyLightPreset()
     {
         if (LightPreset is not { } light) return;

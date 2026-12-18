@@ -3156,6 +3156,12 @@ public static partial class Tr
         ["Pronto: o tempo da placa voltou ao que era. Reinicie o PC para valer."] = "انجام شد: زمان کارت به حالت قبل برگشت. برای اعمال، کامپیوتر را ری‌استارت کنید.",
         ["Sobraram {0} GB. Salve o jogo e feche: o Windows pode travar. Feche o navegador e outros programas."] = "{0} گیگابایت مانده. بازی را سیو کنید و ببندید: ممکن است ویندوز هنگ کند. مرورگر و برنامه‌های دیگر را ببندید.",
         ["Tempo da placa (TDR): 10 segundos"] = "زمان کارت (TDR): ۱۰ ثانیه",
+        ["Ajustar o preset sozinho entre partidas (pelo FPS medido; não mexe no que você mudou à mão)"] = "تنظیم خودکار پریست بین بازی‌ها (بر اساس FPS اندازه‌گیری‌شده؛ به چیزی که دستی تغییر دادید دست نمی‌زند)",
+        ["Ajuste automático: nas duas últimas partidas o FPS ficou baixo com a placa folgada. Quem segura é o processador; baixar o preset quase não muda nada. Feche o que estiver aberto e diminua a distância de visão e o trânsito, se o port tiver."] = "تنظیم خودکار: در دو بازی آخر FPS پایین بود ولی کارت گرافیک بیکار بود. پردازنده محدودکننده است؛ پایین آوردن پریست تقریباً اثری ندارد. برنامه‌های باز را ببندید و فاصله دید و ترافیک را اگر پورت دارد کم کنید.",
+        ["Ajuste automático: {0}, então o preset agora é {1}. Vale no próximo JOGAR (desligue em CONFIGURAR)."] = "تنظیم خودکار: {0}، پس پریست حالا {1} است. از اجرای بعدی اعمال می‌شود (در تنظیمات خاموشش کنید).",
+        ["Sugestão: {0}. O preset {1} deve ficar melhor."] = "پیشنهاد: {0}. پریست {1} احتمالاً بهتر است.",
+        ["o FPS ficou abaixo de 55 nas duas últimas partidas"] = "FPS در دو بازی آخر زیر ۵۵ بود",
+        ["sobrou FPS nas duas últimas partidas"] = "در دو بازی آخر FPS اضافه بود",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",

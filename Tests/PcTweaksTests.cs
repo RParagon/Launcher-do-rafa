@@ -323,3 +323,25 @@ static class GameGuardTests
         check(Tdr.Raised(10) && Tdr.Raised(60) && !Tdr.Raised(2) && !Tdr.Raised(null), "tdr: já está alto");
     }
 }
+
+static class AutoTuneTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(AutoTune.Want(45, 35, 97) == AutoTune.Move.Lighter, "ajuste: FPS baixo e placa cheia desce");
+        check(AutoTune.Want(45, 35, 50) == AutoTune.Move.Cpu, "ajuste: FPS baixo e placa folgada é o processador");
+        check(AutoTune.Want(45, 35, 72) == AutoTune.Move.None, "ajuste: no meio, não mexe");
+        check(AutoTune.Want(95, 70, 60) == AutoTune.Move.Heavier, "ajuste: sobrando FPS sobe");
+        check(AutoTune.Want(95, 30, 60) == AutoTune.Move.None, "ajuste: sobrando FPS mas com engasgo, não sobe");
+        var t = new DateTime(2026, 12, 1);
+        SessionLog S(int d, double med, double gpu, string cfg = "k", double min = 30) => new() { Port = "x", When = t.AddDays(d), Minutes = min, Median = med, P1 = med * 0.8, GpuBusy = gpu, CfgKey = cfg, Result = "ok" };
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95), S(1, 44, 96)]) == (2, AutoTune.Move.Lighter), "ajuste: duas partidas pedindo, desce um degrau");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95)]) is null, "ajuste: uma partida só não basta");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95, "a"), S(1, 44, 96, "b")]) is null, "ajuste: configurações diferentes não contam juntas");
+        check(AutoTune.Decide(null, 3, [S(0, 45, 95), S(1, 44, 96)]) is null, "ajuste: personalizado não mexe");
+        check(AutoTune.Decide(2, 3, [S(0, 45, 95), S(1, 44, 96)]) is null, "ajuste: já no mais leve");
+        check(AutoTune.Decide(1, 3, [S(0, 95, 60), S(1, 99, 55)]) == (0, AutoTune.Move.Heavier), "ajuste: sobe um degrau");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 50), S(1, 44, 55)])?.Move == AutoTune.Move.Cpu, "ajuste: processador, só avisa");
+        check(AutoTune.Decide(1, 3, [S(0, 45, 95), S(1, 44, 96, min: 4)]) is null, "ajuste: partida curta não conta");
+    }
+}

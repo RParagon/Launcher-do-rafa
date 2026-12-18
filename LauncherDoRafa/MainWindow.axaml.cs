@@ -3605,6 +3605,8 @@ public partial class MainWindow : Window
                 // o mod menu ligou (os atalhos F5 a F9 funcionam), mas o menu não apareceu na tela: diz o porquê e o que fazer
                 else if (menuInvisible && r is null)
                     SetStatus(T("Mod menu: ele ligou (F5 a F9 funcionam), mas o menu do F4 não conseguiu aparecer na tela. Desligue a geração de quadros e os overlays (MSI Afterburner / RivaTuner, Discord, Steam, GeForce) e jogue de novo."), Yellow);
+                // ajuste automático entre partidas (AutoTune): troca ou sugere o preset vizinho
+                else if (r is null && port == PortKey && TryAutoTune()) { }
                 // partida boa: o que limitou o FPS, com o que fazer (só com a janela aberta: não vira aviso guardado)
                 else if (limit is not null && r is null && port == PortKey && IsVisible && !_inBackground && played >= TimeSpan.FromMinutes(5))
                 {
@@ -6138,6 +6140,16 @@ public partial class MainWindow : Window
         box.Children.Add(grid);
         box.Children.Add(_presetNote);
         if (Presets.Length >= 3) box.Children.Add(_presetAll);
+        if (Presets.Length >= 2)
+        {
+            var auto = new CheckBox
+            {
+                Content = new TextBlock { Text = T("Ajustar o preset sozinho entre partidas (pelo FPS medido; não mexe no que você mudou à mão)"), FontSize = 10.5, TextWrapping = TextWrapping.Wrap },
+                IsChecked = _settings.AutoTune, Margin = new Thickness(0, 2, 0, 0), Foreground = new SolidColorBrush(Color.Parse("#B3FFFFFF")),
+            };
+            auto.IsCheckedChanged += (_, _) => { _settings.AutoTune = auto.IsChecked == true; _settings.Save(); };
+            box.Children.Add(auto);
+        }
         return new Border { Child = box, Margin = new Thickness(0, 0, 0, 6) };
     }
 

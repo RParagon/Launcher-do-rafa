@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador."] =
+            ("Automatic preset adjustment: after two sessions with low (or spare) FPS, the launcher suggests the next preset, or switches on its own if you turn it on in CONFIGURE. It doesn't touch what you changed by hand and tells you when the processor is the limit.",
+             "Ajuste automático del preset: después de dos partidas con FPS bajo (o sobrante), el launcher sugiere el preset vecino, o cambia solo si lo activas en CONFIGURAR. No toca lo que cambiaste a mano y avisa cuando el límite es el procesador.",
+             "Автонастройка пресета: после двух игр с низким (или избыточным) FPS лаунчер предложит соседний пресет или переключит сам, если включить это в НАСТРОЙКАХ. Не трогает изменённое вручную и предупреждает, когда упирается в процессор."),
         ["Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher."] =
             ("In-game guardian: warns over the game when the PC is running out of memory or the game stops responding, with CLOSE THE GAME in the launcher.",
              "Guardián durante el juego: avisa encima del juego cuando la memoria del PC se está acabando o cuando el juego deja de responder, con CERRAR EL JUEGO en el launcher.",
@@ -222,6 +226,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador."] = "تنظیم خودکار پریست: بعد از دو بازی با FPS پایین (یا اضافه)، لانچر پریست کناری را پیشنهاد می‌دهد یا اگر در تنظیمات روشن کنید خودش عوض می‌کند. به تغییرات دستی دست نمی‌زند و وقتی محدودیت از پردازنده است خبر می‌دهد.",
         ["Guardião durante o jogo: avisa por cima do jogo quando a memória do PC está acabando ou quando o jogo para de responder, com FECHAR O JOGO no launcher."] = "نگهبان حین بازی: وقتی حافظه کامپیوتر تمام می‌شود یا بازی پاسخ نمی‌دهد، روی بازی هشدار می‌دهد و در لانچر دکمه بستن بازی هست.",
         ["Depois de uma queda \"device removed\", o launcher oferece dar mais tempo para a placa (TDR de 10 segundos), com DESFAZER em SEU PC ESTÁ PRONTO?."] = "بعد از کرش \"device removed\"، لانچر پیشنهاد می‌دهد به کارت زمان بیشتری بدهد (TDR ده ثانیه‌ای)، با برگرداندن در «کامپیوتر شما آماده است؟».",
         ["Ports da família larp aproveitam os shaders que outro port da família (ou o launcher ItsNotPasttelito) já montou no PC: a primeira partida não monta tudo de novo."] = "پورت‌های خانواده larp از شیدرهایی که پورت دیگری از این خانواده (یا لانچر ItsNotPasttelito) روی کامپیوتر ساخته استفاده می‌کنند: بازی اول همه چیز را دوباره نمی‌سازد.",

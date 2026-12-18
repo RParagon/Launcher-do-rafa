@@ -610,6 +610,13 @@ public partial class MainWindow
                 else SetStatus(T("Não mudou nada (a permissão de administrador foi recusada)."), Yellow);
                 break;
             }
+            case FixAction.AutoTunePreset:
+                if (_autoTuneOffer >= 0 && _autoTuneOffer < Presets.Length)
+                {
+                    ApplyPreset(Presets[_autoTuneOffer].Values);
+                    SetStatus(F("✓ Preset {0} aplicado. Vale no próximo JOGAR (dá para mudar em CONFIGURAR).", T(Presets[_autoTuneOffer].Name)), Green);
+                }
+                break;
             case FixAction.CloseGame:
                 foreach (var id in GamePids().ToList())
                 {
