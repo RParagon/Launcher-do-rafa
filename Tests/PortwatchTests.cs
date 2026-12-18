@@ -241,6 +241,37 @@ static class PortwatchTests
               && M("safe-exit").On(Larp.Key) && !M("safe-exit").On(Darner.Key) && M("vice-unbound").On(Darner.Key), "ViceHook mods: where Kerosene goes, and never a .asi on a DLL-only port");
         check(M("native-els").Conflicts.Contains("lightbar") && M("lightbar").Conflicts.Contains("native-els"), "The two emergency-light mods exclude each other, both ways");
 
+        // a segunda leva de 18/12/2026
+        ExtraMods.Install(M("taxi"), Larp.Key, f, Zip(Path.Combine(game, "t1.zip"), ("taxi-leonida-service.luau", "t"), (".data/taxi-leonida-service.json", "{}"), ("taxi_us/a.opus", "o"), ("taxi_fonts/n.ttf", "f"), ("README.md", "x")), "v1.7.2");
+        check(File.Exists(At("bin/scripts/taxi-leonida-service.luau")) && File.Exists(At("bin/scripts/taxi_us/a.opus")) && File.Exists(At("bin/scripts/taxi_fonts/n.ttf")) && !File.Exists(At("bin/scripts/README.md")),
+            "Taxi Leonida: a zip with the files loose goes into VISE's scripts");
+        Put(f.Root, "bin/scripts/.data/taxi-leonida-service.json", "meus ajustes");
+        ExtraMods.Install(M("taxi"), Larp.Key, f, Zip(Path.Combine(game, "t2.zip"), ("Taxi-Leonida-v1.7.3/scripts/taxi-leonida-service.luau", "t2"), ("Taxi-Leonida-v1.7.3/scripts/.data/taxi-leonida-service.json", "{}"),
+            ("Taxi-Leonida-v1.7.3/scripts/taxi_us/a.opus", "o")), "v1.7.3");
+        check(File.ReadAllText(At("bin/scripts/taxi-leonida-service.luau")) == "t2" && File.ReadAllText(At("bin/scripts/.data/taxi-leonida-service.json")) == "meus ajustes",
+            "Taxi Leonida: the other zip layout works too, and the person's settings survive the update");
+        ExtraMods.Remove(M("taxi"), f);
+        Directory.Delete(At("bin/scripts/.data"), true);
+        ExtraMods.Install(M("street-scene"), Larp.Key, f, Zip(Path.Combine(game, "ss.zip"), ("scripts/street_scene.luau", "s"), ("scripts/street_scene_settings.luau", "s"), ("scripts/street_race/a.wav", "w"), ("LICENSE", "x")), "v1.3.0");
+        ExtraMods.Install(M("completionist"), Larp.Key, f, Zip(Path.Combine(game, "c.zip"), ("scripts/completionist.luau", "c"), ("scripts/lib/completionist_data.luau", "d"), ("README.md", "x"), ("CREDITS.md", "x")), "v1.3.0");
+        ExtraMods.Install(M("no-honor"), Larp.Key, f, Zip(Path.Combine(game, "nh.zip"), ("mods.json", "{}"), ("README.md", "x"), ("scripts/no_honor.luau", "n"), ("LICENSE", "x"), ("install-linux.sh", "x")), "v1.1.0");
+        var la = Path.Combine(game, "show-me-the-logos.asi"); File.WriteAllText(la, "l");
+        ExtraMods.Install(M("district-logos"), Larp.Key, f, la, "1.0.0");
+        check(File.Exists(At("bin/scripts/street_race/a.wav")) && File.Exists(At("bin/scripts/lib/completionist_data.luau")) && File.Exists(At("bin/scripts/no_honor.luau"))
+              && File.Exists(At("bin/plugins/show-me-the-logos.asi")) && !Tree().Any(p => p.EndsWith("mods.json") && !p.EndsWith("ldr-mods.json") || p.EndsWith(".sh") || p.EndsWith("CREDITS.md")),
+            "Street Scene, CompletionistVI, No Honor and the district logos: only the scripts and the plugin");
+        // conquistas: as três não ficam juntas; as duas de visual de console usam o mesmo Achievements.dll
+        var ach = Path.Combine(game, "Achievements.dll"); File.WriteAllText(ach, "a");
+        ExtraMods.Install(M("sumonoir"), Larp.Key, f, ach, "v3.2.0");
+        Throws(() => ExtraMods.Install(M("meritline"), Larp.Key, f, ach, "v1.7.0"), check, "Only one achievements mod at a time");
+        Throws(() => ExtraMods.Install(M("local-achievements"), Larp.Key, f, Zip(Path.Combine(game, "la.zip"), ("mods/local_achievements.dll", "x")), "v1"), check, "...the one already in the list included");
+        ExtraMods.Remove(M("sumonoir"), f);
+        // os que mexem no programa do VODKA só aparecem no VODKA
+        check(M("quicksave").On(Larp.VodkaKey) && !M("quicksave").On(Larp.Key) && !M("quicksave").On(Larp.VodkaRdnaKey) && !M("quicksave").On(Darner.Key)
+              && M("wheel").On(Larp.VodkaKey) && !M("wheel").On(Larp.AmdKey), "Rotating Quicksave and the wheel mod are VODKA only");
+        check(M("heavy-weight").On(Larp.Key) && M("heavy-weight").On(Darner.Key) && !M("heavy-weight").On(Larp.VodkaKey) && M("meritline").On(Larp.VodkaKey) && !M("meritline").On(Darner.Key),
+            "Heavy Weight goes where Kerosene goes; Meritline on the larp family");
+
         // importar: um zip com a pasta de fora, e um .asi solto
         var iz = Zip(Path.Combine(game, "Meu Mod 1.0.zip"), ("MeuMod/README.md", "x"), ("MeuMod/Install.cmd", "x"), ("MeuMod/tool.exe", "x"), ("MeuMod/source/a.cpp", "x"),
             ("MeuMod/plugins/meu.asi", "p"), ("MeuMod/mods/outro.dll", "o"), ("MeuMod/meu.ini", "i"), ("MeuMod/extra.luau", "l"));
