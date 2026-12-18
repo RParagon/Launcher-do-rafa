@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela.
 - Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado.
 - O aviso "O JOGO FECHOU" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher.
 - Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca).

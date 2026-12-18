@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela."] =
+            ("Ctrl+K: type the name of a port or screen and the launcher goes straight to it.",
+             "Ctrl+K: escribe el nombre de un port o de una pantalla y el launcher va directo a ella.",
+             "Ctrl+K: введите название порта или экрана, и лаунчер сразу откроет его."),
         ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] =
             ("After installing or updating a port, the launcher scans it with Windows Defender and tells you the result.",
              "Después de instalar o actualizar un port, el launcher lo revisa con Windows Defender y avisa el resultado.",
@@ -186,6 +190,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Ctrl+K: digite o nome de um port ou de uma tela e o launcher vai direto para ela."] = "Ctrl+K: نام یک پورت یا صفحه را بنویسید و لانچر مستقیم به آن می‌رود.",
         ["Depois de instalar ou atualizar um port, o launcher passa o Windows Defender nele e avisa o resultado."] = "پس از نصب یا به‌روزرسانی یک پورت، لانچر آن را با Windows Defender بررسی می‌کند و نتیجه را می‌گوید.",
         ["O aviso \"O JOGO FECHOU\" aprende causas novas de queda direto do servidor, sem precisar atualizar o launcher."] = "هشدار \"بازی بسته شد\" دلایل تازه بسته شدن را مستقیم از سرور یاد می‌گیرد، بدون نیاز به به‌روزرسانی لانچر.",
         ["Notebook com duas placas de vídeo: o launcher faz o jogo usar a placa dedicada (e não a integrada, bem mais fraca)."] = "لپ‌تاپ با دو کارت گرافیک: لانچر کاری می‌کند که بازی از کارت مجزا استفاده کند (نه کارت داخلی که خیلی ضعیف‌تر است).",

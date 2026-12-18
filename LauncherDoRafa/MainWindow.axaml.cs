@@ -469,6 +469,7 @@ public partial class MainWindow : Window
         SensitivitySlider.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) OnSensitivityChanged(); };
         // Capturando uma tecla: pega antes de qualquer outra coisa (Esc, F1, Tab, Enter...).
         AddHandler(KeyDownEvent, OnCaptureKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        InitQuickFind(); // Ctrl+K: achar qualquer port ou tela
         AddHandler(PointerPressedEvent, OnCapturePointer, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerWheelChangedEvent, OnCaptureWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
@@ -10001,6 +10002,17 @@ public partial class MainWindow : Window
                     menu.VerticalAlignment = VerticalAlignment.Top;
                     menu.Margin = new Thickness(430, 150, 0, 0);
                     ((Grid)((Border)Content!).Child!).Children.Add(menu);
+                }
+                break;
+            case "ctrlk": // o Ctrl+K com "vod" digitado
+                ShowLibrary();
+                DemoLibrary(true);
+                {
+                    var (panel, _) = QuickFindPanel(new Flyout(), "vod");
+                    panel.HorizontalAlignment = HorizontalAlignment.Center;
+                    panel.VerticalAlignment = VerticalAlignment.Top;
+                    panel.Margin = new Thickness(0, 120, 0, 0);
+                    ((Grid)((Border)Content!).Child!).Children.Add(panel);
                 }
                 break;
             case "cardmenuapagar" or "recomecar" or "apagadook" or "apagadosobrou" or "portparado":

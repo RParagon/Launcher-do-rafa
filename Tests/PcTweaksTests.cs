@@ -201,3 +201,19 @@ static class DefenderScanTests
         check(DefenderScan.TargetOf(game, "") is null, "defender: sem exe, nada");
     }
 }
+
+/// <summary>Ctrl+K (MainWindow.QuickFind): busca sem acento, com todas as palavras, quem começa pelo nome primeiro.</summary>
+static class QuickFindTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(MainWindow.FoldText("Configurações DO Port") == "configuracoes do port", "ctrl+k: sem acento e minúsculo");
+        var items = new[] { ("VODKA RDNA", "port amd"), ("VODKA", "port nvidia"), ("Histórico de partidas", "tela fps"), ("Sherex AMD", "port vodka fork") };
+        var r = MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vod");
+        check(r.Count == 3 && r[0].Item1.StartsWith("VODKA") && r[2].Item1 == "Sherex AMD", "ctrl+k: os que começam pelo nome antes dos que só têm a palavra");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "vodka amd").Select(i => i.Item1).SequenceEqual(new[] { "VODKA RDNA", "Sherex AMD" }), "ctrl+k: todas as palavras");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "historico").Single().Item1 == "Histórico de partidas", "ctrl+k: acha sem o acento");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "  ").Count == 4, "ctrl+k: vazio mostra os primeiros");
+        check(MainWindow.QuickFilter(items, i => i.Item1, i => i.Item2, "zzz").Count == 0, "ctrl+k: nada");
+    }
+}
