@@ -53,7 +53,7 @@ public static class TrueKeys
          // 13/12: os que chegaram depois do truekeys e ficaram sem (a tela TECLAS deles abria vazia). O Sherex é o motor do
          // VODKA; o Gellhorn, o larp AMD com um patch; o Clancy, o larp do iceboerg renomeado: as mesmas variáveis deles.
          // O 4 Players Co-op fica de fora: o truekeys ignora o controle, e o co-op precisa de um controle por jogador.
-         Larp.SherexKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.ClancyKey,
+         Larp.SherexKey, Larp.RadeonCityKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey, Larp.GellhornKey, Larp.ClancyKey,
          // o Yotikz (15/12): mapeia as DLLs da pasta do jogo e roda o DllMain delas (yotikz-loader load_title_dlls e o
          // LateDlls do apps/yotikz/src/run.rs), não troca as teclas na tela, e o mouse o truekeys lê na thread dele
          // (RIDEV_INPUTSINK, camera.rs do truekeys): o Yotikz só registra o mouse com o teclado e mouse dele ligado

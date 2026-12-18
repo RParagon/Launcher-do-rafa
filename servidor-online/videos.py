@@ -60,7 +60,7 @@ DESCRIPTION = "Video do port - Launcher do Rafa"
 PACK_DESCRIPTION = "Video do port - pacote de envios - Launcher do Rafa"  # começa como o do vídeo: entra nos recebimentos
 PACK_MAX = 50                # envios num pacote
 PACK_WAIT_HOURS = 24         # um Pix de pacote que não caiu nesse tempo deixa de ser conferido (o Pix expira em 30 min)
-PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq"}
+PORTS = {"nvidia", "amd", "sixmoon", "donnie", "donnieamd", "darner", "coolfox", "foxhound", "vamd", "mandy", "jaxenv", "scarlett", "revictory", "oldwolf", "belobug", "revive", "larp", "larpamd", "larpice", "larpdilih", "vodka", "clancy", "gellhorn", "sherex", "whiskey", "vodkardna", "kovak", "coop4", "sixmoon3", "donniealpha", "donniealphaamd", "bogdy", "sandbar", "minivi", "turing", "leila", "whipamd", "whipnv", "xmem", "larpxmem", "yotikz", "palmline", "larpmb", "kelvaroq", "radeoncity"}
 DIR = os.path.join(relatorios.DATA_DIR, "videos")
 UPLOADS_PER_IP_HOUR = 3
 

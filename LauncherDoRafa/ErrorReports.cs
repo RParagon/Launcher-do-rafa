@@ -689,6 +689,15 @@ public static class ErrorReports
         // o Darner escreve linhas normais assim no pré-compilar ("a wave reduction in a mesh shader", que é um shader
         // que ele não traduz, e até "host mesh shader support mesh=true"), e quem tinha uma RTX 5050 lia "Sua placa não
         // tem mesh shaders" (Discord, 04/12).
+        // report #246 (RX 5600, sem mesh shaders): sem placa que sirva, o port abriu no desenhista de software do Windows
+        // ("host GPU: Microsoft Basic Render Driver ... vram_mb=0") e caiu nele (d3d10warp.dll) montando os shaders
+        if (t.Contains("host gpu: microsoft basic render driver") || t.Contains("at d3d10warp.dll+"))
+        {
+            if (GpuMeshChecked == "1")
+                return new KnownProblem("placa_software", Tr.T("O port não conseguiu usar a sua placa de vídeo e abriu no desenhista de software do Windows (Microsoft Basic Render Driver), que não roda o jogo. Reinstale o driver da placa (o mais novo do site da NVIDIA ou da AMD) e reinicie o PC."));
+            return new KnownProblem("placa_software", Tr.T("O port não achou na sua placa o que ele precisa (os mesh shaders do DirectX 12) e abriu no desenhista de software do Windows, que não roda o jogo. Isso acontece nas GeForce GTX 10 ou mais antigas e nas Radeon RX 5000 ou mais antigas: o Old Wolf foi feito para essas placas. Numa placa mais nova, reinstale o driver dela."),
+                FixAction.ChangePort, Tr.T("TROCAR PARA O OLD WOLF")) { PortTarget = OldWolf.Key };
+        }
         if (t.Contains("no d3d12 mesh shaders") || t.Contains("no mesh shaders") || t.Contains("no device with mesh shaders")
             || t.Contains("mesh shaders are not supported") || t.Contains("mesh shaders not supported") || t.Contains("mesh shader tier: not supported")
             || t.Contains("no shader model 6.6") || t.Contains("no sm 6.6") || t.Contains("shader model 6.6 is not supported")
@@ -851,6 +860,9 @@ public static class ErrorReports
             // "first-chance exception": o programa trata e segue (o foxhound escreve; o ScriptHook VI do mod menu gera
             // de propósito ao ler memória protegida). Não é queda: contado assim, o foxhound aparecia com 15% de quedas.
             if (low.Contains("first-chance") || low.Contains("first chance")) continue;
+            // report #243: o pânico ao compilar um pipeline o larp segura ("compilation panicked, marking this pipeline
+            // failed", logo depois) e o jogo segue: não é a queda
+            if (low.Contains("panicked at") && lines.Skip(i + 1).Take(6).Any(l => l.Contains("marking this pipeline failed", StringComparison.OrdinalIgnoreCase))) continue;
             if (marks.Any(low.Contains)) return lines[i].Trim();
         }
         return null;

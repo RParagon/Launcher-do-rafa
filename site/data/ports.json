@@ -282,6 +282,23 @@
   "group": "main"
  },
  {
+  "key": "radeoncity",
+  "name": "Radeon City",
+  "by": "Motatech2009",
+  "url": "https://github.com/Motatech2009/RadeonCity",
+  "vendor": "amd",
+  "tags": [
+   "AMD Radeon",
+   "RX 7600",
+   "FSR",
+   "30 FPS"
+  ],
+  "desc": "O Sherex AMD 2.4.28 com o motor do Motatech2009 e perfis medidos numa Radeon RX 7600 de 8 GB para segurar 30 fps na cidade: detalhe, pedestres e tráfego a 75%, FSR 3 ou 4 e prioridade às texturas perto da câmera. Para Radeon RX 6000 ou mais nova; as versões ainda são de teste.",
+  "color": "#E8432E",
+  "status": "novo",
+  "group": "main"
+ },
+ {
   "key": "revive",
   "pw": "VictoryX-dev/Revive",
   "name": "ReVIve",

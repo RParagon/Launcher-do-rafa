@@ -80,6 +80,15 @@ public sealed class LarpPort
     /// </summary>
     public bool Sherex { get; init; }
     /// <summary>
+    /// O Radeon City (github.com/Motatech2009/RadeonCity, o motor GPL-3.0): o Sherex AMD 2.4.28 com o motor dele
+    /// (vodka-radeoncity-&lt;versão&gt;.exe, feito sobre o vodka.exe do Sherex) e perfis medidos numa RX 7600 de 8 GB para 30
+    /// fps. O launcher deles copia o motor para a pasta do Sherex 2.4.28 e abre como o Sherex, com mais LARP_* (as
+    /// LARP_RC_* do motor, a cidade a 75%, o FSR do perfil). O backup-radeoncity.yml junta o Sherex 2.4.28 guardado aqui
+    /// com o motor da release deles (conferido pelo RUNTIME\SHA256.txt) e põe o motor no lugar do vodka.exe. Também é
+    /// Sherex (as mesmas LARP_* de base, o mesmo F10); o que muda está em <see cref="Larp.RadeonCityEnv"/>.
+    /// </summary>
+    public bool RadeonCity { get; init; }
+    /// <summary>
     /// O Port Gellhorn (github.com/luannzin/port-gellhorn, GPL-3.0): o larp AMD v1.2.3-amd.2 com o larp-rx7600.patch dele,
     /// feito e medido num PC fraco (RX 7600 de 8 GB, Xeon antigo, 16 GB). O pacote do motor (engine-v&lt;versão&gt;) é
     /// o larp.exe na raiz com fsr\, shader-replace\ e presets\larp-rx7600.txt; o D3D12 o launcher deles baixa da
@@ -193,10 +202,10 @@ public sealed class LarpPort
         return string.Equals(Path.GetFileName(bin), "bin", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(bin)! : bin;
     }
 
-    public VictoryOption[] Options => Kelvaroq ? Larp.KelvaroqOptions : MoreBetter ? Larp.MoreBetterOptions : Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
+    public VictoryOption[] Options => Kelvaroq ? Larp.KelvaroqOptions : MoreBetter ? Larp.MoreBetterOptions : Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : RadeonCity ? Larp.RadeonCityOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Kelvaroq ? s.KelvaroqOptions : MoreBetter ? s.LarpMbOptions : Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Kelvaroq ? s.KelvaroqOptions : MoreBetter ? s.LarpMbOptions : Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : RadeonCity ? s.RadeonCityOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -302,11 +311,14 @@ public sealed class LarpPort
             psi.Environment["LARP_DISPLAY_SIZE"] = "host";
         }
         if (Sherex) SherexEnvironment(psi, exe, game);
+        if (RadeonCity)
+            foreach (var (name, value) in Larp.RadeonCityEnv(V("LP_RCPROFILE"), GpuInfo.VideoMemory, Environment.ProcessorCount, GellhornThisCard(GpuInfo.Current, "")))
+                psi.Environment[name] = value;
         if (Gellhorn) GellhornEnvironment(psi, exe, game, o);
         if (MoreBetter) MoreBetterEnvironment(psi, bin);
         if (Ice) IceEnvironment(psi, o);
         // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
-        else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : "60";
+        else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : RadeonCity && V("LP_FPS") == "" ? "30" : "60"; // o Radeon City busca 30 (o launcher deles)
         // o Clancy (e o Gellhorn, só de AMD) só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
         // (o Palmline também: sem as variáveis ele procura a dlss\ e a fsr\ ao lado do palmline.exe, e o zip deles pode não trazer)
         if (!(Clancy || Gellhorn || VodkaRdna || Palmline) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
@@ -378,10 +390,17 @@ public sealed class LarpPort
         // Alpha vale o mesmo: no painel, quem joga o larp com 1500 MB cai em 21% das partidas, contra 12% com a do jogo
         // o Sherex abre sempre com 2500 MB (o .cmd deles), a não ser que a pessoa escolha outro; o Gellhorn, com a linha
         // "--stream-budget" do preset, que é só da RX 7600 (GellhornThisCard)
-        if ((V("LP_BUDGET") is { Length: > 0 } chosen ? chosen : Sherex ? "2500" : Gellhorn ? GellhornBudget(exe, o) : "") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
+        // o Radeon City: pela memória da placa, como o launcher deles (2000 MB abaixo de 7 GB, 2800 abaixo de 10 GB; acima,
+        // a do jogo), e o "--card-budget 6500" nas placas de 8 GB
+        if ((V("LP_BUDGET") is { Length: > 0 } chosen ? chosen : RadeonCity ? Larp.RadeonCityBudget(GpuInfo.VideoMemory) : Sherex ? "2500" : Gellhorn ? GellhornBudget(exe, o) : "") is { Length: > 0 } mb && mb.All(char.IsAsciiDigit) && (!(Clancy || Alpha) || int.Parse(mb) >= 2000))
         {
             psi.ArgumentList.Add("--stream-budget");
             psi.ArgumentList.Add(mb);
+        }
+        if (RadeonCity && Larp.EightGiBClass(GpuInfo.VideoMemory))
+        {
+            psi.ArgumentList.Add("--card-budget");
+            psi.ArgumentList.Add("6500");
         }
         if (!Clancy && !Gellhorn)
         {
@@ -1178,9 +1197,13 @@ public sealed class LarpPort
         psi.Environment.ContainsKey(lp.Var("XESS_FG"))
         || psi.Environment.TryGetValue(lp.Var("FRAME_GENERATION"), out var fg) && fg is not (null or "" or "off" or "0");
 
-    /// <summary>A geração de quadros está ligada no F10 (o settings.ini mais novo diz 2x a 6x)?</summary>
+    /// <summary>
+    /// A geração de quadros está ligada no F10 (o settings.ini mais novo diz 2x a 6x)? O "default" é desligada: o motor
+    /// abre com ela desligada ("frame generation off at the start" no log). Report #239: contado como ligado, o launcher
+    /// dizia que tinha desligado a geração de quadros e escondia o conselho da queda do driver.
+    /// </summary>
     public static bool FrameGenOn(string dataDir) =>
-        GameMenuChoices(dataDir).GetValueOrDefault("LP_GAME_FG", "padrão") is not ("padrão" or "off" or "0");
+        GameMenuChoices(dataDir).GetValueOrDefault("LP_GAME_FG", "padrão") is not ("padrão" or "off" or "0" or "default");
 
     /// <summary>
     /// Placa de até 10 GB: a geração de quadros ocupa 1,5 a 2 GB dela, fixos, sem nada reservado antes (o larp já corta
@@ -1284,6 +1307,8 @@ public static class Larp
     public const string Coop4ExeName = "larp-coop.exe";
     /// <summary>O Sherex AMD (github.com/lyrio4148-code/Sherex-AMD), guardado pelo backup-sherex.yml. O programa é o vodka.exe dele.</summary>
     public const string SherexKey = "sherex";
+    /// <summary>O Radeon City (github.com/Motatech2009/RadeonCity), guardado pelo backup-radeoncity.yml sobre o Sherex AMD 2.4.28.</summary>
+    public const string RadeonCityKey = "radeoncity";
     public const string WhiskeyKey = "whiskey";
     public const string VodkaRdnaKey = "vodkardna";
     /// <summary>O Port Gellhorn (github.com/luannzin/port-gellhorn), guardado pelo backup-gellhorn.yml com o D3D12.</summary>
@@ -1303,6 +1328,7 @@ public static class Larp
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
     public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
+    public static readonly LarpPort RadeonCityPort = new() { Key = RadeonCityKey, Folder = "radeon-city", Name = "Radeon City", Nvidia = false, Sherex = true, RadeonCity = true };
     public static readonly LarpPort WhiskeyPort = new() { Key = WhiskeyKey, Folder = "whiskey", Name = "Whiskey", Nvidia = true, Vodka = true, Whiskey = true };
     public static readonly LarpPort KovakPort = new() { Key = KovakKey, Folder = "kovak", Name = "Project Kovak", Nvidia = true, Vodka = true, Kovak = true };
     public static readonly LarpPort VodkaRdnaPort = new() { Key = VodkaRdnaKey, Folder = "vodka-rdna", Name = "VODKA RDNA", Nvidia = false, Vodka = true };
@@ -1320,10 +1346,10 @@ public static class Larp
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
     public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
-                                             VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, LarpMbPort, KelvaroqPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
+                                             VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, LarpMbPort, KelvaroqPort, RadeonCityPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or LarpMbKey or KelvaroqKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or LarpMbKey or KelvaroqKey or RadeonCityKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -1339,6 +1365,7 @@ public static class Larp
         PalmlineKey => PalmlinePort,
         LarpMbKey => LarpMbPort,
         KelvaroqKey => KelvaroqPort,
+        RadeonCityKey => RadeonCityPort,
         GellhornKey => GellhornPort,
         Coop4Key => Coop4Port,
         Sixmoon3Key => Sixmoon3Port,
@@ -1783,6 +1810,92 @@ public static class Larp
         ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+
+    /// <summary>
+    /// As do Radeon City: as do Sherex (o mesmo motor de base e o mesmo F10), com o perfil dele, o limite de 30 fps e a
+    /// memória para texturas pela placa, como o launcher deles. A versão do FSR começa na do perfil.
+    /// </summary>
+    public static readonly VictoryOption[] RadeonCityOptions = Assemble(
+        [.. SherexOptions,
+         new("LP_RCPROFILE", "Perfil do Radeon City", "Os perfis que o autor mediu numa RX 7600 de 8 GB, os dois com a cidade a 75% (detalhe, pedestres e tráfego), texturas um nível abaixo, sem geração de quadros e com a prioridade às texturas perto da câmera quando sobra memória de vídeo. Meta de 30 FPS: FSR 3 a 58%. Texturas próximas: FSR 4 a 67%, mais nítido e mais pesado. Sem perfil: só o motor dele, com o que estiver no F10. O que você escolher aqui em CONFIGURAR (upscaling, texturas, FSR) ganha do perfil.",
+             [("", "Cidade · Meta de 30 FPS (padrão)"), ("near", "Cidade · Texturas próximas"), ("off", "Sem perfil (o do F10)")]),
+         SherexOptions.First(o => o.Var == "LP_FSRVER") with
+         {
+             Help = "O perfil escolhe: FSR 3 na Meta de 30 FPS e FSR 4 nas Texturas próximas. O FSR 4 é das Radeon RX 7000 e 9000; numa RX 6000 ou mais antiga, use o 3.1.",
+             Values = [("", "A do perfil (padrão)"), ("4", "FSR 4"), ("3.1", "FSR 3.1")],
+         },
+         SherexOptions.First(o => o.Var == "LP_FPS") with
+         {
+             Help = "Quantos quadros por segundo o jogo busca. O Radeon City busca 30, a meta dos perfis dele; com 60 a placa trabalha mais e o fps varia mais.",
+             Values = [("", "30 (padrão do Radeon City)"), ("40", "40"), ("60", "60")],
+         },
+         SherexOptions.First(o => o.Var == "LP_BUDGET") with
+         {
+             Help = "Quanto da memória da placa o jogo usa para texturas e geometria. O Radeon City escolhe pela placa: 2000 MB abaixo de 7 GB, 2800 MB abaixo de 10 GB e a do próprio jogo acima disso. Se a linha VRAM do painel (F9) enche e o jogo trava, baixe.",
+             Values = [("", "Pela placa (padrão do Radeon City)"), ("4000", "4000 MB"), ("3000", "3000 MB"), ("2800", "2800 MB"), ("2500", "2500 MB"), ("2000", "2000 MB"), ("1500", "1500 MB")],
+         }],
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
+        ("QUALIDADE", ["LP_RCPROFILE", "LP_UPSCALER", "LP_FSRVER", "LP_SHARP", "LP_FRAMEGEN", "LP_TEXDETAIL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_FP"]),
+        ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER"])]);
+
+    private const ulong GiB = 1UL << 30;
+
+    /// <summary>A placa de 8 GB (de 7 a 9 GB, como o RadeonHardware.EightGiBClass deles).</summary>
+    public static bool EightGiBClass(ulong vram) => vram >= 7 * GiB && vram < 9 * GiB;
+
+    /// <summary>O "--stream-budget" do launcher do Radeon City: 2000 MB abaixo de 7 GB, 2800 abaixo de 10 GB; acima, o do jogo.</summary>
+    public static string RadeonCityBudget(ulong vram) =>
+        vram == 0 ? "2800" : vram < 7 * GiB ? "2000" : vram < 10 * GiB ? "2800" : "";
+
+    /// <summary>
+    /// As LARP_* que o launcher do Radeon City 0.6.0 põe além das do Sherex (Runtime.cs: Create e ApplySherexOptions),
+    /// para o perfil escolhido ("" = Cidade · Meta de 30 FPS, "near" = Cidade · Texturas próximas, "off" = sem perfil) e
+    /// esta placa: a proteção da memória de vídeo, o detalhe que se ajusta abaixo de 9 GB, as filas do DirectStorage e,
+    /// nos perfis (a cidade a 75% com o FSR, a "cidade densa" deles), o streaming da cidade e as LARP_RC_* do motor. O
+    /// CONFIGURAR vem depois (OpenEnvironment) e ganha destas.
+    /// </summary>
+    public static List<(string Name, string Value)> RadeonCityEnv(string profile, ulong vram, int cores, bool rx7600)
+    {
+        bool small = vram == 0 || vram < 10 * GiB, tiny = vram > 0 && vram < 6 * GiB, low = vram > 0 && vram < 7 * GiB;
+        bool autoProtect = vram < 9 * GiB, dense = profile != "off";
+        var e = new List<(string, string)>();
+        if (dense)
+        {
+            bool near = profile == "near";
+            e.AddRange([("LARP_UPSCALER", "fsr"), ("LARP_UPSCALER_SCALE", near ? "0.6666667" : "0.58"), ("LARP_FSR_VERSION", near ? "4" : "3"),
+                ("LARP_TEXTURE_DETAIL", "1"), ("LARP_DRAW_SCALE", "0.75"), ("LARP_CROWD_DENSITY", "0.75"), ("LARP_TRAFFIC_DENSITY", "0.75"),
+                ("LARP_FRAME_GENERATION", "0"), ("LARP_POOL_LIMIT", "1")]);
+        }
+        else
+        {
+            e.Add(("LARP_FSR_VERSION", tiny ? "3" : "4"));
+            if (autoProtect) e.Add(("LARP_POOL_LIMIT", "1"));
+        }
+        if (autoProtect) e.Add(("LARP_DETAIL_GOVERNOR", "1"));
+        e.Add(("LARP_ALIAS_OVERLAP_LIMIT", small ? "0" : "1"));
+        if (small)
+        {
+            e.Add(("LARP_VRAM_RESERVE_PCT", "85"));
+            e.Add(("LARP_RESIDENCY_ALIAS_POOL", "0"));
+            if (!tiny) e.Add(("LARP_AUTO_TEXTURES", "0"));
+        }
+        e.Add(("LARP_KEPT_MIPS_MB", low ? "128" : "256"));
+        e.Add(("LARP_DSTORAGE_WORKERS", Math.Max(2, Math.Min(8, cores / 2)).ToString(CultureInfo.InvariantCulture)));
+        e.Add(("LARP_DSTORAGE_RAM_MB", "0"));
+        e.Add(("LARP_SUBRENDER_WORKERS", dense && EightGiBClass(vram) && cores <= 12 ? "6" : "8"));
+        e.Add(("LARP_RC_SESSION_METRICS", "1"));
+        e.Add(("LARP_RC_FAST_START", "1"));
+        if (dense)
+        {
+            e.Add(("LARP_RC_NEAR_TEXTURES", "1"));
+            e.Add(("LARP_RC_CITY_STREAMING", "1"));
+            e.Add(("LARP_RC_DENSE_DETAIL", "1"));
+            if (rx7600 && EightGiBClass(vram)) e.Add(("LARP_RC_RDNA3", "0")); // o "caminho AMD padrão" dos perfis, só na RX 7600
+        }
+        return e;
+    }
 
     /// <summary>
     /// As do VODKA RDNA: as de abertura do VODKA e as linhas do F10 com variável, só com FSR (sem DLSS nem Reflex, que são

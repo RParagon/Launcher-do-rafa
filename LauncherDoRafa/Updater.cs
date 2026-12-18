@@ -821,6 +821,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Kelvaroq(Config c) =>
         new(c.KelvaroqOwner, c.KelvaroqRepo, c.KelvaroqAssetName, LauncherDoRafa.Larp.KelvaroqExeName, c.KelvaroqMirrorTagPrefix, LauncherDoRafa.Larp.KelvaroqPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Radeon City fica em &lt;pasta do jogo&gt;\radeon-city (o Sherex AMD 2.4.28 com o motor deles no lugar do vodka.exe).</summary>
+    public static PortSource RadeonCity(Config c) =>
+        new(c.RadeonCityOwner, c.RadeonCityRepo, c.RadeonCityAssetName, LauncherDoRafa.Larp.VodkaExeName, c.RadeonCityMirrorTagPrefix, LauncherDoRafa.Larp.RadeonCityPort.Folder) { MirrorOnly = true };
+
     /// <summary>O Project Kovak fica em &lt;pasta do jogo&gt;\kovak (o zip traz o kovak.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
     public static PortSource Kovak(Config c) =>
         new(c.KovakOwner, c.KovakRepo, c.KovakAssetName, LauncherDoRafa.Larp.KovakExeName, c.KovakMirrorTagPrefix, LauncherDoRafa.Larp.KovakPort.Folder) { MirrorOnly = true };

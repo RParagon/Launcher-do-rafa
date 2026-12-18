@@ -64,7 +64,9 @@ public partial class MainWindow
                     ? F("Teclado e mouse pelo truekeys: no F10 do {0}, as teclas dele aparecem \"(off)\", e é assim mesmo.", PortName(PortKey))
                     : null;
             }
-            if (SameFolder(_settings.TrueKeysGame, game)) await Task.Run(() => TrueKeys.Restore(game));
+            // report #241: o truekeys ainda na pasta (de uma partida com outra pasta guardada, ou de uma vez que não voltou):
+            // com o modo próprio do motor ou um controle, a DLL do jogo volta também (o Restore só troca a do truekeys)
+            if (SameFolder(_settings.TrueKeysGame, game) || TrueKeys.InGame(game)) await Task.Run(() => TrueKeys.Restore(game));
             if (own) return F("Teclado e mouse do próprio {0} (CONFIGURAR > CONTROLES): o truekeys ficou de fora, e as teclas mudam no F10 > Controles.", PortName(PortKey));
             return pad ? T("Controle conectado: o truekeys ficou de fora desta vez.") : null;
         }

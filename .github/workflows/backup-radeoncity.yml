@@ -1,0 +1,174 @@
+# Backup do Radeon City (github.com/Motatech2009/RadeonCity, do Motatech2009): o motor dele é o vodka.exe do Sherex AMD
+# 2.4.28 com um patch próprio (vodka-radeoncity-<versão>.exe, GPL-3.0) e perfis medidos numa Radeon RX 7600 de 8 GB.
+# O launcher deles pede a pasta de um Sherex AMD 2.4.28 já extraído e copia o motor para lá. Este workflow faz o
+# mesmo uma vez só e guarda o resultado pronto:
+#   release v0.6.0 deles (RadeonCity_0.6.0_RX7600.zip)  ->  release "radeoncity-v0.6.0", radeoncity-windows.zip
+#
+# O pacote: o sherex-windows.zip do Sherex que o motor pede (a versão vem do próprio motor: "sherex-amd-2.4.28+
+# radeoncity-0.6.1"), guardado aqui pelo backup-sherex.yml e conferido pelo SHA256SUMS.txt dele, com o motor no lugar do
+# vodka.exe e, na pasta radeoncity\, as licenças, o patch e o LEIA-ME deles. Antes, cada arquivo da pasta RUNTIME do
+# zip deles é conferido pelo RUNTIME/SHA256.txt que o autor publica. O código-fonte (o launcher deles, o patch e o
+# SherexRuntime_Fontes.zip) vai junto, em radeoncity-v<versão>-source.zip.
+#
+# O repositório deles não tem nada além do README (o código vem no zip da release); o backup-codigo.yml guarda o README.
+# Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
+name: Backup do Radeon City
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-radeoncity.yml']
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  SOURCE: Motatech2009/RadeonCity
+  PREFIX: radeoncity-
+  PACKAGE: radeoncity-windows.zip
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir e juntar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          if ! gh api "repos/$SOURCE/releases/latest" > "$work/rel.json" 2>/dev/null; then
+            echo "::notice::O GitHub do Radeon City não respondeu. Os backups daqui continuam valendo."
+            exit 0
+          fi
+          tag=$(jq -r '.tag_name' "$work/rel.json")
+          case "$tag" in
+            v[0-9]*) ;;
+            *) echo "Tag estranha: $tag"; exit 1;;
+          esac
+          case "$tag" in *[!A-Za-z0-9.+-]*) echo "Tag estranha: $tag"; exit 1;; esac
+          ver=${tag#v}
+          mine="$PREFIX$tag"
+          if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Backup $mine já existe."
+          else
+            name=$(jq -r '[.assets[] | select(.name | test("^RadeonCity_.+\\.zip$"))][0].name // empty' "$work/rel.json")
+            url=$(jq -r '[.assets[] | select(.name | test("^RadeonCity_.+\\.zip$"))][0].browser_download_url // empty' "$work/rel.json")
+            [ -n "$name" ] && [ -n "$url" ] || { echo "A release $tag não traz o RadeonCity_*.zip."; exit 1; }
+            curl -fsSL --retry 4 -o "$work/rc.zip" "$url"
+            unzip -tq "$work/rc.zip" >/dev/null
+            mkdir "$work/rc"
+            unzip -q "$work/rc.zip" -d "$work/rc"
+            # o zip pode vir com uma pasta por cima: a raiz é onde está a RUNTIME
+            sums=$(find "$work/rc" -maxdepth 3 -path '*/RUNTIME/SHA256.txt' | head -n 1)
+            [ -n "$sums" ] || { echo "O zip não traz o RUNTIME/SHA256.txt."; exit 1; }
+            runtime=$(dirname "$sums")
+            root=$(dirname "$runtime")
+            # cada arquivo da RUNTIME pelo SHA256.txt do autor (e nada na RUNTIME fora da lista)
+            python3 -I - "$runtime" <<'PY'
+          import hashlib, os, sys
+          r = sys.argv[1]
+          want = {}
+          for line in open(os.path.join(r, 'SHA256.txt'), encoding='utf-8-sig'):
+              line = line.strip()
+              if not line:
+                  continue
+              digest, _, name = line.partition('  ')
+              name = name.lstrip('*').strip()
+              if len(digest) != 64 or not name or '/' in name or '\\' in name or name.startswith('.'):
+                  sys.exit(f'Linha estranha no SHA256.txt: {line}')
+              want[name] = digest.lower()
+          def sha(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for c in iter(lambda: f.read(1 << 20), b''):
+                      h.update(c)
+              return h.hexdigest()
+          bad = [n for n, s in want.items() if not os.path.isfile(os.path.join(r, n)) or sha(os.path.join(r, n)) != s]
+          extra = [n for n in os.listdir(r) if n != 'SHA256.txt' and n not in want]
+          if bad or extra:
+              sys.exit(f'RUNTIME diferente do SHA256.txt: {bad} {extra}')
+          print(f'{len(want)} arquivos da RUNTIME conferidos pelo SHA256.txt')
+          PY
+            engines=$(find "$runtime" -maxdepth 1 -name 'vodka-radeoncity-*.exe')
+            [ "$(printf '%s\n' "$engines" | grep -c .)" = 1 ] || { echo "Esperava um vodka-radeoncity-*.exe na RUNTIME."; exit 1; }
+            engine=$engines
+            # a versão do Sherex que o motor pede (o launcher deles confere esse mesmo texto no executável)
+            build=$(grep -aoE 'sherex-amd-[0-9]+\.[0-9]+\.[0-9]+\+radeoncity-[0-9.]+' "$engine" | head -n 1 || true)
+            [ -n "$build" ] || { echo "O motor não diz para qual Sherex foi feito."; exit 1; }
+            sherex=${build#sherex-amd-}; sherex=${sherex%%+*}
+            echo "Motor: $(basename "$engine") ($build); Sherex pedido: $sherex"
+            mkdir "$work/sx"
+            gh release download "sherex-$sherex" -R "$GITHUB_REPOSITORY" -p sherex-windows.zip -p SHA256SUMS.txt -D "$work/sx" \
+              || { echo "Não tem o backup sherex-$sherex aqui (o backup-sherex.yml guarda cada versão)."; exit 1; }
+            (cd "$work/sx" && grep ' sherex-windows.zip$' SHA256SUMS.txt | sha256sum -c -)
+            mkdir "$work/pkg"
+            unzip -q "$work/sx/sherex-windows.zip" -d "$work/pkg"
+            for f in vodka.exe D3D12/D3D12Core.dll fsr/amd_fidelityfx_loader_dx12.dll; do
+              [ -f "$work/pkg/$f" ] || { echo "O Sherex $sherex não traz o $f na raiz."; exit 1; }
+            done
+            [ -d "$work/pkg/shader-replace-amd-wide" ] || { echo "O Sherex $sherex não traz a shader-replace-amd-wide."; exit 1; }
+            # o motor no lugar do vodka.exe (o launcher abre o vodka.exe da pasta, como abre o do Sherex)
+            cp "$engine" "$work/pkg/vodka.exe"
+            mkdir "$work/pkg/radeoncity"
+            for f in "$runtime"/*.txt "$runtime"/*.patch "$root/LEIA-ME.md"; do
+              [ -f "$f" ] && cp "$f" "$work/pkg/radeoncity/"
+            done
+            echo "$build" > "$work/pkg/radeoncity/MOTOR.txt"
+            out=$(mktemp -d)
+            (cd "$work/pkg" && zip -q -r -X "$out/$PACKAGE" .)
+            unzip -tq "$out/$PACKAGE" >/dev/null
+            unzip -Z1 "$out/$PACKAGE" | grep -x vodka.exe >/dev/null || { echo "O pacote não traz o vodka.exe na raiz."; exit 1; }
+            # o código deles: tudo do zip menos o motor já compilado (o patch e o SherexRuntime_Fontes.zip são o fonte dele)
+            (cd "$root" && zip -q -r -X "$out/$mine-source.zip" . -x 'RUNTIME/vodka-radeoncity-*.exe' -x 'RadeonCity.exe')
+            (cd "$out" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** do [Radeon City](https://github.com/$SOURCE) $ver ($name), feito pelo Launcher do Rafa."
+              echo "> O pacote é o Sherex AMD $sherex (backup \`sherex-$sherex\` daqui) com o motor \`$(basename "$engine")\` no lugar"
+              echo "> do \`vodka.exe\`, conferido pelo \`RUNTIME/SHA256.txt\` do autor. O código-fonte (\`$mine-source.zip\`) está"
+              echo "> anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r '.body // ""' "$work/rel.json" | head -c 20000
+            } > "$out/notes.md"
+            gh release create "$mine" "$out/$PACKAGE" "$out/$mine-source.zip" "$out/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" --title "Radeon City $ver (backup)" --notes-file "$out/notes.md" --latest=false
+          fi
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q '.[] | select(.tagName | startswith("radeoncity-")) | .tagName' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh radeoncity- radeoncity-windows.zip
