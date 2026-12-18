@@ -181,6 +181,7 @@ try
     BenchmarkTests.Run(Check);
     FpsOverlayTests.Run(Check);
     OptiScalerTests.Run(Check);
+    FirstRunTests.Run(Check);
     await IaTests.Run(Check);
     await CacheDiscoTests.Run(Path.Combine(root, "cache-disco"), Check);
     Console.WriteLine($"PASS: {passed} assertions");

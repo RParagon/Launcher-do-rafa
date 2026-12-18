@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Na primeira vez, o launcher abre no Donnie da sua placa e, depois da escolha dos ports, vai para o que funciona melhor nela (antes abria no VIctory NVIDIA, um port antigo).
+- Fechar o jogo com Alt+F4 não fecha mais o launcher junto, e reabrir o launcher logo depois de fechar não repete a abertura.
 - VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, "Conteúdos que você comprou" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável.
 - OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver.
 - Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR).

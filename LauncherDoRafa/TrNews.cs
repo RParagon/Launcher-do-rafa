@@ -10,6 +10,14 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Na primeira vez, o launcher abre no Donnie da sua placa e, depois da escolha dos ports, vai para o que funciona melhor nela (antes abria no VIctory NVIDIA, um port antigo)."] =
+            ("On first run, the launcher opens on the Donnie for your card and, after you pick your ports, moves to the one that works best on it (it used to open on VIctory NVIDIA, an old port).",
+             "La primera vez, el launcher abre en el Donnie de tu tarjeta y, después de elegir los ports, pasa al que mejor funciona en ella (antes abría en VIctory NVIDIA, un port viejo).",
+             "При первом запуске лаунчер открывается на Donnie для вашей видеокарты, а после выбора портов переходит на тот, что работает на ней лучше всего (раньше открывался VIctory NVIDIA, старый порт)."),
+        ["Fechar o jogo com Alt+F4 não fecha mais o launcher junto, e reabrir o launcher logo depois de fechar não repete a abertura."] =
+            ("Closing the game with Alt+F4 no longer closes the launcher too, and reopening the launcher right after closing it doesn't replay the intro.",
+             "Cerrar el juego con Alt+F4 ya no cierra también el launcher, y reabrir el launcher justo después de cerrarlo no repite la intro.",
+             "Закрытие игры через Alt+F4 больше не закрывает лаунчер, а повторное открытие лаунчера сразу после закрытия не повторяет заставку."),
         ["VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, \"Conteúdos que você comprou\" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável."] =
             ("VODKA, Whiskey, Kovak, VODKA RDNA, Sherex and Radeon City: in SETTINGS > Game, \"Content you bought\" unlocks the Ultimate Edition and Vice City Pack items for those who own them, no variable to type.",
              "VODKA, Whiskey, Kovak, VODKA RDNA, Sherex y Radeon City: en CONFIGURAR > Juego, \"Contenido que compraste\" habilita los objetos de la Ultimate Edition y del Vice City Pack para quien los tiene, sin escribir variables.",
@@ -242,6 +250,8 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Na primeira vez, o launcher abre no Donnie da sua placa e, depois da escolha dos ports, vai para o que funciona melhor nela (antes abria no VIctory NVIDIA, um port antigo)."] = "در اولین اجرا، لانچر روی Donnie مخصوص کارت شما باز می‌شود و بعد از انتخاب پورت‌ها به پورتی می‌رود که روی آن بهتر کار می‌کند (قبلاً روی VIctory NVIDIA، یک پورت قدیمی، باز می‌شد).",
+        ["Fechar o jogo com Alt+F4 não fecha mais o launcher junto, e reabrir o launcher logo depois de fechar não repete a abertura."] = "بستن بازی با Alt+F4 دیگر لانچر را هم نمی‌بندد، و باز کردن دوباره لانچر بلافاصله بعد از بستن، مقدمه را تکرار نمی‌کند.",
         ["VODKA, Whiskey, Kovak, VODKA RDNA, Sherex e Radeon City: em CONFIGURAR > Jogo, \"Conteúdos que você comprou\" libera os itens da Ultimate Edition e do Vice City Pack para quem tem na conta, sem precisar escrever variável."] = "VODKA، Whiskey، Kovak، VODKA RDNA، Sherex و Radeon City: در تنظیمات > بازی، «محتوایی که خریده‌اید» آیتم‌های Ultimate Edition و Vice City Pack را برای دارندگانشان باز می‌کند، بدون نوشتن متغیر.",
         ["OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver."] = "OptiScaler در VODKA و Clancy: در تنظیمات، نصب OPTISCALER آن را از سایت رسمی دانلود می‌کند (FSR 4، XeSS و تولید فریم روی هر کارتی) و حذف فقط چیزهای اضافه‌شده را برمی‌دارد. نکته‌های کارت شما (Smooth Motion، AFMF) و Lossless Scaling، اگر داشته باشید، هم آنجا نمایش داده می‌شوند.",
         ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] = "نمایشگر روی بازی، یکسان در همه پورت‌ها: FPS، حافظه گرافیک و مصرف کارت در گوشه پنجره (در تنظیمات روشن کنید).",

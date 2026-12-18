@@ -152,8 +152,10 @@ public partial class MainWindow : Window
         }
         if (_settings.Gpu is not ("nvidia" or "amd" or "sixmoon" or Donnie.Key or Donnie.AmdKey or Darner.Key or "coolfox" or "foxhound" or "vamd" or "mandy" or JaxeNvidia.Key or "scarlett" or "revictory" or OldWolf.Key or Belobug.Key or Revive.Key or Bogdy.Key or Larp.Key or Larp.AmdKey or Larp.IceKey or Larp.DilihKey or Larp.VodkaKey or Larp.ClancyKey or Larp.SherexKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.KovakKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.LarpMbKey or Larp.KelvaroqKey or Larp.RadeonCityKey or Larp.GellhornKey or Larp.Coop4Key or Larp.Sixmoon3Key or Larp.AlphaKey or Larp.AlphaAmdKey or SandBar.Key or MiniVi.Key or Turing.Key or Leila.Key or Whiplash.AmdKey or Whiplash.NvidiaKey or "xmem" or LarpXmem.Key))
         {
-            // primeira vez: sugere pela placa (dá para trocar no seletor NVIDIA | AMD)
-            _settings.Gpu = SuggestedGpu() ?? "nvidia";
+            // primeira vez: o Donnie da marca da placa (o do topo do menu), não mais o VIctory NVIDIA, que é um port antigo
+            // (Rafa, 18/12: "a primeira vez a pessoa entra no port do victory"); ao fechar a escolha dos ports, vai para o
+            // recomendado para a placa (FirstRunTarget)
+            _settings.Gpu = FirstRunPort(SuggestedGpu());
             _settings.Save();
         }
         _selfUpdater = new SelfUpdater(_cfg);
@@ -509,7 +511,9 @@ public partial class MainWindow : Window
         if (autoStart)
         {
             // a primeira tela já é a da abertura (ou a cena sem os botões, que entram depois): nada pisca antes
-            var intro = _settings.IntroEnabled;
+            // a abertura é de quando o launcher abre de verdade: reaberto logo depois de fechar (o Alt+F4 do jogo que
+            // pegou o launcher também, Rafa 18/12), ele só volta, sem a abertura de novo
+            var intro = _settings.IntroEnabled && !ReopenedSoon(_settings.LastClosedAt, DateTime.Now);
             if (intro) { FillIntro(); IntroOverlay.IsVisible = true; SetIntroAt(0); }
             PrepareReveal();
             if (intro && _settings.IntroSound) _ = Task.Run(SirenSound.Prepare); // o som pronto antes de precisar
@@ -523,6 +527,15 @@ public partial class MainWindow : Window
             }));
         }
     }
+
+    /// <summary>O launcher foi fechado há menos de 10 minutos: abre direto, sem a abertura.</summary>
+    public static bool ReopenedSoon(DateTime lastClosed, DateTime now) => lastClosed <= now && now - lastClosed < TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Quando a janela voltou sozinha porque o jogo fechou. Um Alt+F4 nos segundos seguintes é do jogo (apertado de novo,
+    /// ou a tecla ainda segurada), não um pedido para fechar o launcher.
+    /// </summary>
+    private DateTime _backFromGameAt = DateTime.MinValue;
 
     private static string T(string pt) => Tr.T(pt);
     private static string F(string pt, params object?[] args) => Tr.F(pt, args);
@@ -1132,6 +1145,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Pela placa do Windows: "amd" se for Radeon, "nvidia" se for GeForce/RTX; null se não der para saber.</summary>
+    /// <summary>O port da primeira abertura, antes de saber qual roda melhor na placa: o Donnie da marca dela.</summary>
+    public static string FirstRunPort(string? vendor) => vendor == "amd" ? Donnie.AmdKey : Donnie.Key;
+
     private static string? SuggestedGpu()
     {
         var g = GpuInfo.Current;
@@ -2935,7 +2951,7 @@ public partial class MainWindow : Window
             if (_inBackground)
             {
                 // estava perto do relógio esperando o jogo: volta a janela (ou, se a pessoa desligou isso, sai)
-                if (_settings.ReturnAfterGame) BringBack();
+                if (_settings.ReturnAfterGame) { BringBack(); _backFromGameAt = DateTime.Now; }
                 else AfterLongTask();
             }
         });
@@ -4973,6 +4989,12 @@ public partial class MainWindow : Window
             GoToBackground();
             return;
         }
+        // o Alt+F4 que fechou o jogo caiu no launcher que acabou de voltar: fica aberto
+        if (!e.IsProgrammatic && DateTime.Now - _backFromGameAt < TimeSpan.FromSeconds(5))
+        {
+            e.Cancel = true;
+            return;
+        }
         if (_modsTask is { IsCompleted: false } task && !_closeAfterMods)
         {
             e.Cancel = true;
@@ -4984,6 +5006,11 @@ public partial class MainWindow : Window
         }
         if (_preloadRunning) _preload.Stop();
         _cts.Cancel();
+        if (!PreviewMode && !e.Cancel)
+        {
+            _settings.LastClosedAt = DateTime.Now; // reabrindo logo, sem a abertura (ReopenedSoon)
+            try { _settings.Save(); } catch { /* fechando de qualquer jeito */ }
+        }
     }
 
     private static string Size(long bytes) => bytes switch
