@@ -3140,6 +3140,7 @@ public static partial class Tr
         ["O que limita seu FPS: {0}"] = "چه چیزی FPS شما را محدود می‌کند: {0}",
         ["Quem limita é a placa de vídeo ({0}% de uso). Baixe a resolução, ligue o DLSS ou FSR no modo desempenho ou use um preset mais leve."] = "محدودیت از کارت گرافیک است ({0}٪ مصرف). رزولوشن را پایین بیاورید، DLSS یا FSR را در حالت عملکرد روشن کنید یا یک پریست سبک‌تر بگذارید.",
         ["Quem limita é o processador: a placa ficou com só {0}% de uso. Baixar os gráficos quase não muda nada; menos gente e trânsito na rua, menos distância de visão e fechar o que está aberto ajudam. Resolução mais alta sai de graça."] = "محدودیت از پردازنده است: کارت فقط {0}٪ مشغول بود. پایین آوردن گرافیک تقریباً اثری ندارد؛ جمعیت و ترافیک کمتر، فاصله دید کمتر و بستن برنامه‌های باز کمک می‌کند. رزولوشن بالاتر رایگان است.",
+        ["Save mais avançado: {0} ({1}% da história)"] = "سیو جلوتر: {0} ({1}٪ داستان)",
         // o Palmline
         ["F1: configurações"] = "F1: تنظیمات",
         ["O jogo está aberto. As configurações do Palmline ficam no jogo: aperte F1. Para abrir de novo, feche o jogo primeiro."] = "بازی باز است. تنظیمات Palmline داخل بازی است: F1 را بزنید. برای باز کردن دوباره، اول بازی را ببندید.",

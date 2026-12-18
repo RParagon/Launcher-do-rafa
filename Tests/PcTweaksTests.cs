@@ -266,3 +266,14 @@ static class FpsLimitTests
         check(FpsLimit.TitleOf("cpu").Length > 0 && FpsLimit.TitleOf("x") == "", "limite: nome curto");
     }
 }
+
+static class MoreAdvancedSaveTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        check(SaveProgress.MoreAdvanced(40, [30, 70, 45]) == 1, "save: o mais avançado entre os outros");
+        check(SaveProgress.MoreAdvanced(68, [70, 50]) is null, "save: só 2 pontos a mais não conta");
+        check(SaveProgress.MoreAdvanced(null, [null, 12]) == 1, "save: sem save aqui, qualquer um com história");
+        check(SaveProgress.MoreAdvanced(10, [null, 0]) is null, "save: nenhum com história");
+    }
+}

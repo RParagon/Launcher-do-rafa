@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes)."] =
+            ("When another port has a save much further along in the story than this one, the launcher tells you next to PLAY and brings it over in one click (this port's save is backed up first).",
+             "Cuando otro port tiene un save mucho más avanzado en la historia que el de este, el launcher avisa junto a JUGAR y lo trae en un clic (el save de este port se guarda antes).",
+             "Если в другом порте есть сохранение намного дальше по сюжету, лаунчер сообщит об этом рядом с ИГРАТЬ и перенесёт его в один клик (сохранение этого порта сначала копируется)."),
         ["Depois de uma partida, o launcher diz o que limita seu FPS (placa de vídeo, processador, memória de vídeo cheia, falta de RAM ou engasgos de shader) e oferece a correção num clique."] =
             ("After a session, the launcher tells you what limits your FPS (graphics card, processor, full video memory, low RAM or shader stutters) and offers the fix in one click.",
              "Después de una partida, el launcher dice qué limita tu FPS (tarjeta de video, procesador, memoria de video llena, falta de RAM o tirones de shaders) y ofrece la corrección en un clic.",
@@ -202,6 +206,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Quando outro port tem um save bem mais avançado na história que o deste, o launcher avisa perto do JOGAR e traz ele num clique (o save deste port é guardado antes)."] = "وقتی پورت دیگری سیوی خیلی جلوتر در داستان دارد، لانچر کنار دکمه بازی خبر می‌دهد و با یک کلیک آن را می‌آورد (سیو این پورت اول پشتیبان‌گیری می‌شود).",
         ["Depois de uma partida, o launcher diz o que limita seu FPS (placa de vídeo, processador, memória de vídeo cheia, falta de RAM ou engasgos de shader) e oferece a correção num clique."] = "بعد از هر بازی، لانچر می‌گوید چه چیزی FPS شما را محدود می‌کند (کارت گرافیک، پردازنده، حافظه گرافیک پر، کمبود رم یا لگ شیدر) و راه‌حل را با یک کلیک پیشنهاد می‌دهد.",
         ["A última partida, no card do port, mede melhor o FPS (mediana, 1% pior e o menor que durou uns 8 segundos), mostra quanta RAM e memória de vídeo o jogo usou e diz quanto FPS ganhou ou perdeu desde a partida anterior com as mesmas configurações."] = "آخرین بازی، در کارت پورت، FPS را بهتر می‌سنجد (میانه، ۱٪ بدترین و کمترین که حدود ۸ ثانیه ماند)، نشان می‌دهد بازی چقدر رم و حافظه گرافیک مصرف کرد و می‌گوید از بازی قبلی با همان تنظیمات چقدر FPS بیشتر یا کمتر گرفتید.",
         ["VIctory Bogdy com o truekeys: mirar e atirar no mouse voltam a funcionar (o teclado e mouse do próprio Bogdy brigava com o truekeys)."] = "VIctory Bogdy با truekeys: نشانه‌گیری و شلیک با ماوس دوباره کار می‌کند (کیبورد و ماوس خود Bogdy با truekeys تداخل داشت).",

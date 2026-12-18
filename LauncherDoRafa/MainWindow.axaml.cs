@@ -7488,9 +7488,30 @@ public partial class MainWindow : Window
         var newest = OtherPortSaves().FirstOrDefault();
         if (newest is null) return;
         var mine = SaveSource is { } src ? SaveBackups.LastSaved(src) : null;
-        if (mine is { } m && newest.When - m < TimeSpan.FromMinutes(2)) return;
-        if (_settings.AdviceDismissed.Contains(PortSaveKey(newest))) return;
+        if (mine is { } m && newest.When - m < TimeSpan.FromMinutes(2) || _settings.AdviceDismissed.Contains(PortSaveKey(newest)))
+        {
+            _ = OfferMoreAdvancedSaveAsync(); // não tem save mais novo: talvez um bem mais avançado na história
+            return;
+        }
         ShowPortSaveTip(newest, mine is null);
+    }
+
+    /// <summary>
+    /// "Save mais avançado": outro port tem um save bem mais adiante na história (5 pontos ou mais) que o deste, mesmo
+    /// mais velho. Lê as porcentagens fora da tela; trazer guarda o save deste port antes, como sempre.
+    /// </summary>
+    private async Task OfferMoreAdvancedSaveAsync()
+    {
+        var port = PortKey;
+        var others = OtherPortSaves();
+        var src = SaveSource;
+        if (others.Count == 0) return;
+        var (mine, pcts) = await Task.Run(() => (SaveProgress.MaxPercent(src), others.Select(o => SaveProgress.MaxPercent(o.Folder)).ToList()));
+        if (port != PortKey || PortSaveTip.IsVisible) return;
+        if (SaveProgress.MoreAdvanced(mine, pcts) is not { } i) return;
+        var ps = others[i];
+        if (_settings.AdviceDismissed.Contains(PortSaveKey(ps))) return;
+        ShowPortSaveTip(ps, mine is null, pcts[i]);
     }
 
     /// <summary>
@@ -7583,10 +7604,12 @@ public partial class MainWindow : Window
     private static string PortSaveKey(PortSave ps) => $"save|{ps.Port}|{ps.When.Ticks}";
     private PortSave? _portSaveTip;
 
-    private void ShowPortSaveTip(PortSave ps, bool noSaveHere)
+    private void ShowPortSaveTip(PortSave ps, bool noSaveHere, int? percent = null)
     {
         _portSaveTip = ps;
-        PortSaveTipTitle.Text = noSaveHere ? F("Seu save do {0} pode vir para cá", PortName(ps.Port)) : F("Save mais novo: {0}", PortName(ps.Port));
+        PortSaveTipTitle.Text = noSaveHere ? F("Seu save do {0} pode vir para cá", PortName(ps.Port))
+            : percent is { } pct ? F("Save mais avançado: {0} ({1}% da história)", PortName(ps.Port), pct)
+            : F("Save mais novo: {0}", PortName(ps.Port));
         PortSaveTipText.Text = F("Salvo {0} · trazer para cá?", ps.When.ToString(Tr.Lang == "en" ? "MM/dd HH:mm" : "dd/MM HH:mm", Tr.Culture));
         ToolTip.SetTip(PortSaveTip, F("O save do {0} (salvo em {1}) pode vir para o {2}. O save do {2} é guardado antes.",
             PortName(ps.Port), ps.When.ToString("g", Tr.Culture), PortName(PortKey)));
