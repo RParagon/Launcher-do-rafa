@@ -368,3 +368,56 @@ static class FpsOverlayTests
         check(FpsOverlay.Text(null, null, 50) == "placa 50%" && FpsOverlay.Text(null, null, null) == "", "mostrador: só o que tiver");
     }
 }
+
+static class OptiScalerTests
+{
+    // um pacote como o da release (OptiScaler.dll, .ini, a dll da AMD, licenses/, o setup e o leia-me), feito para o teste
+    private const string Package7z = "N3q8ryccAATcBqWYMAEAAAAAAAAWAAAAAAAAAOPYLl0BABx4RExMREFUQVtVcHNjYWxlcnNdCmZmeGxpY2JhdADgAe0BB10AAIEzB64P0B3SfJ85EJxxRPOspJXJC+25KlfZUX8eZ8BaNf8S9aExZSjHjGmkXEGijVW50kPichn+fO1oT2Z/h3+EerNIqcyl81FC1pOjySwMxgaDldF3rfQNvt2/5KTHhofYZclYFhADJkzuhR8G1qqANnKYk1qZffXH+C2+xK0xoWHceeRmCMAP4Z7/zvt8o9zat75lOft8gtSVW/ixfWSVdnnta6YXKs8Er5KQufg6tu3kgbj+QyxYk4IRbTPCcPz5IEP2STTN+JHRfXvk0z+81J0KVQUefaNgUigVvDCM41yoGw8ZCpom7b6p/6aJNTM34YAYJbHV2umLltsN76G6eJP9AAAAFwYhAQmBDwAHCwEAASEhARgMge4AAA==";
+
+    public static void Run(Action<bool, string> check)
+    {
+        check(OptiScaler.Supports(Larp.VodkaKey) && OptiScaler.Supports(Larp.ClancyKey) && !OptiScaler.Supports(Larp.WhiskeyKey), "optiscaler: só VODKA e Clancy");
+        check(OptiScaler.IsPackage("Optiscaler_0.9.0-final.7z") && !OptiScaler.IsPackage("Source code.zip") && !OptiScaler.IsPackage("OptiScaler.dll"), "optiscaler: o asset");
+        check(OptiScaler.Dest("OptiScaler.dll") == "dxgi.dll" && OptiScaler.Dest("setup_windows.bat") is null && OptiScaler.Dest("!! README_EXTRACT ALL FILES TO GAME FOLDER !!.txt") is null
+              && OptiScaler.Dest("licenses/LICENSE.txt") == "OptiScaler-licenses/LICENSE.txt" && OptiScaler.Dest("../x.dll") is null && OptiScaler.Dest("D3D12_Optiscaler/D3D12Core.dll") == "D3D12_Optiscaler/D3D12Core.dll",
+              "optiscaler: para onde vai cada arquivo");
+        check(OptiScaler.Plan(["setup_windows.bat", "OptiScaler.ini"]) is null, "optiscaler: sem o OptiScaler.dll não é o pacote");
+
+        var root = Path.Combine(Path.GetTempPath(), "opti-test-" + Guid.NewGuid().ToString("N"));
+        var port = "teste-opti-" + Guid.NewGuid().ToString("N")[..8];
+        var bin = Path.Combine(root, "bin");
+        Directory.CreateDirectory(bin);
+        var pkg = Path.Combine(root, "Optiscaler_test.7z");
+        File.WriteAllBytes(pkg, Convert.FromBase64String(Package7z));
+        try
+        {
+            File.WriteAllText(Path.Combine(bin, "clancy.exe"), "port");
+            File.WriteAllText(Path.Combine(bin, "OptiScaler.ini"), "meu ini");
+            check(OptiScaler.Install(port, pkg, "v-teste", bin).Count == 0, "optiscaler: instala");
+            check(File.Exists(Path.Combine(bin, "dxgi.dll")) && File.Exists(Path.Combine(bin, "amd_fidelityfx_dx12.dll")) && File.Exists(Path.Combine(bin, "OptiScaler-licenses", "LICENSE.txt"))
+                  && !File.Exists(Path.Combine(bin, "setup_windows.bat")) && !File.Exists(Path.Combine(bin, "OptiScaler.dll")), "optiscaler: os arquivos no lugar");
+            check(File.ReadAllText(Path.Combine(bin, "OptiScaler.ini")) == "meu ini", "optiscaler: o .ini do jogador fica");
+            check(OptiScaler.Installed(port, bin) && OptiScaler.ReadManifest(port)?.Tag == "v-teste", "optiscaler: manifesto");
+            check(OptiScaler.Install(port, pkg, "v-teste2", bin).Count == 0, "optiscaler: reinstala por cima do que é dele");
+            File.WriteAllText(Path.Combine(bin, "OptiScaler.log"), "log");
+            OptiScaler.Remove(port, bin);
+            check(Directory.GetFileSystemEntries(bin).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(["OptiScaler.ini", "clancy.exe"]) && !OptiScaler.Installed(port, bin)
+                  && !File.Exists(OptiScaler.ManifestPath(port)), "optiscaler: remove só o que pôs");
+            // um dxgi.dll que é do port: não instala nada
+            File.WriteAllText(Path.Combine(bin, "dxgi.dll"), "do port");
+            var conflicts = OptiScaler.Install(port, pkg, "v-teste", bin);
+            check(conflicts.SequenceEqual(["dxgi.dll"]) && File.ReadAllText(Path.Combine(bin, "dxgi.dll")) == "do port" && !File.Exists(Path.Combine(bin, "amd_fidelityfx_dx12.dll"))
+                  && !File.Exists(OptiScaler.ManifestPath(port)), "optiscaler: não sobrescreve o que é do port");
+        }
+        finally
+        {
+            try { File.Delete(OptiScaler.ManifestPath(port)); } catch { }
+            try { Directory.Delete(root, true); } catch { }
+        }
+
+        check(FrameGenTips.For("NVIDIA GeForce RTX 4070")!.StartsWith("Smooth Motion") && FrameGenTips.For("NVIDIA GeForce RTX 3060") is null
+              && FrameGenTips.For("AMD Radeon RX 6600")!.StartsWith("AFMF") && FrameGenTips.For("Intel Arc A770") is null, "geração de quadros: a dica da placa");
+        var libs = FrameGenTips.SteamLibraries(@"C:\Steam", "\"libraryfolders\"\n{\n \"0\"\n {\n  \"path\"\t\t\"C:\\Steam\"\n }\n \"1\"\n {\n  \"path\"\t\t\"D:\\SteamLibrary\"\n }\n}");
+        check(libs.SequenceEqual([@"C:\Steam", @"D:\SteamLibrary"]), "geração de quadros: as bibliotecas da Steam");
+    }
+}

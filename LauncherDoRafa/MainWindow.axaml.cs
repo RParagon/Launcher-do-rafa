@@ -5608,6 +5608,7 @@ public partial class MainWindow : Window
         if (!IsDarnerNew && BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
         SettingsList.Children.Add(BuildOverlayRow()); // o mostrador por cima do jogo (todos os ports)
+        if (BuildFrameGenRow() is { } fg) SettingsList.Children.Add(fg); // OptiScaler (VODKA, Clancy) e as dicas da placa
         // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
         StackPanel? panel = null;
         StackPanel Section(string title)

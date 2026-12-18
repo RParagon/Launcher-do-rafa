@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver."] =
+            ("OptiScaler on VODKA and Clancy: in SETTINGS, INSTALL OPTISCALER downloads it from the official site (FSR 4, XeSS and frame generation on any card) and REMOVE takes out only what was added. Tips for your card (Smooth Motion, AFMF) and Lossless Scaling, if you have it, show up there too.",
+             "OptiScaler en VODKA y Clancy: en CONFIGURAR, INSTALAR OPTISCALER lo descarga del sitio oficial (FSR 4, XeSS y generación de fotogramas en cualquier tarjeta) y QUITAR saca solo lo que se puso. Ahí también aparecen consejos para tu tarjeta (Smooth Motion, AFMF) y Lossless Scaling, si lo tienes.",
+             "OptiScaler в VODKA и Clancy: в НАСТРОЙКАХ кнопка УСТАНОВИТЬ OPTISCALER скачивает его с официального сайта (FSR 4, XeSS и генерация кадров на любой видеокарте), а УДАЛИТЬ убирает только добавленное. Там же советы для вашей видеокарты (Smooth Motion, AFMF) и Lossless Scaling, если он у вас есть."),
         ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] =
             ("Overlay on top of the game, the same in every port: FPS, video memory and graphics card load in the corner of the window (turn it on in CONFIGURE).",
              "Indicador encima del juego, igual en todos los ports: FPS, memoria de video y uso de la tarjeta en la esquina de la ventana (actívalo en CONFIGURAR).",
@@ -234,6 +238,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["OptiScaler no VODKA e no Clancy: em CONFIGURAR, INSTALAR OPTISCALER baixa do site oficial (FSR 4, XeSS e geração de quadros em qualquer placa) e REMOVER tira só o que foi posto. Ali também aparecem as dicas da sua placa (Smooth Motion, AFMF) e o Lossless Scaling, se você tiver."] = "OptiScaler در VODKA و Clancy: در تنظیمات، نصب OPTISCALER آن را از سایت رسمی دانلود می‌کند (FSR 4، XeSS و تولید فریم روی هر کارتی) و حذف فقط چیزهای اضافه‌شده را برمی‌دارد. نکته‌های کارت شما (Smooth Motion، AFMF) و Lossless Scaling، اگر داشته باشید، هم آنجا نمایش داده می‌شوند.",
         ["Mostrador por cima do jogo, igual em todos os ports: FPS, memória de vídeo e uso da placa no canto da janela (ligue em CONFIGURAR)."] = "نمایشگر روی بازی، یکسان در همه پورت‌ها: FPS، حافظه گرافیک و مصرف کارت در گوشه پنجره (در تنظیمات روشن کنید).",
         ["TESTE DE FPS em HISTÓRICO: mede 90 segundos com você parado no mesmo lugar, mostra os testes lado a lado (versões, presets, ports) e copia a tabela para o Discord."] = "تست FPS در تاریخچه: ۹۰ ثانیه را در حالی که در یک جا ایستاده‌اید اندازه می‌گیرد، تست‌ها را کنار هم نشان می‌دهد (نسخه‌ها، پریست‌ها، پورت‌ها) و جدول را برای دیسکورد کپی می‌کند.",
         ["Ajuste automático do preset: depois de duas partidas com FPS baixo (ou sobrando), o launcher sugere o preset vizinho, ou troca sozinho se você ligar em CONFIGURAR. Não mexe no que você mudou à mão e avisa quando o limite é o processador."] = "تنظیم خودکار پریست: بعد از دو بازی با FPS پایین (یا اضافه)، لانچر پریست کناری را پیشنهاد می‌دهد یا اگر در تنظیمات روشن کنید خودش عوض می‌کند. به تغییرات دستی دست نمی‌زند و وقتی محدودیت از پردازنده است خبر می‌دهد.",
