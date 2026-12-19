@@ -262,6 +262,8 @@ public sealed class Settings
     public string MomentPort { get; set; } = "";
     /// <summary>Modo TV: tela cheia, tudo maior e a legenda do controle sempre embaixo (segurar ☰ no controle troca).</summary>
     public bool TvMode { get; set; }
+    /// <summary>Os sonzinhos ao navegar com o controle (andar, confirmar, voltar).</summary>
+    public bool NavSounds { get; set; } = true;
     /// <summary>A pergunta "Como você vai jogar?" da primeira abertura já foi respondida.</summary>
     public bool PlayStyleAsked { get; set; }
     /// <summary>Os símbolos da legenda do controle: "" automático, "xbox" ou "ps".</summary>

@@ -444,3 +444,38 @@ static class FirstRunTests
         check(Gamepad.IsSonyPath(@"\\?\HID#VID_054C&PID_0CE6&MI_03#8&1a2b") && !Gamepad.IsSonyPath(@"\\?\HID#VID_045E&PID_0B13"), "controle: o da Sony pelo fabricante");
     }
 }
+
+static class ShelvesTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // os sons de navegação: WAV curtinho, baixinho, que começa e termina no zero (sem estalo)
+        foreach (var kind in new[] { NavSound.Kind.Move, NavSound.Kind.Select, NavSound.Kind.Back })
+        {
+            var wav = NavSound.Build(kind);
+            var ok = wav.Length > 44 && System.Text.Encoding.ASCII.GetString(wav, 0, 4) == "RIFF" && System.Text.Encoding.ASCII.GetString(wav, 8, 4) == "WAVE";
+            var n = (wav.Length - 44) / 2;
+            var samples = Enumerable.Range(0, n).Select(i => BitConverter.ToInt16(wav, 44 + i * 2)).ToArray();
+            var peak = samples.Max(s => Math.Abs((int)s)) / (double)short.MaxValue;
+            check(ok && n / 22050.0 <= 0.15, $"som {kind}: WAV de até 150 ms");
+            check(peak is > 0.02 and < 0.2, $"som {kind}: baixinho (pico {peak:0.00})");
+            check(Math.Abs((int)samples[0]) < 500 && Math.Abs((int)samples[^1]) < 200, $"som {kind}: sem estalo no começo e no fim");
+        }
+        // as fileiras da biblioteca
+        string[] order = ["a", "b", "c", "d", "e"];
+        var used = new Dictionary<string, DateTime> { ["c"] = new(2026, 12, 18), ["b"] = new(2026, 12, 10) };
+        var health = new Dictionary<string, (int, double)> { ["d"] = (100, 0.01), ["c"] = (60, 0.2), ["e"] = (5, 0) };
+        var plan = MainWindow.ShelfPlan(order, _ => true, p => p == "e", p => p == "d", used, "a", "amd", "b",
+            p => p is "a" ? "nvidia" : p is "b" ? "both" : "amd", p => health.TryGetValue(p, out var h) ? h : (0, 0),
+            p => Array.IndexOf(order, p));
+        var by = plan.ToDictionary(s => s.Title, s => s.Ports);
+        check(by["Jogados recentemente"].SequenceEqual(["a", "c", "b", "d"]), "fileiras: o aberto agora, os jogados do mais recente e os instalados");
+        check(by["Para a sua placa"].SequenceEqual(["b", "d", "c"]), "fileiras: da placa, o recomendado e os que menos caem (com dados)");
+        check(by["Novos no launcher"][0] == "d" && !by["Novos no launcher"].Contains("e"), "fileiras: os novos primeiro, sem os arquivados");
+        check(by["Todos os ports"].SequenceEqual(["a", "b", "c", "d"]) && by["Arquivados"].SequenceEqual(["e"]), "fileiras: todos e os arquivados à parte");
+        var none = MainWindow.ShelfPlan(order, _ => false, _ => false, _ => false, used, "a", null, null, _ => "amd", _ => (0, 0), _ => 0);
+        check(none.Count == 0, "fileiras: filtro sem nada, nenhuma fileira");
+        var noGpu = MainWindow.ShelfPlan(order, _ => true, _ => false, _ => false, used, "a", null, null, _ => "amd", _ => (0, 0), _ => 0);
+        check(noGpu.All(s => s.Title != "Para a sua placa"), "fileiras: sem saber a placa, sem a fileira da placa");
+    }
+}
