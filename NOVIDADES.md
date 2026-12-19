@@ -44,6 +44,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - SAVES: botão "Xbox" para sincronizar com o save do Xbox. Ele baixa e abre o Xbox Save Sync, do lukemarshburn, já apontado para os saves do port escolhido: puxa o save da nuvem do Xbox e, se você desligar o modo de teste dele, manda o progresso de volta quando o jogo fecha. Precisa do app Xbox do Windows, na conta em que você joga. É um uso não oficial do Xbox Live.
 - 🐧 **Port novo no Linux: PengVIn.** Roda o jogo direto no Linux, sem Wine nem Proton, em placa AMD (RX 6000 ou mais nova). Escolha **PENGVIN** na lista de ports; o launcher baixa o pacote (compilado por ele a partir do código) e prepara o driver do PengVIn no seu PC, o que demora na primeira vez. Se faltar algum pacote no sistema, o launcher mostra o comando para instalar. Ainda em alpha, e só para Linux.
 - 10 mods novos na página MODS, da segunda leva do pente fino: Meritline e SumoNoir Achievements (conquistas com visual de console; só um mod de conquistas por vez), CompletionistVI (o que falta para os 100%, com rota no GPS), Taxi Leonida (carreira de taxista), VISE Street Scene (rachas de rua), No Honor (trava o perfil criminal em "Profissional"), Heavy Weight (mais estágios de peso, pelo Kerosene), Show Me The Logos (o logo do bairro sempre aparece) e, só no VODKA, Rotating Quicksave (F6 salva num rodízio de espaços) e GTA6 Wheel (volante com force feedback).
+- SAVES: um save com o arquivo danificado (que o jogo não carrega) e um save de PS5 aparecem marcados com ⚠ no cartão, com a explicação.
+- Última partida: se você jogou mais de 10 minutos e o jogo não gravou nenhum save, o launcher avisa "nada foi salvo".
 
 ## v4.5.28 · 18/12/2026
 

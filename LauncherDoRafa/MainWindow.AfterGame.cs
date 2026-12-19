@@ -18,6 +18,9 @@ public partial class MainWindow
     /// <summary>Até quantos dias depois de trocar de versão uma queda oferece voltar para a anterior.</summary>
     private static readonly TimeSpan RollbackWindow = TimeSpan.FromDays(3);
 
+    /// <summary>A partir de quantos minutos jogados uma partida sem save nenhum vira aviso (abrir e fechar para testar não conta).</summary>
+    private const double UnsavedMinutes = 10;
+
     private FixAction _statusFix2;
 
     /// <summary>O segundo botão do aviso (quando o erro já tem um, como AJUSTAR A MEMÓRIA VIRTUAL).</summary>
@@ -270,8 +273,11 @@ public partial class MainWindow
             "nao_abriu" => T("não abriu"),
             _ => T("fechou normal"),
         });
+        // jogou um bom tempo e o jogo não gravou save nenhum (fechou antes de um ponto de save, ou caiu): avisa
+        var unsaved = last.Saved == false && last.Minutes >= UnsavedMinutes;
+        if (unsaved) parts.Add(T("nada foi salvo"));
         LastSessionText.Text = F("Última partida: {0}", string.Join(", ", parts));
-        LastSessionText.Foreground = last.Result == "ok" ? new SolidColorBrush(Color.Parse("#D9FFFFFF")) : Yellow;
+        LastSessionText.Foreground = last.Result == "ok" && !unsaved ? new SolidColorBrush(Color.Parse("#D9FFFFFF")) : Yellow;
         ToolTip.SetTip(LastSessionText, LastSessionText.Text + "\n\n" + F("Versão {0}. O FPS é medido com o jogo na frente e você jogando (sem menus e telas de carregamento); o mínimo é a média dos 10% piores momentos. Fica só no seu PC.",
             last.Version.Length > 0 ? last.Version : "?") + LastSessionDetails(last));
 
@@ -308,6 +314,7 @@ public partial class MainWindow
     private static string LastSessionDetails(SessionLog s)
     {
         var lines = new List<string>();
+        if (s.Saved == false && s.Minutes >= UnsavedMinutes) lines.Add(T("O jogo não gravou nenhum save nessa partida: o progresso dela não ficou. O jogo só salva sozinho em alguns pontos da história: para garantir, salve pelo jogo antes de fechar."));
         if (s.Median is { } m) lines.Add(F("Mediana: {0} FPS", Math.Round(m)));
         if (s.P1 is { } p) lines.Add(F("1% pior: {0} FPS", Math.Round(p)));
         if (s.Hold is { } h) lines.Add(F("O menor FPS que durou uns 8 segundos: {0}", Math.Round(h)));
