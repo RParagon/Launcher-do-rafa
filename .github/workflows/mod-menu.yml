@@ -138,8 +138,8 @@ jobs:
             echo "::warning::$SHVI_REPO fora do ar: usando o ScriptHook VI do último pacote publicado"
             gh release download modmenu -R "$GITHUB_REPOSITORY" -p LauncherDoRafa-ModMenu.zip -p modmenu-atual.txt
             echo "$(sed -n 2p modmenu-atual.txt | tr -d '\r')  LauncherDoRafa-ModMenu.zip" | sha256sum -c -
-            mkdir -p dist/game
-            unzip -q LauncherDoRafa-ModMenu.zip 'shvi/*' -d dist/game
+            mkdir -p dist
+            python -m zipfile -e LauncherDoRafa-ModMenu.zip dist/game
           fi
       - name: Menu do Rafa (controle, português, só o que funciona)
         if: steps.shvi.outputs.fonte == '1'
