@@ -9,6 +9,12 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que "o pacote mudou de formato".
+- VIctory AMD: o launcher baixava o arquivo errado da versão nova e o jogo não abria ("Não achei o jaxe.ps1"). Quem ficou assim só precisa clicar em instalar de novo.
+- VODKA v0.9.0 em CONFIGURAR: estilo, força e passadas do DLSS 5, ritmo dos quadros, nitidez das texturas, filtro anisotrópico, reflexos com todo o detalhe, tirar o tom amarelado, tirar as faixas pretas das cenas, vinheta e profundidade de campo.
+- CORRIGIR A IMAGEM resolve também quando o tamanho que não cabe no Series S ficou salvo no menu do jogo (antes o jogo caía de novo na abertura, sem fim).
+- sixmoon 3: fechar a janela de preparo dos shaders não aparece mais como queda do jogo.
+
 ## v4.5.29 · 19/12/2026
 
 - Biblioteca em fileiras, como num console: Jogados recentemente, Para a sua placa, Novos no launcher e Todos os ports, cada um numa fileira que anda para o lado (no controle, ←/→ na fileira e ↑/↓ entre elas). Escolha "Em fileiras" na ordem da biblioteca; no modo TV ela já vem assim.

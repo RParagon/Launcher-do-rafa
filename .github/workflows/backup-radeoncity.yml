@@ -68,9 +68,11 @@ jobs:
             url=$(jq -r '[.assets[] | select(.name | test("^RadeonCity_.+\\.zip$"))][0].browser_download_url // empty' "$work/rel.json")
             [ -n "$name" ] && [ -n "$url" ] || { echo "A release $tag não traz o RadeonCity_*.zip."; exit 1; }
             curl -fsSL --retry 4 -o "$work/rc.zip" "$url"
-            unzip -tq "$work/rc.zip" >/dev/null
+            # o zip deles vem com "\" nos caminhos: o unzip acerta sozinho, avisa e sai com 1 (só de 2 em diante é erro)
+            solta() { local r=0; unzip "$@" || r=$?; [ "$r" -le 1 ]; }
+            solta -tq "$work/rc.zip" >/dev/null
             mkdir "$work/rc"
-            unzip -q "$work/rc.zip" -d "$work/rc"
+            solta -q "$work/rc.zip" -d "$work/rc"
             # o zip pode vir com uma pasta por cima: a raiz é onde está a RUNTIME
             sums=$(find "$work/rc" -maxdepth 3 -path '*/RUNTIME/SHA256.txt' | head -n 1)
             [ -n "$sums" ] || { echo "O zip não traz o RUNTIME/SHA256.txt."; exit 1; }

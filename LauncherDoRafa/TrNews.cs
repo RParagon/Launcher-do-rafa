@@ -10,6 +10,26 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] =
+            ("truekeys (keyboard and mouse) installs again: the author renamed the installer inside the package, and the launcher said \"the package changed format\".",
+             "truekeys (teclado y ratón) vuelve a instalarse: el autor cambió el nombre del instalador dentro del paquete y el launcher decía que \"el paquete cambió de formato\".",
+             "truekeys (клавиатура и мышь) снова устанавливается: автор переименовал установщик внутри пакета, и лаунчер писал, что «формат пакета изменился»."),
+        ["VIctory AMD: o launcher baixava o arquivo errado da versão nova e o jogo não abria (\"Não achei o jaxe.ps1\"). Quem ficou assim só precisa clicar em instalar de novo."] =
+            ("VIctory AMD: the launcher downloaded the wrong file from the new version and the game didn't open (\"Couldn't find jaxe.ps1\"). If this happened to you, just click install again.",
+             "VIctory AMD: el launcher descargaba el archivo equivocado de la versión nueva y el juego no abría (\"No encontré el jaxe.ps1\"). Si te pasó, solo haz clic en instalar de nuevo.",
+             "VIctory AMD: лаунчер скачивал не тот файл новой версии, и игра не открывалась («Не найден jaxe.ps1»). Если у вас так, просто нажмите «Установить» ещё раз."),
+        ["VODKA v0.9.0 em CONFIGURAR: estilo, força e passadas do DLSS 5, ritmo dos quadros, nitidez das texturas, filtro anisotrópico, reflexos com todo o detalhe, tirar o tom amarelado, tirar as faixas pretas das cenas, vinheta e profundidade de campo."] =
+            ("VODKA v0.9.0 in SETTINGS: DLSS 5 style, strength and passes, frame pacing, texture sharpness, anisotropic filtering, full-detail reflections, yellow cast removal, no black bars in cutscenes, vignette and depth of field.",
+             "VODKA v0.9.0 en CONFIGURAR: estilo, fuerza y pasadas de DLSS 5, ritmo de los cuadros, nitidez de las texturas, filtro anisotrópico, reflejos con todo el detalle, quitar el tono amarillento, quitar las barras negras de las escenas, viñeta y profundidad de campo.",
+             "VODKA v0.9.0 в НАСТРОЙКАХ: стиль, сила и проходы DLSS 5, ритм кадров, чёткость текстур, анизотропная фильтрация, отражения в полной детализации, удаление желтизны и чёрных полос в роликах, виньетка и глубина резкости."),
+        ["CORRIGIR A IMAGEM resolve também quando o tamanho que não cabe no Series S ficou salvo no menu do jogo (antes o jogo caía de novo na abertura, sem fim)."] =
+            ("FIX THE PICTURE now also works when the size that doesn't fit the Series S was saved in the game's own menu (before, the game kept crashing at startup).",
+             "CORREGIR LA IMAGEN también funciona cuando el tamaño que no cabe en la Series S quedó guardado en el menú del juego (antes el juego volvía a cerrarse al abrir, sin fin).",
+             "«ИСПРАВИТЬ ИЗОБРАЖЕНИЕ» помогает и тогда, когда размер, не помещающийся в Series S, сохранён в меню самой игры (раньше игра бесконечно вылетала при запуске)."),
+        ["sixmoon 3: fechar a janela de preparo dos shaders não aparece mais como queda do jogo."] =
+            ("sixmoon 3: closing the shader preparation window no longer shows up as a game crash.",
+             "sixmoon 3: cerrar la ventana de preparación de los shaders ya no aparece como un cierre inesperado del juego.",
+             "sixmoon 3: закрытие окна подготовки шейдеров больше не считается вылетом игры."),
         ["Biblioteca em fileiras, como num console: Jogados recentemente, Para a sua placa, Novos no launcher e Todos os ports, cada um numa fileira que anda para o lado (no controle, ←/→ na fileira e ↑/↓ entre elas). Escolha \"Em fileiras\" na ordem da biblioteca; no modo TV ela já vem assim."] =
             ("Library in rows, like on a console: Recently played, For your graphics card, New in the launcher and All ports, each in a row that scrolls sideways (on the controller, ←/→ within a row and ↑/↓ between rows). Pick \"In rows\" in the library order; TV mode uses it by default.",
              "Biblioteca en filas, como en una consola: Jugados recientemente, Para tu tarjeta gráfica, Nuevos en el launcher y Todos los ports, cada uno en una fila que se desplaza de lado (en el mando, ←/→ en la fila y ↑/↓ entre filas). Elige \"En filas\" en el orden de la biblioteca; en el modo TV ya viene así.",
@@ -290,6 +310,11 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] = "truekeys (صفحه‌کلید و ماوس) دوباره نصب می‌شود: سازنده نام نصب‌کننده را در بسته عوض کرده بود و لانچر می‌گفت قالب بسته تغییر کرده است.",
+        ["VIctory AMD: o launcher baixava o arquivo errado da versão nova e o jogo não abria (\"Não achei o jaxe.ps1\"). Quem ficou assim só precisa clicar em instalar de novo."] = "VIctory AMD: لانچر فایل اشتباهی از نسخهٔ جدید دانلود می‌کرد و بازی باز نمی‌شد (jaxe.ps1 پیدا نشد). اگر برایتان پیش آمده، فقط دوباره روی نصب بزنید.",
+        ["VODKA v0.9.0 em CONFIGURAR: estilo, força e passadas do DLSS 5, ritmo dos quadros, nitidez das texturas, filtro anisotrópico, reflexos com todo o detalhe, tirar o tom amarelado, tirar as faixas pretas das cenas, vinheta e profundidade de campo."] = "VODKA v0.9.0 در تنظیمات: سبک، شدت و گذرهای DLSS 5، ریتم فریم‌ها، وضوح بافت‌ها، فیلتر ناهمسانگرد، بازتاب‌ها با جزئیات کامل، حذف ته‌رنگ زرد، حذف نوارهای سیاه صحنه‌ها، وینیت و عمق میدان.",
+        ["CORRIGIR A IMAGEM resolve também quando o tamanho que não cabe no Series S ficou salvo no menu do jogo (antes o jogo caía de novo na abertura, sem fim)."] = "اصلاح تصویر حالا وقتی اندازه‌ای که در Series S جا نمی‌شود در منوی خود بازی ذخیره شده هم کار می‌کند (قبلاً بازی هر بار موقع باز شدن می‌افتاد).",
+        ["sixmoon 3: fechar a janela de preparo dos shaders não aparece mais como queda do jogo."] = "sixmoon 3: بستن پنجرهٔ آماده‌سازی شیدرها دیگر به‌عنوان افتادن بازی ثبت نمی‌شود.",
         ["Biblioteca em fileiras, como num console: Jogados recentemente, Para a sua placa, Novos no launcher e Todos os ports, cada um numa fileira que anda para o lado (no controle, ←/→ na fileira e ↑/↓ entre elas). Escolha \"Em fileiras\" na ordem da biblioteca; no modo TV ela já vem assim."] = "کتابخانه به‌صورت ردیفی، مثل کنسول: اخیراً بازی‌شده، برای کارت گرافیک شما، جدید در لانچر و همه‌ی پورت‌ها، هر کدام در ردیفی که به کنار حرکت می‌کند (با دسته، ←/→ داخل ردیف و ↑/↓ بین ردیف‌ها). در ترتیب کتابخانه «ردیفی» را انتخاب کنید؛ در حالت تلویزیون از اول همین است.",
         ["Sons de navegação no controle: um tique bem leve ao andar, um \"plim\" ao confirmar e outro ao voltar. Dá para desligar em Configurações > Geral."] = "صداهای پیمایش با دسته: یک تیک خیلی آرام هنگام حرکت، یک «دینگ» هنگام تأیید و یکی هنگام بازگشت. می‌توانید آن‌ها را در تنظیمات > عمومی خاموش کنید.",
         ["Primeira abertura em passos, como num console novo: \"PASSO 2 DE 6\", VOLTAR (também com Esc ou o B do controle), a pergunta \"Como você vai jogar?\" (na mesa ou na TV com controle) e o \"Tudo pronto\" no fim, com o port que vai abrir."] = "اولین اجرا مرحله‌به‌مرحله، مثل یک کنسول تازه: «مرحله ۲ از ۶»، بازگشت (با Esc یا دکمه B دسته هم)، سؤال «چطور بازی می‌کنید؟» (پشت میز یا روی تلویزیون با دسته) و «همه‌چیز آماده است» در پایان، با پورتی که باز می‌شود.",

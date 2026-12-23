@@ -3622,6 +3622,7 @@ public partial class MainWindow : Window
             _settings.LogCheckedUntil[port] = DateTime.Now;
             _settings.PortUsedAt[port] = DateTime.Now; // jogou: vai para o começo da biblioteca
             _settings.Save();
+            if (ErrorReports.StoppedByPlayer(crash)) return; // fechou o preparo do sixmoon 3: sem partida nem aviso de erro
 
             // a partida, para a conta de compatibilidade (funcionou ou não, e o FPS)
             var (avg, low, fg, used, keptFps) = FpsStats(samples);

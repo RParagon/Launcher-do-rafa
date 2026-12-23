@@ -484,9 +484,17 @@ public sealed class LarpPort
         if (!Ice && V("LP_FPS") is { Length: > 0 } fps and not ("30" or "40" or "60")) e["LARP_FRAME_RATE"] = fps;
         if (V("LP_TEAR") == "1") e["LARP_NO_TEARING"] = "1";
         if (V("LP_ULTRAWIDE") == "1") e["LARP_ULTRAWIDE"] = "1";
-        if (V("LP_VIGNETTE") == "off") e["LARP_NO_VIGNETTE"] = "1";
+        // no VODKA (desde a v0.7.7) os dois são linhas do F10, com outro nome de variável
+        if (V("LP_VIGNETTE") == "off") { if (Vodka) e["LARP_VIGNETTE"] = "off"; else e["LARP_NO_VIGNETTE"] = "1"; }
         if (V("LP_FLARE") == "off") e["LARP_NO_LENS_FLARE"] = "1";
-        if (V("LP_DOF") == "off") e["LARP_NO_DOF"] = "1";
+        if (V("LP_DOF") == "off") { if (Vodka) e["LARP_DEPTH_OF_FIELD"] = "off"; else e["LARP_NO_DOF"] = "1"; }
+        // as linhas novas do F10 do VODKA (v0.7.7 a v0.9.0); só ele as tem na lista
+        if (V("LP_SMOOTH") == "0") e["LARP_FRAME_PACING"] = "0";
+        if (V("LP_TEXSHARP") is "soft" or "off") e["LARP_SECONDARY_MIP_BIAS"] = V("LP_TEXSHARP");
+        if (V("LP_ANISO") == "0") e["LARP_ANISO_16"] = "0";
+        if (V("LP_FULLREFL") == "1") e["LARP_FULL_REFLECTIONS"] = "1";
+        if (V("LP_YELLOW") is "25" or "50" or "75" or "100") e["LARP_COLOR_FILTER"] = V("LP_YELLOW");
+        if (V("LP_BARS") == "1") e["LARP_NO_LETTERBOX"] = "1";
         if (V("LP_REFLEX") is "off" or "on" or "boost") e["LARP_REFLEX"] = V("LP_REFLEX");
         if (V("LP_AUTOCENTER") is "auto" or "off") e["LARP_VEHICLE_AUTO_CENTER"] = V("LP_AUTOCENTER");
         // o mouse como analógico: no DILIH a variável tem outro nome; no iceboerg o LP_MOUSE é o darner_mouse dele
@@ -1639,10 +1647,11 @@ public static class Larp
     /// <summary>
     /// O modelo do DLSS (LARP_DLSS_PRESET, nos ports NVIDIA da família larp). O DLSS 4.5 é o modelo, não o arquivo: o
     /// nvngx_dlss.dll 310.9.16 (que o VODKA já traz) tem o K (DLSS 4) e o M e o L (DLSS 4.5), e o port escolhe qual pede.
-    /// O VODKA, o Kovak e o Whiskey pedem sempre o K; o larp, o Clancy e o DILIH, o M nas RTX 40 e 50.
+    /// O Kovak e o Whiskey pedem sempre o K; o larp, o Clancy e o DILIH, o M nas RTX 40 e 50; o VODKA, desde a v0.9.0,
+    /// escolhe pelo modo nas RTX 40 e 50 (M no desempenho, L no ultra desempenho) e fica no K no resto.
     /// </summary>
     public static VictoryOption DlssPresetOption => new("LP_DLSSPRESET", "Modelo do DLSS",
-        "Qual modelo da NVIDIA o DLSS usa. M e L são os do DLSS 4.5: o M é mais nítido e foi feito para o modo desempenho; o L, para o ultra desempenho. São mais pesados nas RTX 20 e 30. O K é o do DLSS 4. No padrão, o port escolhe (no VODKA, no Kovak e no Whiskey é o K). Só vale com o DLSS ligado. Imagem estranha? Volte ao padrão.",
+        "Qual modelo da NVIDIA o DLSS usa. M e L são os do DLSS 4.5: o M é mais nítido e foi feito para o modo desempenho; o L, para o ultra desempenho. São mais pesados nas RTX 20 e 30. O K é o do DLSS 4. No padrão, o port escolhe (no Kovak e no Whiskey é o K; no VODKA v0.9.0, nas RTX 40 e 50, o M no desempenho e o L no ultra desempenho). Só vale com o DLSS ligado. Imagem estranha? Volte ao padrão.",
         [("", "O do port (padrão)"), ("M", "M · DLSS 4.5 (mais nítido)"), ("L", "L · DLSS 4.5 (ultra desempenho)"), ("K", "K · DLSS 4")]);
 
     /// <summary>O DLSS 5 do VODKA (DlssNr): no settings.ini do jogo, como o F10 grava; o modelo o launcher baixa no JOGAR.</summary>
@@ -1653,7 +1662,52 @@ public static class Larp
             [("", "Como está no jogo (F10)"), ("on", "Ligado"), ("off", "Desligado")]),
         new("LP_NRSCALE", "Resolução do DLSS 5", "Em que tamanho a IA trabalha. Menor = mais fps e menos detalhe fino; a resolução da tela continua a mesma.",
             [("", "Como está no jogo (F10)"), ("100%", "100%"), ("75%", "75%"), ("50%", "50%"), ("25%", "25%")]),
+        new("LP_NRSTYLE", "Estilo do DLSS 5", "Natural mantém a luz e as cores do jogo. Padrão e cinematográfico aumentam o contraste e escurecem as sombras. Precisa do VODKA v0.9.0.",
+            [("", "Como está no jogo (F10)"), ("natural", "Natural"), ("standard", "Padrão da NVIDIA"), ("cinematic", "Cinematográfico")]),
+        new("LP_NRSTRENGTH", "Força do DLSS 5", "Quanto da imagem da IA entra na do jogo. Menor = mais perto da imagem original. Precisa do VODKA v0.9.0.",
+            [("", "Como está no jogo (F10)"), ("100%", "100%"), ("80%", "80%"), ("60%", "60%"), ("40%", "40%"), ("20%", "20%")]),
+        new("LP_NRPASSES", "Passadas do DLSS 5", "Mais passadas = efeito mais forte, bem mais pesado e com mais memória da placa. Placas de 8 GB ficam em 1x. Precisa do VODKA v0.9.0.",
+            [("", "Como está no jogo (F10)"), ("1x", "1x"), ("2x", "2x"), ("3x", "3x")]),
     ];
+
+    /// <summary>
+    /// As linhas do F10 do VODKA que ganharam variável entre a v0.7.7 e a v0.9.0 (settings.rs dele). Numa versão mais velha
+    /// a variável não é lida e nada muda.
+    /// </summary>
+    private static VictoryOption[] VodkaNewOptions =>
+    [
+        new("LP_SMOOTH", "Ritmo dos quadros", "O VODKA v0.9.0 espaça os quadros por igual quando o fps fica abaixo do limite: menos engasgo, com um pouco mais de atraso no controle. Desligue se sentir o controle pesado.",
+            [("", "Suave (padrão)"), ("0", "Sem suavizar (menos atraso)")]),
+        new("LP_TEXSHARP", "Nitidez das texturas", "Suave tira o brilho que treme em grades e tecidos com o DLSS ou o FSR ligado. Desligada fica borrada.",
+            [("", "Nítida (padrão)"), ("soft", "Suave"), ("off", "Desligada")]),
+        new("LP_ANISO", "Filtro anisotrópico 16x", "Deixa ruas, pisos e paredes nítidos vistos de lado. O do jogo é mais baixo e pesa um pouco menos. Trocar monta alguns shaders de novo. Precisa do VODKA v0.9.0.",
+            [("", "16x (padrão)"), ("0", "O do jogo")]),
+        new("LP_FULLREFL", "Reflexos com todo o detalhe", "Os reflexos do ray tracing no detalhe do Ultra em qualquer qualidade. Custa fps. Precisa do VODKA v0.9.0.", OffDefault),
+        new("LP_YELLOW", "Tirar o tom amarelado", "Diminui o amarelo da imagem do jogo. 100% é a correção mais forte. Precisa do VODKA v0.9.0.",
+            [("", "Como no jogo (padrão)"), ("25", "25%"), ("50", "50%"), ("75", "75%"), ("100", "100%")]),
+        new("LP_BARS", "Faixas pretas das cenas", "Tira as faixas pretas de cima e de baixo nas cenas de história e na câmera parada. Precisa do VODKA v0.9.0.",
+            [("", "Como no jogo (padrão)"), ("1", "Tirar")]),
+    ];
+
+    /// <summary>As opções que só o VODKA tem na família dele (o Whiskey parou na v0.7.0 e o Kovak tem lista própria).</summary>
+    public static readonly string[] VodkaOnlyVars =
+        ["LP_NR", "LP_NRSCALE", "LP_NRSTYLE", "LP_NRSTRENGTH", "LP_NRPASSES", "LP_SMOOTH", "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL", "LP_YELLOW", "LP_BARS", "LP_VIGNETTE", "LP_DOF"];
+
+    /// <summary>
+    /// A queda do tamanho de imagem (+0x2219650) com nada escolhido no launcher: quem manda é o que ficou salvo no F10 do
+    /// jogo (o DLAA em 1080p no Series S), e voltar ao padrão não mudava nada: caía de novo, para sempre (report #281). Um
+    /// upscaler em Qualidade e a tela em 1920x1080 fazem o jogo desenhar em 1280x720, que o Series S aguenta. false = o
+    /// port não tem essas opções.
+    /// </summary>
+    public static bool ForceSafeImage(LarpPort port, Dictionary<string, string> store, string gpu)
+    {
+        bool Has(string k, string v) => port.Options.Any(o => o.Var == k && o.Values.Any(x => x.Value == v));
+        var up = FrameGenCard.RtxSeries(gpu) > 0 && Has("LP_UPSCALER", "dlss quality") ? "dlss quality" : "fsr quality";
+        if (!Has("LP_UPSCALER", up) || !Has("LP_RES", "1920x1080")) return false;
+        store["LP_RES"] = "1920x1080";
+        store["LP_UPSCALER"] = up;
+        return true;
+    }
 
     /// <summary>As opções na ordem das abas: a primeira de cada grupo abre a seção, as outras ficam nela (a última definição de uma opção vale).</summary>
     private static VictoryOption[] Assemble(IEnumerable<VictoryOption> pool, (string Section, string[] Vars)[] groups)
@@ -1778,15 +1832,16 @@ public static class Larp
     /// O shader heap do VODKA é gravado sozinho no JOGAR, pelo vodka.exe nvprofile.
     /// </summary>
     public static readonly VictoryOption[] VodkaOptions = Assemble(
-        [.. OpenPool(dlss: true), .. VodkaBase,
+        [.. OpenPool(dlss: true), .. VodkaBase, .. VodkaNewOptions,
          new("LP_DSTRIG", "Gatilhos adaptáveis do DualSense", "Os gatilhos, a luz e a vibração do PS5. No automático, ligam sozinhos quando um controle de PlayStation está conectado. Feche o Steam e o DS4Windows para eles não pegarem o controle.",
              [("", "Automático (padrão)"), ("1", "Sempre ligados"), ("0", "Desligados")]),
          PlayStationSdlOption,
          new("LP_FRAMEGEN", "Geração de quadros", "Mais fluido, com um pouco mais de atraso. Precisa do DLSS ou do FSR ligado. DLSS: RTX 40 e 50 (3x e 4x só nas RTX 50). Ocupa 1,5 a 2 GB da placa.",
              [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption, OwnedContentOption],
-        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR"]),
-        ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_NR", "LP_NRSCALE", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL"]),
-        ("DESEMPENHO", ["LP_FPS", "LP_BUDGET"]),
+        [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR", "LP_YELLOW", "LP_BARS", "LP_VIGNETTE", "LP_DOF"]),
+        ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_NR", "LP_NRSCALE", "LP_NRSTYLE", "LP_NRSTRENGTH", "LP_NRPASSES", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL",
+            "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_SMOOTH", "LP_BUDGET"]),
         ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER", "LP_OWNED"])]);
 
@@ -2048,8 +2103,8 @@ public static class Larp
             [("", "Ligado (padrão)"), ("off", "Desligado")], Section: "PLACA AMD"),
     ];
 
-    /// <summary>As do VODKA sem o DLSS 5 (o Whiskey é o VODKA v0.7.0, de antes do DLSS 5 do VODKA, que veio na v0.7.2).</summary>
-    public static readonly VictoryOption[] WhiskeyOptions = [.. VodkaOptions.Where(o => o.Var is not ("LP_NR" or "LP_NRSCALE"))];
+    /// <summary>As do VODKA sem o que veio depois da v0.7.0, que é a do Whiskey (o DLSS 5 e as linhas novas do F10).</summary>
+    public static readonly VictoryOption[] WhiskeyOptions = [.. VodkaOptions.Where(o => !VodkaOnlyVars.Contains(o.Var))];
 
     public static readonly VictoryOption[] KovakOptions = Assemble(
         [.. VodkaOptions,

@@ -717,6 +717,44 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     /// </summary>
     public bool RequireAsset { get; init; }
 
+    /// <summary>
+    /// O nome do arquivo do port quando nenhum tem o AssetName (expressão regular): o jaxe AMD voltou a sair como
+    /// jaxe-v....zip, sem o "-amd-", ao lado do sixm-server.exe. Com ela, um arquivo que não bate nunca é escolhido.
+    /// </summary>
+    public string AssetPattern { get; init; } = "";
+
+    /// <summary>Só as tags com número são versões do port (a "rx6000-engine-3" do jaxe é uma peça à parte, sem o jaxe.exe).</summary>
+    public bool NumberedTagsOnly { get; init; }
+
+    /// <summary>A tag (sem prefixo) é uma versão deste port?</summary>
+    public bool IsVersion(string tag) => !NumberedTagsOnly || System.Text.RegularExpressions.Regex.IsMatch(tag, @"^[vV]?\d");
+
+    private static bool IsSource(ReleaseAsset a) =>
+        a.Name.Contains("source", StringComparison.OrdinalIgnoreCase) || a.Name.Contains("-src", StringComparison.OrdinalIgnoreCase)
+        || a.Name.Contains("_src", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>O arquivo do port pelo nome: o exato, o que contém o AssetName, ou o do AssetPattern. Nunca o código-fonte, se houver outro. null = nenhum.</summary>
+    public ReleaseAsset? Named(List<ReleaseAsset> all)
+    {
+        var assets = all.Where(a => !IsSource(a)).ToList() is { Count: > 0 } builds ? builds : all;
+        return (string.IsNullOrWhiteSpace(AssetName) ? null
+                   : assets.FirstOrDefault(a => a.Name.Equals(AssetName, StringComparison.OrdinalIgnoreCase))
+                     ?? assets.FirstOrDefault(a => a.Name.Contains(AssetName, StringComparison.OrdinalIgnoreCase)))
+               ?? (AssetPattern.Length == 0 ? null
+                   : assets.FirstOrDefault(a => System.Text.RegularExpressions.Regex.IsMatch(a.Name, AssetPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)));
+    }
+
+    /// <summary>O arquivo do port na release: pelo nome ou, sem AssetPattern, o primeiro .exe e depois o primeiro .zip.</summary>
+    public ReleaseAsset? Pick(List<ReleaseAsset> all)
+    {
+        if (Named(all) is { } named) return named;
+        if (AssetPattern.Length > 0) return null;
+        var assets = all.Where(a => !IsSource(a)).ToList() is { Count: > 0 } builds ? builds : all;
+        return assets.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+               ?? assets.FirstOrDefault(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                                             && !a.Name.Contains("source", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>A tag na origem para a versão que o launcher mostra.</summary>
     public string UpstreamTag(string tag) => UpstreamTagPrefix + tag;
 
@@ -741,7 +779,8 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     /// nas versões antes do nome novo).
     /// </summary>
     public static PortSource Vamd(Config c) =>
-        new(c.VamdOwner, c.VamdRepo, c.VamdAssetName, LauncherDoRafa.VictoryAmd.ExeNames, c.VamdMirrorTagPrefix, LauncherDoRafa.VictoryAmd.Folder);
+        new(c.VamdOwner, c.VamdRepo, c.VamdAssetName, LauncherDoRafa.VictoryAmd.ExeNames, c.VamdMirrorTagPrefix, LauncherDoRafa.VictoryAmd.Folder)
+        { AssetPattern = @"^jaxe-v[\d.]+\.zip$", NumberedTagsOnly = true };
 
     /// <summary>
     /// O jaxe NVIDIA fica em &lt;pasta do jogo&gt;\jaxe-nvidia: o jaxe.ps1, o scripts\play-nvidia.ps1 e o target\diag\jaxe.exe. A
@@ -1043,7 +1082,7 @@ public sealed class Updater(Config cfg, PortSource src)
         // a marca de teste da origem vale mais que a do backup (o backup pode estar atrasado: o autor promove depois)
         void Add(string tag, DateTimeOffset? date, bool official, bool backup, bool preview = false)
         {
-            if (tag.Length == 0) return;
+            if (tag.Length == 0 || !src.IsVersion(tag)) return;
             preview |= IsPreviewTag(tag);
             all[tag] = all.TryGetValue(tag, out var had)
                 ? had with { Published = had.Published ?? date, Official = had.Official || official, Backup = had.Backup || backup,
@@ -1162,10 +1201,8 @@ public sealed class Updater(Config cfg, PortSource src)
     }
 
     /// <summary>O arquivo do port entre os da página: o nome exato, ou o que contém o nome (os zips do larp levam a versão).</summary>
-    private ReleaseAsset? Choose(List<ReleaseAsset> assets) => string.IsNullOrWhiteSpace(src.AssetName) ? null
-        : assets.FirstOrDefault(a => a.Name.Equals(src.AssetName, StringComparison.OrdinalIgnoreCase))
-          ?? assets.FirstOrDefault(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase)
-                                        && !a.Name.Contains("source", StringComparison.OrdinalIgnoreCase));
+    private ReleaseAsset? Choose(List<ReleaseAsset> assets) =>
+        src.Named(assets) is { } a && !a.Name.Contains("source", StringComparison.OrdinalIgnoreCase) ? a : null;
 
     /// <summary>O backup da mesma versão (para quando o download da origem falha).</summary>
     public async Task<ReleaseInfo?> GetMirrorOfAsync(string tag, CancellationToken ct)
@@ -1218,20 +1255,11 @@ public sealed class Updater(Config cfg, PortSource src)
         // o zip do código-fonte nunca é o port: a release do VIctory AMD traz os dois ("VIctory-AMD-....zip" e
         // "victory-amd-...-source.zip"), e com o ".zip" o launcher pegava o primeiro da lista. Quando o GitHub listava
         // o código-fonte antes, instalava ele (sem o victory.exe) e o port ficava "não instalado".
-        static bool IsSource(ReleaseAsset a) =>
-            a.Name.Contains("source", StringComparison.OrdinalIgnoreCase) || a.Name.Contains("-src", StringComparison.OrdinalIgnoreCase)
-            || a.Name.Contains("_src", StringComparison.OrdinalIgnoreCase);
-        var assets = all.Where(a => !IsSource(a)).ToList() is { Count: > 0 } builds ? builds : all;
-        if (src.RequireAsset && !assets.Any(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase)))
+        // (PortSource.Named e Pick)
+        if (src.RequireAsset && !all.Any(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException(Tr.F("A versão {0} não tem o arquivo {1}. Escolha uma mais nova em VERSÕES.",
                 tagName, src.AssetName));
-        var chosen = (!string.IsNullOrWhiteSpace(src.AssetName)
-                         ? assets.FirstOrDefault(a => a.Name.Equals(src.AssetName, StringComparison.OrdinalIgnoreCase))
-                           ?? assets.FirstOrDefault(a => a.Name.Contains(src.AssetName, StringComparison.OrdinalIgnoreCase))
-                         : null)
-                     ?? assets.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                     ?? assets.FirstOrDefault(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                                                   && !a.Name.Contains("source", StringComparison.OrdinalIgnoreCase));
+        var chosen = src.Pick(all);
 
         var tag = tagName;
         if (tagPrefix.Length > 0 && tag.StartsWith(tagPrefix, StringComparison.OrdinalIgnoreCase)) tag = tag[tagPrefix.Length..];

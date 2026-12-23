@@ -35,7 +35,8 @@ public static class TrueKeys
     public const string Original = "amd_fidelityfx_loader_xbox_original.dll";
     public const string Icons = "input_icons_truekeys.gfx";
     public const string Ini = "truekeys.ini";
-    private const string Installer = "truekeys-installer.exe", Dll = "truekeys.dll";
+    /// <summary>O instalador do autor: na v0.6.0 (17/12) o truekeys-installer.exe do pacote passou a se chamar truekeys.exe (os mesmos comandos). Aqui fica sempre com o primeiro nome.</summary>
+    private const string Installer = "truekeys-installer.exe", NewInstaller = "truekeys.exe", Dll = "truekeys.dll";
     /// <summary>O nome que só a DLL do truekeys tem dentro (o mesmo que o instalador dele procura).</summary>
     private static readonly byte[] Mark = Encoding.ASCII.GetBytes("truekeys_dll_main");
     /// <summary>O SHA-256 da DLL do jogo (os testes põem o de um arquivo de mentira).</summary>
@@ -312,8 +313,11 @@ public static class TrueKeys
         try
         {
             using (var zip = ZipFile.OpenRead(zipPath))
+            {
+                ZipArchiveEntry? Entry(string name) => zip.Entries.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 foreach (var name in new[] { Installer, Dll, "LICENSE.txt" })
-                    zip.Entries.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.ExtractToFile(Path.Combine(temp, name));
+                    (Entry(name) ?? (name == Installer ? Entry(NewInstaller) : null))?.ExtractToFile(Path.Combine(temp, name));
+            }
             foreach (var need in new[] { Installer, Dll })
                 if (!File.Exists(Path.Combine(temp, need))) throw new InvalidDataException(Tr.F("O pacote do {0} mudou de formato (faltou {1}): não instalei nada.", "truekeys", need));
             if (Directory.Exists(dir)) Directory.Delete(dir, true);

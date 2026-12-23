@@ -16,12 +16,12 @@ static class TrueKeysTests
         TrueKeys.GameLoaderSha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(At(TrueKeys.Loader))));
         try
         {
-            void Pack(string dll, bool installer = true)
+            void Pack(string dll, bool installer = true, string exe = "truekeys-installer.exe")
             {
                 var zip = Path.Combine(root, "tk.zip");
                 File.Delete(zip);
                 using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
-                    foreach (var (name, text) in new[] { ("truekeys.dll", dll), ("truekeys-installer.exe", "x"), ("LICENSE.txt", "MIT") })
+                    foreach (var (name, text) in new[] { ("truekeys.dll", dll), (exe, "x"), ("LICENSE.txt", "MIT") })
                         if (installer || !name.EndsWith(".exe"))
                         {
                             using var w = new StreamWriter(z.CreateEntry("truekeys-1/" + name).Open());
@@ -42,6 +42,9 @@ static class TrueKeysTests
             }
             bool Stock() => File.ReadAllText(At(TrueKeys.Loader)) == "dll do jogo" && !File.Exists(At(TrueKeys.Original));
 
+            // desde a v0.6.0 o instalador no zip se chama truekeys.exe; na pasta fica com o nome de sempre
+            Pack("truekeys_dll_main 0", exe: "truekeys.exe");
+            check(File.Exists(Path.Combine(dir, "truekeys-installer.exe")) && !File.Exists(Path.Combine(dir, "truekeys.exe")), "0.6.x package: truekeys.exe is the installer");
             Pack("truekeys_dll_main 1");
             TrueKeys.Restore(game);
             check(Stock(), "Restore leaves a stock folder alone");

@@ -961,6 +961,7 @@ public static class ErrorReports
             0xC0000135 => "DLL faltando (Visual C++?)",
             0xC0000017 => "sem memória",
             0xC000012D => "limite de memória (RAM + memória virtual)",
+            0xC000001D => "instrução inválida: processador sem AVX2/BMI2 ou parada do próprio port",
             0xC0000142 => "uma DLL não conseguiu iniciar",
             0xC0000022 => "acesso negado",
             0x80000003 => "breakpoint (assert do jogo)",
@@ -970,6 +971,13 @@ public static class ErrorReports
         };
         return $"O jogo saiu com o código 0x{u:X8} ({what}).";
     }
+
+    /// <summary>
+    /// A pessoa fechou a janela de preparo dos shaders do sixmoon 3 (play.rs, Ended::Stopped): não é queda nem "não abriu".
+    /// No painel de 22/12, 6 das 24 "falhas" dele eram isto.
+    /// </summary>
+    public static bool StoppedByPlayer(string? line) =>
+        line is not null && line.Contains("the preparation was stopped; what was done is kept", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Linha que é queda mesmo com o jogo saindo com 0: a placa caiu ou a memória acabou (o jogo pode fechar "limpo" depois

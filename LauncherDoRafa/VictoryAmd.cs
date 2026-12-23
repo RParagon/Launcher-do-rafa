@@ -48,6 +48,13 @@ public static class VictoryAmd
     /// <summary>O script que abre o port nesta pasta (donnie.ps1, jaxe.ps1, ou o VIctory.ps1 das versões antigas).</summary>
     public static string ScriptPath(string dir) => Path.Combine(dir, IsDonnie(dir) ? DonnieScript : IsJaxe(dir) ? Script : LegacyScript);
 
+    /// <summary>
+    /// O launcher instalou outro programa da mesma release (o sixm-server.exe das releases de 12/2026, no lugar do zip do
+    /// jaxe): conta como não instalado, e o botão principal baixa o certo. Painel, 22/12: "Não achei o jaxe.ps1" em 36 PCs.
+    /// </summary>
+    public static bool WrongProgram(string? installedExe) =>
+        Path.GetFileName(installedExe ?? "").StartsWith("sixm", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A pasta onde ficou o script (o zip pode ter uma pasta dentro): a do .exe instalado.</summary>
     public static string Dir(string game, string? installedExe, string folder = Folder)
     {

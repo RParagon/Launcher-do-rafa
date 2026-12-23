@@ -499,6 +499,19 @@ static class PortwatchTests
         check(lv["LARP_ULTRAWIDE"] == "1" && lv["LARP_DISPLAY_MODE"] == "borderless" && lv["LARP_FRAME_GENERATOR"] == "dlss" && lv["LARP_FRAME_GENERATION"] == "3x" && lv["LARP_GAME_LANGUAGE"] == "pt-BR"
               && lv["LARP_FRAME_RATE"] == "60" && lv["LARP_DS_TRIGGERS"] == "0" && !lv.Keys.Any(k => k is "LARP_LANGUAGE" or "LARP_CONTROLS" or "LARP_MOUSE_SENS" or "LARP_MONITOR" or "LARP_EXPOSURE")
               && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
+        var newRows = new Dictionary<string, string> { ["LP_SMOOTH"] = "0", ["LP_TEXSHARP"] = "soft", ["LP_ANISO"] = "0", ["LP_FULLREFL"] = "1", ["LP_YELLOW"] = "50", ["LP_BARS"] = "1", ["LP_VIGNETTE"] = "off", ["LP_DOF"] = "off" };
+        var lv9 = Larp.VodkaPort.PlayInfo(vexe, game, newRows).Environment;
+        check(lv9["LARP_FRAME_PACING"] == "0" && lv9["LARP_SECONDARY_MIP_BIAS"] == "soft" && lv9["LARP_ANISO_16"] == "0" && lv9["LARP_FULL_REFLECTIONS"] == "1" && lv9["LARP_COLOR_FILTER"] == "50"
+              && lv9["LARP_NO_LETTERBOX"] == "1" && lv9["LARP_VIGNETTE"] == "off" && lv9["LARP_DEPTH_OF_FIELD"] == "off" && !lv9.ContainsKey("LARP_NO_VIGNETTE") && !lv9.ContainsKey("LARP_NO_DOF"),
+            "VODKA 0.9.0: the new F10 rows, with its own names");
+        check(new[] { Larp.WhiskeyPort, Larp.VodkaRdnaPort }.All(p => p.PlayInfo(vexe, game, newRows).Environment is var e && !e.ContainsKey("LARP_FRAME_PACING") && !e.ContainsKey("LARP_VIGNETTE"))
+              && !Larp.KovakPort.PlayInfo(vexe, game, newRows).Environment.ContainsKey("KOVAK_FRAME_PACING"), "VODKA 0.9.0: the rows stay out of Whiskey, VODKA RDNA and Kovak");
+        // report #281: a imagem que não cabe no Series S salva no F10
+        var fix = new Dictionary<string, string>();
+        check(Larp.ForceSafeImage(Larp.VodkaPort, fix, "NVIDIA GeForce RTX 3050") && fix["LP_RES"] == "1920x1080" && fix["LP_UPSCALER"] == "dlss quality"
+              && Larp.ForceSafeImage(Larp.VodkaPort, fix, "NVIDIA GeForce GTX 1660") && fix["LP_UPSCALER"] == "fsr quality"
+              && Larp.ForceSafeImage(Larp.SherexPort, fix, "AMD Radeon RX 6600") && fix["LP_UPSCALER"] == "fsr quality"
+              && !Larp.ForceSafeImage(Larp.GellhornPort, new(), "NVIDIA GeForce RTX 3050"), "image size loop: 1080p with the upscaler on Quality, only where the port has both");
         // a do DLSS numa placa sem ela (report #161): a do FSR; numa RTX 40, 3x vira 2x
         FrameGenCard.Gpu = () => "NVIDIA GeForce RTX 3060";
         // o modelo do DLSS (M/L = DLSS 4.5) nos ports NVIDIA da família larp, com o nome de cada um; o DLSS 5 só no VODKA
@@ -758,7 +771,7 @@ static class PortwatchTests
         var wk = Larp.Of(Larp.WhiskeyKey);
         check(Larp.Is(Larp.WhiskeyKey) && wk == Larp.WhiskeyPort && wk.Vodka && wk.Whiskey && wk.Nvidia && !wk.VodkaRdna && wk.ExeFile == "whiskey.exe"
               && Path.GetFileName(wk.DefaultHome) == "whiskey" && wk.Options == Larp.WhiskeyOptions
-              && wk.Options.Select(o => o.Var).SequenceEqual(Larp.VodkaOptions.Select(o => o.Var).Where(v => v is not ("LP_NR" or "LP_NRSCALE"))) && TrueKeys.UsesVodkaEngine(Larp.WhiskeyKey),
+              && wk.Options.Select(o => o.Var).SequenceEqual(Larp.VodkaOptions.Select(o => o.Var).Where(v => !Larp.VodkaOnlyVars.Contains(v))) && TrueKeys.UsesVodkaEngine(Larp.WhiskeyKey),
               "Whiskey: its own port on the VODKA engine, whiskey.exe, %LOCALAPPDATA%\\whiskey, VODKA's options without DLSS 5");
         var wkexe = Path.Combine(game, "whiskey", "whiskey.exe");
         Put(game, "whiskey/whiskey.exe", "x");

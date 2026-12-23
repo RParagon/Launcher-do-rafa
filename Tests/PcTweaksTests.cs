@@ -78,6 +78,17 @@ static class CrashExtrasTests
         check(ErrorReports.GameCrashSummary(File.ReadAllText(fresh)) == "tempo de jogo 00:13:36 · missão 0x1A2B3C4D (FIN_HEIST)", "Crash summary: " + ErrorReports.GameCrashSummary(File.ReadAllText(fresh)));
         check(ErrorReports.GameCrashSummary("Current Mission Name: 0x0\nGame Running Time:") == "", "No mission and no time: empty");
 
+        check(ErrorReports.StoppedByPlayer("Error: the preparation was stopped; what was done is kept, and the next start goes on from there")
+              && !ErrorReports.StoppedByPlayer(null) && !ErrorReports.StoppedByPlayer("unhandled exception"), "sixmoon 3: closing the preparation is not a crash");
+        // o arquivo do VIctory AMD (jaxe): sem o "-amd-" no nome, ao lado do sixm-server.exe
+        static ReleaseAsset A(string n) => new(n, "https://x/" + n, 1, null);
+        var vamd = PortSource.Vamd(new Config());
+        check(vamd.Pick([A("fastermp-jaxe-source.patch"), A("sixm-server.exe"), A("jaxe-v2026.12.22.4.zip"), A("victory-amd-v2026.12.22.4-source.zip")])?.Name == "jaxe-v2026.12.22.4.zip"
+              && vamd.Named([A("jaxe-nvidia-v2026.12.03.1.zip"), A("jaxe-amd-v2026.12.03.1.zip")])?.Name == "jaxe-amd-v2026.12.03.1.zip"
+              && vamd.Pick([A("victory-amd-v2026.11.30-source.zip"), A("VIctory-AMD-v2026.11.30.zip")])?.Name == "VIctory-AMD-v2026.11.30.zip"
+              && vamd.Pick([A("sixm-server.exe"), A("jaxe-rx6000-engine.zip")]) is null, "VIctory AMD: the port's zip, never sixm-server.exe");
+        check(vamd.IsVersion("v2026.12.22.4") && !vamd.IsVersion("rx6000-engine-3") && VictoryAmd.WrongProgram("victory-amd\\sixm-server.exe") && !VictoryAmd.WrongProgram("victory-amd\\bin\\jaxe.exe"),
+            "VIctory AMD: engine parts are not versions; a wrong install counts as not installed");
         check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC000012D)), null) is { Code: "sem_memoria", Fix: FixAction.VirtualMemory }, "0xC000012D: virtual memory");
         check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC0000142)), null) is { Code: "dll_bloqueada", Fix: FixAction.Antivirus }, "0xC0000142: antivirus / VC++");
         check(ErrorReports.Classify(ErrorReports.ExitCodeText(unchecked((int)0xC0000022)), null) is { Code: "dll_bloqueada" }, "0xC0000022: access denied");
