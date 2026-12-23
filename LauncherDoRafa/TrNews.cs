@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu."] =
+            ("Built-in steering wheel support, no mod needed: in SETTINGS > STEERING WHEEL, a guided setup finds the steering, pedals and buttons, with force feedback. In testing on the ports with the mod menu.",
+             "Volante nativo, sin instalar mods: en CONFIGURAR > VOLANTE, una guía detecta la dirección, los pedales y los botones, con fuerza en el volante. En pruebas en los ports con mod menu.",
+             "Встроенная поддержка руля, без модов: в НАСТРОЙКАХ > РУЛЬ пошаговая настройка находит руль, педали и кнопки, есть обратная отдача. Тестируется на портах с мод-меню."),
         ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] =
             ("truekeys (keyboard and mouse) installs again: the author renamed the installer inside the package, and the launcher said \"the package changed format\".",
              "truekeys (teclado y ratón) vuelve a instalarse: el autor cambió el nombre del instalador dentro del paquete y el launcher decía que \"el paquete cambió de formato\".",
@@ -310,6 +314,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu."] = "پشتیبانی داخلی فرمان بدون ماد: در تنظیمات > فرمان، راهنمای گام‌به‌گام فرمان، پدال‌ها و دکمه‌ها را پیدا می‌کند، با بازخورد نیرو. در حال آزمایش روی پورت‌های دارای مود منو.",
         ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] = "truekeys (صفحه‌کلید و ماوس) دوباره نصب می‌شود: سازنده نام نصب‌کننده را در بسته عوض کرده بود و لانچر می‌گفت قالب بسته تغییر کرده است.",
         ["VIctory AMD: o launcher baixava o arquivo errado da versão nova e o jogo não abria (\"Não achei o jaxe.ps1\"). Quem ficou assim só precisa clicar em instalar de novo."] = "VIctory AMD: لانچر فایل اشتباهی از نسخهٔ جدید دانلود می‌کرد و بازی باز نمی‌شد (jaxe.ps1 پیدا نشد). اگر برایتان پیش آمده، فقط دوباره روی نصب بزنید.",
         ["VODKA v0.9.0 em CONFIGURAR: estilo, força e passadas do DLSS 5, ritmo dos quadros, nitidez das texturas, filtro anisotrópico, reflexos com todo o detalhe, tirar o tom amarelado, tirar as faixas pretas das cenas, vinheta e profundidade de campo."] = "VODKA v0.9.0 در تنظیمات: سبک، شدت و گذرهای DLSS 5، ریتم فریم‌ها، وضوح بافت‌ها، فیلتر ناهمسانگرد، بازتاب‌ها با جزئیات کامل، حذف ته‌رنگ زرد، حذف نوارهای سیاه صحنه‌ها، وینیت و عمق میدان.",

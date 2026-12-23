@@ -438,6 +438,11 @@ public sealed class Settings
     public string PendingTip { get; set; } = "";
     /// <summary>A release do mod menu instalada (ModMenu): uma mais nova é baixada no próximo JOGAR COM MOD MENU.</summary>
     public string ModMenuTag { get; set; } = "";
+    /// <summary>O volante nativo (Wheel): a configuração descoberta no passo a passo, se está ligado, a sensibilidade e a força (%).</summary>
+    public string WheelConfig { get; set; } = "";
+    public bool WheelOn { get; set; }
+    public int WheelSens { get; set; } = 100;
+    public int WheelForce { get; set; } = 60;
     /// <summary>A chavinha do MOD MENU (visual novo): ligada, o JOGAR abre com o mod menu.</summary>
     public bool ModMenuOn { get; set; }
     /// <summary>Qual mod menu o JOGAR COM MOD MENU liga: "lrafa" (o LDR Menu), "shvi" (o Menu do Rafa, pelo ScriptHook VI)

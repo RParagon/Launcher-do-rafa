@@ -1616,10 +1616,12 @@ public partial class MainWindow : Window
         _launchNote = null;
         var trueKeysNote = await PrepareTrueKeysAsync(play: true);
         if (trueKeysNote is not null) SetBusy(trueKeysNote, true);
+        var wheel = await PrepareWheelAsync();
         try
         {
             // o port herda a variável do launcher na hora em que abre: "1" só durante esse Start
             ModMenu.SetForNextLaunch(withMods && ModMenu.Supported(PortKey), ModMenuEngine, _settings.GamePath);
+            Wheel.SetForNextLaunch(wheel);
             // o LDR Menu no idioma do launcher (zrox.toml ao lado do .exe do port)
             // e sem os atalhos que batem com as teclas do port ou dos mods da página MODS instalados nele
             if (withMods && ModMenuEngine == ModMenu.EngineLrafa)
@@ -4522,6 +4524,8 @@ public partial class MainWindow : Window
             {
                 _gameExitCode = null; // o 2 do "play" recusado não é a saída do jogo
                 ModMenu.SetForNextLaunch(_gameWithMods, _gameModEngine, _settings.GamePath);
+                if (WheelReady && Wheel.Installed(PortKey, _settings.GamePath))
+                    Wheel.SetForNextLaunch(Wheel.EnvValue(_settings.WheelConfig, _settings.WheelSens, _settings.WheelForce));
                 try { StartDarner(exe); } // agora com o "run" (RememberedRun)
                 finally { ModMenu.SetForNextLaunch(false); }
                 SetStatus(T("Darner: esta versão não tem mais o \"play\". Abrindo do jeito novo (\"run\")..."), Green);
@@ -5689,6 +5693,7 @@ public partial class MainWindow : Window
         if (!IsDarnerNew && BuildRecommendedRow() is { } rec) SettingsList.Children.Add(rec); // o que roda melhor na placa da pessoa (do servidor)
         SettingsList.Children.Add(BuildPresetsRow()); // NVIDIA e AMD, cada um com os seus
         SettingsList.Children.Add(BuildOverlayRow()); // o mostrador por cima do jogo (todos os ports)
+        if (BuildWheelRow() is { } wheel) SettingsList.Children.Add(wheel); // o volante nativo
         if (BuildFrameGenRow() is { } fg) SettingsList.Children.Add(fg); // OptiScaler (VODKA, Clancy) e as dicas da placa
         // cada seção das opções (IMAGEM, DESEMPENHO...) é uma aba à esquerda; as opções dela ficam num painel só
         StackPanel? panel = null;

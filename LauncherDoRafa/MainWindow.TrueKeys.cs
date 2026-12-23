@@ -35,7 +35,7 @@ public partial class MainWindow
             // no VODKA e no Sherex a pessoa pode escolher o teclado e mouse do próprio motor (CONFIGURAR > CONTROLES)
             var own = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && OwnKeyboardMouse;
             var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && !own;
-            var pad = on && _settings.TrueKeys != TrueKeys.Always && Controllers.Scan().Any;
+            var pad = on && _settings.TrueKeys != TrueKeys.Always && (WheelReady || Controllers.Scan().Any);
             if (on && !pad)
             {
                 if (!TrueKeys.Downloaded())
@@ -137,7 +137,7 @@ public partial class MainWindow
         _trueKeysPadBusy = true;
         Task.Run(() =>
         {
-            var pad = Controllers.Scan().Any;
+            var pad = WheelReady || Controllers.Scan().Any; // o volante entra como controle
             return pad != was && TrueKeysKeys.HostPadToGame(game, pad) is not null ? pad : was;
         }).ContinueWith(t =>
         {
