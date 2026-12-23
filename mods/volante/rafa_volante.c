@@ -310,6 +310,7 @@ static DWORD WINAPI ReadThread(LPVOID unused) {
         if (raw[0].ok != was) { was = raw[0].ok; Log(was ? "volante conectado (pedais à parte: %s)" : "volante desconectado", raw[1].ok ? "sim" : "não"); }
         Sleep(was ? 4 : 250);
     }
+    return 0;
 }
 
 /* há um controle de verdade no slot 0? fora da linha do jogo, porque perguntar a um slot vazio demora */
@@ -320,6 +321,7 @@ static DWORD WINAPI RealPadThread(LPVOID unused) {
         if (!g_realPad && g_realGet(0, &s) == ERROR_SUCCESS) InterlockedExchange(&g_realPad, 1);
         Sleep(2000);
     }
+    return 0;
 }
 
 /* ------------------------------------------------------------------ força no volante (DirectInput) */
@@ -418,6 +420,7 @@ static DWORD WINAPI ForceThread(LPVOID unused) {
         e.lpvTypeSpecificParams = &shake;
         IDirectInputEffect_SetParameters(fxShake, &e, DIEP_TYPESPECIFICPARAMS);
     }
+    return 0;
 }
 
 /* ------------------------------------------------------------------ entrada: o carregador chama fora do DllMain */
