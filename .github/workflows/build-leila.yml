@@ -188,9 +188,17 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           $built = "$target\engine\release"
           Copy-Item "$built\leila.exe" "$out\leila.exe"
-          Copy-Item "$engine\LICENSE" "$out\LICENSE.txt"
-          Copy-Item "$engine\THIRD-PARTY-NOTICES.txt" "$out\THIRD-PARTY-NOTICES.txt"
-          Copy-Item "$engine\starter-pipelines.bin" "$out\starter-pipelines.bin"
+          # a v2.2.0 mudou as pastas: a licença na raiz, os avisos em Docs\licenses, sem o starter-pipelines.bin, e o
+          # build.ps1 dele põe junto a shader-replace e o D3D12 da Microsoft (Engine\Scripts\get-d3d12.ps1)
+          $novo = Test-Path "$engine\.leila-root"
+          Copy-Item $(if (Test-Path "$engine\LICENSE") { "$engine\LICENSE" } else { 'leila\LICENSE' }) "$out\LICENSE.txt"
+          Copy-Item $(if (Test-Path "$engine\THIRD-PARTY-NOTICES.txt") { "$engine\THIRD-PARTY-NOTICES.txt" } else { 'leila\Docs\licenses\NOTICES.txt' }) "$out\THIRD-PARTY-NOTICES.txt"
+          if (-not $novo) { Copy-Item "$engine\starter-pipelines.bin" "$out\starter-pipelines.bin" }
+          else {
+            & "$engine\Scripts\get-d3d12.ps1" -To "$out\D3D12"
+            if (-not (Test-Path "$out\D3D12\D3D12Core.dll")) { throw 'o D3D12Core.dll não veio' }
+            if (Test-Path "$engine\target\shader-replace") { Copy-Item -Recurse "$engine\target\shader-replace" $out }
+          }
           $fsrBase = 'https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX'
           $fsr = [ordered]@{
             'amd_fidelityfx_loader_dx12.dll'          = 'E2191D3C0828BE45EB8AFFD4E3EC0378F2293ADC345B772A7170EDCF3B021ECB'
@@ -207,10 +215,11 @@ jobs:
             ForEach-Object { Join-Path $_.FullName 'output' } | Where-Object { Test-Path $_ } |
             Sort-Object { (Get-Item $_).LastWriteTime } -Descending |
             ForEach-Object { Select-String -Path $_ -Pattern 'TRANSLATOR[^=]*=([0-9a-f]+)' } | Select-Object -First 1
-          if (-not $key) { throw 'não achei a chave do tradutor na saída do build' }
+          if (-not $key -and -not $novo) { throw 'não achei a chave do tradutor na saída do build' }
+          $chave = if ($key) { $key.Matches[0].Groups[1].Value } else { 'local' } # a v2.2.0 não tem mais a chave
           $hash = (Get-FileHash "$out\leila.exe" -Algorithm SHA256).Hash.ToLower()
           $version = (Select-String -Path "$engine\Cargo.toml" -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-          Set-Content -Path "$out\engine.txt" -Value "$version`n$hash`n$($key.Matches[0].Groups[1].Value)" -NoNewline
+          Set-Content -Path "$out\engine.txt" -Value "$version`n$hash`n$chave" -NoNewline
           Get-Content "$out\engine.txt"
 
       - name: Montar o pacote

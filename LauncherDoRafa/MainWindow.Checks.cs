@@ -719,14 +719,19 @@ public partial class MainWindow
             }
         }
         catch { /* sem acesso: vai para o padrão */ }
+        var forced = false;
         if (!changed)
         {
+            // nada escolhido aqui: a imagem que não cabe é a salva no F10 do jogo, e o padrão do launcher não mexe nela (report #281)
+            var untouched = IsLarpAny && CurLarp.Current(_settings) is var now
+                && !new[] { "LP_CONSOLE", "LP_RES", "LP_UPSCALER" }.Any(k => now.GetValueOrDefault(k, "").Length > 0);
             if (IsLeila && file is not null) try { File.Delete(file); } catch { /* fica o do launcher */ }
             ResetSettings();
+            if (untouched && Larp.ForceSafeImage(CurLarp, CurLarp.Store(_settings), GpuInfo.Current)) { _settings.Save(); forced = true; }
             if (_bindsInSettings) CloseBindings();
             SettingsOverlay.IsVisible = false;
         }
-        SetStatus(changed ? T("Pronto: a imagem do Series S voltou para 720p. Pode jogar.") : F("Pronto: as configurações do {0} voltaram ao padrão. Pode jogar.", EngineName), Green);
+        SetStatus(forced ? T("Pronto: o jogo vai abrir em 1920x1080 com o upscaler em Qualidade, que cabe no Series S. Pode jogar.") : changed ? T("Pronto: a imagem do Series S voltou para 720p. Pode jogar.") : F("Pronto: as configurações do {0} voltaram ao padrão. Pode jogar.", EngineName), Green);
     }
 
     /// <summary>

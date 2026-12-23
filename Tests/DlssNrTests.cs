@@ -42,6 +42,9 @@ static class DlssNrTests
         check(ReferenceEquals(DlssNr.VodkaIni(Ini, new Dictionary<string, string> { ["LP_NR"] = "talvez", ["LP_NRSCALE"] = "33%" }), Ini),
             "dlss5: a value outside the list is never written");
 
+        check(DlssNr.VodkaIni("", new Dictionary<string, string> { ["LP_NRSTYLE"] = "cinematic", ["LP_NRSTRENGTH"] = "60%", ["LP_NRPASSES"] = "2x" })
+              == "[picture]\r\nneural_rendering_style = cinematic\r\nneural_rendering_strength = 60%\r\nneural_rendering_passes = 2x\r\n", "dlss5: VODKA 0.9.0's style, strength and passes");
+
         // o pacote de um servidor local: dois modelos, só o da placa sai; o pacote vai embora
         var signedDll = new byte[300_000]; new Random(5).NextBytes(signedDll);
         var compatDll = new byte[200_000]; new Random(6).NextBytes(compatDll);

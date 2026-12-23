@@ -140,6 +140,10 @@ public static class DlssNr
         var wanted = new List<(string Key, string Value)>();
         if (o.GetValueOrDefault("LP_NR", "") is "on" or "off") wanted.Add(("neural_rendering", o["LP_NR"]));
         if (o.GetValueOrDefault("LP_NRSCALE", "") is "100%" or "75%" or "50%" or "25%") wanted.Add(("neural_rendering_scale", o["LP_NRSCALE"]));
+        // da v0.9.0 (uma versão mais velha ignora as linhas)
+        if (o.GetValueOrDefault("LP_NRSTYLE", "") is "natural" or "standard" or "cinematic") wanted.Add(("neural_rendering_style", o["LP_NRSTYLE"]));
+        if (o.GetValueOrDefault("LP_NRSTRENGTH", "") is "100%" or "80%" or "60%" or "40%" or "20%") wanted.Add(("neural_rendering_strength", o["LP_NRSTRENGTH"]));
+        if (o.GetValueOrDefault("LP_NRPASSES", "") is "1x" or "2x" or "3x") wanted.Add(("neural_rendering_passes", o["LP_NRPASSES"]));
         if (wanted.Count == 0) return current;
         var bom = current.StartsWith('\uFEFF') ? "\uFEFF" : "";
         var nl = current.Contains("\r\n") || current.Length == 0 ? "\r\n" : "\n";

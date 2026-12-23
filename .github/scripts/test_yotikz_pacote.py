@@ -90,6 +90,23 @@ class YotikzPacoteTests(unittest.TestCase):
         self.assertEqual(sets[1]["inside"], "bin/x64/")
         self.assertEqual([f for f, _ in sets[1]["files"]], ["sl.interposer.dll", "sl.common.dll"])
 
+    def test_mfg_fica_de_fora(self):
+        mfg = f'''    Set {{
+        name: "mfg",
+        what: "MFG Unlocker",
+        size: "1 MB",
+        source: Source::Archive {{
+            url: "https://github.com/x/y/releases/download/v1/m.zip",
+            sha256: "{h(b'm')}",
+            inside: "",
+        }},
+        files: &[("MFGUnlocker.dll", "")],
+    }},
+];
+'''
+        libs = LIBS.rstrip()[:-2] + mfg
+        self.assertEqual([s["name"] for s in yp.bibliotecas(libs)], ["dlss", "streamline", "fsr"])
+
     def test_monta(self):
         for top in ("", "yotikz-v2.7-windows-x64/"):
             with tempfile.TemporaryDirectory() as t:

@@ -51,9 +51,10 @@ def bibliotecas(texto):
         if not s["files"]:
             raise SystemExit(f"o {s['name']} não lista arquivos")
         sets.append(s)
-    if {s["name"] for s in sets} != {"dlss", "streamline", "fsr"}:
+    # o mfg (v4: o MFG Unlocker, de outro autor, que o app deles liga nas RTX 40) fica de fora: o launcher não o carrega
+    if {s["name"] for s in sets} - {"mfg"} != {"dlss", "streamline", "fsr"}:
         raise SystemExit("o libraries.rs não tem o dlss, o streamline e o fsr: " + ", ".join(s["name"] for s in sets))
-    return sets
+    return [s for s in sets if s["name"] != "mfg"]
 
 
 def baixar_web(url):
