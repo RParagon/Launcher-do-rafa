@@ -23,11 +23,12 @@ env:
   SHVI_REPO: modpapi/scripthook-vi
   SHVI_COMMIT: 175ae3132df8c9bc337ac4d8ef3c2ed260bc280a
   # O co-op na mesma tela em qualquer port (4 Players Co-op, vyksav/4PlayersCoop, GPL-3.0-or-later): o ScriptHook VI
-  # dele (com a câmera do co-op) e o plugin, tirados do pacote oficial, conferido pelo SHA-256 (o do BUILD.md dele).
+  # dele (com a câmera do co-op) e o plugin, tirados do pacote oficial, conferido pelo SHA-256 (o que o GitHub publica).
+  # Fica na v1.1.0, a última que não pede o VODKA: a v2 só é garantida pelo autor com o vodka-coop.exe dele.
   # O código-fonte fica guardado na release codigo-4playerscoop (backup-codigo.yml).
-  COOP4_TAG: v1.0.0
-  COOP4_ZIP: 4PlayersCoop-v1.0-Release.zip
-  COOP4_SHA: b5e856f71f276f67bab1482add2f449691a02cd49becbb84961dd038f38576bf
+  COOP4_TAG: v1.1.0
+  COOP4_ZIP: 4PlayersCoop-v1.1.0-Windows-x64.zip
+  COOP4_SHA: d0de64e46e6bf94604fb63b93d0cbfb317afed0f3459c5cfbc023a9eb6982220
 
 permissions:
   contents: write

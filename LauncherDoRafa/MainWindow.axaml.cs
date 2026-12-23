@@ -4145,7 +4145,9 @@ public partial class MainWindow : Window
         {
             // sem um port nosso com shaders: o cache de outro launcher do jogo com o larp (OtherLaunchers)
             var src = await Task.Run(() =>
-                CacheSeed.SourceFor(lp, Larp.All, p => p.CacheDir) is { } s ? (s.Name, Dir: s.CacheDir)
+                // o Larp More Better da v0.7 em diante guarda os shaders numa pasta por formato: os dos outros não servem nele
+                lp.MoreBetter && MoreBetterPackage.Of(System.IO.Path.GetDirectoryName(exe)!).HasToml ? default
+                : CacheSeed.SourceFor(lp, Larp.All, p => p.CacheDir) is { } s ? (s.Name, Dir: s.CacheDir)
                 : !CacheSeed.SharesCache(lp) ? default
                 : OtherLaunchers.Roots().SelectMany(r => OtherLaunchers.LarpCaches(r.Name, r.Root)).Select(f => (Name: f.Label, Dir: f.Path)).FirstOrDefault());
             if (src.Dir is not null && await Task.Run(() => CacheSeed.Wanted(src.Dir, lp.CacheDir)))

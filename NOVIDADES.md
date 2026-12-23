@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Larp More Better 0.8: o launcher já instala e abre o formato novo do pacote. O que você tinha escolhido no F10 da v0.6.3 vai junto, e o CONFIGURAR continua valendo. A v0.6.3 segue abrindo como antes.
+
 ## v4.5.30 · 22/12/2026
 
 - Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu.

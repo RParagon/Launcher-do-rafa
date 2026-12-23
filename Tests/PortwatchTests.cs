@@ -893,6 +893,7 @@ static class PortwatchTests
         check(mbsrc.MirrorOnly && mbsrc.SubDir == "larp-more-better" && mbsrc.ExeName == "larp.exe" && mbsrc.MirrorPrefix == "larpmb-" && mbsrc.AssetName == "larp-more-better-windows.zip",
               "Larp More Better: installs from its own backups");
         check(PortWatch.LauncherPort("larp-more-better", "both") == Larp.LarpMbKey, "Larp More Better: PortWatch's larp-more-better is the launcher's");
+        MoreBetterTests.Run(check);
 
         // Kelvaroq (fablinoo/kelvaroq): native\kelvaroq-engine.exe com só as KELVAROQ_* que o launcher deles põe
         var kq = Larp.Of(Larp.KelvaroqKey);

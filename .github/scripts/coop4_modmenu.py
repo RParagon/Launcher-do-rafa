@@ -7,9 +7,14 @@ Do pacote oficial (já conferido pelo SHA-256 no workflow) saem só os arquivos 
 tabela de funções, o plugin e o coop.ini), para <saída>\\shvi\\..., que o launcher põe em <jogo>\\shvi-coop\\shvi\\ e o
 Carregador do Rafa liga com LAUNCHERDORAFA_MODMENU=coop4. O larp-coop.exe e os scripts dele ficam de fora (são do port
 "4 Players Co-op"). Falha se faltar um arquivo esperado ou vier um que não se conhece.
+
+Da v1.1.0 em diante o pacote ("4PlayersCoop-v1.1.0-Windows-x64.zip") traz também papéis, imagens e um SHA256SUMS.txt, que
+confere os quatro arquivos. Os da v2 (vodka-coop.exe) não entram: o autor só os garante no VODKA v0.7.3, com o programa
+modificado dele, e o carregador liga este co-op em qualquer port.
 """
 import hashlib
 import pathlib
+import re
 import sys
 import zipfile
 
@@ -19,7 +24,17 @@ ESPERADOS = {
     "runtime/shvi/natives/1794606036.json",
     "runtime/shvi/plugins/story_probe.asi",
 }
-DE_FORA = {"larp-coop.exe", "Play-Coop.cmd", "README.md", "scripts/launch-coop.ps1"}
+DE_FORA = {"larp-coop.exe", "bin/larp-coop.exe", "Play-Coop.cmd", "scripts/launch-coop.ps1", "LICENSE", "PROVENANCE.json"}
+PAPEIS = re.compile(r"[A-Z_]+\.md|docs/[^/]+\.(jpg|png)|licenses/.+")
+SOMAS = "SHA256SUMS.txt"
+
+
+def somas_de(z: zipfile.ZipFile) -> dict:
+    """O SHA256SUMS.txt de dentro do pacote (a v1.0.0 não tem): caminho -> SHA-256."""
+    if SOMAS not in z.namelist():
+        return {}
+    pares = (linha.split(None, 1) for linha in z.read(SOMAS).decode("utf-8-sig").splitlines() if linha.strip())
+    return {nome.strip().lstrip("*").replace("\\", "/"): soma.lower() for soma, nome in pares}
 
 
 def main() -> int:
@@ -30,11 +45,15 @@ def main() -> int:
     achados = set()
     somas = []
     with zipfile.ZipFile(origem) as z:
+        if "vodka-coop.exe" in z.namelist():
+            print("este pacote do mod é para o VODKA (vodka-coop.exe): o do mod menu é o do larp, até a v1.1.0")
+            return 1
+        quer = somas_de(z)
         for info in z.infolist():
             nome = info.filename.replace("\\", "/")
             if nome.endswith("/"):
                 continue
-            if nome in DE_FORA:
+            if nome in DE_FORA or nome == SOMAS or PAPEIS.fullmatch(nome):
                 continue
             if nome not in ESPERADOS:
                 print(f"arquivo que não conheço no pacote do mod: {nome}")
@@ -43,6 +62,9 @@ def main() -> int:
                 print(f"arquivo grande demais: {nome}")
                 return 1
             dados = z.read(info)
+            if quer and quer.get(nome) != hashlib.sha256(dados).hexdigest():
+                print(f"não confere com o SHA256SUMS.txt do pacote do mod: {nome}")
+                return 1
             destino = saida / nome[len("runtime/"):]
             destino.parent.mkdir(parents=True, exist_ok=True)
             destino.write_bytes(dados)
