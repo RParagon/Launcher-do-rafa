@@ -28,6 +28,8 @@
  *   - e existe <pasta do jogo>\shvi\shvi_core.dll.
  * Fora disso só repassa o d3dcompiler e não mexe em nada (o port aberto por fora, a pré-compilação de shaders...).
  *
+ * À parte do mod menu: LAUNCHERDORAFA_VOLANTE liga o volante do launcher (ver StartWheel e mods/volante).
+ *
  * O que acontece fica em <pasta do jogo>\shvi\rafa_loader.log.
  *
  * Só modo história: o ScriptHook VI desliga sozinho em modo online ou com anti-cheat (online guard dele).
@@ -247,9 +249,14 @@ static void StartHook(HMODULE title) {
 typedef HMODULE(WINAPI *LoadLibraryExW_t)(LPCWSTR, HANDLE, DWORD);
 static LoadLibraryExW_t g_realLoadLibraryExW;
 
+static BOOL g_wheel;     /* o volante do launcher está ligado nesta partida */
+static BOOL g_mods;      /* o mod menu está ligado nesta partida */
+static BOOL IsSdl(LPCWSTR name);
+
 static HMODULE WINAPI HookLoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags) {
+    if (g_wheel && IsSdl(name)) { SetLastError(ERROR_MOD_NOT_FOUND); return NULL; }
     HMODULE m = g_realLoadLibraryExW(name, file, flags);
-    if (!m || g_started) return m;
+    if (!m || !g_mods || g_started) return m;
     // LOAD_LIBRARY_AS_DATAFILE / AS_IMAGE_RESOURCE: só leitura, não é o jogo sendo mapeado para rodar
     if (flags & (LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE)) return m;
     static volatile LONG logged;
@@ -258,8 +265,8 @@ static HMODULE WINAPI HookLoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags)
     return m;
 }
 
-/* Troca a entrada LoadLibraryExW na tabela de importações do .exe do port. Devolve quantas trocou. */
-static int PatchImports(void) {
+/* Troca uma função na tabela de importações do .exe do port. Devolve quantas trocou. */
+static int PatchImport(const char *func, void *hook, void **real) {
     BYTE *base = (BYTE *)GetModuleHandleW(NULL);
     IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)base;
     IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + dos->e_lfanew);
@@ -273,16 +280,69 @@ static int PatchImports(void) {
         for (; names->u1.AddressOfData; names++, slots++) {
             if (IMAGE_SNAP_BY_ORDINAL64(names->u1.Ordinal)) continue;
             IMAGE_IMPORT_BY_NAME *ibn = (IMAGE_IMPORT_BY_NAME *)(base + names->u1.AddressOfData);
-            if (strcmp((const char *)ibn->Name, "LoadLibraryExW") != 0) continue;
+            if (strcmp((const char *)ibn->Name, func) != 0) continue;
             DWORD old;
             if (!VirtualProtect(&slots->u1.Function, sizeof(void *), PAGE_READWRITE, &old)) continue;
-            if (!g_realLoadLibraryExW) g_realLoadLibraryExW = (LoadLibraryExW_t)(ULONG_PTR)slots->u1.Function;
-            slots->u1.Function = (ULONG_PTR)HookLoadLibraryExW;
+            if (!*real) *real = (void *)(ULONG_PTR)slots->u1.Function;
+            slots->u1.Function = (ULONG_PTR)hook;
             VirtualProtect(&slots->u1.Function, sizeof(void *), old, &old);
             patched++;
         }
     }
     return patched;
+}
+
+static int PatchImports(void) {
+    static int done = -1; /* o volante e o mod menu usam a mesma troca */
+    if (done < 0) done = PatchImport("LoadLibraryExW", (void *)HookLoadLibraryExW, (void **)&g_realLoadLibraryExW);
+    return done;
+}
+
+/* ------------------------------------------------------------------ o volante do launcher (mods/volante)
+
+   LAUNCHERDORAFA_VOLANTE (com ou sem o mod menu): carrega <pasta do jogo>\volante\rafa_volante.dll, que troca o XInput
+   do port. O port não abre o SDL3.dll nessa partida: sem ele, todos leem os controles pelo XInput. */
+
+typedef HMODULE(WINAPI *LoadLibraryW_t)(LPCWSTR);
+static LoadLibraryW_t g_realLoadLibraryW;
+
+static BOOL IsSdl(LPCWSTR name) {
+    size_t n = name ? wcslen(name) : 0;
+    return n >= 8 && _wcsicmp(name + n - 8, L"SDL3.dll") == 0;
+}
+
+static HMODULE WINAPI HookLoadLibraryW(LPCWSTR name) {
+    if (IsSdl(name)) { SetLastError(ERROR_MOD_NOT_FOUND); return NULL; }
+    return g_realLoadLibraryW(name);
+}
+
+static wchar_t g_wheelDll[MAX_PATH];
+
+static DWORD WINAPI WheelThread(LPVOID unused) {
+    (void)unused;
+    wchar_t log[MAX_PATH];
+    wcscpy(log, g_wheelDll);
+    wcscpy(wcsrchr(log, L'\\'), L"\\rafa_volante.log");
+    HMODULE dll = LoadLibraryW(g_wheelDll);
+    typedef int(__cdecl * TurnOn)(const wchar_t *);
+    TurnOn on = dll ? (TurnOn)(void *)GetProcAddress(dll, "rafa_volante_ligar") : NULL;
+    if (on) on(log);
+    return 0;
+}
+
+static void StartWheel(HMODULE self) {
+    if (GetEnvironmentVariableW(L"LAUNCHERDORAFA_VOLANTE", NULL, 0) < 2) return;
+    wchar_t dir[MAX_PATH];
+    if (!FindGameExe(self, dir)) return;
+    DirOf(dir);
+    if (wcslen(dir) > MAX_PATH - 40) return;
+    _snwprintf(g_wheelDll, MAX_PATH, L"%ls\\volante\\rafa_volante.dll", dir);
+    if (!FileExists(g_wheelDll)) return;
+    g_wheel = TRUE;
+    PatchImport("LoadLibraryW", (void *)HookLoadLibraryW, (void **)&g_realLoadLibraryW);
+    PatchImports();
+    HANDLE t = CreateThread(NULL, 0, WheelThread, NULL, 0, NULL); /* fora do DllMain */
+    if (t) CloseHandle(t);
 }
 
 /* Os módulos já carregados no processo: o jogo entre eles? (K32EnumProcessModules, do kernel32 desde o Windows 7) */
@@ -346,6 +406,7 @@ static void Setup(HMODULE self) {
     Log("---- Carregador do Rafa: %ls (processo %lu)", host, (unsigned long)GetCurrentProcessId());
     ReadGameHeader();
     Log("jogo: %ls (data do PE %08lX, %lu bytes na memória)", g_gameExe, (unsigned long)g_gameStamp, (unsigned long)g_gameSize);
+    g_mods = TRUE;
     int patched = PatchImports();
     Log(patched ? "LoadLibraryExW do port trocado (%d): esperando o jogo ser mapeado"
                 : "o port não importa LoadLibraryExW (%d): sem mods nesta versão do port",
@@ -362,6 +423,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(self);
         LoadReal();
+        StartWheel(self);
         Setup(self);
     }
     return TRUE;

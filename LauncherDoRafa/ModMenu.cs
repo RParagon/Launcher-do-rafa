@@ -243,6 +243,8 @@ public static class ModMenu
                     dest = Path.GetFullPath(Path.Combine(game, rel));
                     if (!dest.StartsWith(Path.GetFullPath(ZroxDir(game)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 }
+                else if (rel.Equals(Path.Combine("volante", Wheel.DllName), StringComparison.OrdinalIgnoreCase))
+                    dest = Wheel.Dll(game); // o volante do launcher
                 else if (rel.StartsWith("shvi-coop" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 {
                     // o co-op na mesma tela: o ScriptHook VI e o plugin do 4 Players Co-op, em <jogo>\shvi-coop
@@ -1017,6 +1019,7 @@ public static class ModMenu
     /// <summary>Liga o carregador para o próximo jogo aberto (o port herda as variáveis do launcher), ou tira a variável.</summary>
     public static void SetForNextLaunch(bool on, string engine = EngineShvi, string? game = null)
     {
+        Wheel.SetForNextLaunch(null); // quem abre o jogo com o volante liga de novo, depois desta
         Environment.SetEnvironmentVariable(EnvVar, on ? "1" : null);
         Environment.SetEnvironmentVariable(EngineVar, on ? NormalizeEngine(engine) : null);
         // o co-op na mesma tela: o plugin grava o estado dele em <esta pasta>\shvi (sem ela, iria para a pasta do port)

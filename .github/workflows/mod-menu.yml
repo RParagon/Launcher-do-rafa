@@ -41,11 +41,33 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64
       - name: Compilar o Carregador do Rafa (d3dcompiler_47.dll)
         run: make -C mods/rafa-loader
+      - name: Compilar o volante (rafa_volante.dll) e o teste dele
+        run: |
+          make -C mods/volante rafa_volante.dll teste.exe
+          x86_64-w64-mingw32-objdump -p mods/volante/rafa_volante.dll | grep -q rafa_volante_ligar
       - uses: actions/upload-artifact@v4
         with:
           name: rafa-loader
           path: mods/rafa-loader/d3dcompiler_47.dll
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volante
+          path: |
+            mods/volante/rafa_volante.dll
+            mods/volante/teste.exe
+          if-no-files-found: error
+
+  volante:
+    # um volante de mentira passando pelo XInput trocado, no Windows de verdade
+    needs: loader
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: volante, path: volante }
+      - name: Testar o volante
+        shell: bash
+        run: ./volante/teste.exe
 
   zrox:
     # o Z-ROX compila no Linux: o trainer no alvo MSVC dele (rust-lld, sem bibliotecas do Windows) e a zrox_rafa.dll com
@@ -100,25 +122,43 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: rafa }
       - name: Baixar o ScriptHook VI
+        id: shvi
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
         run: |
           git init -q shvi && cd shvi
           git remote add origin "https://github.com/$SHVI_REPO"
-          git fetch -q --depth 1 origin "$SHVI_COMMIT" && git checkout -q FETCH_HEAD
+          if git fetch -q --depth 1 origin "$SHVI_COMMIT" && git checkout -q FETCH_HEAD; then
+            echo "fonte=1" >> "$GITHUB_OUTPUT"
+          else
+            # o repositório saiu do ar (22/12/2026): os mesmos arquivos do último pacote publicado, já compilados dele.
+            # As mudanças em mods/shvi-trainer não entram enquanto for assim.
+            echo "::warning::$SHVI_REPO fora do ar: usando o ScriptHook VI do último pacote publicado"
+            gh release download modmenu -R "$GITHUB_REPOSITORY" -p LauncherDoRafa-ModMenu.zip -p modmenu-atual.txt
+            echo "$(sed -n 2p modmenu-atual.txt | tr -d '\r')  LauncherDoRafa-ModMenu.zip" | sha256sum -c -
+            mkdir -p dist
+            python -m zipfile -e LauncherDoRafa-ModMenu.zip dist/game
+          fi
       - name: Menu do Rafa (controle, português, só o que funciona)
+        if: steps.shvi.outputs.fonte == '1'
         run: python rafa/mods/shvi-trainer/aplicar.py shvi
       - name: Compilar
+        if: steps.shvi.outputs.fonte == '1'
         working-directory: shvi
         run: |
           cmake -S . -B build -A x64
           cmake --build build --config Release --parallel
           cmake --install build --config Release --prefix dist
       - name: Testar o desenho do menu (overlay D3D12, WARP, sem placa de vídeo)
+        if: steps.shvi.outputs.fonte == '1'
         # o caso dos ports: a tela do jogo já existe antes do mod e o quadro é mostrado por outra thread (latethread).
         # Se o desenho do menu quebrar, o pacote não sai.
         working-directory: shvi
         run: ctest --test-dir build -C Release -R overlay_warp --output-on-failure
       - name: Tabela completa de natives (todas as opções do trainer)
+        if: steps.shvi.outputs.fonte == '1'
         working-directory: shvi
         shell: bash
         run: |
@@ -136,12 +176,14 @@ jobs:
           if-no-files-found: error
 
   pacote:
-    needs: [loader, shvi, zrox]
+    needs: [loader, volante, shvi, zrox]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: rafa-loader, path: pkg }
+      - uses: actions/download-artifact@v4
+        with: { name: volante, path: volante-out }
       - uses: actions/download-artifact@v4
         with: { name: shvi, path: shvi-out }
       - uses: actions/download-artifact@v4
@@ -149,7 +191,8 @@ jobs:
       - name: Montar a pasta
         run: |
           set -e
-          mkdir -p pkg/shvi/plugins pkg/shvi/natives
+          mkdir -p pkg/shvi/plugins pkg/shvi/natives pkg/volante
+          cp "$(find volante-out -name rafa_volante.dll)" pkg/volante/
           cp "$(find shvi-out -name shvi_core.dll)" pkg/shvi/
           cp "$(find shvi-out -name trainer.asi)" pkg/shvi/plugins/
           cp "$(find shvi-out -name 1794606036.json)" pkg/shvi/natives/

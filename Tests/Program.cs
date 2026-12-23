@@ -185,6 +185,7 @@ try
     OptiScalerTests.Run(Check);
     FirstRunTests.Run(Check);
     ShelvesTests.Run(Check);
+    WheelTests.Run(Check);
     await IaTests.Run(Check);
     await CacheDiscoTests.Run(Path.Combine(root, "cache-disco"), Check);
     Console.WriteLine($"PASS: {passed} assertions");
