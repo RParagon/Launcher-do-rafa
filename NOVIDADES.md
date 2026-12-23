@@ -15,6 +15,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 - VODKA v0.9.0 em CONFIGURAR: estilo, força e passadas do DLSS 5, ritmo dos quadros, nitidez das texturas, filtro anisotrópico, reflexos com todo o detalhe, tirar o tom amarelado, tirar as faixas pretas das cenas, vinheta e profundidade de campo.
 - CORRIGIR A IMAGEM resolve também quando o tamanho que não cabe no Series S ficou salvo no menu do jogo (antes o jogo caía de novo na abertura, sem fim).
 - sixmoon 3: fechar a janela de preparo dos shaders não aparece mais como queda do jogo.
+- Radeon City v0.7.3: as versões novas dele voltaram a chegar no launcher.
 
 ## v4.5.29 · 19/12/2026
 

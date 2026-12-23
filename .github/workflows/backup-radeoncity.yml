@@ -74,12 +74,15 @@ jobs:
             mkdir "$work/rc"
             solta -q "$work/rc.zip" -d "$work/rc"
             # o zip pode vir com uma pasta por cima: a raiz é onde está a RUNTIME
-            sums=$(find "$work/rc" -maxdepth 3 -path '*/RUNTIME/SHA256.txt' | head -n 1)
-            [ -n "$sums" ] || { echo "O zip não traz o RUNTIME/SHA256.txt."; exit 1; }
-            runtime=$(dirname "$sums")
+            runtime=$(find "$work/rc" -maxdepth 2 -type d -name RUNTIME | head -n 1)
+            [ -n "$runtime" ] || { echo "O zip não traz a pasta RUNTIME."; exit 1; }
             root=$(dirname "$runtime")
-            # cada arquivo da RUNTIME pelo SHA256.txt do autor (e nada na RUNTIME fora da lista)
-            python3 -I - "$runtime" <<'PY'
+            # a lista do autor: na RUNTIME (até a 0.6) ou na raiz, com o pacote inteiro (desde a 0.7)
+            listed="$runtime"
+            [ -f "$runtime/SHA256.txt" ] || listed="$root"
+            [ -f "$listed/SHA256.txt" ] || { echo "O zip não traz o SHA256.txt."; exit 1; }
+            # cada arquivo pelo SHA256.txt do autor (e nada fora da lista)
+            python3 -I - "$listed" <<'PY'
           import hashlib, os, sys
           r = sys.argv[1]
           want = {}
@@ -89,7 +92,7 @@ jobs:
                   continue
               digest, _, name = line.partition('  ')
               name = name.lstrip('*').strip()
-              if len(digest) != 64 or not name or '/' in name or '\\' in name or name.startswith('.'):
+              if len(digest) != 64 or not name or '\\' in name or ':' in name or any(p in ('', '.', '..') for p in name.split('/')):
                   sys.exit(f'Linha estranha no SHA256.txt: {line}')
               want[name] = digest.lower()
           def sha(p):
@@ -99,10 +102,11 @@ jobs:
                       h.update(c)
               return h.hexdigest()
           bad = [n for n, s in want.items() if not os.path.isfile(os.path.join(r, n)) or sha(os.path.join(r, n)) != s]
-          extra = [n for n in os.listdir(r) if n != 'SHA256.txt' and n not in want]
+          have = [os.path.relpath(os.path.join(d, f), r).replace(os.sep, '/') for d, _, fs in os.walk(r) for f in fs]
+          extra = [n for n in have if n != 'SHA256.txt' and n not in want]
           if bad or extra:
-              sys.exit(f'RUNTIME diferente do SHA256.txt: {bad} {extra}')
-          print(f'{len(want)} arquivos da RUNTIME conferidos pelo SHA256.txt')
+              sys.exit(f'Pacote diferente do SHA256.txt: {bad} {extra}')
+          print(f'{len(want)} arquivos conferidos pelo SHA256.txt')
           PY
             engines=$(find "$runtime" -maxdepth 1 -name 'vodka-radeoncity-*.exe')
             [ "$(printf '%s\n' "$engines" | grep -c .)" = 1 ] || { echo "Esperava um vodka-radeoncity-*.exe na RUNTIME."; exit 1; }
@@ -125,7 +129,7 @@ jobs:
             # o motor no lugar do vodka.exe (o launcher abre o vodka.exe da pasta, como abre o do Sherex)
             cp "$engine" "$work/pkg/vodka.exe"
             mkdir "$work/pkg/radeoncity"
-            for f in "$runtime"/*.txt "$runtime"/*.patch "$root/LEIA-ME.md"; do
+            for f in "$runtime"/*.txt "$runtime"/*.patch "$root/LEIA-ME.md" "$root/LEIA-PRIMEIRO.md"; do
               [ -f "$f" ] && cp "$f" "$work/pkg/radeoncity/"
             done
             echo "$build" > "$work/pkg/radeoncity/MOTOR.txt"
@@ -139,7 +143,7 @@ jobs:
             {
               echo "> **Backup automático** do [Radeon City](https://github.com/$SOURCE) $ver ($name), feito pelo Launcher do Rafa."
               echo "> O pacote é o Sherex AMD $sherex (backup \`sherex-$sherex\` daqui) com o motor \`$(basename "$engine")\` no lugar"
-              echo "> do \`vodka.exe\`, conferido pelo \`RUNTIME/SHA256.txt\` do autor. O código-fonte (\`$mine-source.zip\`) está"
+              echo "> do \`vodka.exe\`, conferido pelo \`SHA256.txt\` do autor. O código-fonte (\`$mine-source.zip\`) está"
               echo "> anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
               echo
               echo "---"

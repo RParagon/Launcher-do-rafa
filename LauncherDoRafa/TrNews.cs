@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Radeon City v0.7.3: as versões novas dele voltaram a chegar no launcher."] =
+            ("Radeon City v0.7.3: its new versions reach the launcher again.",
+             "Radeon City v0.7.3: sus versiones nuevas vuelven a llegar al launcher.",
+             "Radeon City v0.7.3: его новые версии снова появляются в лаунчере."),
         ["Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu."] =
             ("Built-in steering wheel support, no mod needed: in SETTINGS > STEERING WHEEL, a guided setup finds the steering, pedals and buttons, with force feedback. In testing on the ports with the mod menu.",
              "Volante nativo, sin instalar mods: en CONFIGURAR > VOLANTE, una guía detecta la dirección, los pedales y los botones, con fuerza en el volante. En pruebas en los ports con mod menu.",
@@ -314,6 +318,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Radeon City v0.7.3: as versões novas dele voltaram a chegar no launcher."] = "Radeon City v0.7.3: نسخه‌های جدیدش دوباره به لانچر می‌رسند.",
         ["Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu."] = "پشتیبانی داخلی فرمان بدون ماد: در تنظیمات > فرمان، راهنمای گام‌به‌گام فرمان، پدال‌ها و دکمه‌ها را پیدا می‌کند، با بازخورد نیرو. در حال آزمایش روی پورت‌های دارای مود منو.",
         ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] = "truekeys (صفحه‌کلید و ماوس) دوباره نصب می‌شود: سازنده نام نصب‌کننده را در بسته عوض کرده بود و لانچر می‌گفت قالب بسته تغییر کرده است.",
         ["VIctory AMD: o launcher baixava o arquivo errado da versão nova e o jogo não abria (\"Não achei o jaxe.ps1\"). Quem ficou assim só precisa clicar em instalar de novo."] = "VIctory AMD: لانچر فایل اشتباهی از نسخهٔ جدید دانلود می‌کرد و بازی باز نمی‌شد (jaxe.ps1 پیدا نشد). اگر برایتان پیش آمده، فقط دوباره روی نصب بزنید.",
