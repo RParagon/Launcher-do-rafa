@@ -257,7 +257,7 @@ public partial class MainWindow
                 text.Text = F("Instale o {0} na Biblioteca para jogar nos servidores.", PortName(port));
                 break;
             case SixmReady.NotInstalled:
-                text.Text = F("Para entrar, o launcher instala o sixm no {0}: o mod do autor, baixado do GitHub dele (uns 9 MB).", PortName(port));
+                text.Text = F("Para entrar, o launcher instala o sixm no {0}: o mod do autor, que agora se chama FasterMP, baixado do site dele (uns 17 MB).", PortName(port));
                 action = ServersButton(T("INSTALAR O SIXM"), primary: true);
                 action.Click += async (_, _) => await InstallSixmAsync(port);
                 break;
@@ -434,7 +434,7 @@ public partial class MainWindow
         box.Children.Add(new TextBlock { Text = T("CRÉDITOS"), FontSize = 10, FontWeight = FontWeight.ExtraBold, LetterSpacing = 1.2, Foreground = IaMuted });
         box.Children.Add(new TextBlock
         {
-            Text = F("O multiplayer é o sixm, feito por {0} e quem contribui com ele, código aberto ({1}). O launcher não muda nada no mod: baixa a versão do GitHub do autor e mostra a lista pública de servidores dele. Problemas no jogo em servidor, fale com o autor na página do sixm.", Sixm.Author, Sixm.License),
+            Text = F("O multiplayer é o sixm (hoje FasterMP), feito por {0} e quem contribui com ele, código aberto ({1}). O launcher não muda nada no mod: baixa a versão do site do autor e mostra a lista pública de servidores dele. Problemas no jogo em servidor, fale com o autor na página do sixm.", Sixm.Author, Sixm.License),
             FontSize = 11.5, Foreground = IaText2, TextWrapping = TextWrapping.Wrap, LineHeight = 17,
         });
         var link = ServersButton(T("PÁGINA DO SIXM"), primary: false);

@@ -32,10 +32,18 @@ public static class Sixm
 {
     public const string ModId = "sixm";
     public const string Owner = "traidy2222", Repo = "sixm", Author = "traidy2222";
-    public const string Page = "https://github.com/traidy2222/sixm";
+    /// <summary>
+    /// A casa do mod desde 22/12/2026: o GitHub bloqueou o repositório do autor (HTTP 451, pedido da Take-Two), e ele
+    /// passou a publicar no site próprio, com o nome FasterMP. As mesmas duas DLLs, o mesmo protocolo e o mesmo comando
+    /// de entrar; o endereço antigo da lista dele já mostra esse site.
+    /// </summary>
+    public const string Page = "https://fastermp.app";
+    public const string Downloads = Page + "/downloads/";
     public const string License = "GPL-3.0-or-later";
     /// <summary>A lista pública (Vercel do autor). A mesma que o jogo usa por padrão (apps/sixm-list).</summary>
     public const string ListUrl = "https://sixm-servers.vercel.app/api/servers";
+    /// <summary>A mesma lista no site novo, para quando o endereço antigo sair do ar.</summary>
+    public const string ListUrlNew = Page + "/api/servers";
     /// <summary>O protocolo do mod que o launcher instala: o jogo e o servidor precisam do mesmo (o "p11" das releases).</summary>
     public const int Protocol = 11;
 
@@ -62,11 +70,54 @@ public static class Sixm
     {
         try
         {
-            var json = await Http.GetStringAsync(ListUrl, ct);
+            string json;
+            try { json = await Http.GetStringAsync(ListUrlNew, ct); }
+            catch (Exception) when (!ct.IsCancellationRequested) { json = await Http.GetStringAsync(ListUrl, ct); }
             return Parse(json);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { return null; }
+    }
+
+    /// <summary>
+    /// A versão publicada no site do autor: o zip do jogador com o SHA-256 do SHA256SUMS.txt de lá. null = sem internet, o
+    /// site fora do ar ou a lista sem o zip.
+    /// </summary>
+    public static async Task<(string Tag, ReleaseAsset Asset)?> LatestAsync(CancellationToken ct)
+    {
+        try
+        {
+            var sums = await Http.GetStringAsync(Downloads + "SHA256SUMS.txt", ct);
+            var build = "";
+            try { build = await Http.GetStringAsync(Downloads + "update.json", ct); }
+            catch (Exception) when (!ct.IsCancellationRequested) { /* só o número da versão */ }
+            return ParseSums(sums, build);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// O sixm-mod-p&lt;protocolo&gt;.zip do SHA256SUMS.txt. O site não dá um nome de versão a cada zip: a versão é o número
+    /// do update.json com o começo do SHA-256, então um zip novo é sempre uma versão nova ("p11.199-a69724fa").
+    /// </summary>
+    public static (string Tag, ReleaseAsset Asset)? ParseSums(string sums, string updateJson)
+    {
+        foreach (var line in sums.Split('\n'))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line.Trim(), @"^([0-9a-fA-F]{64})\s+\*?(sixm-mod-(p\d+)\.zip)$");
+            if (!m.Success) continue;
+            var sha = m.Groups[1].Value.ToLowerInvariant();
+            var build = "";
+            try
+            {
+                using var doc = JsonDocument.Parse(updateJson);
+                if (doc.RootElement.TryGetProperty("build", out var b) && b.TryGetInt32(out var n)) build = "." + n;
+            }
+            catch { /* sem o número: só o protocolo e o SHA-256 */ }
+            return ($"{m.Groups[3].Value}{build}-{sha[..8]}", new ReleaseAsset(m.Groups[2].Value, Downloads + m.Groups[2].Value, 0, sha));
+        }
+        return null;
     }
 
     /// <summary>

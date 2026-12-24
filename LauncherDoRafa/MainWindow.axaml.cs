@@ -683,7 +683,7 @@ public partial class MainWindow : Window
     private bool IsVictory => !IsAmd && !IsSixmoon && !IsDonnieAny && !IsDarner && !IsCoolFox && !IsFoxhound && !IsVamd && !IsMandy && !IsJaxeNv && !IsScarlett && !IsReVictory && !IsOldWolf && !IsBelobug && !IsRevive && !IsBogdy && !IsLarpAny && !IsSandBar && !IsMiniVi && !IsTuring && !IsLeila && !IsXmem && !IsLarpXmem && !IsPengVin && !IsWhiplash;
     private string EngineName => IsAmd ? "RAZDA4A XEN" : IsSixmoon ? "sixmoon" : IsDonnie ? "Donnie" : IsDonnieAmd ? "Donnie AMD" : IsDarner ? "Darner" : IsCoolFox ? "cool_fox" : IsFoxhound ? "foxhound" : IsVamd ? "VIctory AMD" : IsMandy ? "mandy" : IsJaxeNv ? "jaxe NVIDIA" : IsScarlett ? "ScarlettPort" : IsReVictory ? "ReVIctory" : IsOldWolf ? "Old Wolf" : IsBelobug ? "Belobug" : IsRevive ? "ReVIve" : IsBogdy ? Bogdy.Name : IsLarpAny ? CurLarp.Name : IsSandBar ? "SandBar" : IsMiniVi ? "MiniXS" : IsTuring ? "Turing" : IsLeila ? "Leila" : IsWhiplash ? (IsWhipNv ? "Whiplash NVIDIA" : "Whiplash AMD") : IsXmem ? "VIctory xmem" : IsLarpXmem ? LarpXmem.Name : IsPengVin ? PengVin.Name : "Victory";
     /// <summary>A marca de placa do port escolhido (o sixmoon é para NVIDIA, como o Victory).</summary>
-    private string PortVendor => IsAmd || IsVamdLike || IsReVictory || IsOldWolf || IsBelobug || IsRevive || IsBogdy || IsLarpAmd || IsLarpIce || IsAlphaAmd || IsLinuxPort || (IsWhiplash && !IsWhipNv) ? "amd" : IsCoolFox || IsMandy || IsScarlett || IsLeila || IsMiniVi ? SuggestedGpu() ?? "nvidia" : "nvidia"; // o cool_fox, o mandy e o MiniXS servem para as duas
+    private string PortVendor => IsAmd || IsVamdLike || IsReVictory || IsOldWolf || IsBelobug || IsRevive || IsBogdy || IsLarpAmd || IsLarpIce || IsAlphaAmd || IsLinuxPort || (IsWhiplash && !IsWhipNv) ? "amd" : IsCoolFox || IsMandy || IsScarlett || IsLeila || IsMiniVi || IsSixmoon3 ? SuggestedGpu() ?? "nvidia" : "nvidia"; // o cool_fox, o mandy e o MiniXS servem para as duas
     private string? XenDir => HasFolder ? Xen.Dir(_settings.GamePath) : null;
 
     /// <summary>
@@ -4058,6 +4058,7 @@ public partial class MainWindow : Window
         var exe = LarpExe ?? throw new InvalidOperationException(lp.Alpha
             ? T("Não achei o donnie-alpha.exe do Donnie Alpha. Clique em tentar de novo para baixar outra vez.")
             : F("Não achei o larp.exe do {0}. Clique em tentar de novo para baixar outra vez.", lp.Name));
+        if (lp.Sixmoon3) exe = LarpPort.Sixmoon3ExeFor(exe, GpuInfo.Current); // o de AMD ou de Intel, conforme a placa
         // o game_scarlett_master.exe de 32 bits é o instalador ou o atalho de um repack: o jogo de verdade costuma estar
         // numa subpasta. Achou: o larp abre com ele (só nesta partida; a pasta escolhida não muda).
         var game = _settings.GamePath;
@@ -5146,7 +5147,7 @@ public partial class MainWindow : Window
             : IsGellhorn ? T("Para PC fraco com placa AMD de 8 GB: o larp AMD com os ajustes medidos numa RX 7600. Configurações dentro do jogo: aperte F10 (FSR, geração de quadros, limite de fps). A primeira partida demora: ele monta os shaders.")
             : IsClancy ? T("Para AMD, NVIDIA e Intel Arc com 8 GB ou mais. Configurações dentro do jogo: aperte F10 (FSR, DLSS, geração de quadros). Pede 32 GB de RAM. A primeira partida demora: ele monta os shaders.")
             : IsVodka ? T("Só para NVIDIA RTX. Configurações dentro do jogo: aperte F10 (DLSS, geração de quadros, ultrawide). A primeira partida demora: ele monta os shaders.")
-            : IsSixmoon3 ? T("Só NVIDIA com 10 GB ou mais. O JOGAR abre a janela do sixmoon (nuvem, conquistas, mods, cheats e configurações); o JOGAR DIRETO abre o jogo sem ela.")
+            : IsSixmoon3 ? T("Port brasileiro, para placas com 10 GB ou mais. O JOGAR abre a janela do sixmoon (coop online, nuvem, conquistas, mods, cheats e configurações); o JOGAR DIRETO abre o jogo sem ela.")
             : IsLarpDilih ? T("Configurações dentro do jogo: aperte F10. O larp da CNF com o trabalho do DropItLikeItsHot, para NVIDIA. Pede 32 GB de RAM. A primeira partida demora: ele monta os shaders.")
             : IsLarpIce ? T("Configurações dentro do jogo: aperte F10. Outro fork do larp, feito para Radeon (RX 6000, 7000 e 9000). A primeira partida demora de 10 a 30 minutos: ele monta os shaders.")
             : IsLarpAmd ? T("Configurações dentro do jogo: aperte F10 (FSR e geração de quadros). O larp compilado para Radeon, ainda em teste por eles. A primeira partida demora: ele monta os shaders.")
@@ -5570,7 +5571,7 @@ public partial class MainWindow : Window
             }
             await PrepareTrueKeysAsync(play: true);
             ModMenu.SetForNextLaunch(withMods, ModMenuEngine, _settings.GamePath);
-            var psi = Larp.Sixmoon3Port.Sixmoon3Info(exe, _settings.GamePath, play: false);
+            var psi = Larp.Sixmoon3Port.Sixmoon3Info(LarpPort.Sixmoon3ExeFor(exe, GpuInfo.Current), _settings.GamePath, play: false);
             ApplyExtraEnv(psi, Larp.Sixmoon3Key);
             using var p = Process.Start(psi);
             if (p is not null) SaveBackups.MarkNotGame(p.Id);

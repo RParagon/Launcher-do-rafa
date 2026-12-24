@@ -111,7 +111,7 @@ public static class GameLocator
     public static readonly string[] PortExeNames =
     [
         Installer.ExeName, "larp.exe", "vodka.exe", "whiskey.exe", "kovak.exe", "yotikz.exe", "palmline.exe", "kelvaroq-engine.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
-        "jaxe.exe", "sixmoon.exe", "leonida.exe", "leila.exe", "MiniXS.exe", "MiniVI.exe", "Foxhound.exe", "whiplash.exe",
+        "jaxe.exe", "sixmoon.exe", "sixmoon-amd.exe", "sixmoon-intel.exe", "leonida.exe", "leila.exe", "MiniXS.exe", "MiniVI.exe", "Foxhound.exe", "whiplash.exe",
         "whiplash-nvidia.exe", Xen.RuntimeExe, Scarlett.RuntimeExe,
     ];
 

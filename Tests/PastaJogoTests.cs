@@ -248,6 +248,18 @@ static class PastaJogoTests
         check(ErrorReports.Classify(check1ce, null) is { Code: "arquivos_jogo" } c1 && !c1.Advice.Contains("Baixe"), "+0x1ce6e13 alone: no 'download it again'");
         check(ErrorReports.Classify("error: os error 320") is null || ErrorReports.Classify("error: os error 320")!.Code != "arquivo_em_uso", "os error 320 is not os error 32");
 
+        // +0x1330a44: um .rpf que não descompacta (reports #327 e #328); o driver 621.47 da NVIDIA (reports #321 e #332)
+        check(ErrorReports.Classify("larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0x1330a44", null) is { Code: "arquivos_jogo" }, "+0x1330a44: a corrupted .rpf");
+        const string nv = "larp: unhandled exception 0xc0000005 at nvwgf2umx.dll+0xb1722c (read 0x1a8: nothing mapped there)";
+        check(ErrorReports.Classify(nv, null) is { Code: "driver_nvidia_shader", Fix: FixAction.Driver }, "nvwgf2umx.dll+0xb1722c: the NVIDIA driver 621.47");
+        check(ErrorReports.Classify(nv.Replace("0xb1722c", "0xb1722c9"), null)?.Code != "driver_nvidia_shader", "another nvwgf2umx.dll address is not that fault");
+        // +0x22106e0 é o relator de quedas do jogo: a queda é a de cima (reports #325 e #331)
+        const string reporter = "larp: unhandled exception 0x80000003 at larp-image-b99f876b74d4a77f.dll+0x22106e0";
+        File.WriteAllText(exitLog, $"boot 0xc0000005 noted\n{nv}\n  rax 0x0\n{reporter}\n  rax 0x0\n");
+        check(ErrorReports.CrashLine(exitLog) == nv, "+0x22106e0 after another crash: the first one is the cause");
+        File.WriteAllText(exitLog, $"INFO x\n{reporter}\n");
+        check(ErrorReports.CrashLine(exitLog) == reporter, "+0x22106e0 alone is still the crash line");
+
         // AVX2: um item para todos os ports
         check(PcCheck.Avx2Item(false) is { Code: "avx2", Level: PcItem.Bad } && PcCheck.Avx2Item(true) is null, "AVX2 item for every port");
 
