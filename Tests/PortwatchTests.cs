@@ -499,12 +499,13 @@ static class PortwatchTests
         check(lv["LARP_ULTRAWIDE"] == "1" && lv["LARP_DISPLAY_MODE"] == "borderless" && lv["LARP_FRAME_GENERATOR"] == "dlss" && lv["LARP_FRAME_GENERATION"] == "3x" && lv["LARP_GAME_LANGUAGE"] == "pt-BR"
               && lv["LARP_FRAME_RATE"] == "60" && lv["LARP_DS_TRIGGERS"] == "0" && !lv.Keys.Any(k => k is "LARP_LANGUAGE" or "LARP_CONTROLS" or "LARP_MOUSE_SENS" or "LARP_MONITOR" or "LARP_EXPOSURE")
               && !Larp.VodkaPort.PlayInfo(vexe, game, new Dictionary<string, string> { ["LP_FRAMEGEN"] = "mvfg 2x" }).Environment.ContainsKey("LARP_FRAME_GENERATOR"), "VODKA: the F10 rows that have a variable");
-        var newRows = new Dictionary<string, string> { ["LP_SMOOTH"] = "0", ["LP_TEXSHARP"] = "soft", ["LP_ANISO"] = "0", ["LP_FULLREFL"] = "1", ["LP_YELLOW"] = "50", ["LP_BARS"] = "1", ["LP_VIGNETTE"] = "off", ["LP_DOF"] = "off" };
+        var newRows = new Dictionary<string, string> { ["LP_SMOOTH"] = "0", ["LP_TEXSHARP"] = "soft", ["LP_ANISO"] = "0", ["LP_FULLREFL"] = "1", ["LP_YELLOW"] = "50", ["LP_BARS"] = "1", ["LP_VIGNETTE"] = "off", ["LP_DOF"] = "off", ["LP_RAWREFL"] = "1", ["LP_STREAMSPEED"] = "soft", ["LP_DSSPEAKER"] = "both" };
         var lv9 = Larp.VodkaPort.PlayInfo(vexe, game, newRows).Environment;
         check(lv9["LARP_FRAME_PACING"] == "0" && lv9["LARP_SECONDARY_MIP_BIAS"] == "soft" && lv9["LARP_ANISO_16"] == "0" && lv9["LARP_FULL_REFLECTIONS"] == "1" && lv9["LARP_COLOR_FILTER"] == "50"
               && lv9["LARP_NO_LETTERBOX"] == "1" && lv9["LARP_VIGNETTE"] == "off" && lv9["LARP_DEPTH_OF_FIELD"] == "off" && !lv9.ContainsKey("LARP_NO_VIGNETTE") && !lv9.ContainsKey("LARP_NO_DOF"),
             "VODKA 0.9.0: the new F10 rows, with its own names");
-        check(new[] { Larp.WhiskeyPort, Larp.VodkaRdnaPort }.All(p => p.PlayInfo(vexe, game, newRows).Environment is var e && !e.ContainsKey("LARP_FRAME_PACING") && !e.ContainsKey("LARP_VIGNETTE"))
+        check(lv9["LARP_RR"] == "1" && lv9["LARP_RR_RAW"] == "1" && lv9["LARP_STREAM_SPEED_RULE"] == "soft" && lv9["LARP_DS_SPEAKER"] == "both", "VODKA 0.9.1 and 0.9.2: raw reflections, textures at speed, controller speaker");
+        check(new[] { Larp.WhiskeyPort, Larp.VodkaRdnaPort }.All(p => p.PlayInfo(vexe, game, newRows).Environment is var e && !e.ContainsKey("LARP_FRAME_PACING") && !e.ContainsKey("LARP_VIGNETTE") && !e.ContainsKey("LARP_RR_RAW") && !e.ContainsKey("LARP_DS_SPEAKER"))
               && !Larp.KovakPort.PlayInfo(vexe, game, newRows).Environment.ContainsKey("KOVAK_FRAME_PACING"), "VODKA 0.9.0: the rows stay out of Whiskey, VODKA RDNA and Kovak");
         // report #281: a imagem que não cabe no Series S salva no F10
         var fix = new Dictionary<string, string>();

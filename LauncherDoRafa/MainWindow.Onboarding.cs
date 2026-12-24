@@ -23,7 +23,7 @@ public partial class MainWindow
     /// <summary>Alguma tela da primeira abertura (ou das que pedem atenção) está na frente: nada abre por cima.</summary>
     private bool OnboardingOpen =>
         NoticeOverlay.IsVisible || (InstallOverlay.IsVisible && _installFirstTime) || ShortcutsOverlay.IsVisible
-        || PickPortsOverlay.IsVisible || PlayStyleOverlay.IsVisible || ReadyOverlay.IsVisible || WhatsNewOverlay.IsVisible || OutageOverlay.IsVisible || _persianWelcomeOpen;
+        || PickPortsOverlay.IsVisible || PlayStyleOverlay.IsVisible || ReadyOverlay.IsVisible || WhatsNewOverlay.IsVisible || OutageOverlay.IsVisible || _persianWelcomeOpen || NatalOverlay.IsVisible;
 
     /// <summary>Uma tela qualquer por cima da principal: os avisos que aparecem sozinhos esperam.</summary>
     private bool BusyOverlayOpen =>
@@ -46,7 +46,7 @@ public partial class MainWindow
             _afterIntro.Clear();
             foreach (var a in todo) a();
         };
-        foreach (var o in new Control[] { IntroOverlay, NoticeOverlay, InstallOverlay, ShortcutsOverlay, PickPortsOverlay, PlayStyleOverlay, ReadyOverlay, WhatsNewOverlay, OutageOverlay, SettingsOverlay })
+        foreach (var o in new Control[] { IntroOverlay, NoticeOverlay, InstallOverlay, ShortcutsOverlay, PickPortsOverlay, PlayStyleOverlay, ReadyOverlay, WhatsNewOverlay, OutageOverlay, SettingsOverlay, NatalOverlay })
             o.PropertyChanged += (_, e) =>
             {
                 if (e.Property == IsVisibleProperty && e.NewValue is false)

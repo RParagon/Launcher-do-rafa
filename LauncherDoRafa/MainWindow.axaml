@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:LauncherDoRafa"
         x:Class="LauncherDoRafa.MainWindow"
         Width="980" Height="580" CanResize="True" MinWidth="860" MinHeight="509"
         WindowStartupLocation="CenterScreen"
@@ -1157,6 +1158,9 @@
         </Rectangle.Fill>
       </Rectangle>
 
+      <!-- o Natal (MainWindow.Natal.cs): neve leve e o varal de luzes, atrás de tudo o que se clica -->
+      <local:SnowLayer x:Name="Snow" Lights="True" IsVisible="False"/>
+
       <!-- ===================== CONTEÚDO =====================
            Tudo daqui para baixo fica em DesignRoot, que tem 580 de altura (ou 980 de largura) e a largura (ou altura)
            do formato da janela (FitDesign): o Viewbox amplia por igual até encher a janela. Maior a janela, maior
@@ -1332,6 +1336,14 @@
                     </StackPanel>
                   </StackPanel>
                 </Grid>
+              </Button>
+              <!-- até 27/12: reabre o aviso de Natal, com as sugestões -->
+              <Button x:Name="IdeasBtn" Classes="nav" IsVisible="False" ToolTip.Tip="Até 27/12: mande a sua ideia para melhorar o launcher">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Width="14" Height="14" Stretch="Uniform" Stroke="#FFD166" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
+                        Data="M5,12 L5,10.5 C3,9.5 2,7.7 2,6 C2,3 4.4,1 7,1 C9.6,1 12,3 12,6 C12,7.7 11,9.5 9,10.5 L9,12 Z M5.5,14.5 L8.5,14.5"/>
+                  <TextBlock Text="Sugestões de Natal" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFD166" VerticalAlignment="Center" Classes="navlabel"/>
+                </StackPanel>
               </Button>
               <Rectangle Width="26" Height="1" Fill="#1AFFFFFF" Margin="0,2,0,8" HorizontalAlignment="Center"/>
               <!-- SEUS PORTS e o filtro por placa (Todos / NVIDIA / AMD): report #27 do painel, 04/12 -->
@@ -3262,6 +3274,13 @@
                       </StackPanel>
                       <ToggleSwitch Grid.Column="1" x:Name="ConfigIntroToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
                     </Grid>
+                    <Grid x:Name="ConfigNatalRow" Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Clima de Natal" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock Text="A neve e as luzes no fundo do launcher, até 6 de janeiro" FontSize="10.5" Foreground="#A79FB7" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" x:Name="ConfigNatalToggle" Classes="modtoggle" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
+                    </Grid>
                     <Grid Classes="cfgrow" Tag="geral look" ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Modo TV (controle)" FontSize="12" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
@@ -4098,6 +4117,58 @@
         </Border>
       </Panel>
       <!-- ===================== INTRODUÇÃO AO ABRIR (por cima de tudo, some sozinha) ===================== -->
+      <!-- ===================== BOAS FESTAS EM VICE CITY (Natal de 2026, MainWindow.Natal.cs) =====================
+           o letreiro de Vice City na janela toda, o agradecimento e, até 27/12, o cartão das sugestões -->
+      <Border x:Name="NatalOverlay" IsVisible="False" Background="#0B0912" CornerRadius="16" ClipToBounds="True">
+        <Grid>
+          <Image x:Name="NatalArt" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+          <Border IsHitTestVisible="False">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Offset="0" Color="#E60B0912"/>
+                <GradientStop Offset="0.5" Color="#8C0B0912"/>
+                <GradientStop Offset="1" Color="#260B0912"/>
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+          <local:SnowLayer x:Name="NatalSnow" Lights="True"/>
+          <Button x:Name="NatalCloseBtn" Classes="mkx" ToolTip.Tip="Fechar" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,26,20,0">
+            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" Width="10" Height="10"/>
+          </Button>
+          <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Width="540" Margin="44,14,0,0">
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="-5,0,0,0">
+              <TextBlock x:Name="NatalTitle1" Text="BOAS FESTAS" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="138" LineHeight="118" Foreground="White"/>
+            </Viewbox>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="-3,0,0,0">
+              <TextBlock x:Name="NatalTitle2" Text="EM VICE CITY" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="84" LineHeight="74" Foreground="#FF6A95"/>
+            </Viewbox>
+            <TextBlock Text="Obrigado a quem jogou, testou, reportou, traduziu, fez os ports e os mods, mandou um Pix ou deixou uma estrela. Este projeto só existe por causa de vocês."
+                       FontSize="15" LineHeight="22" Foreground="White" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+            <TextBlock Text="Um fim de ano com muita paz, família e Vice City para todo mundo."
+                       FontSize="13" LineHeight="19" Foreground="#D7D0E3" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            <TextBlock Text="Com carinho, Rafa" FontSize="13" FontWeight="Bold" Foreground="#FFD166" Margin="0,6,0,0"/>
+            <Button x:Name="NatalOkBtn" Classes="mk1" Content="Boas festas!" MinWidth="150" Height="42" HorizontalContentAlignment="Center" Margin="0,20,0,0"/>
+          </StackPanel>
+          <Border x:Name="IdeaCard" Width="320" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,26"
+                  Background="#E60E0A14" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14">
+            <StackPanel Spacing="9">
+              <TextBlock Text="SEU PRESENTE PARA MIM: UMA IDEIA" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="25" LineHeight="26" Foreground="#FFD166" TextWrapping="Wrap"/>
+              <TextBlock Text="O que deixaria o launcher melhor para você? Até 27/12, cada sugestão chega direto para mim."
+                         FontSize="11.5" LineHeight="16" Foreground="#D7D0E3" TextWrapping="Wrap"/>
+              <Panel>
+                <TextBox x:Name="IdeaText" AcceptsReturn="True" TextWrapping="Wrap" Height="104" MaxLength="1000" FontSize="12.5"/>
+                <TextBlock x:Name="IdeaCount" Text="0/1000" FontSize="10" Foreground="#8CFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                           Margin="0,0,10,5" IsHitTestVisible="False"/>
+              </Panel>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="IdeaNick" MaxLength="24" FontSize="12" VerticalContentAlignment="Center"/>
+                <Button Grid.Column="1" x:Name="IdeaSendBtn" Classes="mk1" Content="ENVIAR" Margin="8,0,0,0" MinWidth="86" HorizontalContentAlignment="Center" VerticalAlignment="Stretch"/>
+              </Grid>
+              <TextBlock x:Name="IdeaNote" FontSize="11" LineHeight="15" TextWrapping="Wrap" IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
       <Border x:Name="IntroOverlay" IsVisible="False" Background="#05010C" CornerRadius="16" ClipToBounds="True">
         <Grid>
           <Image x:Name="IntroArt" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
