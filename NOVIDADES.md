@@ -9,6 +9,12 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- WebShooters na página MODS: vire o Homem-Aranha em Vice City, com teias, balanço e acrobacias. Os arquivos originais do jogo ficam guardados e voltam ao remover.
+- Mais doze mods com um clique: chamar o 911, assaltar bancos, comprar lojas, câmbio manual, voltar onde salvou, mais roupas salvas e outros.
+- SERVIDORES voltou a instalar o multiplayer: o sixm saiu do GitHub e agora se chama FasterMP. O launcher baixa do site do autor, e os servidores são os mesmos.
+- sixmoon 3 em destaque: o port brasileiro do srmoon agora abre também em placas AMD e Intel pelo JOGAR DIRETO, e a janela dele tem coop online com código de 6 letras.
+- O JOGO FECHOU explica mais duas quedas: a do driver 621.47 da NVIDIA e a de um arquivo do jogo corrompido na hora de escolher o jogador.
+
 ## v4.5.31 · 24/12/2026
 
 - Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal).

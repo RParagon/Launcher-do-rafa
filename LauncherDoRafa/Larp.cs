@@ -52,7 +52,8 @@ public sealed class LarpPort
     /// refeita sobre o motor do larp, GPL-3.0-or-later. Os mesmos comandos, com SIXMOON_* no lugar das LARP_* e o "play"
     /// (o que os launchers dele chamam: prepara os shaders antes) no lugar do "run --execute". O sixmoon.exe fica na raiz
     /// do pacote; o DLSS e o D3D12 (Agility SDK) não vêm no zip: o próprio sixmoon.exe baixa da NVIDIA e do nuget.org
-    /// ("get-dlss" e "get-d3d12"), e o launcher pede isso antes da primeira partida. Só NVIDIA, 10 GB de vídeo no mínimo.
+    /// ("get-dlss" e "get-d3d12"), e o launcher pede isso antes da primeira partida. Um programa para cada marca de placa no
+    /// mesmo pacote (<see cref="Sixmoon3ExeFor"/>); 10 GB de vídeo no mínimo.
     /// </summary>
     public bool Sixmoon3 { get; init; }
     /// <summary>
@@ -597,6 +598,20 @@ public sealed class LarpPort
             }
         }
         catch { /* arquivo aberto pelo jogo ou sem permissão: vale o que está lá */ }
+    }
+
+    /// <summary>
+    /// O programa do sixmoon 3 para a placa do PC: sixmoon.exe (NVIDIA), sixmoon-amd.exe ou sixmoon-intel.exe, lado a lado
+    /// no pacote (VARIANTS do launcher.rs dele). O de NVIDIA não abre o jogo nas outras. Com uma NVIDIA no PC é o dela;
+    /// sem o da marca no pacote (versão antiga) ou sem saber a placa, o sixmoon.exe.
+    /// </summary>
+    public static string Sixmoon3ExeFor(string exe, string gpu)
+    {
+        bool Has(string s) => gpu.Contains(s, StringComparison.OrdinalIgnoreCase);
+        var name = Has("NVIDIA") || Has("GeForce") ? null : Has("AMD") || Has("Radeon") ? Larp.Sixmoon3AmdExeName : Has("Intel") ? Larp.Sixmoon3IntelExeName : null;
+        if (name is null) return exe;
+        var other = Path.Combine(Path.GetDirectoryName(exe)!, name);
+        return File.Exists(other) ? other : exe;
     }
 
     /// <summary>
@@ -1328,7 +1343,7 @@ public static class Larp
     public const string GellhornKey = "gellhorn";
     /// <summary>O sixmoon 3 (git.sixmoon.org/SrMoon/sixmoon), guardado pelo backup-sixmoon3.yml.</summary>
     public const string Sixmoon3Key = "sixmoon3";
-    public const string Sixmoon3ExeName = "sixmoon.exe";
+    public const string Sixmoon3ExeName = "sixmoon.exe", Sixmoon3AmdExeName = "sixmoon-amd.exe", Sixmoon3IntelExeName = "sixmoon-intel.exe";
     /// <summary>A variável com que o Donnie (e o Donnie Alpha) sabem que foram abertos pelo launcher.</summary>
     public const string AlphaLauncherVar = "LAUNCHERDORAFA_DONNIE";
 

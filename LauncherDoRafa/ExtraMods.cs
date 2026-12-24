@@ -71,7 +71,7 @@ public static partial class ExtraMods
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
                              Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null, Func<string, bool>? Only = null)
     {
-        public string Page => $"https://github.com/{Owner}/{Repo}";
+        public string Page => Id == Sixm.ModId ? Sixm.Page : $"https://github.com/{Owner}/{Repo}";
         public bool On(string port) => (Only is null || Only(port)) && (!VictoryLike(port) || Darner is not null)
                                        && (!NewPort(port) || (Id != "kerosene" && !Needs.Contains("kerosene")))
                                        && LoadsIn(For(port), port);
@@ -83,7 +83,9 @@ public static partial class ExtraMods
     private static readonly Step[] ViseSteps =
     [
         // o plugins/vise-mnk.asi (teclado e mouse) fica de fora: o larp e o Darner já têm o deles. O hello.asi é só um exemplo.
-        new("*/xinput1_4.dll", Place.Bin), new("*/vise_core.dll", Place.Bin), new("*/vise.ini", Place.Bin),
+        // o ViceHook.dll (a ponte do VISE 0.8 em diante) é o que parte dos plugins novos chama; os textos do menu têm português
+        new("*/xinput1_4.dll", Place.Bin), new("*/vise_core.dll", Place.Bin), new("*/ViceHook.dll", Place.Bin), new("*/vise.ini", Place.Bin),
+        new("*/plugins/locales/", Place.Bin, "plugins/locales"),
         new("*/profiles/", Place.Bin, "profiles"),
         new("*/plugins/vise-menu.asi", Place.Bin, "plugins"), new("*/plugins/vise-luau.asi", Place.Bin, "plugins"), new("*/plugins/vise-vfs.asi", Place.Bin, "plugins"),
         new("*/scripts/", Place.Bin, "scripts"),
@@ -204,6 +206,39 @@ public static partial class ExtraMods
         "No menu do Kerosene: Addons > Heavy Weight.");
     private static readonly Recipe Logos = VisePlugin(@"^show-me-the-logos\.asi$", "show-me-the-logos.asi", "Sem tecla: entre num bairro.");
 
+    // A leva de 24/12/2026: o Homem-Aranha (pedido do Rafa; os arquivos do jogo ficam com o WebShooters.cs) e doze plugins e
+    // scripts do VISE, lidos no README e no zip de cada um. Darner null = o autor só testou na família do larp e do VODKA.
+    private static readonly Recipe Webs = new(@"^WebShooters-GTA6\.zip$",
+        [new("*/Webs/web_swing.luau", Place.Bin, "scripts"), new("*/Webs/webswing/", Place.Bin, "scripts/webswing")], [(Place.Bin, "scripts/web_swing.luau")],
+        "No jogo: F8 põe e tira os lançadores (controle: LB + seta direita). Segure o botão esquerdo do mouse (RT) olhando para um prédio.");
+    private static readonly Recipe HelpMe = new(@"^HelpMe-\d.*\.zip$", InScripts(["helpme.luau"], ["helpme"]), [(Place.Bin, "scripts/helpme.luau")],
+        "No celular do jogo: o app 911. O guincho fica nos contatos (Tow Truck).");
+    private static readonly Recipe BankHeist = new(@"^BankHeistMod-.+\.zip$",
+        [new("*/bin/plugins/", Place.Bin, "plugins"), new("*/bin/scripts/", Place.Bin, "scripts")], [(Place.Bin, "scripts/bhm.luau"), (Place.Bin, "plugins/bhm-alarm-guard.asi")],
+        "Jogue com a Lucia. Pegue o kit na loja do Yasmani (depois da missão VCIA Takedown).");
+    private static readonly Recipe Rent = new(@"^gta6-rent-mod-v.+\.zip$", [new("scripts/", Place.Bin, "scripts")], [(Place.Bin, "scripts/rent_mod.luau")],
+        "No celular do jogo: o app Properties, perto de uma loja ou casa.");
+    private static readonly Recipe Overkill = new(@"^OverkillVI-.+\.zip$", [new("overkill.asi", Place.Bin, "plugins"), new("overkill.ini", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/overkill.asi")], "No menu do VISE: Extensions & Custom Menus > Overkill.");
+    private static readonly Recipe SavedOutfits = new(@"^More-Saved-Outfits-and-Rename-.+\.zip$", [new("*/plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/saved_outfits.asi")], "No guarda-roupa do jogo: Saved Outfits.");
+    private static readonly Recipe MirrorStyles = new(@"^Mirror-Styles-.+\.zip$", [new("*/plugins/", Place.Bin, "plugins"), new("*/scripts/", Place.Bin, "scripts")],
+        [(Place.Bin, "plugins/mirror.asi"), (Place.Bin, "scripts/mirror_tracker.luau")], "No espelho da sua casa no jogo.");
+    private static readonly Recipe TrunkOutfits = new(@"^Extended-Trunk-Outfits-.+\.zip$", [new("*/plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/trunk_outfits.asi")], "No porta-malas do carro.");
+    private static readonly Recipe Makeup = new(@"^Persistent-Makeup-.+\.zip$", [new("*/plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/persistent_makeup.asi")], "Sem tecla: vale assim que o jogo carrega.");
+    private static readonly Recipe ClerkShop = new(@"^Clerk-Shop-.+\.zip$", [new("plugins/", Place.Bin, "plugins"), new("scripts/", Place.Bin, "scripts")],
+        [(Place.Bin, "plugins/clerk_shop.asi"), (Place.Bin, "scripts/clerk_shop.luau")], "Numa loja de roupas: fale com o vendedor.");
+    private static readonly Recipe LoadWhereSaved = new(@"^load-where-saved-v.+\.zip$", [new("plugins/", Place.Bin, "plugins")],
+        [(Place.Bin, "plugins/load-where-saved.asi")], "Sem tecla: faça um save novo depois de instalar.");
+    private static readonly Recipe ManualGears = new(@"^NativeTransmission-v.+\.zip$",
+        [new("NativeTransmission.asi", Place.Bin, "plugins"), new("NativeTransmission.ini", Place.Bin, "plugins")], [(Place.Bin, "plugins/NativeTransmission.asi")],
+        "No carro: X + B liga o câmbio manual; X sobe e B desce a marcha (teclado: =, [ e ]).");
+
+    /// <summary>Os que chamam o ViceHook.dll do VISE: um VISE instalado antes de o launcher trazer esse arquivo precisa ser atualizado.</summary>
+    private static readonly string[] ViceHookPlugins = ["saved-outfits", "persistent-makeup"];
+
     public static readonly Mod[] All =
     [
         new("kerosene", "Kerosene", "ACDevkit", "ACDevkit", "Kerosene", "v",
@@ -229,6 +264,11 @@ public static partial class ExtraMods
         new("vise", "VISE", "Letilav", "letilav0", "VISE", "v",
             "Mod menu e carregador de scripts: carros, objetos, roupas, trocar de personagem, armas diferentes, teleportes e câmera livre.", "",
             Vise, Vise, ["kerosene"]),
+        // da leva de 24/12, aqui em cima: o Homem-Aranha é o que o pessoal mais procura (Rafa)
+        new(WebShooters.ModId, "WebShooters", "dreddsy", "dreddsy", "GTA-6-Webshooters", "",
+            "Vire o Homem-Aranha: lance teias, balance entre os prédios de Vice City e faça acrobacias no ar.",
+            "Muda dois arquivos do jogo (anim.rpf e levels.rpf) e guarda os originais, que voltam ao REMOVER. Precisa de 5 GB livres, e a instalação demora alguns minutos. Com ele instalado, a conferência dos arquivos do jogo aponta esses dois como diferentes.",
+            Webs, Webs, [], ["vise"]),
         new("menyoo", "Menyoo DX12", "joeplenty", "joeplenty", "menyoo-dx12", "v",
             "Mod menu com co-op próprio, o plano B se o Co-op do launcher falhar com vocês. Também tem carros, dinheiro, primeira pessoa e editor de objetos.",
             "Código fechado, do autor: se algo falhar nele, fale com ele na página do mod. Jogue com o MOD MENU do launcher desligado. No co-op, todos precisam do Menyoo, na mesma versão.",
@@ -349,13 +389,42 @@ public static partial class ExtraMods
             HeavyWeight, HeavyWeight, [], ["kerosene"]),
         new("district-logos", "Show Me The Logos", "rubidadium", "rubidadium", "show-me-the-logos", "",
             "O logo do bairro aparece toda vez que você entra nele, e não só na primeira.", "", Logos, Logos, [], ["vise"]),
+        // ---- a leva de 24/12/2026
+        new("helpme", "HelpMe", "keiranross", "keiranross", "HelpMe", "v",
+            "Ligue para o 911 pelo celular: polícia, bombeiros, ambulância ou guincho vêm até você e resolvem.", "", HelpMe, HelpMe, [], ["vise"]),
+        new("bank-heist", "Bank Heist Mod", "SIEMIPIER", "SIEMIPIER", "Bank-Heist-Mod", "v",
+            "Assalte os 8 cofres de banco de Leonida: corte o alarme, apague as câmeras e fure a porta do cofre.",
+            "Só a Lucia usa a furadeira. O dinheiro fica no save.", BankHeist, BankHeist, [], ["vise"]),
+        new("rent-mod", "Rent Mod", "extralifemike", "extralifemike", "gta6-rent-mod", "v",
+            "Compre mais de 500 lojas e casas pelo celular e receba aluguel todo dia do jogo.",
+            "As compras mexem no dinheiro do jogo, que fica no save.", Rent, null, [], ["vise"], Only: port => port == LauncherDoRafa.Larp.VodkaKey),
+        new("overkill", "Overkill VI", "WinterMeat", "WinterMeat", "OverkillVI", "v",
+            "Combate com desmembramento e câmera lenta nos melhores tiros, com ajuste por arma.",
+            "Violência gráfica bem forte.", Overkill, Overkill, [], ["vise"]),
+        new("saved-outfits", "More Saved Outfits", "Vausito", "Vausito", "more-saved-outfits-and-rename", "v",
+            "Até 31 roupas salvas por personagem, em vez de 10, com o nome que você quiser.",
+            "As roupas acima da décima só existem com o mod: ao remover, o jogo apaga elas no próximo save.", SavedOutfits, null, [], ["vise"]),
+        new("mirror-styles", "Mirror Styles", "Vausito", "Vausito", "mirror-styles", "v",
+            "Os cabelos, barbas e maquiagens que você já comprou ficam no espelho de casa, de graça.", "", MirrorStyles, null, [], ["vise"]),
+        new("trunk-outfits", "Extended Trunk Outfits", "Vausito", "Vausito", "extended-trunk-outfits", "v",
+            "Mais roupas, chapéus, máscaras e óculos no porta-malas do carro.", "", TrunkOutfits, null, [], ["vise"]),
+        new("persistent-makeup", "Persistent Makeup", "Vausito", "Vausito", "persistent-makeup", "v",
+            "A maquiagem da Lucia não sai mais com água, suor, banho ou sono.", "", Makeup, null, [], ["vise"]),
+        new("clerk-shop", "Clerk Shop", "majiclama97531-creator", "majiclama97531-creator", "clerk-shop", "v",
+            "Compre tudo da loja de roupas direto com o vendedor, numa lista só.", "", ClerkShop, null, [], ["vise"]),
+        new("load-where-saved", "Load Where Saved", "utachiwana", "utachiwana", "gta6-load-where-saved", "v",
+            "Carregue o save no mesmo lugar onde salvou, com o carro, as armas, a roupa e o clima.",
+            "Volta completo só nos saves feitos depois de instalar o mod.", LoadWhereSaved, null, [], ["vise"], Only: port => port == LauncherDoRafa.Larp.VodkaKey),
+        new("manual-gears", "NativeTransmission", "0xAuro", "0xAuro", "NativeTransmission", "v",
+            "Câmbio manual de verdade: marchas, embreagem e conta-giros, no controle e no teclado.",
+            "Precisa do VISE atualizado. Ao abrir o jogo, ele consulta o GitHub do autor para avisar de versão nova.", ManualGears, ManualGears, [], ["vise"]),
         // o multiplayer do sixm (a página SERVIDORES, Sixm.cs): as duas DLLs do zip dele, soltas na "mods". O sixm_host.dll faz o
         // papel da API de mods que o larp comum não tem; só nos ports do larp (a ponte acha o jogo do jeito do larp: os do VIctory
         // e o Donnie ficam de fora até alguém conferir). Ele mesmo se atualiza pelas releases assinadas do autor (docs/UPDATES.md
         // deles): assim fica no mesmo protocolo dos servidores.
         new(Sixm.ModId, "sixm", Sixm.Author, Sixm.Owner, Sixm.Repo, "p",
             "Multiplayer com servidores: entre nos servidores da página SERVIDORES e jogue com outras pessoas, de carro, a pé e no tiro.",
-            "Do autor, ainda em testes: pode fechar o jogo em lugar cheio. Ele se atualiza sozinho pelo GitHub do autor e, depois de uma queda, conta ao próximo servidor onde no código foi (sem nome nem arquivos; \"mod sixm reports off\" no console F9 desliga).",
+            "Do autor, ainda em testes: pode fechar o jogo em lugar cheio. Ele se atualiza sozinho pelo site do autor e, depois de uma queda, conta ao próximo servidor onde no código foi (sem nome nem arquivos; \"mod sixm reports off\" no console F9 desliga).",
             new(@"^sixm-mod-p\d+\.zip$", [new("sixm.dll", Place.Mods), new("sixm_host.dll", Place.Mods)],
                 [(Place.Mods, "sixm.dll"), (Place.Mods, "sixm_host.dll")],
                 "No jogo: F8 abre os servidores e F9 o console. Ou entre pela página SERVIDORES do launcher, com o jogo aberto."),
@@ -415,12 +484,16 @@ public static partial class ExtraMods
     /// <summary>As pastas de um port instalado (veja acima).</summary>
     public sealed record Folders(string Bin, string Mods, string Root)
     {
+        /// <summary>A pasta do jogo (o WebShooters mexe em arquivos dele).</summary>
+        public string? Game { get; init; }
         public string Of(Place p) => p == Place.Bin ? Bin : Mods;
         public string Record => Path.Combine(Root, RecordFile);
     }
 
     /// <summary>null = o port não está instalado (ou é de um formato em que os mods não entram).</summary>
-    public static Folders? FoldersOf(string port, string game)
+    public static Folders? FoldersOf(string port, string game) => FindFolders(port, game) is { } f ? f with { Game = game } : null;
+
+    private static Folders? FindFolders(string port, string game)
     {
         if (!Supported(port) || ModMenu.PortDir(port, game) is not { } bin) return null;
         bool Has(string exe) => File.Exists(Path.Combine(bin, exe));
@@ -520,23 +593,32 @@ public static partial class ExtraMods
     /// <summary>A versão mais nova do mod para este port, pela página do GitHub (sem gastar a cota da API). null = sem internet, ou a release veio sem o arquivo.</summary>
     public static async Task<(string Tag, ReleaseAsset Asset)?> LatestAsync(Mod mod, string port, CancellationToken ct)
     {
+        if (mod.Id == Sixm.ModId) return await Sixm.LatestAsync(ct); // saiu do GitHub: o site do autor
         var recipe = mod.For(port);
         if (await (recipe.Source ? GitHub.SourceFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct) : GitHub.LatestFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct)) is not { } rel) return null;
         var asset = rel.Assets.FirstOrDefault(a => Regex.IsMatch(a.Name, recipe.Asset, RegexOptions.IgnoreCase));
         return asset is null ? null : (rel.Tag, asset);
     }
 
-    public static async Task<string> DownloadAndInstallAsync(Mod mod, string port, Folders f, IProgress<(long done, long total)>? progress, CancellationToken ct)
+    public static async Task<string> DownloadAndInstallAsync(Mod mod, string port, Folders f, IProgress<(long done, long total)>? progress, CancellationToken ct, Action<string>? status = null)
     {
-        var (tag, asset) = await LatestAsync(mod, port, ct) ?? throw new IOException(Tr.F("Não deu para achar o {0} no GitHub do autor. Confira a internet e tente de novo.", mod.Name));
+        var (tag, asset) = await LatestAsync(mod, port, ct) ?? throw new IOException(mod.Id == Sixm.ModId ? Tr.F("Não deu para baixar o {0} do site do autor agora. Tente de novo daqui a pouco.", mod.Name) : Tr.F("Não deu para achar o {0} no GitHub do autor. Confira a internet e tente de novo.", mod.Name));
         // sem o SHA-256 do GitHub não há como saber se o arquivo chegou como o autor publicou
         if (asset.Sha256 is not { Length: 64 } && !mod.For(port).Source) throw new IOException(Tr.F("O GitHub não informou a assinatura (SHA-256) do {0}: não instalei. Tente mais tarde.", mod.Name));
+        var webs = mod.Id == WebShooters.ModId;
+        if (webs && !WebShooters.Applied(f.Game ?? "", asset.Sha256!) && WebShooters.Refusal(f.Game ?? "") is { } why) throw new IOException(why);
         Directory.CreateDirectory(GitHub.PartialDir);
         var zip = Path.Combine(GitHub.PartialDir, asset.Name);
         try
         {
             await GitHub.DownloadAsync(asset, zip, progress, ct);
             await Task.Run(() => Install(mod, port, f, zip, tag), ct);
+            if (webs)
+            {
+                status?.Invoke(Tr.T("Pondo as animações e as teias nos arquivos do jogo. Demora alguns minutos: não feche o launcher."));
+                try { await WebShooters.ApplyAsync(zip, f.Game!, asset.Sha256!, ct); }
+                catch { Remove(mod, f, updating: true); throw; } // o ApplyAsync já devolveu os arquivos do jogo
+            }
             return tag;
         }
         finally { try { File.Delete(zip); } catch { /* fica para a limpeza */ } }
@@ -555,6 +637,9 @@ public static partial class ExtraMods
         foreach (var need in All.Where(m => mod.Needs.Contains(m.Id) && !(all.TryGetValue(m.Id, out var n) && !n.Off && Complete(m, port, f))))
             throw new InvalidOperationException(Tr.F("O {0} precisa do {1}: instale o {1} antes.", mod.Name, need.Name));
 
+        if (ViceHookPlugins.Contains(mod.Id) && !File.Exists(Path.Combine(f.Bin, "ViceHook.dll")))
+            throw new InvalidOperationException(Tr.F("O {0} precisa do VISE mais novo: clique em ATUALIZAR (ou INSTALAR DE NOVO) no VISE antes.", mod.Name));
+
         Directory.CreateDirectory(f.Root);
         var staging = Path.Combine(f.Root, ".ldr-mods-" + Guid.NewGuid().ToString("N"));
         try
@@ -568,6 +653,13 @@ public static partial class ExtraMods
                     entry.ExtractToFile(temp);
                     plan.Add((place, path, temp));
                 }
+            // o instalador do VISE cria este .ini: sem ele, o Insert (que abre o menu do VISE) também recarregaria os plugins
+            if (mod.Id == "vise" && plan.Any(p => p.Path == "ViceHook.dll"))
+            {
+                var ini = Path.Combine(staging, plan.Count.ToString());
+                File.WriteAllText(ini, "[keys]\r\nreload_key=145\r\n");
+                plan.Add((Place.Bin, "ViceHook.ini", ini));
+            }
             foreach (var need in recipe.Needs)
                 if (!plan.Any(p => p.Place == need.Place && Alternatives(need.Path).Any(a => p.Path.Equals(a, StringComparison.OrdinalIgnoreCase))))
                     throw new InvalidDataException(Tr.F("O pacote do {0} mudou de formato (faltou {1}): não instalei nada.", mod.Name, Alternatives(need.Path)[0]));
@@ -636,6 +728,9 @@ public static partial class ExtraMods
         if (!all.TryGetValue(mod.Id, out var record)) return;
         if (!updating && All.FirstOrDefault(m => m.Needs.Contains(mod.Id) && all.ContainsKey(m.Id)) is { } user)
             throw new InvalidOperationException(Tr.F("O {0} usa o {1}: remova o {0} antes.", user.Name, mod.Name));
+        // os arquivos do jogo primeiro: se estiverem em uso, o mod continua anotado e dá para tentar de novo
+        if (!updating && mod.Id == WebShooters.ModId && f.Game is { } game && !Ports.Any(p => FoldersOf(p, game) is { } o && o.Record != f.Record && Installed(o).ContainsKey(mod.Id)))
+            WebShooters.Restore(game);
         var roots = new[] { f.Bin, f.Mods, f.Root }.Select(d => Path.GetFullPath(d).TrimEnd('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // da frente para trás, gravando a cada um: se um arquivo estiver preso, o que falta continua anotado
         foreach (var file in record.Files.ToList())
@@ -837,6 +932,9 @@ public static partial class ExtraMods
     /// <summary>O que a pessoa mexe e fica ao atualizar e ao remover: os .ini, a lista de links do Custom Radio e os ajustes do Taxi Leonida.</summary>
     private static bool IsConfig(string path) => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
         || path.Equals("plugins/gta6-custom-radio/youtube.txt", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("plugins/saved_outfits.txt", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("plugins/trunk_outfits.txt", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("plugins/clerk_shop_racks.txt", StringComparison.OrdinalIgnoreCase) // as lojas que ele já aprendeu
         || path.Equals("scripts/.data/taxi-leonida-service.json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>O caminho dentro da pasta; null se sair dela.</summary>

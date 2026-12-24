@@ -151,6 +151,7 @@ try
     await TorrentShareTests.Run(Path.Combine(root, "torrent-compartilhar"), Check);
     PlayersRankTests.Run(Check);
     SprintSavesTests.Run(Check);
+    await WebShootersTests.Run(Path.Combine(root, "webshooters"), Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
     HvtModTests.Run(Path.Combine(root, "hvt"), Check);
     ReviveTests.Run(Path.Combine(root, "revive"), Check);
