@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.32 · 24/12/2026
+
 - Larp More Better 0.8: o launcher já instala e abre o formato novo do pacote. O que você tinha escolhido no F10 da v0.6.3 vai junto, e o CONFIGURAR continua valendo. A v0.6.3 segue abrindo como antes.
 - Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes.
 - WebShooters na página MODS: vire o Homem-Aranha em Vice City, com teias, balanço e acrobacias. Os arquivos originais do jogo ficam guardados e voltam ao remover.
