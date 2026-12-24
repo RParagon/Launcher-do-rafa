@@ -77,7 +77,8 @@ public partial class MainWindow
         Dictionary<string, ExtraMods.ModRecord> have;
         try { have = ExtraMods.Installed(f); }
         catch { return; }
-        var mods = ExtraMods.All.Where(m => m.On(port) && have.TryGetValue(m.Id, out var r) && !r.Off).OrderBy(m => m.Needs.Length > 0).ToList();
+        var mods = ExtraMods.All.Where(m => m.On(port) && have.TryGetValue(m.Id, out var r) && !r.Off
+            && m.Id != WebShooters.ModId).OrderBy(m => m.Needs.Length > 0).ToList(); // ele remonta 4,4 GB: só pelo ATUALIZAR
         if (mods.Count == 0) return;
         _modsCheckedAt[port] = DateTime.UtcNow;
         var updated = new List<string>();
@@ -545,6 +546,9 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>A pessoa já viu o aviso do WebShooters nesta abertura do launcher.</summary>
+    private bool _webShootersAsked;
+
     private async Task ChangeExtraModAsync(ExtraMods.Mod mod, string port, bool install)
     {
         if (_extraModsBusy || PreviewMode) return;
@@ -552,6 +556,13 @@ public partial class MainWindow
         if (SaveBackups.GameRunning()) { Say(T("Feche o jogo antes."), Yellow); return; }
         if (UpdateBusy) { Say(T("Espere terminar o que está rodando."), Yellow); return; }
         if (ExtraModsFolders(port) is not { } folders) { RefreshExtraMods(); return; }
+        // ele muda arquivos do jogo: pede um segundo clique, com o que vai acontecer
+        if (install && mod.Id == WebShooters.ModId && !_webShootersAsked)
+        {
+            _webShootersAsked = true;
+            Say(T("O WebShooters muda dois arquivos do jogo e guarda os originais (4,4 GB a mais no disco). REMOVER devolve tudo. Para continuar, clique de novo."), Yellow);
+            return;
+        }
         _extraModsBusy = true;
         RefreshExtraMods();
         try
@@ -570,7 +581,7 @@ public partial class MainWindow
                 {
                     if (_extraModsBusy && p.total > 0 && p.done < p.total) Say(F("Baixando o {0}...", mod.Name) + $" {p.done * 100 / p.total}%", Yellow);
                 }));
-                var tag = await ExtraMods.DownloadAndInstallAsync(mod, port, folders, progress, _cts.Token);
+                var tag = await ExtraMods.DownloadAndInstallAsync(mod, port, folders, progress, _cts.Token, s => Say(s, Yellow));
                 _extraModsLatest[mod.Id + "|" + port] = tag;
                 Say(F("✓ {0} instalado no {1}.", mod.Name, PortName(port)) + " " + T(mod.For(port).Keys), Green);
             }

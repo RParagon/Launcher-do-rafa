@@ -618,6 +618,17 @@ static class PortwatchTests
         var sw = sm3.Sixmoon3Info(sexe, game, play: false);
         check(sw.ArgumentList.Count == 0 && sw.FileName == sexe && sw.Environment["SIXMOON_GAME_EXE"] == gexe && sw.Environment["SIXMOON_DATA_DIR"] == sm3.DataDir,
               "sixmoon 3: PLAY opens its window (sixmoon.exe alone) with the game and the folders from here");
+        // um programa para cada marca de placa, lado a lado no pacote
+        const string amdGpu = "AMD Radeon RX 9070 XT 32.0.32031.5009", intelGpu = "Intel(R) Arc(TM) B580 Graphics 32.0.101.8250";
+        check(LarpPort.Sixmoon3ExeFor(sexe, amdGpu) == sexe, "sixmoon 3: an old package without the AMD build keeps sixmoon.exe");
+        Put(game, "sixmoon3/sixmoon-amd.exe", "x");
+        Put(game, "sixmoon3/sixmoon-intel.exe", "x");
+        check(LarpPort.Sixmoon3ExeFor(sexe, amdGpu).EndsWith("sixmoon-amd.exe") && LarpPort.Sixmoon3ExeFor(sexe, intelGpu).EndsWith("sixmoon-intel.exe")
+              && LarpPort.Sixmoon3ExeFor(sexe, "Intel(R) UHD Graphics 31.0 | NVIDIA GeForce RTX 4050 Laptop GPU 32.0") == sexe
+              && LarpPort.Sixmoon3ExeFor(sexe, "AMD Radeon(TM) Graphics 31.0 | NVIDIA GeForce RTX 3060 Laptop GPU 32.0") == sexe && LarpPort.Sixmoon3ExeFor(sexe, "") == sexe,
+              "sixmoon 3: the build for this PC's card (NVIDIA wins on a laptop with two)");
+        foreach (var proc in new[] { "sixmoon-amd", "sixmoon-intel" })
+            check(SaveBackups.IsGameProcess(proc) && GameSplash.GameProcesses.Contains(proc) && GameLocator.PortExeNames.Contains(proc + ".exe"), $"sixmoon 3: {proc} is seen as the game running");
         // o mod menu, os mods da página MODS e o truekeys: como no VODKA, ao lado do sixmoon.exe
         check(ModMenu.Supported(Larp.Sixmoon3Key) && ModMenu.PortDir(Larp.Sixmoon3Key, game) == Path.Combine(game, "sixmoon3"), "sixmoon 3: the mod menu loader next to sixmoon.exe");
         var smTaken = ModMenu.TakenKeys(Larp.Sixmoon3Key, []).Select(t => t.Key).ToList();
