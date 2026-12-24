@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+## v4.5.31 · 24/12/2026
+
 - Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal).
 - Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda.
 - As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar.
