@@ -68,6 +68,14 @@ static class SixmTests
         check(Sixm.Filter(list, "livre", "").Count() == 3, "sixm: free roam");
         check(Sixm.Filter(list, "todos", "EU").Single().Name == "Oficial EU" && Sixm.Filter(list, "todos", "team").Count() == 1, "sixm: search by name, description and tags");
 
+        // ---- a versão no site do autor (saiu do GitHub em 22/12): o zip do jogador e o SHA-256 dele
+        const string sums = "a648e2216b6c6845b31bc6f3124a6006666b1a336d677bf55a2a43853b7d88ee  SixM-Windows-Launcher.zip\r\n"
+            + "a69724fac250c3a6831d8137439a1fedaac550fd9a140bc5de4de3a814f8cdc6  sixm-mod-p11.zip\r\n"
+            + "a52d0c2548a710db08df41ecb19d56eaddffc3caacd3fb144d6cd8849826b697  sixm-server-p11.zip\n";
+        check(Sixm.ParseSums(sums, "{\"build\":199}") is { Tag: "p11.199-a69724fa" } rel && rel.Asset.Url == "https://fastermp.app/downloads/sixm-mod-p11.zip"
+              && rel.Asset.Sha256 == "a69724fac250c3a6831d8137439a1fedaac550fd9a140bc5de4de3a814f8cdc6", "sixm: the player zip from the author's site, with its SHA-256");
+        check(Sixm.ParseSums(sums, "")?.Tag == "p11-a69724fa" && Sixm.ParseSums("<html>not found</html>", "") is null, "sixm: no build number, or no list");
+
         // ---- a receita: só nos ports do larp, as duas DLLs soltas na "mods"
         var mod = ExtraMods.All.Single(m => m.Id == Sixm.ModId);
         check(mod.Owner == "traidy2222" && mod.Repo == "sixm" && mod.Darner is null, "sixm: the author's repository, larp recipe only");

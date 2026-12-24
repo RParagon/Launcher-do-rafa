@@ -18,7 +18,7 @@ namespace LauncherDoRafa;
 public static class GameSplash
 {
     /// <summary>Os programas que abrem a janela do jogo: Victory, jaxe (o VIctory AMD), sixmoon, Donnie, Darner, XEN, MiniVI, larp (o jogo roda dentro do larp.exe), ou o próprio jogo.</summary>
-    public static readonly string[] GameProcesses = ["victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "game_scarlett_master", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "palmline", "kelvaroq-engine", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
+    public static readonly string[] GameProcesses = ["victory", "jaxe", "sixmoon", "sixmoon-amd", "sixmoon-intel", "donnie", "darner", "RAZDA4A_XEN", "game_scarlett_master", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "palmline", "kelvaroq-engine", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
 
     /// <summary>Janela menor que isso é outra coisa (console, pergunta, barra de progresso), não o jogo.</summary>
     private const int MinWidth = 960, MinHeight = 540;
@@ -403,6 +403,12 @@ public static class GameSplash
     [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+    /// <summary>Tem uma janela à vista desta classe? (a de preparo do Darner)</summary>
+    public static bool HasWindowOfClass(string name) =>
+        OperatingSystem.IsWindows() && FindWindowW(name, null) is var hwnd && hwnd != IntPtr.Zero && IsWindowVisible(hwnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowW(string? cls, string? title);
 
     /// <summary>O retângulo da janela do jogo agora (a maior visível dos processos); null = não tem.</summary>
     public static PixelRect? GameRect(IEnumerable<int> pids) => OperatingSystem.IsWindows() ? FindWindow(pids.Select(p => (uint)p).ToHashSet()) : null;

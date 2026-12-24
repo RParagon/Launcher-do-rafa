@@ -487,9 +487,16 @@ public static class ErrorReports
     /// O que o ponto da parada diz sozinho, sem nada antes dela no log que explique (docs/troubleshooting-and-crashes.md do
     /// larp; os endereços são do jogo 1.0.2.1, os mesmos em todos os ports).
     /// </summary>
+    private static readonly string[] NvidiaDriverSites = ["0x460b97", "0xfd8ab9", "0xb1722c", "0xb17200", "0x528d58"];
+
     private static KnownProblem? StoppedAt(string crash)
     {
         var t = crash.ToLowerInvariant();
+        // o driver da NVIDIA cai montando shaders em segundo plano: os pontos do 621.47 (32.0.16.2147) que o VODKA 0.9.2
+        // reconhece (issue #31 deles). Reports #321 e #332 (23 e 24/12): RTX 3060 e RTX 3080, os dois com esse driver
+        if (NvidiaDriverSites.Any(x => Regex.IsMatch(t, @"nvwgf2umx\.dll\+" + x + @"\b")))
+            return new KnownProblem("driver_nvidia_shader", Tr.T("O driver da NVIDIA caiu ao montar um shader em segundo plano. É uma falha conhecida do driver 621.47, não dos arquivos do jogo nem do save. Instale outra versão do driver (uma mais nova, ou a anterior se não houver). Até lá, desligar a geração de quadros em CONFIGURAR pode diminuir as quedas."),
+                FixAction.Driver, Tr.T("ATUALIZAR O DRIVER"));
         // o carregamento do mapa parou de andar (issue #3453 do larp, aberta): a 2ª queda mais comum do larp (painel, 08/12)
         if (t.Contains("+0x2279daa"))
             return new KnownProblem("carregamento_travou", Tr.T("O jogo parou porque o carregamento do mapa travou (modelos e texturas que não chegaram a tempo). É um problema conhecido do port, ainda aberto pelos autores. Salve com frequência; se \"Memória para texturas\" estiver em 1500 ou 2000 MB em CONFIGURAR, voltar para o padrão ou 3000 MB pode ajudar."));
@@ -561,6 +568,7 @@ public static class ErrorReports
         ("command list did not close / host GPU failure", "a host command list did not close 0x80070057"),
         ("device removed / 0x887A0005 / DXGI_ERROR_DEVICE_HUNG", "dxgi_error_device_removed"),
         ("0x80000003 em +0x1ce6e13 ou +0x29defb1", "unhandled exception 0x80000003 at x-image.dll+0x1ce6e13"),
+        ("0x80000003 em +0x1330a44 ou +0x1330a4a (.rpf que não descompacta)", "unhandled exception 0x80000003 at x-image.dll+0x1330a44"),
         ("os error 32 (arquivo do jogo aberto por outro programa; com +0x1ce6e13)", "could not open movies.rpf (os error 32)"),
         ("no D3D12 enhanced barriers (RX 470 a 590)", "the host device has no d3d12 enhanced barriers"),
         ("LLVM ERROR: out of memory (compilador de shaders)", "llvm error: out of memory"),
@@ -576,6 +584,7 @@ public static class ErrorReports
         ("0xC0000142 / 0xC0000022 (DLL que não iniciou, acesso negado)", "0xc0000142"),
         ("+0x2279daa (carregamento do mapa travou)", "unhandled exception 0x80000003 at x-image.dll+0x2279daa"),
         ("0x80000003 em +0x1dac734 (conferência na abertura)", "unhandled exception 0x80000003 at x-image.dll+0x1dac734"),
+        ("nvwgf2umx.dll+0xb1722c, 0xb17200, 0x460b97, 0xfd8ab9 ou 0x528d58 (driver 621.47 da NVIDIA)", "unhandled exception 0xc0000005 at nvwgf2umx.dll+0xb1722c"),
         ("+0x2215c35 ou +0x23cf683 (vigia de 30 s)", "unhandled exception 0x80000003 at x-image.dll+0x2215c35"),
     ];
 
@@ -766,7 +775,9 @@ public static class ErrorReports
                 FixAction.Versions, Tr.T("TENTAR OUTRA VERSÃO"));
         // 0x80000003 nesses pontos: a conferência dos dados do jogo na abertura (arquivos .rpf cortados, de outra cópia ou
         // com blocos zerados): docs/crash-addresses.md do Victory. Visto no foxhound, no cool_fox e no Victory.
-        if (t.Contains("+0x1ce6e13") || t.Contains("+0x29defb1"))
+        // +0x1330a44 e +0x1330a4a: a descompactação (zlib) de um pedaço de .rpf que não bate (issue #4904 do VODKA; reports #327
+        // e #328, 23/12: a mesma parada no larp e no VODKA, na hora de escolher o jogador)
+        if (t.Contains("+0x1ce6e13") || t.Contains("+0x29defb1") || t.Contains("+0x1330a44") || t.Contains("+0x1330a4a"))
             return TorrentRepair.Available
                 // o torrent do jogo confere cada pedaço de cada arquivo e baixa só os que não batem
                 ? new KnownProblem("arquivos_jogo", Tr.T("O jogo parou ao conferir os próprios arquivos: algum arquivo .rpf da pasta do jogo está incompleto, zerado ou é de outra cópia. Clique em CONFERIR PELO TORRENT: o launcher confere todos os arquivos de dados, pedaço por pedaço, e baixa só os pedaços que não batem (nada é apagado). Ler tudo leva alguns minutos. Se o programa que baixou o jogo ainda estiver aberto, feche ele antes."),
@@ -911,6 +922,8 @@ public static class ErrorReports
             if (dir is null || !Directory.Exists(dir)) return null;
             return new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.TopDirectoryOnly)
                 .Where(f => f.Extension.Equals(".log", StringComparison.OrdinalIgnoreCase) || f.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+                // o preparo dos shaders do Darner, que segue por trás depois de o jogo fechar: não é o log da partida
+                .Where(f => !f.Name.EndsWith("-native-pipelines.log", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
         }
         catch { return null; }
@@ -928,6 +941,7 @@ public static class ErrorReports
                           "0x80000003", "0xc0000409", "fatal error", "unhandled exception", "device removed", "dxgi_error_device",
                           "host gpu failure", "command list did not close"];
         var lines = tail.Replace("\r", "").Split('\n');
+        string? reporter = null;
         for (var i = lines.Length - 1; i >= 0 && i >= lines.Length - 400; i--)
         {
             var low = lines[i].ToLowerInvariant();
@@ -937,9 +951,13 @@ public static class ErrorReports
             // report #243: o pânico ao compilar um pipeline o larp segura ("compilation panicked, marking this pipeline
             // failed", logo depois) e o jogo segue: não é a queda
             if (low.Contains("panicked at") && lines.Skip(i + 1).Take(6).Any(l => l.Contains("marking this pipeline failed", StringComparison.OrdinalIgnoreCase))) continue;
+            // +0x22106e0: o relator de quedas do próprio jogo para aqui, um segundo depois da queda de verdade, que está
+            // acima no log (reports #325 e #331, 23/12). Só vale se não houver outra
+            if (low.Contains("unhandled exception 0x80000003") && low.Contains("+0x22106e0")) { reporter ??= lines[i].Trim(); continue; }
+            if (reporter is not null && !low.Contains("unhandled exception")) continue;
             if (marks.Any(low.Contains)) return lines[i].Trim();
         }
-        return null;
+        return reporter;
     }
 
     /// <summary>Código de saída de queda: exceção do Windows (0xC00000xx/0xC0000xxx), breakpoint, placa removida, abort.</summary>

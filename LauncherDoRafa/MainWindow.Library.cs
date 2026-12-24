@@ -333,7 +333,7 @@ public partial class MainWindow
     /// Kovak ainda em teste nelas): "both", para aparecerem nos filtros NVIDIA e AMD (pedido do Rafa, 16/12). O VODKA também,
     /// em teste nas Radeon desde a v0.7.7 (17/12). O Larp More Better (o pacote "universal") e o Kelvaroq rodam nas duas.
     /// </summary>
-    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or PengVin.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.RadeonCityKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey or Larp.VodkaKey or Larp.LarpMbKey or Larp.KelvaroqKey => "both", _ => "nvidia" };
+    private static string VendorOf(string port) => port switch { "amd" or "vamd" or Donnie.AmdKey or "revictory" or "xmem" or LarpXmem.Key or PengVin.Key or Whiplash.AmdKey or Belobug.Key or Revive.Key or Bogdy.Key or Larp.AmdKey or Larp.IceKey or Larp.AlphaAmdKey or Larp.SherexKey or Larp.RadeonCityKey or Larp.VodkaRdnaKey or Larp.GellhornKey => "amd", "coolfox" or "mandy" or "scarlett" or Leila.Key or OldWolf.Key or MiniVi.Key or Larp.ClancyKey or Larp.YotikzKey or Larp.PalmlineKey or Larp.KovakKey or Larp.VodkaKey or Larp.LarpMbKey or Larp.KelvaroqKey or Larp.Sixmoon3Key => "both", _ => "nvidia" };
 
     /// <summary>O port que a biblioteca destaca para a placa da pessoa: o da marca dela que menos cai (com dados suficientes).</summary>
     private string? RecommendedPort()
@@ -342,9 +342,9 @@ public partial class MainWindow
         if (NoMeshShaders) return OldWolf.Key;
         var mine = SuggestedGpu();
         if (mine is null) return null;
-        // o VODKA e o Kovak nas Radeon ainda são teste: as quedas deles vêm quase todas das NVIDIA, então não são destaque para AMD
+        // o VODKA, o Kovak e o sixmoon 3 nas Radeon têm pouco teste: as partidas deles vêm quase todas das NVIDIA, então não são destaque para AMD
         return AllPorts.Where(p => VendorOf(p) == mine || VendorOf(p) == "both")
-            .Where(p => !(mine == "amd" && p is Larp.VodkaKey or Larp.KovakKey))
+            .Where(p => !(mine == "amd" && p is Larp.VodkaKey or Larp.KovakKey or Larp.Sixmoon3Key))
             .Select(p => (p, h: _portHealth.TryGetValue(p, out var h) ? h : default))
             .Where(x => x.h.Sessions >= 50)
             .OrderBy(x => x.h.Rate).Select(x => x.p).FirstOrDefault();
@@ -370,23 +370,29 @@ public partial class MainWindow
         var order = ranked
             .Select((p, i) => (p, i, used: p == PortKey ? DateTime.MaxValue : _settings.PortUsedAt.TryGetValue(p, out var t) ? t : DateTime.MinValue))
             .OrderByDescending(x => x.used).ThenBy(x => x.i).Select(x => x.p).ToList();
-        // o port em destaque logo depois do port aberto agora (para quem tem placa que roda ele)
-        if (FeaturedUp && order.Remove(FeaturedPort)) order.Insert(Math.Min(1, order.Count), FeaturedPort);
+        // os ports em destaque logo depois do port aberto agora (para quem tem placa que roda eles)
+        foreach (var port in FeaturedPorts.Reverse())
+            if (FeaturedUp(port) && port != PortKey && order.Remove(port)) order.Insert(Math.Min(1, order.Count), port);
         return order;
     }
 
     // ------------------------------------------------------------------ port em destaque
 
     /// <summary>
-    /// O port em destaque na Biblioteca (pedido do Rafa, 13/12): o Sherex AMD, port brasileiro que está indo muito bem
-    /// no launcher. Borda verde e amarela, o selo DESTAQUE BR e, para quem tem placa AMD (ou não sabemos a placa),
-    /// sobe para logo depois do port aberto agora. Para trocar o destaque, é só trocar a chave aqui.
+    /// Os ports em destaque na Biblioteca, os brasileiros (pedidos do Rafa): o sixmoon 3, do srmoon (24/12), e o Sherex AMD
+    /// (13/12). Borda verde e amarela, o selo DESTAQUE BR e, para quem tem placa que roda (ou não sabemos a placa), sobem
+    /// para logo depois do port aberto agora, nesta ordem. Para trocar o destaque, é só trocar as chaves aqui.
     /// </summary>
-    private const string FeaturedPort = Larp.SherexKey;
+    private static readonly string[] FeaturedPorts = [Larp.Sixmoon3Key, Larp.SherexKey];
 
-    /// <summary>O destaque sobe na grade: só para quem tem placa que roda ele (num PC NVIDIA ele fica no lugar de sempre, com o selo).</summary>
-    private bool FeaturedUp => AllPorts.Contains(FeaturedPort) && _libFilter is "all" or "amd" && _settings.LibrarySort == ""
-        && (SuggestedGpu() is not { } mine || VendorOf(FeaturedPort) == mine || VendorOf(FeaturedPort) == "both");
+    /// <summary>
+    /// O destaque sobe na grade: só para quem tem placa que roda ele (o Sherex num PC NVIDIA, ou o sixmoon 3 numa placa com
+    /// menos de 10 GB, ficam no lugar de sempre, com o selo).
+    /// </summary>
+    private bool FeaturedUp(string port) => AllPorts.Contains(port) && _settings.LibrarySort == ""
+        && (_libFilter == "all" || VendorOf(port) == _libFilter || VendorOf(port) == "both" && _libFilter is "nvidia" or "amd")
+        && (SuggestedGpu() is not { } mine || VendorOf(port) == mine || VendorOf(port) == "both")
+        && !(port == Larp.Sixmoon3Key && GpuInfo.VideoMemory is > 0 and < 9_500_000_000UL);
 
     /// <summary>
     /// O selo do canto: a bandeirinha do Brasil desenhada (a do emoji não aparece no Windows) e DESTAQUE BR. Curto (só
@@ -573,7 +579,7 @@ public partial class MainWindow
         more.Background = new SolidColorBrush(Color.Parse("#990B0912"));
         more.VerticalAlignment = VerticalAlignment.Center;
         var corner = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        var featured = port == FeaturedPort;
+        var featured = FeaturedPorts.Contains(port);
         // a faixa de cima: o selo do destaque à esquerda e o INSTALADO + ⋯ à direita, cada um na sua coluna (antes os dois
         // ficavam soltos no mesmo canto e o selo passava por baixo do INSTALADO)
         var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(7, 7, 7, 0) };

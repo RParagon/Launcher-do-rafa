@@ -10,6 +10,9 @@
 # pacote sai sem a pasta de cima (a raiz é a da bin\larp.exe), com um nome fixo para o launcher. Qual anexo é o pacote e a
 # conferência de dentro ficam no .github/scripts/larpmb_pacote.py (testado no test-larp-backup.yml).
 #
+# Da v0.7 em diante (NOVO) o pacote é de outro formato (o F10 no lmb.toml). Essas versões só são publicadas quando o launcher
+# mais recente que está com as pessoas já sabe abri-las (o LauncherDoRafa/MoreBetter.cs naquela tag).
+#
 # Só as tags "v<números>". Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no
 # backup-codigo.yml). É GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
 name: Backup do Larp More Better
@@ -39,6 +42,7 @@ env:
   UPSTREAM: larp-more-better/larp-more-better
   PREFIX: larpmb-
   PACKAGE: larp-more-better-windows.zip
+  NOVO: v0.7
 
 jobs:
   backup:
@@ -139,9 +143,24 @@ jobs:
             rm -rf "$work"
           }
 
+          # o launcher publicado (a "latest" daqui) sabe abrir o formato novo? Na dúvida (a API não respondeu), espera
+          launcher_opens_new() {
+            local latest
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name) || return 1
+            case "$latest" in launcher-v*) ;; *) return 1 ;; esac
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$GITHUB_REPOSITORY/contents/LauncherDoRafa/MoreBetter.cs?ref=$latest" > launcher-morebetter.cs 2>/dev/null || return 1
+            grep -q 'class MoreBetterPackage' launcher-morebetter.cs
+          }
+          new_ok=false
+          if launcher_opens_new; then new_ok=true; fi
+
           export -f backup_one
           failed=0
           while IFS=$'\t' read -r tag pre name size parts sums digest; do
+            if [ "$new_ok" != true ] && [ "$(printf '%s\n' "$NOVO" "$tag" | sort -V | head -n 1)" = "$NOVO" ]; then
+              echo "::notice::$tag espera o próximo launcher: o publicado ainda não sabe abrir o formato novo."
+              continue
+            fi
             bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "$parts" "$sums" "$digest" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
           done < assets.tsv
 

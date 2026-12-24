@@ -34,7 +34,8 @@ public partial class MainWindow
             catch (Exception ex) { Debug.WriteLine($"truekeys: a DLL do jogo não voltou: {ex.Message}"); }
             // no VODKA e no Sherex a pessoa pode escolher o teclado e mouse do próprio motor (CONFIGURAR > CONTROLES)
             var own = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && OwnKeyboardMouse;
-            var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && !own;
+            var native = play && IsDarner && _darnerNative; // o Darner nativo não carrega a DLL da pasta do jogo
+            var on = play && _settings.TrueKeys.Length > 0 && TrueKeysHere && !own && !native;
             var pad = on && _settings.TrueKeys != TrueKeys.Always && (WheelReady || Controllers.Scan().Any);
             if (on && !pad)
             {
@@ -68,6 +69,8 @@ public partial class MainWindow
             // com o modo próprio do motor ou um controle, a DLL do jogo volta também (o Restore só troca a do truekeys)
             if (SameFolder(_settings.TrueKeysGame, game) || TrueKeys.InGame(game)) await Task.Run(() => TrueKeys.Restore(game));
             if (own) return F("Teclado e mouse do próprio {0} (CONFIGURAR > CONTROLES): o truekeys ficou de fora, e as teclas mudam no F10 > Controles.", PortName(PortKey));
+            if (native && _settings.TrueKeys.Length > 0 && TrueKeysHere)
+                return T("Teclado e mouse do próprio Darner nesta versão (o truekeys não funciona nela). As teclas mudam no F1, em Controls.");
             return pad ? T("Controle conectado: o truekeys ficou de fora desta vez.") : null;
         }
         catch (Exception ex)

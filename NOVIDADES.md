@@ -10,6 +10,19 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - Larp More Better 0.8: o launcher já instala e abre o formato novo do pacote. O que você tinha escolhido no F10 da v0.6.3 vai junto, e o CONFIGURAR continua valendo. A v0.6.3 segue abrindo como antes.
+- Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes.
+- WebShooters na página MODS: vire o Homem-Aranha em Vice City, com teias, balanço e acrobacias. Os arquivos originais do jogo ficam guardados e voltam ao remover.
+- Mais onze mods com um clique: chamar o 911, assaltar bancos, comprar lojas, câmbio manual, voltar onde salvou, mais roupas salvas e outros.
+- SERVIDORES voltou a instalar o multiplayer: o sixm saiu do GitHub e agora se chama FasterMP. O launcher baixa do site do autor, e os servidores são os mesmos.
+- sixmoon 3 em destaque: o port brasileiro do srmoon agora abre também em placas AMD e Intel pelo JOGAR DIRETO, e a janela dele tem coop online com código de 6 letras.
+- O JOGO FECHOU explica mais duas quedas: a do driver 621.47 da NVIDIA e a de um arquivo do jogo corrompido na hora de escolher o jogador.
+
+## v4.5.31 · 24/12/2026
+
+- Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal).
+- Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda.
+- As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar.
+- VODKA v0.9.2 no launcher, com as opções novas em CONFIGURAR: reflexos mais nítidos com o Ray Reconstruction, texturas ao dirigir rápido e o alto-falante do DualSense.
 
 ## v4.5.30 · 22/12/2026
 

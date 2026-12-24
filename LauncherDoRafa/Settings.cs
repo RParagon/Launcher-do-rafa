@@ -266,6 +266,10 @@ public sealed class Settings
     public bool TvMode { get; set; }
     /// <summary>Os sonzinhos ao navegar com o controle (andar, confirmar, voltar).</summary>
     public bool NavSounds { get; set; } = true;
+    /// <summary>A neve e as luzes do Natal no fundo (Natal.cs).</summary>
+    public bool NatalLook { get; set; } = true;
+    /// <summary>O aviso BOAS FESTAS EM VICE CITY (2026) já apareceu.</summary>
+    public bool NatalSeen { get; set; }
     /// <summary>A pergunta "Como você vai jogar?" da primeira abertura já foi respondida.</summary>
     public bool PlayStyleAsked { get; set; }
     /// <summary>Os símbolos da legenda do controle: "" automático, "xbox" ou "ps".</summary>

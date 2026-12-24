@@ -253,12 +253,19 @@ public static class SaveBackups
     // um port novo com um .exe de outro nome entra aqui (e em GameSplash.GameProcesses): sem ele, o launcher não via o
     // VODKA (vodka.exe) aberto, e toda partida chegava ao painel como "O jogo não abriu", sem minutos nem FPS (10/12).
     // O Whiskey (whiskey.exe) ficou de fora na entrada dele e teve o mesmo problema (14/12): o teste confere todos os da família larp
-    private static readonly string[] GameNames = ["game_scarlett_master", "victory", "jaxe", "sixmoon", "donnie", "darner", "RAZDA4A_XEN", "Foxhound", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "whiplash", "whiplash-nvidia", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "palmline", "kelvaroq-engine", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
+    private static readonly string[] GameNames = ["game_scarlett_master", "victory", "jaxe", "sixmoon", "sixmoon-amd", "sixmoon-intel", "donnie", "darner", "RAZDA4A_XEN", "Foxhound", "leonida", "leonida_sm", "ScarlettPort-Runtime", "scarlett", "whiplash", "whiplash-nvidia", "MiniVI", "MiniXS", "larp", "vodka", "whiskey", "kovak", "yotikz", "palmline", "kelvaroq-engine", "clancy", "larp-coop", "donnie-alpha", "victory-amd", "revive-runtime"];
 
     /// <summary>Os processos do jogo e do port abertos agora (quem chama guarda e confere HasExited, que é barato).</summary>
     public static Process[] GameProcesses()
     {
         var all = GameNames.SelectMany(ProcessesNamed).DistinctBy(p => p.Id).ToArray();
+        // o Darner terminando os shaders por trás, com o jogo já fechado, não é o jogo aberto
+        var behind = all.Where(Darner.IsBackground).ToArray();
+        if (behind.Length > 0)
+        {
+            all = all.Except(behind).ToArray();
+            foreach (var p in behind) p.Dispose();
+        }
         lock (NotGame)
         {
             if (NotGame.Count == 0) return all;
@@ -323,7 +330,7 @@ public static class SaveBackups
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return false;
         try
         {
-            string[] exes = ["game_scarlett_master.exe", "victory.exe", "jaxe.exe", "sixmoon.exe", "donnie.exe", "darner.exe", "RAZDA4A_XEN.exe", "leonida.exe", "Foxhound.exe", "whiplash.exe", "whiplash-nvidia.exe", "MiniVI.exe", "MiniXS.exe", "larp.exe", "vodka.exe", "whiskey.exe", "kovak.exe", "kovak-launcher.exe", "yotikz.exe", "palmline.exe", "kelvaroq-engine.exe", "clancy.exe", "larp-coop.exe", "donnie-alpha.exe", "victory-amd.exe"];
+            string[] exes = ["game_scarlett_master.exe", "victory.exe", "jaxe.exe", "sixmoon.exe", "sixmoon-amd.exe", "sixmoon-intel.exe", "donnie.exe", "darner.exe", "RAZDA4A_XEN.exe", "leonida.exe", "Foxhound.exe", "whiplash.exe", "whiplash-nvidia.exe", "MiniVI.exe", "MiniXS.exe", "larp.exe", "vodka.exe", "whiskey.exe", "kovak.exe", "kovak-launcher.exe", "yotikz.exe", "palmline.exe", "kelvaroq-engine.exe", "clancy.exe", "larp-coop.exe", "donnie-alpha.exe", "victory-amd.exe"];
             if (exes.Any(e => File.Exists(Path.Combine(dir, e)))) return true;
             return BackupSize(dir) > MaxBackupBytes;
         }

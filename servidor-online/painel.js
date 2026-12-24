@@ -53,7 +53,7 @@ const PORTS = [
 ];
 const PORT = Object.fromEntries(PORTS.map(p => [p.key, p]));
 const KNOWN = {
-  sem_memoria: "falta de memória", larp_sombra: "larp: sombra enche a memória (driver NVIDIA)", larp_rdna2: "larp AMD na RX 6000 (RDNA 2)", larp_placa_errada: "larp NVIDIA numa placa AMD", larp_heap_padrao: "larp: shader heap do driver no padrão (512 MB)", alpha_placa_errada: "Donnie Alpha NVIDIA numa placa AMD", carregamento_travou: "carregamento do mapa travou", vigia_30s: "30 s sem responder (vigia do jogo)", cpu_sem_avx2: "processador sem AVX2", driver_amd_shader: "driver AMD caiu num shader do larp", sem_mesh_shaders: "placa sem mesh shaders", driver_caiu: "placa parou (device removed)", comando_invalido: "comando inválido do port (command list)",
+  sem_memoria: "falta de memória", driver_nvidia_shader: "driver NVIDIA 621.47 caiu montando shader", larp_sombra: "larp: sombra enche a memória (driver NVIDIA)", larp_rdna2: "larp AMD na RX 6000 (RDNA 2)", larp_placa_errada: "larp NVIDIA numa placa AMD", larp_heap_padrao: "larp: shader heap do driver no padrão (512 MB)", alpha_placa_errada: "Donnie Alpha NVIDIA numa placa AMD", carregamento_travou: "carregamento do mapa travou", vigia_30s: "30 s sem responder (vigia do jogo)", cpu_sem_avx2: "processador sem AVX2", driver_amd_shader: "driver AMD caiu num shader do larp", sem_mesh_shaders: "placa sem mesh shaders", driver_caiu: "placa parou (device removed)", comando_invalido: "comando inválido do port (command list)",
   arquivo_faltando: "arquivo faltando", antivirus: "antivírus", fechou_cedo: "fechou cedo, sem erro",
   arquivos_jogo: "arquivos do jogo com defeito", sem_d3d12: "placa sem Direct3D 12", port_incompleto: "port incompleto (DLL do FSR)", port_placa: "o port não roda nessa placa",
   smart_app_control: "Controle Inteligente de Aplicativos", codigo_fonte: "arquivo .victory-root na pasta",
@@ -76,6 +76,7 @@ const TABS = {
   regras: { title: "Regras de queda", group: "PROBLEMAS" },
   modmenu: { title: "Mod menu", group: "MOD MENU", port: true },
   mural: { title: "Mural da caixinha", group: "COMUNIDADE" },
+  sugestoes: { title: "Sugestões de Natal", group: "COMUNIDADE" },
   ranking: { title: "Ranking de jogadores", group: "COMUNIDADE" },
   videos: { title: "Vídeos dos ports", group: "COMUNIDADE" },
   site: { title: "Site e downloads", group: "COMUNIDADE" },
@@ -239,7 +240,7 @@ function live() {
 
 let mapaNaTela = null; // o port do mapa que está na tela (ele se atualiza sozinho: o resumo novo não redesenha)
 // as abas que buscam os próprios dados: abrem na hora, sem esperar o resumo
-const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], ranking: () => [viewRanking(), viewVotos()], videos: () => viewVideos(),
+const SOZINHAS = { mapa: () => viewMapa(), sixm: () => viewSixm(), mural: () => [viewReceipts(), viewMural()], sugestoes: () => viewSugestoes(), ranking: () => [viewRanking(), viewVotos()], videos: () => viewVideos(),
                    extras: () => viewExtras(), regras: () => viewRegras(), reports: () => viewReports(), whiplash: () => viewWhiplash(), ia: () => viewIA(),
                    site: () => viewSite() };
 
@@ -782,6 +783,29 @@ function viewMural() {
           el("div", { text: m.msg })), btn);
     }) : [el("p", { class: "small muted", text: "Nenhuma mensagem ainda." })]));
   }).catch(() => list.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar o mural." })));
+  return card;
+}
+
+/** As ideias que chegaram pelo aviso de Natal do launcher (até 27/12/2026): marcar as boas (sobem) e apagar. */
+function viewSugestoes() {
+  const card = el("section", { class: "card" }, el("h2", { text: "SUGESTÕES DE NATAL" }),
+    el("p", { class: "small muted", text: "Ideias de melhoria mandadas pelo launcher até 27/12. Só aparecem aqui. As marcadas com estrela ficam em cima." }));
+  const list = el("div", {}, el("p", { class: "small muted", text: "Carregando…" }));
+  card.append(list);
+  const go = async (path) => { await fetch(path, { credentials: "same-origin" }); render(); };
+  fetch("/api/sugestoes", { credentials: "same-origin" }).then(r => r.json()).then(d => {
+    const all = d.sugestoes || [];
+    list.replaceChildren(el("p", { class: "small muted", text: `${all.length} recebidas · ${d.aberto ? "aberto até 27/12" : "encerrado"}` }),
+      ...all.map(m => {
+        const star = el("button", { type: "button", class: "copybtn", text: m.boa ? "★ BOA" : "☆ MARCAR" });
+        star.addEventListener("click", () => go(`/api/sugestoes/marcar?id=${m.id}&boa=${m.boa ? 0 : 1}`));
+        const del = el("button", { type: "button", class: "copybtn", style: "background:#3a3550", text: "APAGAR" });
+        del.addEventListener("click", () => { if (confirm("Apagar esta sugestão?")) go(`/api/sugestoes/apagar?id=${m.id}`); });
+        return el("div", { class: "err-item", style: "display:flex;gap:12px;align-items:center;padding:8px 0" },
+          el("div", { style: "flex:1" }, el("b", { text: m.nick || "Anônimo" }), " ", el("span", { class: "small muted", text: ago(m.ts) }),
+            el("div", { style: "white-space:pre-wrap;overflow-wrap:anywhere", text: m.texto })), star, del);
+      }));
+  }).catch(() => list.replaceChildren(el("p", { class: "small muted", text: "Não deu para carregar as sugestões." })));
   return card;
 }
 
