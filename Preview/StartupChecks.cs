@@ -70,9 +70,49 @@ internal static class StartupChecks
         typeof(MainWindow).GetMethod("ShowMural", flags)!.Invoke(w, null);
         if (list.Children.Count != 1 || list.Children[0] is TextBlock)
             errors.Add("Recovered mural must display the received note.");
+
+        // Reagir muda só o botão clicado, na hora, mesmo com o servidor parado; várias reações seguidas valem todas.
+        cfg.OnlineUrl = $"http://127.0.0.1:{((IPEndPoint)stalled.LocalEndpoint).Port}";
+        var card = list.Children[0];
+        var chips = (System.Collections.IDictionary)typeof(MainWindow).GetField("_reactionChips", flags)!.GetValue(w)!;
+        var wants = (System.Collections.IDictionary)typeof(MainWindow).GetField("_reactionWants", flags)!.GetValue(w)!;
+        void Click(string emoji) => ((Button)chips[(1L, emoji)]!).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        string Label(string emoji) => string.Join(" ", ((StackPanel)((Button)chips[(1L, emoji)]!).Content!).Children.OfType<TextBlock>().Select(t => t.Text));
+        Click("🔥"); Click("👏"); Click("😂"); Click("😂");
+        if (Label("🔥") != "🔥 1" || Label("👏") != "👏 1" || Label("😂") != "😂") errors.Add("Reactions must show at once while the server is still answering.");
+        if (!ReferenceEquals(card, list.Children[0])) errors.Add("Reacting must not rebuild the mural.");
+        if (wants.Count != 3) errors.Add("Each reaction must have its own pending request.");
+        until = DateTime.UtcNow.AddSeconds(13);
+        while (wants.Count > 0 && DateTime.UtcNow < until) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); }
+        if (wants.Count > 0 || Label("🔥") != "🔥" || Label("👏") != "👏") errors.Add("A reaction the server never confirmed must go back, alone.");
+
+        // Um servidor que responde (cada pedido inverte, como o /doar/reagir): cliques repetidos terminam no último.
+        using var toggles = new TcpListener(IPAddress.Loopback, 0);
+        toggles.Start();
+        cfg.OnlineUrl = $"http://127.0.0.1:{((IPEndPoint)toggles.LocalEndpoint).Port}";
+        var on = false;
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var client = await toggles.AcceptTcpClientAsync();
+                using var stream = client.GetStream();
+                var buffer = new byte[4096];
+                var got = "";
+                while (!got.EndsWith('}')) { var n = await stream.ReadAsync(buffer); if (n == 0) break; got += System.Text.Encoding.UTF8.GetString(buffer, 0, n); }
+                on = !on;
+                var body = $"{{\"ligada\":{(on ? "true" : "false")},\"total\":{(on ? 8 : 7)}}}";
+                await Task.Delay(60);
+                await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"));
+            }
+        });
+        Click("❤️"); Click("❤️"); Click("❤️");
+        until = DateTime.UtcNow.AddSeconds(5);
+        while (wants.Count > 0 && DateTime.UtcNow < until) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); }
+        if (!on || Label("❤️") != "❤️ 8") errors.Add($"Fast clicks must settle on the last one, with the server's total: {Label("❤️")}.");
         cts.Cancel();
         w.Close();
         if (errors.Count > 0) throw new Exception(string.Join(Environment.NewLine, errors));
-        Console.WriteLine("Startup checks passed: sidebar groups, mural access, loading, shared request, timeout, offline Pix and recovery.");
+        Console.WriteLine("Startup checks passed: sidebar groups, mural access, loading, shared request, timeout, offline Pix, recovery and instant reactions.");
     }
 }

@@ -43,6 +43,7 @@ Relatórios (relatorios.py): os erros agrupados e as partidas (funcionou ou não
     GET  /api/ranking?dias= · /api/ranking/ocultar?id=&oculto=1|0 (senha)  o ranking de jogadores no painel (horas, posição, moderar)
     GET  /ranking/votos?pc= · POST /ranking/voto {"pc", "port", "voto"}   os ports do PortWatch que o pessoal quer no launcher (votos.py)
     GET  /api/votos (senha)                               os ports mais pedidos no painel
+    POST /sugestoes/enviar · GET /sugestoes   as sugestões de Natal, até 27/12/2026 (sugestoes.py)
     POST /reportes/enviar · POST /reportes/print?id=&token=&n= · GET /reportes/meus?uid=   reports com prints (reportes.py)
     GET  /api/reportes · /api/reportes/print?id=&n= · /api/reportes/log?id= · /api/reportes/status?id=&status=
          /api/reportes/lido?id= · /api/reportes/apagar?id= · /api/reportes/bloquear?id=&on=1|0 · /api/reportes/liberar?pc=
@@ -86,6 +87,7 @@ import ia
 import jogadores
 import paypal
 import reportes
+import sugestoes
 import videos
 import votos
 import whiplash
@@ -551,11 +553,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, extras.public_list())
         elif url.path == "/regras-queda":
             self.reply(200, regras.public())
+        elif url.path == "/sugestoes":
+            self.reply(200, sugestoes.public())
         elif url.path == "/reportes/meus":
             self.reply(200, reportes.mine(parse_qs(url.query).get("uid", [""])[0]))
         elif url.path.startswith("/extras/arquivo/"):
             self.send_video(extras.file_of(url.path.rsplit("/", 1)[-1]), "application/octet-stream")
-        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
+        elif url.path in ("/painel", "/painel/app.js", "/painel/logo.png", "/painel/mundo.json", "/painel/sair", "/api/sugestoes", "/api/sugestoes/marcar", "/api/sugestoes/apagar", "/api/mapa", "/api/sixm", "/api/resumo", "/api/logs", "/api/boletim", "/api/mural", "/api/mural/ocultar", "/api/doacoes", "/api/comparar", "/api/opcoes",
                           "/api/videos", "/api/videos/arquivo", "/api/videos/decidir", "/api/videos/remover", "/api/videos/pacote", "/api/videos/pacote/liberar",
                           "/api/extras", "/api/extras/remover", "/api/extras/publicar", "/api/extras/despublicar", "/api/regras",
                           "/api/reportes", "/api/reportes/print", "/api/reportes/log", "/api/reportes/status", "/api/reportes/lido",
@@ -746,6 +750,15 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(code, obj)
         elif path == "/api/extras":
             self.reply(200, extras.admin_state())
+        elif path == "/api/sugestoes":
+            self.reply(200, sugestoes.admin_list())
+        elif path in ("/api/sugestoes/marcar", "/api/sugestoes/apagar"):
+            try:
+                rid = int(q.get("id", [""])[0])
+            except ValueError:
+                self.reply(400, {"erro": "id inválido"})
+                return
+            self.reply(*(sugestoes.mark(rid, q.get("boa", ["1"])[0] == "1") if path.endswith("marcar") else sugestoes.delete(rid)))
         elif path == "/api/reportes":
             self.reply(200, reportes.admin_list())
         elif path == "/api/reportes/print":
@@ -966,6 +979,14 @@ class Handler(BaseHTTPRequestHandler):
             if code != 200:
                 self.close_connection = True  # o corpo pode não ter sido lido
             self.reply(code, obj)
+            return
+        if path == "/sugestoes/enviar":
+            data = self.read_json(16_384)
+            if data is None:
+                self.close_connection = True
+                self.reply(400, {"erro": "pedido inválido"})
+                return
+            self.reply(*sugestoes.create(data, self.client_ip()))
             return
         if path == "/reportes/enviar":
             data = self.read_json(1_200_000)  # o fim do log vai junto (até uns 600 KB)

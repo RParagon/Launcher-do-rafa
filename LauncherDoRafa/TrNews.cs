@@ -10,6 +10,22 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal)."] =
+            ("Happy holidays from Vice City: a thank-you to everyone who helped the project, with light snow and lights in the launcher until January 6 (you can turn it off in SETTINGS, Christmas mood).",
+             "Felices fiestas en Vice City: un agradecimiento a todos los que ayudaron al proyecto, con nieve ligera y luces en el launcher hasta el 6 de enero (se puede apagar en CONFIGURACIÓN, Ambiente navideño).",
+             "С праздниками из Вайс-Сити: благодарность всем, кто помог проекту, лёгкий снег и огоньки в лаунчере до 6 января (можно отключить в НАСТРОЙКАХ, «Рождественское настроение»)."),
+        ["Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda."] =
+            ("Christmas ideas: until December 27, send your improvement idea with the light bulb button in the left menu.",
+             "Ideas de Navidad: hasta el 27/12, envía tu idea de mejora con el botón de la bombilla en el menú de la izquierda.",
+             "Идеи к Рождеству: до 27 декабря присылайте идеи улучшений через кнопку с лампочкой в меню слева."),
+        ["As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar."] =
+            ("Reactions to the COMMUNITY notes show up instantly: click several in a row, no waiting.",
+             "Las reacciones en los mensajes de COMUNIDAD aparecen al instante: puedes tocar varias seguidas, sin esperar.",
+             "Реакции на сообщения в СООБЩЕСТВЕ появляются сразу: можно нажимать несколько подряд, без ожидания."),
+        ["VODKA v0.9.2 no launcher, com as opções novas em CONFIGURAR: reflexos mais nítidos com o Ray Reconstruction, texturas ao dirigir rápido e o alto-falante do DualSense."] =
+            ("VODKA v0.9.2 in the launcher, with the new options in SETTINGS: sharper reflections with Ray Reconstruction, textures at high speed and the DualSense speaker.",
+             "VODKA v0.9.2 en el launcher, con las opciones nuevas en CONFIGURAR: reflejos más nítidos con Ray Reconstruction, texturas a alta velocidad y el altavoz del DualSense.",
+             "VODKA v0.9.2 в лаунчере, с новыми параметрами в НАСТРОЙКАХ: более чёткие отражения с Ray Reconstruction, текстуры на высокой скорости и динамик DualSense."),
         ["Radeon City v0.7.3: as versões novas dele voltaram a chegar no launcher."] =
             ("Radeon City v0.7.3: its new versions reach the launcher again.",
              "Radeon City v0.7.3: sus versiones nuevas vuelven a llegar al launcher.",
@@ -318,6 +334,10 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal)."] = "تعطیلات مبارک از وایس سیتی: تشکر از همهٔ کسانی که به پروژه کمک کردند، با برف سبک و چراغ‌ها در لانچر تا ۶ ژانویه (در تنظیمات، «حال‌وهوای کریسمس» خاموش می‌شود).",
+        ["Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda."] = "پیشنهادهای کریسمس: تا ۲۷ دسامبر ایدهٔ خود را با دکمهٔ لامپ در منوی سمت چپ بفرستید.",
+        ["As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar."] = "واکنش‌ها به پیام‌های انجمن فوراً نمایش داده می‌شوند: می‌توانید بدون انتظار چند تا پشت سر هم بزنید.",
+        ["VODKA v0.9.2 no launcher, com as opções novas em CONFIGURAR: reflexos mais nítidos com o Ray Reconstruction, texturas ao dirigir rápido e o alto-falante do DualSense."] = "VODKA v0.9.2 در لانچر با گزینه‌های جدید در تنظیمات: بازتاب‌های واضح‌تر با Ray Reconstruction، بافت‌ها در سرعت بالا و بلندگوی DualSense.",
         ["Radeon City v0.7.3: as versões novas dele voltaram a chegar no launcher."] = "Radeon City v0.7.3: نسخه‌های جدیدش دوباره به لانچر می‌رسند.",
         ["Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu."] = "پشتیبانی داخلی فرمان بدون ماد: در تنظیمات > فرمان، راهنمای گام‌به‌گام فرمان، پدال‌ها و دکمه‌ها را پیدا می‌کند، با بازخورد نیرو. در حال آزمایش روی پورت‌های دارای مود منو.",
         ["O truekeys (teclado e mouse) voltou a instalar: o autor mudou o nome do instalador dentro do pacote, e o launcher dizia que \"o pacote mudou de formato\"."] = "truekeys (صفحه‌کلید و ماوس) دوباره نصب می‌شود: سازنده نام نصب‌کننده را در بسته عوض کرده بود و لانچر می‌گفت قالب بسته تغییر کرده است.",

@@ -129,6 +129,9 @@ public partial class MainWindow
                     foreach (var e in mine.EnumerateArray()) it.Mine.Add(e.GetString() ?? "");
                 items.Add(it);
             }
+            // reação ainda a caminho do servidor: vale o que a pessoa clicou, não o que ele tinha antes
+            foreach (var (key, on) in _reactionWants)
+                if (items.FirstOrDefault(m => m.Id == key.Id) is { } pending) SetReaction(pending, key.Emoji, on);
             _mural = items;
             RenderLibNow();
             _muralLoaded = true;
@@ -225,6 +228,7 @@ public partial class MainWindow
         ShowMuralRaised();
         Avalonia.Threading.Dispatcher.UIThread.Post(UpdateMuralFade, Avalonia.Threading.DispatcherPriority.Background);
         MuralList.Children.Clear();
+        _reactionChips.Clear();
         MuralNote.Text = _mural.Count == 0 ? "" : F("{0} recados", _mural.Count);
         if (_mural.Count == 0)
         {
@@ -260,8 +264,28 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>Os botões de reação que estão na tela: reagir muda só o botão clicado (remontar o mural travava a tela).</summary>
+    private readonly Dictionary<(long Id, string Emoji), Button> _reactionChips = new();
+    /// <summary>As reações que ainda estão indo para o servidor: o que a pessoa quer (o último clique) em cada uma.</summary>
+    private readonly Dictionary<(long Id, string Emoji), bool> _reactionWants = new();
+
     private Button ReactionChip(MuralItem it, string emoji)
     {
+        var chip = new Button
+        {
+            Padding = new Thickness(9, 3), Margin = new Thickness(0, 0, 6, 4), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+        };
+        var key = (it.Id, emoji);
+        _reactionChips[key] = chip;
+        PaintReaction(it, emoji);
+        chip.Click += (_, _) => ToggleReaction(key);
+        return chip;
+    }
+
+    private void PaintReaction(MuralItem it, string emoji)
+    {
+        if (!_reactionChips.TryGetValue((it.Id, emoji), out var chip)) return;
         var n = it.Counts.GetValueOrDefault(emoji);
         var mine = it.Mine.Contains(emoji);
         var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
@@ -272,51 +296,63 @@ public partial class MainWindow
                 Text = n.ToString("N0", Tr.Culture), FontSize = 11, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center,
                 Foreground = new SolidColorBrush(Color.Parse(mine ? "#FFFFFF" : "#B3FFFFFF")),
             });
-        var chip = new Button
-        {
-            Content = label, Padding = new Thickness(9, 3), Margin = new Thickness(0, 0, 6, 4), CornerRadius = new CornerRadius(12),
-            Background = new SolidColorBrush(Color.Parse(mine ? "#55FF2A6D" : "#14FFFFFF")),
-            BorderBrush = new SolidColorBrush(Color.Parse(mine ? "#FF7AA2" : "#26FFFFFF")), BorderThickness = new Thickness(1),
-            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
-        };
+        chip.Content = label;
+        chip.Background = new SolidColorBrush(Color.Parse(mine ? "#55FF2A6D" : "#14FFFFFF"));
+        chip.BorderBrush = new SolidColorBrush(Color.Parse(mine ? "#FF7AA2" : "#26FFFFFF"));
         ToolTip.SetTip(chip, mine ? T("Tirar a sua reação") : T("Reagir"));
-        chip.Click += async (_, _) => await ToggleReactionAsync(it, emoji);
-        return chip;
     }
 
-    /// <summary>Liga ou desliga a reação: muda na tela na hora e confere com o servidor (volta se não deu).</summary>
-    private async Task ToggleReactionAsync(MuralItem it, string emoji)
+    /// <summary>Liga ou desliga a reação num recado, com a conta junto (nada se já está assim).</summary>
+    private static void SetReaction(MuralItem it, string emoji, bool on)
     {
-        var on = !it.Mine.Contains(emoji);
-        void Apply(bool turnOn)
-        {
-            if (turnOn) { it.Mine.Add(emoji); it.Counts[emoji] = it.Counts.GetValueOrDefault(emoji) + 1; }
-            else { it.Mine.Remove(emoji); it.Counts[emoji] = Math.Max(0, it.Counts.GetValueOrDefault(emoji) - 1); }
-        }
-        Apply(on);
-        ShowMural();
+        if (on ? !it.Mine.Add(emoji) : !it.Mine.Remove(emoji)) return;
+        it.Counts[emoji] = Math.Max(0, it.Counts.GetValueOrDefault(emoji) + (on ? 1 : -1));
+    }
+
+    /// <summary>
+    /// O clique: muda na tela na hora, sem esperar o servidor. O envio vai por trás, uma fila por reação: dá para clicar em
+    /// várias seguidas, e cliques repetidos na mesma viram só o último.
+    /// </summary>
+    private void ToggleReaction((long Id, string Emoji) key)
+    {
+        if (_mural.FirstOrDefault(m => m.Id == key.Id) is not { } it) return;
+        var before = it.Mine.Contains(key.Emoji);
+        SetReaction(it, key.Emoji, !before);
+        PaintReaction(it, key.Emoji);
         if (_muralDemo || !Online.Enabled(_cfg)) return;
-        try
+        var sending = _reactionWants.ContainsKey(key);
+        _reactionWants[key] = !before;
+        if (!sending) _ = SendReactionAsync(key, before);
+    }
+
+    /// <summary>Leva a reação ao servidor até ele ficar como a pessoa deixou (lá, cada pedido inverte). Sem resposta, volta só ela.</summary>
+    private async Task SendReactionAsync((long Id, string Emoji) key, bool server)
+    {
+        int? total = null;
+        var failed = false;
+        for (var tries = 0; _reactionWants[key] != server; tries++)
         {
-            using var resp = await GitHub.Http.PostAsync($"{_cfg.OnlineUrl.TrimEnd('/')}/doar/reagir",
-                Json(new { id = it.Id, uid = _settings.InstallId, emoji }), _cts.Token);
-            if (resp.IsSuccessStatusCode)
+            failed = tries >= 6;
+            if (failed) break;
+            try
             {
-                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(_cts.Token));
-                var root = doc.RootElement;
-                if (root.TryGetProperty("ligada", out var l))
-                {
-                    if (l.GetBoolean()) it.Mine.Add(emoji); else it.Mine.Remove(emoji);
-                }
-                if (root.TryGetProperty("total", out var t)) it.Counts[emoji] = t.GetInt32();
-                ShowMural();
-                return;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                using var resp = await GitHub.Http.PostAsync($"{_cfg.OnlineUrl.TrimEnd('/')}/doar/reagir",
+                    Json(new { id = key.Id, uid = _settings.InstallId, emoji = key.Emoji }), timeout.Token);
+                resp.EnsureSuccessStatusCode();
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(timeout.Token));
+                server = doc.RootElement.TryGetProperty("ligada", out var l) ? l.GetBoolean() : !server;
+                total = doc.RootElement.TryGetProperty("total", out var t) ? t.GetInt32() : null;
             }
+            catch { failed = true; break; }
         }
-        catch { /* sem servidor agora */ }
-        Apply(!on); // não ficou: volta como estava
-        ShowMural();
-        MuralNote.Text = T("Não deu para reagir agora. Tente de novo daqui a pouco.");
+        _reactionWants.Remove(key);
+        if (_mural.FirstOrDefault(m => m.Id == key.Id) is not { } it) return; // o recado saiu do mural enquanto isso
+        SetReaction(it, key.Emoji, server);
+        if (total is { } n) it.Counts[key.Emoji] = n;
+        PaintReaction(it, key.Emoji);
+        if (failed) MuralNote.Text = T("Não deu para reagir agora. Tente de novo daqui a pouco.");
     }
 
     /// <summary>Para as prévias: a bolinha de recados novos no menu (aberto ou recolhido), sem abrir o mural.</summary>

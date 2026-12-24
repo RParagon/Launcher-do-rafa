@@ -488,11 +488,15 @@ public sealed class LarpPort
         if (V("LP_VIGNETTE") == "off") { if (Vodka) e["LARP_VIGNETTE"] = "off"; else e["LARP_NO_VIGNETTE"] = "1"; }
         if (V("LP_FLARE") == "off") e["LARP_NO_LENS_FLARE"] = "1";
         if (V("LP_DOF") == "off") { if (Vodka) e["LARP_DEPTH_OF_FIELD"] = "off"; else e["LARP_NO_DOF"] = "1"; }
-        // as linhas novas do F10 do VODKA (v0.7.7 a v0.9.0); só ele as tem na lista
+        // as linhas novas do F10 do VODKA (v0.7.7 a v0.9.2); só ele as tem na lista
         if (V("LP_SMOOTH") == "0") e["LARP_FRAME_PACING"] = "0";
         if (V("LP_TEXSHARP") is "soft" or "off") e["LARP_SECONDARY_MIP_BIAS"] = V("LP_TEXSHARP");
         if (V("LP_ANISO") == "0") e["LARP_ANISO_16"] = "0";
         if (V("LP_FULLREFL") == "1") e["LARP_FULL_REFLECTIONS"] = "1";
+        // o detalhe dos reflexos direto para o Ray Reconstruction (v0.9.1): sem ele ligado, a variável não faz nada
+        if (V("LP_RAWREFL") == "1") { e["LARP_RR"] = "1"; e["LARP_RR_RAW"] = "1"; }
+        if (V("LP_STREAMSPEED") is "soft" or "off") e["LARP_STREAM_SPEED_RULE"] = V("LP_STREAMSPEED");
+        if (V("LP_DSSPEAKER") is "both" or "0") e["LARP_DS_SPEAKER"] = V("LP_DSSPEAKER");
         if (V("LP_YELLOW") is "25" or "50" or "75" or "100") e["LARP_COLOR_FILTER"] = V("LP_YELLOW");
         if (V("LP_BARS") == "1") e["LARP_NO_LETTERBOX"] = "1";
         if (V("LP_REFLEX") is "off" or "on" or "boost") e["LARP_REFLEX"] = V("LP_REFLEX");
@@ -1671,7 +1675,7 @@ public static class Larp
     ];
 
     /// <summary>
-    /// As linhas do F10 do VODKA que ganharam variável entre a v0.7.7 e a v0.9.0 (settings.rs dele). Numa versão mais velha
+    /// As linhas do F10 do VODKA que ganharam variável entre a v0.7.7 e a v0.9.2 (settings.rs dele). Numa versão mais velha
     /// a variável não é lida e nada muda.
     /// </summary>
     private static VictoryOption[] VodkaNewOptions =>
@@ -1687,11 +1691,16 @@ public static class Larp
             [("", "Como no jogo (padrão)"), ("25", "25%"), ("50", "50%"), ("75", "75%"), ("100", "100%")]),
         new("LP_BARS", "Faixas pretas das cenas", "Tira as faixas pretas de cima e de baixo nas cenas de história e na câmera parada. Precisa do VODKA v0.9.0.",
             [("", "Como no jogo (padrão)"), ("1", "Tirar")]),
+        new("LP_RAWREFL", "Reflexos mais nítidos (Ray Reconstruction)", "O DLSS recebe os reflexos sem filtro e limpa a imagem ele mesmo: mais detalhe no chão molhado e nos vidros. Só em placas RTX com o DLSS ligado; custa alguns fps e memória da placa. Precisa do VODKA v0.9.1.", OffDefault),
+        new("LP_STREAMSPEED", "Texturas ao dirigir rápido", "Em alta velocidade o jogo carrega as texturas com menos detalhe. Suave diminui esse corte, e Sem corte pede sempre o detalhe inteiro: pode engasgar em placa com pouca memória ou disco lento. Experimental. Precisa do VODKA v0.9.1.",
+            [("", "Como no jogo (padrão)"), ("soft", "Corte suave"), ("off", "Sem corte")]),
+        new("LP_DSSPEAKER", "Alto-falante do DualSense", "Os sons que o jogo manda para o controle de PS5 (celular, rádio da polícia). Precisa do VODKA v0.9.2.",
+            [("", "Só no controle (padrão)"), ("both", "No controle e na TV ou no fone"), ("0", "Só na TV ou no fone")]),
     ];
 
     /// <summary>As opções que só o VODKA tem na família dele (o Whiskey parou na v0.7.0 e o Kovak tem lista própria).</summary>
     public static readonly string[] VodkaOnlyVars =
-        ["LP_NR", "LP_NRSCALE", "LP_NRSTYLE", "LP_NRSTRENGTH", "LP_NRPASSES", "LP_SMOOTH", "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL", "LP_YELLOW", "LP_BARS", "LP_VIGNETTE", "LP_DOF"];
+        ["LP_NR", "LP_NRSCALE", "LP_NRSTYLE", "LP_NRSTRENGTH", "LP_NRPASSES", "LP_SMOOTH", "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL", "LP_YELLOW", "LP_BARS", "LP_VIGNETTE", "LP_DOF", "LP_RAWREFL", "LP_STREAMSPEED", "LP_DSSPEAKER"];
 
     /// <summary>
     /// A queda do tamanho de imagem (+0x2219650) com nada escolhido no launcher: quem manda é o que ficou salvo no F10 do
@@ -1840,9 +1849,9 @@ public static class Larp
              [("", "Como está no jogo (F10)"), ("off", "Desligada"), ("fsr 2x", "FSR 2×"), ("dlss 2x", "DLSS 2×"), ("dlss 3x", "DLSS 3×"), ("dlss 4x", "DLSS 4×")]), KeyboardMouseOption, OwnedContentOption],
         [("IMAGEM", ["LP_CONSOLE", "LP_RES", "LP_ULTRAWIDE", "LP_WINDOW", "LP_VSYNC", "LP_TEAR", "LP_HDR", "LP_YELLOW", "LP_BARS", "LP_VIGNETTE", "LP_DOF"]),
         ("QUALIDADE", ["LP_UPSCALER", "LP_DLSSPRESET", "LP_NR", "LP_NRSCALE", "LP_NRSTYLE", "LP_NRSTRENGTH", "LP_NRPASSES", "LP_SHARP", "LP_FRAMEGEN", "LP_REFLEX", "LP_FG_MODS", "LP_TEXDETAIL",
-            "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL"]),
-        ("DESEMPENHO", ["LP_FPS", "LP_SMOOTH", "LP_BUDGET"]),
-        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSDL", "LP_FP"]),
+            "LP_TEXSHARP", "LP_ANISO", "LP_FULLREFL", "LP_RAWREFL"]),
+        ("DESEMPENHO", ["LP_FPS", "LP_SMOOTH", "LP_BUDGET", "LP_STREAMSPEED"]),
+        ("CONTROLES", ["LP_KBM", "LP_PROMPTS", "LP_DSTRIG", "LP_DSSPEAKER", "LP_DSSDL", "LP_FP"]),
         ("JOGO", ["LP_LANG", "LP_INTRO", "LP_OVERLAY", "LP_BANNER", "LP_WEATHER", "LP_OWNED"])]);
 
     /// <summary>

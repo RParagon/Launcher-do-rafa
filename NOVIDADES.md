@@ -9,6 +9,11 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal).
+- Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda.
+- As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar.
+- VODKA v0.9.2 no launcher, com as opções novas em CONFIGURAR: reflexos mais nítidos com o Ray Reconstruction, texturas ao dirigir rápido e o alto-falante do DualSense.
+
 ## v4.5.30 · 22/12/2026
 
 - Volante nativo, sem instalar mod: em CONFIGURAR > VOLANTE, um passo a passo descobre a direção, os pedais e os botões, com força no volante. Em teste nos ports com mod menu.
