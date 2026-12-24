@@ -1,13 +1,17 @@
 # Backup do Larp More Better (o larp-frontier da equipe larp-more-better, para NVIDIA e AMD): confere as últimas releases
 # da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem:
 #   tag v0.6.3, larp-more-better-v0.6.3-universal.zip(.001, .002, .003)  ->  release "larpmb-v0.6.3", larp-more-better-windows.zip
+#   tag v0.8.1, LarpMoreBetter-0.8.1.zip                                 ->  release "larpmb-v0.8.1", larp-more-better-windows.zip
 #
 # Origem: o GTA HUB (git.gtahub.st/larp-more-better/larp-more-better, Forgejo) é onde eles publicam primeiro; o GitHub
 # (github.com/larp-more-better/larp-more-better) é a cópia. O workflow tenta o GTA HUB e, sem resposta, o GitHub. O pacote
-# vem inteiro (v0.6.1, v0.6.2) ou em partes (.zip.001, .002... desde a v0.6.3, pelo limite de tamanho): junta as partes na
-# ordem, confere o zip inteiro pelo SHA256SUMS da release (sem ele, o backup falha) e cada arquivo pelo SHA256SUMS.txt de
-# dentro do pacote. O pacote sai sem a pasta de cima (a raiz é a do bin\larp.exe, do options.ini e dos .cmd deles), com
-# um nome fixo para o launcher.
+# vem inteiro ou em partes (.zip.001, .002... na v0.6.3, pelo limite de tamanho): junta as partes na ordem, confere o zip
+# inteiro pelo SHA256SUMS da release (sem ele, o backup falha) e cada arquivo pelo SHA256SUMS.txt de dentro do pacote. O
+# pacote sai sem a pasta de cima (a raiz é a da bin\larp.exe), com um nome fixo para o launcher. Qual anexo é o pacote e a
+# conferência de dentro ficam no .github/scripts/larpmb_pacote.py (testado no test-larp-backup.yml).
+#
+# Da v0.7 em diante (NOVO) o pacote é de outro formato (o F10 no lmb.toml). Essas versões só são publicadas quando o launcher
+# mais recente que está com as pessoas já sabe abri-las (o LauncherDoRafa/MoreBetter.cs naquela tag).
 #
 # Só as tags "v<números>". Cada backup leva o pacote e o código-fonte daquela tag (o repositório inteiro fica no
 # backup-codigo.yml). É GPL-3.0-or-later. Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos guardar.
@@ -16,7 +20,7 @@ name: Backup do Larp More Better
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/backup-larpmb.yml']
+    paths: ['.github/workflows/backup-larpmb.yml', '.github/scripts/larpmb_pacote.py']
   schedule:
     - cron: '17 */2 * * *'
   workflow_dispatch:
@@ -38,20 +42,23 @@ env:
   UPSTREAM: larp-more-better/larp-more-better
   PREFIX: larpmb-
   PACKAGE: larp-more-better-windows.zip
-  EXE: bin/larp.exe
+  NOVO: v0.7
 
 jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - name: Conferir e copiar
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP: ${{ inputs.manter }}
         run: |
           set -euo pipefail
-          # colunas: tag, pré-lançamento, nome do zip, tamanho, partes (endereços na ordem), SHA256SUMS da release ("-" = não tem), sha256 do GitHub ("-" = não tem)
-          ZIPRE='^larp-more-better-v[0-9.]+-(shaders-)?universal[.]zip'
+          export SCRIPTS="$PWD/.github/scripts"
           REPO_URL=""
           for forge in $FORGES; do
             api="${forge%/*/*}/api/v1/repos/${forge#*://*/}"
@@ -72,16 +79,8 @@ jobs:
           export SOURCE REPO_URL
           echo "As releases da origem ($REPO_URL) e os anexos de cada uma:"
           jq -r '.[] | "\(.tag_name) (pré: \(.prerelease), rascunho: \(.draft)): \([.assets[].name] | join(", "))"' releases.json
-          # o zip inteiro ou as partes dele (nome.zip.001, .002...), agrupadas pelo nome do zip; o "universal" antes do "shaders-universal"
-          jq -r --arg re "$ZIPRE([.][0-9]{3})?\$" '.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+([.][0-9]+)+$")) | . as $r
-            | ([.assets[] | select(.name | endswith("SHA256SUMS.txt")) | .browser_download_url] | .[0] // "-") as $sums
-            | [.assets[] | select(.name | test($re))] | group_by(.name | sub("[.][0-9]{3}$"; ""))
-            | map({zip: (.[0].name | sub("[.][0-9]{3}$"; "")), parts: sort_by(.name), size: (map(.size) | add),
-                   digest: (if length == 1 then ((.[0].digest // "") | ltrimstr("sha256:")) else "" end)})
-            | map(select((.parts | length) == 1 or (.parts | all(.name | test("[.][0-9]{3}$")))))
-            | sort_by(.zip | test("shaders")) | .[0] | select(. != null)
-            | [$r.tag_name, ($r.prerelease|tostring), .zip, (.size|tostring), (.parts | map(.browser_download_url) | join(" ")), $sums,
-               (if .digest == "" then "-" else .digest end)] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          # as colunas estão no larpmb_pacote.py
+          python3 -I "$SCRIPTS/larpmb_pacote.py" lista releases.json > assets.tsv
           cat assets.tsv
 
           backup_one() {
@@ -118,49 +117,7 @@ jobs:
             echo "$sha  $work/$name" | sha256sum -c -
             unzip -tq "$work/$name" >/dev/null
             # sem a pasta de cima; cada arquivo conferido pelo SHA256SUMS.txt de dentro do pacote
-            mkdir "$work/pkg"
-            python3 -I - "$work/$name" "$work/pkg" "$EXE" <<'PY'
-          import hashlib, pathlib, posixpath, sys, zipfile
-          src, dst, exe = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
-          with zipfile.ZipFile(src) as z:
-              infos = [i for i in z.infolist() if not i.is_dir()]
-              for i in infos:
-                  n = i.filename
-                  if "\\" in n or ":" in n or n.startswith("/") or ".." in n.split("/"):
-                      sys.exit(f"caminho estranho no pacote: {n}")
-              found = sorted((i.filename for i in infos if i.filename == exe or i.filename.endswith("/" + exe)), key=len)
-              if not found:
-                  sys.exit(f"o pacote não tem o {exe}")
-              top = found[0][: -len(exe)]
-              files = {i.filename[len(top):]: i for i in infos if i.filename.startswith(top)}
-              if "SHA256SUMS.txt" not in files:
-                  sys.exit("o pacote não tem o SHA256SUMS.txt de dentro")
-              want = {}
-              for line in z.read(files["SHA256SUMS.txt"]).decode("utf-8-sig").splitlines():
-                  if line.strip():
-                      h, _, f = line.strip().partition("  ")
-                      want[f.lstrip("*").replace("\\", "/")] = h.lower()
-              if exe not in want:
-                  sys.exit(f"o SHA256SUMS.txt de dentro não traz o {exe}")
-              for rel, i in files.items():
-                  data = z.read(i)
-                  if rel in want and hashlib.sha256(data).hexdigest() != want[rel]:
-                      sys.exit(f"{rel} não confere com o SHA256SUMS.txt de dentro")
-                  out = dst / rel
-                  out.parent.mkdir(parents=True, exist_ok=True)
-                  out.write_bytes(data)
-              missing = [f for f in want if f not in files]
-              if missing:
-                  sys.exit("faltam no pacote: " + ", ".join(missing[:10]))
-              print(f"{len(files)} arquivos, {len(want)} conferidos pelo SHA256SUMS.txt de dentro (pasta de cima: {top or 'nenhuma'})")
-          PY
-            python3 -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
-          import pathlib, sys, zipfile
-          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
-          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-              for f in sorted(p for p in src.rglob("*") if p.is_file()):
-                  z.write(f, f.relative_to(src).as_posix())
-          PY
+            python3 -I "$SCRIPTS/larpmb_pacote.py" monta "$work/$name" "$work/$PACKAGE"
             if [ "$SOURCE" = github ]; then
               gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
             else
@@ -186,9 +143,24 @@ jobs:
             rm -rf "$work"
           }
 
+          # o launcher publicado (a "latest" daqui) sabe abrir o formato novo? Na dúvida (a API não respondeu), espera
+          launcher_opens_new() {
+            local latest
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name) || return 1
+            case "$latest" in launcher-v*) ;; *) return 1 ;; esac
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$GITHUB_REPOSITORY/contents/LauncherDoRafa/MoreBetter.cs?ref=$latest" > launcher-morebetter.cs 2>/dev/null || return 1
+            grep -q 'class MoreBetterPackage' launcher-morebetter.cs
+          }
+          new_ok=false
+          if launcher_opens_new; then new_ok=true; fi
+
           export -f backup_one
           failed=0
           while IFS=$'\t' read -r tag pre name size parts sums digest; do
+            if [ "$new_ok" != true ] && [ "$(printf '%s\n' "$NOVO" "$tag" | sort -V | head -n 1)" = "$NOVO" ]; then
+              echo "::notice::$tag espera o próximo launcher: o publicado ainda não sabe abrir o formato novo."
+              continue
+            fi
             bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" "$parts" "$sums" "$digest" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
           done < assets.tsv
 

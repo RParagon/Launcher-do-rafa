@@ -3,7 +3,13 @@
 # launcher instala (o port "coop4"):
 #   tag v1.0.0, 4PlayersCoop-v1.0-Release.zip  ->  release "coop4-v1.0.0", coop4-windows.zip
 #
-# O mod roda sobre uma versão certa do larp (a v1.0.0 dele, sobre o LarpCity v1.2.4; das seguintes, a que o README da tag diz). O
+# Só as versões do mod feitas sobre o larp (até a v1.1.0, "4PlayersCoop-v1.1.0-Windows-x64.zip"). Da v2.0.0 em diante ele roda
+# sobre o VODKA v0.7.3 e não abre no larp (README deles): o port "coop4" daqui não serve para elas, e nada é guardado. E o
+# pacote leva o larp junto: com o repositório do larp bloqueado (DMCA, desde 16/12/2026), nenhum pacote novo sai daqui, para
+# não republicar o que foi tirado do ar. Os backups que já existem continuam, e se o bloqueio cair o backup volta sozinho.
+#
+# O mod roda sobre uma versão certa do larp (a v1.0.0 dele, sobre o LarpCity v1.2.4; das seguintes, a que o README da tag diz:
+# coop4_base.py). O
 # .github/scripts/coop4_pacote.py junta o pacote daquele larp guardado aqui (release "larp-v1.2.4") com o que a release
 # do mod traz: o larp-coop.exe (vai para a bin\), o ScriptHook VI dele e o plugin (runtime\shvi). A release do mod é
 # conferida pelo tamanho e pelo SHA-256 que o GitHub publica; a v1.0.0, também pelo SHA-256 do BUILD.md deles.
@@ -15,7 +21,7 @@ name: Backup do 4 Players Co-op
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/backup-coop4.yml', '.github/scripts/coop4_pacote.py']
+    paths: ['.github/workflows/backup-coop4.yml', '.github/scripts/coop4_pacote.py', '.github/scripts/coop4_base.py']
   schedule:
     - cron: '43 */6 * * *'
   workflow_dispatch:
@@ -33,6 +39,7 @@ concurrency:
 
 env:
   UPSTREAM: vyksav/4PlayersCoop
+  LARP: larpcity/larp
   PREFIX: coop4-
   PACKAGE: coop4-windows.zip
   # o SHA-256 que o BUILD.md deles publica para o zip da v1.0.0
@@ -57,9 +64,9 @@ jobs:
             echo "::notice::O GitHub do 4 Players Co-op não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
             exit 0
           fi
-          # só as versões estáveis v<número>.<número>..., com o zip "4PlayersCoop-v<versão>-Release.zip"
+          # só as versões estáveis v<número>.<número>..., com o zip "4PlayersCoop-v<versão>-Release.zip" (v1.0.0) ou "-Windows-x64.zip"
           jq -r '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | test("^v[0-9]{1,2}([.][0-9]+)+$")) | . as $r
-            | [.assets[] | select(.name | test("^4PlayersCoop-v[0-9][0-9A-Za-z.]*-Release[.]zip$"))][0] | select(. != null)
+            | [.assets[] | select(.name | test("^4PlayersCoop-v[0-9][0-9A-Za-z.]*-(Release|Windows-x64)[.]zip$"))][0] | select(. != null)
             | [$r.tag_name, .name, (.size|tostring), ((.digest // "") | ltrimstr("sha256:"))] | @tsv' releases.json | tr -d '\r' > assets.tsv
           cat assets.tsv
 
@@ -69,30 +76,27 @@ jobs:
               echo "Backup $mine já existe."
               return 0
             fi
+            # sobre o que esta versão roda, antes de baixar: só as do larp, e só com o repositório do larp no ar
+            if ! gh api -H "Accept: application/vnd.github.raw+json" "repos/$UPSTREAM/contents/README.md?ref=$tag" > "readme-$tag.md"; then
+              echo "O README da $tag não veio."; return 1
+            fi
+            base=$(python3 -I "$SCRIPTS/coop4_base.py" "$tag" < "readme-$tag.md")
+            case "$base" in
+              "larp v"*) larp="${base#larp }";;
+              *) echo "::notice::O 4 Players Co-op $tag roda sobre o $base, e não sobre o larp: não é do port daqui."; return 0;;
+            esac
+            if ! gh api "repos/$LARP" >/dev/null 2>"larp-$tag.txt"; then
+              echo "::notice::O 4 Players Co-op $tag precisa do larp $larp, e o repositório do larp não está no ar ($(tr -d '\n' < "larp-$tag.txt")). Nenhum pacote novo; os backups daqui continuam valendo."
+              return 0
+            fi
             work=$(mktemp -d)
             gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
             got=$(stat -c %s "$work/$name")
             if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
             if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
             if [ "$tag" = "v1.0.0" ]; then echo "$SHA_V1_0_0  $work/$name" | sha256sum -c -; fi
-            # o código daquela tag: vai junto no backup, e o README dele diz sobre qual larp o mod roda
+            # o código daquela tag vai junto no backup
             gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
-            # a v1.0.0 saiu sem dizer a versão no README (o BUILD.md de depois diz: LarpCity v1.2.4)
-            if [ "$tag" = "v1.0.0" ]; then larp=v1.2.4; else
-            larp=$(python3 -I - "$work/$mine-source.zip" <<'PY'
-          import re, sys, zipfile
-          with zipfile.ZipFile(sys.argv[1]) as z:
-              found = [n for n in z.namelist() if n.count("/") == 1 and n.endswith("/README.md")]
-              if len(found) != 1:
-                  sys.exit("O código desta versão não tem o README.md.")
-              text = z.read(found[0]).decode("utf-8", "replace")
-          versions = set(re.findall(r"LarpCity v([0-9]+(?:\.[0-9]+){1,3})\b", text))
-          if len(versions) != 1:
-              sys.exit(f"O README não diz uma versão só do LarpCity: {sorted(versions)}")
-          print("v" + versions.pop())
-          PY
-            )
-            fi
             echo "O 4 Players Co-op $tag roda sobre o larp $larp."
             base="larp-$larp-windows-nvidia-FULL.zip"
             if ! gh release download "larp-$larp" -R "$GITHUB_REPOSITORY" -p "$base" -D "$work"; then

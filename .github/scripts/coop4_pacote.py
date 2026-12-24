@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Monta o pacote do 4 Players Co-op (github.com/vyksav/4PlayersCoop) que o launcher instala.
 
-    coop4_pacote.py <larp-vX-windows-nvidia-FULL.zip> <4PlayersCoop-...-Release.zip> <saida.zip> <tag do mod> <versão do larp>
+    coop4_pacote.py <larp-vX-windows-nvidia-FULL.zip> <zip da release do mod> <saida.zip> <tag do mod> <versão do larp>
 
 O pacote é o do larp daquela versão (sem a pasta de cima "Larp/"), com o que a release do mod traz por cima:
     bin/larp-coop.exe                o larp com as mudanças do co-op (o launcher abre este, e não o larp.exe)
     runtime/shvi/...                 o ScriptHook VI do mod, a tabela de comandos do jogo e o plugin story_probe.asi
     LEIA-ME-4PlayersCoop.md          o README da release deles
+    4PlayersCoop/...                 as licenças, as teclas, as mudanças e a lista de SHA-256 deles (da v1.1.0 em diante)
     COOP-ORIGEM.txt                  de onde veio cada parte, com o SHA-256
 O Play-Coop.cmd e o scripts/launch-coop.ps1 deles ficam de fora: quem abre o jogo é o launcher, do mesmo jeito.
 Nenhum arquivo do jogo entra.
+
+O zip deles: "4PlayersCoop-v1.0-Release.zip" (tudo na raiz) e, da v1.1.0 em diante, "4PlayersCoop-v1.1.0-Windows-x64.zip" (o
+larp-coop.exe já na bin). Da v2.0.0 em diante o programa é o vodka-coop.exe, sobre o VODKA: não é deste pacote, e para aqui.
 """
 import hashlib
 import pathlib
@@ -17,8 +21,10 @@ import sys
 import zipfile
 
 # o que a release do mod precisa trazer (os nomes dela usam "\" no zip da v1.0.0)
-PRECISA = ["larp-coop.exe", "runtime/shvi/shvi_core.dll", "runtime/shvi/plugins/story_probe.asi"]
-DE_FORA = ("play-coop.cmd", "scripts/")
+PRECISA = ["runtime/shvi/shvi_core.dll", "runtime/shvi/plugins/story_probe.asi"]
+DE_FORA = ("play-coop.cmd", "scripts/", "docs/")
+# os papéis deles: numa pasta à parte, para não trocar os do larp (que tem LICENSE e SHA256SUMS.txt também)
+PAPEIS = {"license", "third_party_notices.md", "sha256sums.txt", "provenance.json", "build.md", "changelog.md", "contributing.md", "controls.md"}
 
 
 def limpo(nome: str) -> str:
@@ -55,6 +61,10 @@ def main() -> None:
               "", "SHA-256 do que veio da release do mod:"]
     with zipfile.ZipFile(mod_zip) as z:
         mod = {limpo(i.filename): z.read(i) for i in z.infolist() if not i.is_dir()}
+    if "vodka-coop.exe" in mod:
+        sys.exit("Esta versão do mod é para o VODKA (vodka-coop.exe), e não para o larp.")
+    if ("larp-coop.exe" in mod) == ("bin/larp-coop.exe" in mod):
+        sys.exit("A release do mod não tem um larp-coop.exe só (na raiz ou na bin).")
     falta = [p for p in PRECISA if p not in mod]
     if falta:
         sys.exit("A release do mod não tem: " + ", ".join(falta))
@@ -65,8 +75,10 @@ def main() -> None:
             destino = "bin/larp-coop.exe"  # o README deles: dentro da bin\, senão o jogo fecha com código 1
         elif nome.lower() == "readme.md":
             destino = "LEIA-ME-4PlayersCoop.md"
-        elif nome.startswith("runtime/") or nome.lower().startswith("licenses/") or nome.upper() in ("LICENSE", "THIRD_PARTY_NOTICES.MD", "SHA256SUMS.TXT"):
+        elif nome.startswith("runtime/"):
             destino = nome
+        elif nome.lower().startswith("licenses/") or nome.lower() in PAPEIS:
+            destino = "4PlayersCoop/" + nome
         else:
             sys.exit(f"arquivo novo na release do mod, que este script não sabe onde pôr: {nome}")
         if destino in arquivos and destino != "bin/larp-coop.exe":

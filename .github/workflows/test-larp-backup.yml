@@ -10,6 +10,13 @@ on:
       - '.github/workflows/backup-yotikz.yml'
       - '.github/scripts/yotikz_pacote.py'
       - '.github/scripts/test_yotikz_pacote.py'
+      - '.github/workflows/backup-larpmb.yml'
+      - '.github/scripts/larpmb_pacote.py'
+      - '.github/scripts/test_larpmb_pacote.py'
+      - '.github/workflows/backup-coop4.yml'
+      - '.github/workflows/mod-menu.yml'
+      - '.github/scripts/coop4_*.py'
+      - '.github/scripts/test_coop4.py'
 permissions:
   contents: read
 jobs:
@@ -22,3 +29,5 @@ jobs:
       - run: python3 .github/scripts/test_larp_backup.py
       - run: python3 .github/scripts/test_pacote_leve.py
       - run: python3 .github/scripts/test_yotikz_pacote.py
+      - run: python3 .github/scripts/test_larpmb_pacote.py
+      - run: python3 .github/scripts/test_coop4.py

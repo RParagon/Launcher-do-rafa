@@ -151,9 +151,10 @@ public sealed class LarpPort
     /// <summary>
     /// O Larp More Better (git.gtahub.st/larp-more-better/larp-more-better, com cópia no GitHub; GPL-3.0-or-later): o
     /// larp-frontier ("Epoch-3 Frontier") com os ajustes deles, para NVIDIA e AMD (o pacote "universal"). O mesmo larp.exe
-    /// em bin\, os mesmos comandos e as mesmas LARP_*; o JOGAR abre como o bin\launch.ps1 deles, com os padrões que ele
-    /// põe sempre (<see cref="MoreBetterEnvironment"/>). O pacote vem em partes (.zip.001, .002...) no GTA HUB: o
-    /// backup-larpmb.yml junta, confere pelo SHA256SUMS da release e guarda o zip inteiro. Configurações no F10.
+    /// em bin\, os mesmos comandos e as mesmas LARP_*. São dois formatos de pacote, e o launcher abre os dois: até a
+    /// v0.6.3, como o bin\launch.ps1 deles, com os padrões que ele põe sempre (<see cref="MoreBetterEnvironment"/>); da
+    /// v0.7 em diante, como o larp-launcher.exe deles, com o F10 no lmb.toml (<see cref="MoreBetterPackage"/>). O
+    /// backup-larpmb.yml confere pelo SHA256SUMS da release e guarda o zip inteiro (a v0.6.3 vem em partes no GTA HUB).
     /// </summary>
     public bool MoreBetter { get; init; }
 
@@ -295,6 +296,11 @@ public sealed class LarpPort
         try { Directory.CreateDirectory(CacheDir); Directory.CreateDirectory(DataDir); } catch { /* o larp diz por quê */ }
         psi.Environment["LARP_CACHE_DIR"] = CacheDir;
         psi.Environment["LARP_DATA_DIR"] = DataDir;
+        // o Larp More Better da v0.7 em diante: sem os padrões do launch.ps1 e sem os caminhos das DLLs (o larp.exe acha as
+        // pastas do pacote ao lado dele, e a DLL do DLSS mudou para a streamline\), com o F10 no lmb.toml
+        var lmb = MoreBetter ? MoreBetterPackage.Of(bin) : null;
+        var toml = lmb is { HasToml: true };
+        if (toml) psi.Environment["LARP_CACHE_DIR"] = MoreBetterPackage.CacheDir(CacheDir, lmb!);
         if (Alpha)
         {
             psi.Environment[Larp.AlphaLauncherVar] = "1"; // o Donnie Alpha só abre pelo launcher (como o Donnie)
@@ -316,15 +322,17 @@ public sealed class LarpPort
             foreach (var (name, value) in Larp.RadeonCityEnv(V("LP_RCPROFILE"), GpuInfo.VideoMemory, Environment.ProcessorCount, GellhornThisCard(GpuInfo.Current, "")))
                 psi.Environment[name] = value;
         if (Gellhorn) GellhornEnvironment(psi, exe, game, o);
-        if (MoreBetter) MoreBetterEnvironment(psi, bin);
+        if (MoreBetter && !toml) MoreBetterEnvironment(psi, bin);
         if (Ice) IceEnvironment(psi, o);
         // o Gellhorn deixa o limite no settings.ini (o F10 muda e vale): a variável só quando a pessoa escolhe aqui
-        else if (!Gellhorn || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : RadeonCity && V("LP_FPS") == "" ? "30" : "60"; // o Radeon City busca 30 (o launcher deles)
+        // (o More Better com o lmb.toml também: o 60 entra no arquivo, na primeira partida)
+        else if (!(Gellhorn || toml) || V("LP_FPS") != "") psi.Environment["LARP_FRAME_RATE"] = V("LP_FPS") is "30" or "40" ? V("LP_FPS") : RadeonCity && V("LP_FPS") == "" ? "30" : "60"; // o Radeon City busca 30 (o launcher deles)
         // o Clancy (e o Gellhorn, só de AMD) só recebe o caminho do DLSS quando a DLL está lá (numa AMD ele nem procura)
         // (o Palmline também: sem as variáveis ele procura a dlss\ e a fsr\ ao lado do palmline.exe, e o zip deles pode não trazer)
-        if (!(Clancy || Gellhorn || VodkaRdna || Palmline) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
-        if (!Sixmoon3 && (!Palmline || File.Exists(Path.Combine(bin, "fsr", "amd_fidelityfx_loader_dx12.dll")))) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
-        if (!Ice)
+        if (!toml && (!(Clancy || Gellhorn || VodkaRdna || Palmline) || File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll")))) psi.Environment["LARP_DLSS_PATH"] = Path.Combine(bin, "dlss");
+        if (!Sixmoon3 && !toml && (!Palmline || File.Exists(Path.Combine(bin, "fsr", "amd_fidelityfx_loader_dx12.dll")))) psi.Environment["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"); // o sixmoon 3 traz o FSR dentro do exe
+        // o More Better com o lmb.toml: os gatilhos e os ícones são linhas do F10, e a variável travaria as duas
+        if (!Ice && !toml)
         {
             // no VODKA, sem dizer nada os gatilhos do DualSense ligam só com um controle de PlayStation (=1 força a
             // vibração do PS5 também nos controles de Xbox)
@@ -371,6 +379,13 @@ public sealed class LarpPort
         psi.ArgumentList.Add(Sixmoon3 ? "play" : "run");
         psi.ArgumentList.Add(Path.Combine(game.TrimEnd('\\', '/'), "game_scarlett_master.exe"));
         if (!Sixmoon3) psi.ArgumentList.Add("--execute");
+        if (toml)
+        {
+            // como o launcher deles: "--config <lmb.toml>". Fica nos dados do port (a pasta do pacote some a cada versão)
+            MoreBetterPackage.SeedFile(MoreBetterToml, SettingsIniPath());
+            psi.ArgumentList.Add("--config");
+            psi.ArgumentList.Add(MoreBetterToml);
+        }
         if (Clancy || Sherex || Gellhorn || Kovak)
         {
             // o launcher deles diz sempre o console (sem dizer, vale o do F10); o Sherex: Series S, como o .cmd deles (o
@@ -445,6 +460,9 @@ public sealed class LarpPort
             && Last("frame_generation")?.ToLowerInvariant() is "2x" or "3x" or "4x";
     }
 
+    /// <summary>O lmb.toml do Larp More Better (o F10 dele, da v0.7 em diante).</summary>
+    public string MoreBetterToml => Path.Combine(Home, MoreBetterPackage.ConfigName);
+
     /// <summary>O settings.ini do jogo (o F10): o mais novo das pastas de título em data, ou o 7952987A.</summary>
     public string SettingsIniPath()
     {
@@ -510,7 +528,7 @@ public sealed class LarpPort
         else if (up.Split(' ', 2) is [("dlss" or "fsr") and var by, var mode] && Larp.ClancyScale(mode) is not null)
         {
             // sem a DLL do DLSS (outra placa, pacote sem ela): o mesmo modo pelo FSR, como o launcher dele
-            if (by == "dlss" && !File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll"))) by = "fsr";
+            if (by == "dlss" && !(MoreBetter ? MoreBetterPackage.HasDlss(bin) : File.Exists(Path.Combine(bin, "dlss", "nvngx_dlss.dll")))) by = "fsr";
             if (mode == "native" && seriesS) mode = "quality"; // o Series S não tem memória para o nativo
             e["LARP_UPSCALER"] = by;
             e["LARP_UPSCALER_SCALE"] = Larp.ClancyScale(mode)!;
@@ -730,6 +748,7 @@ public sealed class LarpPort
     }
 
     /// <summary>
+    /// Só até a v0.6.3 (da v0.7 em diante estes são linhas do F10, no lmb.toml, e a variável as travaria).
     /// O que o bin\launch.ps1 do Larp More Better (v0.6.3) põe a cada partida, fora das escolhas do options.ini: o SDL e o
     /// Streamline do pacote e os padrões de motor que ele fixa ("Runtime defaults" e "Frontier visual stack defaults").
     /// Vem antes do OpenEnvironment: o que a pessoa escolhe em CONFIGURAR (o clima, por exemplo) ganha destes.
@@ -1248,14 +1267,28 @@ public sealed class LarpPort
         try
         {
             if (!FrameGenOn(dataDir)) return false;
-            var ini = Directory.GetFiles(dataDir, "settings.ini", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
+            var ini = MenuFile(dataDir)!;
             var text = File.ReadAllText(ini);
-            var off = System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^(\s*frame_generation\s*=\s*)[^\r\n]*", "${1}off");
+            // no lmb.toml os textos vão entre aspas, e a linha muda de nome quando o motor arruma o arquivo
+            var word = ini.EndsWith(".toml", StringComparison.OrdinalIgnoreCase) ? "\"off\"" : "off";
+            var off = System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^(\s*(?:frame_generation|fg_multiplier)\s*=\s*)[^\r\n]*", "${1}" + word);
             if (off == text) return false;
             File.WriteAllText(ini, off, new System.Text.UTF8Encoding(false));
             return true;
         }
         catch { return false; }
+    }
+
+    /// <summary>
+    /// O arquivo em que o F10 grava: o settings.ini mais novo em data\&lt;título&gt; ou, no Larp More Better da v0.7 em
+    /// diante, o lmb.toml ao lado da data (o mais novo dos dois, para quem volta à v0.6.3). null = nenhum ainda.
+    /// </summary>
+    private static string? MenuFile(string dataDir)
+    {
+        var files = Directory.Exists(dataDir) ? Directory.GetFiles(dataDir, "settings.ini", SearchOption.AllDirectories) : [];
+        if (Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(dataDir)) is { } home && Path.Combine(home, MoreBetterPackage.ConfigName) is var toml && File.Exists(toml))
+            files = [toml, .. files];
+        return files.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
     }
 
     /// <summary>As chaves do settings.ini do larp que vão para o painel, com o nome que elas têm lá.</summary>
@@ -1266,7 +1299,7 @@ public sealed class LarpPort
     ];
 
     /// <summary>
-    /// O que a pessoa escolheu no menu do jogo (o settings.ini mais novo em data\&lt;título&gt;): geração de quadros, quem
+    /// O que a pessoa escolheu no menu do jogo (o arquivo do F10, <see cref="MenuFile"/>): geração de quadros, quem
     /// gera, upscaler, modo e resolução. Sem a linha: "padrão" (o do larp, geração de quadros desligada). Nunca joga erro.
     /// </summary>
     public static Dictionary<string, string> GameMenuChoices(string dataDir)
@@ -1274,17 +1307,13 @@ public sealed class LarpPort
         var o = new Dictionary<string, string>();
         try
         {
-            var ini = Directory.Exists(dataDir)
-                ? Directory.GetFiles(dataDir, "settings.ini", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
-                : null;
+            var ini = MenuFile(dataDir);
             if (ini is null) return o;
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var line in File.ReadLines(ini))
-            {
-                var eq = line.IndexOf('=');
-                if (eq <= 0 || line.TrimStart().StartsWith('#') || line.TrimStart().StartsWith(';')) continue;
-                values[line[..eq].Trim()] = line[(eq + 1)..].Trim().Trim('"');
-            }
+            foreach (var (key, value) in MoreBetterPackage.Lines(File.ReadAllText(ini))) values[key] = value;
+            // o lmb.toml depois que o motor arruma: as duas da geração de quadros com os nomes novos
+            foreach (var (now, old) in new[] { ("fg_multiplier", "frame_generation"), ("fg_backend", "frame_generator") })
+                if (values.TryGetValue(now, out var v)) values.TryAdd(old, v);
             foreach (var (name, key) in GameMenuKeys)
                 o[key] = values.TryGetValue(name, out var v) && v.Length is > 0 and <= 40 ? v : "padrão";
         }
