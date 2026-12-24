@@ -206,7 +206,7 @@ public static partial class ExtraMods
         "No menu do Kerosene: Addons > Heavy Weight.");
     private static readonly Recipe Logos = VisePlugin(@"^show-me-the-logos\.asi$", "show-me-the-logos.asi", "Sem tecla: entre num bairro.");
 
-    // A leva de 24/12/2026: o Homem-Aranha (pedido do Rafa; os arquivos do jogo ficam com o WebShooters.cs) e doze plugins e
+    // A leva de 24/12/2026: o Homem-Aranha (pedido do Rafa; os arquivos do jogo ficam com o WebShooters.cs) e onze plugins e
     // scripts do VISE, lidos no README e no zip de cada um. Darner null = o autor só testou na família do larp e do VODKA.
     private static readonly Recipe Webs = new(@"^WebShooters-GTA6\.zip$",
         [new("*/Webs/web_swing.luau", Place.Bin, "scripts"), new("*/Webs/webswing/", Place.Bin, "scripts/webswing")], [(Place.Bin, "scripts/web_swing.luau")],
