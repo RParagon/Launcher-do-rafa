@@ -33,6 +33,9 @@ concurrency:
 
 env:
   UPSTREAM: skuza-oss/vodka
+  # o GitHub deles saiu do ar em 22/12/2026 (HTTP 451) e a v0.9.1 não chegou aqui: este é o espelho oficial (está no
+  # README deles e o launcher deles atualiza por ele), com as mesmas releases
+  FORGE: https://git.gtahub.st/skuza/vodka
   PREFIX: vodka-
   ASSET: vodka-win64.zip
   PACKAGE: vodka-windows.zip
@@ -51,9 +54,16 @@ jobs:
           KEEP: ${{ inputs.manter }}
         run: |
           set -euo pipefail
-          if ! gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
-            echo "::notice::O GitHub do VODKA não respondeu ($(tr -d '\n' < upstream-err.txt)). Os backups daqui continuam valendo."
-            exit 0
+          FORGE_API="${FORGE%/*/*}/api/v1/repos/${FORGE#*://*/}"
+          if gh api "repos/$UPSTREAM/releases?per_page=15" > releases.json 2>upstream-err.txt; then
+            export SOURCE=github REPO_URL="https://github.com/$UPSTREAM"
+          elif curl -fsS -m 60 --retry 3 "$FORGE_API/releases?limit=15" > releases.json && jq -e 'type == "array" and length > 0' releases.json >/dev/null; then
+            export SOURCE=forge REPO_URL="$FORGE"
+            echo "::notice::O GitHub do VODKA não respondeu ($(tr -d '\n' < upstream-err.txt)); usando $FORGE."
+          else
+            # sem origem nenhuma o workflow falha: a v0.9.1 passou batida porque ele terminava em verde sem copiar nada
+            echo "::error::Nem o GitHub do VODKA ($(tr -d '\n' < upstream-err.txt)) nem $FORGE responderam. Os backups daqui continuam valendo."
+            exit 1
           fi
           jq -r --arg a "$ASSET" '.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+([.][0-9]+)*$")) | . as $r
             | [.assets[] | select(.name == $a)][0] | select(. != null)
@@ -72,7 +82,15 @@ jobs:
               return 0
             fi
             work=$(mktemp -d)
-            gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            if [ "$SOURCE" = github ]; then
+              gh release download "$tag" -R "$UPSTREAM" -p "$name" -D "$work"
+            else
+              curl -fsSL -m 900 --retry 3 "$REPO_URL/releases/download/$tag/$name" -o "$work/$name"
+              curl -fsSL -m 120 --retry 3 "$REPO_URL/releases/download/$tag/SHA256SUMS.txt" -o "$work/sums.txt"
+              sha=$(tr -d '\r' < "$work/sums.txt" | awk -v n="$name" '{f=$2; sub(/^\*/, "", f)} f == n {print tolower($1); exit}')
+              rm -f "$work/sums.txt"
+              if [ -z "$sha" ]; then echo "O SHA256SUMS.txt da $tag não traz o $name."; return 1; fi
+            fi
             got=$(stat -c %s "$work/$name")
             if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
             if [ -n "$sha" ]; then echo "$sha  $work/$name" | sha256sum -c -; fi
@@ -116,11 +134,16 @@ jobs:
               for f in sorted(p for p in src.rglob("*") if p.is_file()):
                   z.write(f, f.relative_to(src).as_posix())
           PY
-            gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            if [ "$SOURCE" = github ]; then
+              gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
+            else
+              curl -fsSL -m 600 --retry 3 "$REPO_URL/archive/$tag.zip" -o "$work/$mine-source.zip"
+            fi
+            python -I -m zipfile -t "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
             (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
             {
-              echo "> **Backup automático** da release [$tag](https://github.com/$UPSTREAM/releases/tag/$tag) do"
-              echo "> [VODKA](https://github.com/$UPSTREAM) do skuza, feito pelo Launcher do Rafa. O pacote é o \`$name\` deles"
+              echo "> **Backup automático** da release [$tag]($REPO_URL/releases/tag/$tag) do"
+              echo "> [VODKA]($REPO_URL) do skuza, feito pelo Launcher do Rafa. O pacote é o \`$name\` deles"
               echo "> com os runtimes que o \`scripts/get-runtimes.ps1\` do próprio pacote baixa e confere ($RUNTIMES; cada"
               echo "> pasta com a licença do autor dela; sem o MFG Unlocker). O VODKA é software livre sob a GPL-3.0-or-later;"
               echo "> o código-fonte desta versão está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."

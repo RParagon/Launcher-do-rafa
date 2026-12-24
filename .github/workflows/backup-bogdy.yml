@@ -126,7 +126,10 @@ jobs:
             if [ "$SOURCE" = github ]; then
               gh api "repos/$UPSTREAM/zipball/$tag" > "$work/$mine-source.zip"
             else
-              curl -fsSL -m 600 --retry 3 "$REPO_URL/archive/$tag.zip" -o "$work/$mine-source.zip"
+              # o site do autor pede login para o /archive/ (vinha a página de entrada no lugar do zip); o git segue aberto
+              GIT_TERMINAL_PROMPT=0 timeout 600 git clone -q --depth 1 --branch "$tag" "$REPO_URL" "$work/src"
+              git -C "$work/src" archive --format=zip --prefix="victory-bogdy-$tag/" -o "$work/$mine-source.zip" HEAD
+              rm -rf "$work/src"
             fi
             unzip -tq "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
             (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
