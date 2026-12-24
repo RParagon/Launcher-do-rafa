@@ -1,7 +1,12 @@
-# Backup do Darner: a cada hora confere as últimas releases na origem oficial (Codeberg TrustNo1-Coder/Darner) ou, se
-# ela não responder, no espelho do GitHub (tyr0nsur/Darner, de onde o launcher instala), e guarda aqui uma cópia de cada versão estável que ainda não tem, como release
-# "darner-<tag>" (não vira a "latest"). O launcher instala por ela quando o espelho do GitHub não responde (cota da API,
-# espelho fora do ar) e mostra as versões no VERSÕES.
+# Backup do Darner: a cada hora confere as últimas releases na origem do autor (git.gtahub.st/TrustNo1/Darner, a mesma que o
+# próprio darner.exe consulta para se atualizar) e guarda aqui uma cópia de cada versão estável que ainda não tem, como
+# release "darner-<tag>" (não vira a "latest"). O launcher instala por ela e mostra as versões no VERSÕES.
+# Os endereços antigos (GitHub, Codeberg) saíram do ar, e o autor diz que não valem mais: não são consultados (um nome solto
+# pode ser registrado por outra pessoa). Se a origem não responder, o workflow FALHA, em vez de terminar em verde sem copiar.
+# Cada arquivo só entra com o tamanho e o SHA-256 que o autor escreve nas notas da release.
+#
+# A partir da v2026.12.23.01 (NATIVA) o Darner roda o jogo como programa do Windows. Essas versões só são publicadas quando
+# o launcher mais recente que está com as pessoas já sabe abri-las (o NativeFirst no Darner.cs daquela tag).
 # O Darner é GPL-3.0: cada backup leva o código-fonte daquela versão e o link da origem. Nenhum arquivo do jogo.
 name: Backup do Darner
 
@@ -25,13 +30,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ORIGEM: https://codeberg.org/api/v1/repos/TrustNo1-Coder/Darner
-  PAGINA: https://codeberg.org/TrustNo1-Coder/Darner
-  # o Codeberg deu 404 a partir de 03/12/2026 e o backup parou na v2026.12.01.02; o espelho do GitHub segue no ar
-  ESPELHO: tyr0nsur/Darner
-  # a cópia do espelho no GTA HUB (git.gtahub.st, um Gitea), para quando o GitHub também sair do ar
-  GTAHUB: github/tyr0nsur--Darner
+  FORGE: https://git.gtahub.st/TrustNo1/Darner
   PREFIX: darner-
+  NATIVA: v2026.12.23.01
 
 jobs:
   backup:
@@ -43,47 +44,76 @@ jobs:
           TAG_IN: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          # a origem (Codeberg) ou o espelho do GitHub: as duas APIs dão tag_name, draft, prerelease, body e
-          # assets[].name/browser_download_url
-          if curl -fsSL --retry 3 "$ORIGEM/releases?limit=10" -o releases.json; then
-            source_zip() { curl -fsSL --retry 3 -o "$2" "$PAGINA/archive/$1.zip"; }
-          elif gh api "repos/$ESPELHO/releases?per_page=10" > releases.json 2>/dev/null; then
-            echo "::notice::O Codeberg ($PAGINA) não respondeu; usando o espelho do GitHub $ESPELHO."
-            PAGINA="https://github.com/$ESPELHO"
-            source_zip() { gh api "repos/$ESPELHO/zipball/$1" > "$2"; }
-          elif curl -fsSL --retry 3 -m 60 "https://git.gtahub.st/api/v1/repos/$GTAHUB/releases?limit=10" -o releases.json; then
-            # o espelho do GitHub também saiu (HTTP 451, DMCA, 16/12/2026): a cópia do GTA HUB tem as mesmas tags, mas
-            # em geral sem os arquivos das releases (essas são puladas abaixo, "sem arquivos na origem")
-            echo "::notice::O Codeberg e o espelho do GitHub ($ESPELHO) não responderam; usando a cópia do GTA HUB ($GTAHUB)."
-            PAGINA="https://git.gtahub.st/$GTAHUB"
-            source_zip() { curl -fsSL --retry 3 -m 600 -o "$2" "$PAGINA/archive/$1.zip"; }
+          API="${FORGE%/*/*}/api/v1/repos/${FORGE#*://*/}"
+          if [ -n "${TAG_IN:-}" ]; then
+            [[ "$TAG_IN" =~ ^v[0-9]+([.][0-9]+)*$ ]] || { echo "::error::Tag estranha: use algo como v2026.12.23.01."; exit 1; }
+            url="$API/releases/tags/$TAG_IN"
           else
-            echo "::notice::Nenhuma origem do Darner respondeu (Codeberg, GitHub $ESPELHO, GTA HUB $GTAHUB). Os backups daqui continuam valendo."
-            exit 0
+            url="$API/releases?limit=10"
           fi
-          jq -r '.[] | select(.draft|not) | select(.prerelease|not) | .tag_name' releases.json > tags.txt
-          if [ -n "${TAG_IN:-}" ]; then echo "$TAG_IN" > tags.txt; fi
+          if ! curl -fsS -m 60 --retry 3 "$url" -o answer.json || ! jq -e 'if type == "array" then length > 0 else has("tag_name") end' answer.json >/dev/null; then
+            echo "::error::A origem do Darner ($FORGE) não respondeu. Os backups daqui continuam valendo."
+            exit 1
+          fi
+          jq 'if type == "array" then . else [.] end' answer.json > releases.json
+          # versões de teste ("-test", "-pre"...) ficam de fora, como no launcher
+          jq -r '.[] | select((.draft or .prerelease) | not) | .tag_name | select(test("^v[0-9]+([.][0-9]+)*$"))' releases.json | sort -V > tags.txt
           echo "Releases da origem: $(tr '\n' ' ' < tags.txt)"
+
+          # o launcher publicado (a "latest" daqui) sabe abrir a versão nativa?
+          launcher_opens_native() {
+            local latest
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name) || return 1
+            case "$latest" in launcher-v*) ;; *) return 1 ;; esac
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$GITHUB_REPOSITORY/contents/LauncherDoRafa/Darner.cs?ref=$latest" > launcher-darner.cs || return 1
+            grep -q 'NativeFirst' launcher-darner.cs
+          }
+          native_ok=false
+          if launcher_opens_native; then native_ok=true; fi
+
+          backup_one() {
+            local tag="$1" mine="$PREFIX$1" work name size url sha got
+            work=$(mktemp -d)
+            jq --arg t "$tag" '.[] | select(.tag_name == $t)' releases.json > "$work/release.json"
+            mkdir "$work/dl"
+            jq -r '.body // ""' "$work/release.json" | tr -d '\r' > "$work/body.md"
+            jq -r '.assets[] | [.name, (.size|tostring), .browser_download_url] | @tsv' "$work/release.json" > "$work/assets.tsv"
+            # o autor publica um darner.exe só, com uma linha "sha256 ... <hex>" nas notas
+            if [ "$(wc -l < "$work/assets.tsv")" != 1 ]; then echo "A $tag não traz um arquivo só: confira na origem."; return 1; fi
+            IFS=$'\t' read -r name size url < "$work/assets.tsv"
+            if [ "$name" != darner.exe ]; then echo "A $tag traz $name, e não o darner.exe."; return 1; fi
+            case "$url" in "$FORGE"/releases/download/*) ;; *) echo "O arquivo da $tag está fora da origem: $url"; return 1 ;; esac
+            sha=$(grep -i 'sha-\?256' "$work/body.md" | grep -ioE '\b[0-9a-f]{64}\b' | tr 'A-F' 'a-f' | sort -u || true)
+            if [ "$(printf '%s' "$sha" | grep -c .)" != 1 ]; then echo "As notas da $tag não trazem um SHA-256 (ou trazem mais de um)."; return 1; fi
+            curl -fsSL -m 900 --retry 3 "$url" -o "$work/dl/$name"
+            got=$(stat -c %s "$work/dl/$name")
+            if [ "$got" != "$size" ]; then echo "O $name da $tag veio com $got bytes, e não $size."; return 1; fi
+            echo "$sha  $work/dl/$name" | sha256sum -c -
+            curl -fsSL -m 600 --retry 3 "$FORGE/archive/$tag.zip" -o "$work/dl/$mine-source.zip"
+            python3 -I -m zipfile -t "$work/dl/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
+            (cd "$work/dl" && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .)
+            {
+              echo "> **Backup automático** da release [$tag]($FORGE/releases/tag/$tag) do Darner (TrustNo1 e contribuidores)."
+              echo "> O Darner é software livre sob a GPL-3.0; o código-fonte desta versão está anexado (\`$mine-source.zip\`)."
+              echo
+              cat "$work/body.md"
+            } > "$work/notes.md"
+            gh release create "$mine" "$work"/dl/* -R "$GITHUB_REPOSITORY" --title "Darner $tag (backup)" --notes-file "$work/notes.md" --latest=false
+            echo "Backup $mine criado."
+            rm -rf "$work"
+          }
+          export -f backup_one
+
+          failed=0
           while read -r tag; do
             [ -n "$tag" ] || continue
-            # versões de teste ("-test", "-pre"...) ficam de fora, como no launcher
-            if echo "$tag" | grep -qiE '[-_.](test|pre|rc|beta|alpha)\b'; then echo "$tag: versão de teste, pulada"; continue; fi
-            mine="$PREFIX$tag"
-            if gh release view "$mine" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Backup $mine já existe."; continue; fi
-            rm -rf dl && mkdir dl
-            n=$(jq -r --arg t "$tag" '.[] | select(.tag_name==$t) | .assets | length' releases.json)
-            if [ "${n:-0}" = 0 ]; then echo "$tag: sem arquivos na origem, pulada"; continue; fi
-            jq -r --arg t "$tag" '.[] | select(.tag_name==$t) | .assets[] | [.name, .browser_download_url] | @tsv' releases.json |
-              while IFS=$'\t' read -r name url; do curl -fsSL --retry 3 -o "dl/$name" "$url"; done
-            source_zip "$tag" "dl/darner-$tag-source.zip"
-            (cd dl && sha256sum * > SHA256SUMS.txt)
-            jq -r --arg t "$tag" '.[] | select(.tag_name==$t) | .body // ""' releases.json > upstream-notes.md
-            {
-              echo "> **Backup automático** da release [$tag]($PAGINA/releases/tag/$tag) do Darner (TrustNo1-Coder e contribuidores)."
-              echo "> O Darner é software livre sob a GPL-3.0; o código-fonte desta versão está anexado (\`darner-$tag-source.zip\`)."
-              echo
-              cat upstream-notes.md
-            } > notes.md
-            gh release create "$mine" dl/* -R "$GITHUB_REPOSITORY" --title "Darner $tag (backup)" --notes-file notes.md --latest=false
-            echo "Backup $mine criado."
+            if gh release view "$PREFIX$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Backup $PREFIX$tag já existe."; continue; fi
+            n=$(jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .assets | length' releases.json)
+            if [ "${n:-0}" = 0 ]; then echo "$tag: sem arquivos na origem, pulada."; continue; fi
+            if [ "$native_ok" != true ] && [ "$(printf '%s\n' "$NATIVA" "$tag" | sort -V | head -n 1)" = "$NATIVA" ]; then
+              echo "::notice::$tag espera o próximo launcher: o publicado ainda não sabe abrir a versão nativa."
+              continue
+            fi
+            bash -euo pipefail -c 'backup_one "$1"' _ "$tag" </dev/null || { echo "::error::Backup de $tag falhou"; failed=1; }
           done < tags.txt
+          exit $failed

@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes."] =
+            ("New Darner (v2026.12.23.01 and later): the launcher opens the game as a Windows program, with more fps. The first start takes a while (about 10 minutes or more), in a window that shows the progress. In testing; with the mod menu or the steering wheel, it opens the old way.",
+             "Darner nuevo (v2026.12.23.01 en adelante): el launcher abre el juego como un programa de Windows, con más fps. La primera vez tarda (unos 10 minutos o más), en una ventana que muestra el avance. En pruebas; con el mod menu o el volante, se abre como antes.",
+             "Новый Darner (v2026.12.23.01 и новее): лаунчер открывает игру как программу Windows, с более высоким fps. Первый запуск долгий (около 10 минут или больше), ход виден в отдельном окне. Тестируется; с мод-меню или рулём игра открывается по-старому."),
         ["Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal)."] =
             ("Happy holidays from Vice City: a thank-you to everyone who helped the project, with light snow and lights in the launcher until January 6 (you can turn it off in SETTINGS, Christmas mood).",
              "Felices fiestas en Vice City: un agradecimiento a todos los que ayudaron al proyecto, con nieve ligera y luces en el launcher hasta el 6 de enero (se puede apagar en CONFIGURACIÓN, Ambiente navideño).",
@@ -334,6 +338,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes."] = "Darner جدید (از v2026.12.23.01 به بعد): لانچر بازی را مثل یک برنامهٔ ویندوز و با fps بیشتر باز می‌کند. بار اول طول می‌کشد (حدود ۱۰ دقیقه یا بیشتر) و پنجره‌ای پیشرفت را نشان می‌دهد. آزمایشی؛ با مود منو یا فرمان، به روش قبلی باز می‌شود.",
         ["Boas festas em Vice City: um agradecimento a todo mundo que ajudou o projeto, com neve leve e luzes no launcher até 6 de janeiro (dá para desligar em CONFIGURAÇÕES, Clima de Natal)."] = "تعطیلات مبارک از وایس سیتی: تشکر از همهٔ کسانی که به پروژه کمک کردند، با برف سبک و چراغ‌ها در لانچر تا ۶ ژانویه (در تنظیمات، «حال‌وهوای کریسمس» خاموش می‌شود).",
         ["Sugestões de Natal: até 27/12, mande a sua ideia de melhoria pelo botão da lâmpada no menu da esquerda."] = "پیشنهادهای کریسمس: تا ۲۷ دسامبر ایدهٔ خود را با دکمهٔ لامپ در منوی سمت چپ بفرستید.",
         ["As reações nos recados da COMUNIDADE aparecem na hora: dá para clicar em várias seguidas, sem esperar."] = "واکنش‌ها به پیام‌های انجمن فوراً نمایش داده می‌شوند: می‌توانید بدون انتظار چند تا پشت سر هم بزنید.",

@@ -42,6 +42,22 @@ namespace LauncherDoRafa;
 ///   - o cache de shaders é o &lt;home&gt;\cache-next; o &lt;home&gt;\cache das versões antigas fica sem uso.
 /// Versões antigas (até a v2026.12.08.01) continuam com o "play", que aplica as opções e os padrões do fork; o "run"
 /// nelas pularia isso.
+///
+/// A VERSÃO NATIVA (v2026.12.23.01 em diante; NativeFirst): o darner.exe também faz do jogo um programa do Windows, na
+/// pasta "native" ao lado dele (apps\darner\src\native.rs). Só o darner.exe aberto SEM NADA depois do nome faz isso
+/// (main.rs, starts_bare); o "run ... --execute" continua sendo o jeito clássico. Sem argumentos ele procura o jogo ao lado
+/// dele e na DARNER_GAME_DIR (bare_start.rs): o launcher abre assim, com a DARNER_GAME_DIR na pasta do jogo.
+///   - a primeira vez prepara tudo antes de abrir (11 minutos num processador de 16 threads, uns 10 GB), numa janela dele
+///     (classe "DarnerPreload"); parar no meio não perde nada. Driver novo: prepara os pipelines de novo;
+///   - o jogo é o native\darner.exe, e o darner.exe que o abriu sai uns 10 s depois de ele começar;
+///   - depois de um "Play now", um "darner.exe native-later" espera o jogo fechar e termina o preparo com prioridade ociosa:
+///     tem o nome do jogo, mas não é ele (IsBackground), e segura o darner.exe (StopBackgroundAsync antes de instalar);
+///   - os saves, as configurações, os logs e o get-dlss/get-fsr são os mesmos (DARNER_HOME). O log do jogo é o
+///     darner-play-...-native.log, e o do preparo, o ...-native-pipelines.log;
+///   - onde não dá, ele mesmo abre do jeito clássico e diz por quê no log. F1 &gt; Tools &gt; "Start the game as" ("engine" no
+///     menu_style.ini) ou DARNER_ENGINE escolhem;
+///   - o carregador do launcher (mod menu e volante), o truekeys e a pasta mods da DARNER_HOME não chegam nela: não há mais
+///     "darner-image-..." nem DLLs da pasta do jogo, e a mods.rs dela não olha a DARNER_HOME. Com um deles, abre com o "run".
 /// </summary>
 public static class Darner
 {
@@ -115,6 +131,8 @@ public static class Darner
         {
             if (!Directory.Exists(root)) return null;
             return Directory.EnumerateFiles(root, ExeName, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 })
+                // o native\darner.exe é o jogo que o próprio Darner monta, não o port
+                .Where(f => !Path.GetFileName(Path.GetDirectoryName(f)!).Equals(NativeFolder, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(f => f.Length).FirstOrDefault();
         }
         catch { return null; }
@@ -208,6 +226,100 @@ public static class Darner
         With(psi);
         // base nova: as teclas no controls.ini da pasta do Darner, o mesmo do F1 (DarnerControls)
         return newBase ? DarnerControls.ApplyEnv(psi, exe) : psi;
+    }
+
+    // ------------------------------------------------------------------ a versão nativa
+
+    /// <summary>A primeira versão que roda o jogo como programa do Windows: v2026.12.23.01.</summary>
+    public static readonly (int, int, int, int) NativeFirst = (2026, 12, 23, 1);
+
+    /// <summary>A pasta, ao lado do darner.exe, com o que ele monta do jogo (o programa e os shaders).</summary>
+    public const string NativeFolder = "native";
+
+    /// <summary>O único nome de executável do jogo que o darner.exe procura sozinho (bare_start.rs).</summary>
+    public const string GameExe = "game_scarlett_master.exe";
+
+    /// <summary>A classe da janela em que ele prepara os shaders (preload_ui.rs).</summary>
+    public const string PrepareWindowClass = "DarnerPreload";
+
+    public static bool HasNative(string? tag) => TagDate(tag) is { } d && d.CompareTo(NativeFirst) >= 0;
+
+    /// <summary>A pessoa escolheu o clássico: a DARNER_ENGINE (do AVANÇADO) ganha da escolha do F1, como no is_native dele.</summary>
+    public static bool PickedClassic(string? env, string? menu)
+    {
+        static bool? Native(string? v) => v?.Trim().ToLowerInvariant() switch { "native" => true, "classic" => false, _ => null };
+        return (Native(env) ?? Native(menu)) == false;
+    }
+
+    /// <summary>A partida abre do jeito nativo? Só na versão que tem, com o jogo no nome que ele procura e sem nada que só o clássico faz.</summary>
+    public static bool UseNative(string? tag, bool gameExeThere, bool modMenu, bool mods, bool wheel, bool trueKeysAlways, bool pickedClassic) =>
+        HasNative(tag) && gameExeThere && !modMenu && !mods && !wheel && !trueKeysAlways && !pickedClassic;
+
+    /// <summary>
+    /// Tem um mod (.dll ou .asi) na pasta mods da DARNER_HOME? É onde a página MODS põe, e só o clássico olha essa pasta.
+    /// </summary>
+    public static bool HasMods(string? home = null)
+    {
+        try
+        {
+            var dir = Path.Combine(home ?? Home, "mods");
+            return Directory.Exists(dir) && Directory.EnumerateFiles(dir)
+                .Any(f => Path.GetExtension(f).ToLowerInvariant() is ".dll" or ".asi");
+        }
+        catch { return false; }
+    }
+
+    /// <summary>JOGAR na versão nativa: o darner.exe sem nenhum argumento, com o jogo na DARNER_GAME_DIR.</summary>
+    /// <param name="keyboard">Liga o teclado e mouse do próprio Darner (o truekeys não entra na versão nativa).</param>
+    public static ProcessStartInfo NativeInfo(string exe, string gameExe, bool keyboard)
+    {
+        var psi = With(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! });
+        psi.Environment["DARNER_GAME_DIR"] = Path.GetDirectoryName(gameExe)!;
+        if (keyboard) psi.Environment["DARNER_MNK"] = "1";
+        return DarnerControls.ApplyEnv(psi, exe);
+    }
+
+    /// <summary>
+    /// Um darner.exe que só termina os shaders por trás (native-later e os que ele abre, sempre com prioridade ociosa:
+    /// native\prepare.rs). Tem o nome do jogo e segue aberto vários minutos depois de o jogo fechar.
+    /// </summary>
+    public static bool IsBackground(Process p)
+    {
+        try { return p.ProcessName.Equals(Key, StringComparison.OrdinalIgnoreCase) && p.PriorityClass == ProcessPriorityClass.Idle; }
+        catch { return false; } // sem permissão para ver: conta como o jogo
+    }
+
+    /// <summary>
+    /// Pede para o preparo por trás parar, como o próprio Darner faz ao abrir (stop_later no prepare.rs): ele segura o
+    /// native\preparing.lock e olha o native\preparing.stop. O que já ficou pronto continua valendo. false = não parou.
+    /// </summary>
+    public static async Task<bool> StopBackgroundAsync(string game, CancellationToken ct, TimeSpan? wait = null)
+    {
+        var folder = Path.Combine(game, Folder, NativeFolder);
+        var (held, stop) = (Path.Combine(folder, "preparing.lock"), Path.Combine(folder, "preparing.stop"));
+        bool Working()
+        {
+            if (!File.Exists(held)) return false;
+            try { using var f = new FileStream(held, FileMode.Open, FileAccess.Write, FileShare.None); return false; }
+            catch (FileNotFoundException) { return false; }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+        if (!Working()) return true;
+        try
+        {
+            File.WriteAllText(stop, "");
+            var clock = Stopwatch.StartNew();
+            while (Working())
+            {
+                if (clock.Elapsed > (wait ?? TimeSpan.FromSeconds(20))) return false;
+                await Task.Delay(200, ct);
+            }
+            await Task.Delay(700, ct); // soltou a trava: o programa ainda está saindo e segura o darner.exe
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        finally { try { File.Delete(stop); } catch { /* o próximo preparo apaga */ } }
     }
 
     /// <summary>
