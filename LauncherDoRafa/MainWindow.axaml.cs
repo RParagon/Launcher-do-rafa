@@ -571,6 +571,8 @@ public partial class MainWindow : Window
     private bool IsDarnerNew => IsDarner && (Darner.IsNewBase(Installed?.Tag, DarnerExe) || PreviewMode && _demoDarnerNew);
     /// <summary>Prévia: "darnernovo..." mostra as telas do Darner da base nova.</summary>
     private bool _demoDarnerNew;
+    /// <summary>Prévia: "darnernativo..." é o da base nova que roda o jogo como programa do Windows.</summary>
+    private bool _demoDarnerNative;
     /// <summary>cool_fox: NVIDIA e AMD, com perfis por placa (os scripts Play-VIctory*.cmd dele).</summary>
     private bool IsCoolFox => _settings.Gpu == "coolfox";
     /// <summary>foxhound: fork do VIctory para NVIDIA RTX, aberto pelo launcher dele (Foxhound.exe --play).</summary>
@@ -978,7 +980,7 @@ public partial class MainWindow : Window
                 : amd ? await _xen.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsSixmoon ? await _sixmoon.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsDonnie ? await _donnie.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
-                : IsDarner ? await _darner.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
+                : IsDarner ? await InstallDarnerAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsCoolFox ? await _coolfox.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsFoxhound ? await _foxhound.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
                 : IsVamd ? await _vamd.InstallAsync(rel, _settings.GamePath, progress, _cts.Token)
@@ -1521,7 +1523,7 @@ public partial class MainWindow : Window
     private bool _preloadDoneForPlay;
 
     /// <summary>Os ports que preparam os shaders sozinhos a cada JOGAR (foxhound, mandy e jaxe NVIDIA) não precisam do launcher.</summary>
-    private bool PortPreparesOnPlay => IsFoxhound || IsRevive || IsMandy || IsJaxeNv || IsBogdy || IsLarpAny || IsMiniVi || IsWhipNv && IsWhiplashV2;
+    private bool PortPreparesOnPlay => DarnerNativeFor(withMods: false) || IsFoxhound || IsRevive || IsMandy || IsJaxeNv || IsBogdy || IsLarpAny || IsMiniVi || IsWhipNv && IsWhiplashV2;
 
     private bool NeedsPreloadBeforePlay()
     {
@@ -1614,6 +1616,7 @@ public partial class MainWindow : Window
         if (IsSixmoon) ApplySixmoonControllerMnk(Controllers.Scan(), restore: true);
         if (IsDonnie) ApplyDonnieControllerMnk(Controllers.Scan(), restore: true);
         await AutoBackupSavesAsync();
+        _darnerNative = DarnerNativeFor(withMods);
         // o mouse e teclado do truekeys (página MODS) na pasta do jogo, ou a DLL do jogo de volta
         _launchNote = null;
         var trueKeysNote = await PrepareTrueKeysAsync(play: true);
@@ -2891,6 +2894,7 @@ public partial class MainWindow : Window
             var running = GameRunningCheap();
             var wasSeen = _gameSeen;
             _gameSeen |= running;
+            if (running && DarnerPreparing()) return; // a janela de preparo dele: ainda não é a partida
             if (running)
             {
                 if (!wasSeen || _gameGap) { _gameSeenAt = DateTime.Now; _fpsSamples.Clear(); GameUsage.Reset(); _noWindowSince = null; _noWindowShown = false; } // a partida começa no jogo de verdade
@@ -2975,13 +2979,18 @@ public partial class MainWindow : Window
             _gameWatch?.Stop();
             _gameWatch = null;
             LeaveQuietMode();
+            // fechou a janela de preparo do Darner: não teve partida, nem queda
+            var onlyPrepared = _darnerPrepShown && _gameGap && (_userClosedGame || _gameExitCode is null or 0);
+            _darnerPrepShown = _darnerPrepNow = false;
             _ = RestoreTrueKeysAfterGame(); // o truekeys só fica na pasta do jogo durante a partida
-            CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
+            if (onlyPrepared) { FpsOverlay.Hide(); StopConsoleSoon(PortKey); _fpsSamples.Clear(); GameUsage.Take(); _gameWithMods = false; _gameExitCode = null; _userClosedGame = false; }
+            else CheckGameEnded(_gameSeen, DateTime.Now - _gameStarted);
             OnlineStateChanged(); // fechou: sai de "jogando" na hora
             DiscordTick(false);
             var busy = _launching || Progress.IsVisible && PrimaryText.Text != T("CARREGANDO..."); // outra coisa rodando: ela cuida da tela
             if (!busy && _memoryGuardTripped)
                 SetReady(F("O launcher fechou o jogo: a memória livre do PC caiu abaixo de {0} GB, e o Windows ia travar. Feche o navegador, o Discord e outros programas, deixe a memória virtual ligada, ou use o perfil Series S em CONFIGURAR.", MemoryGuardGb.ToString("0.0", Tr.Culture)), warn: true);
+            else if (!busy && onlyPrepared) SetReady(T("O preparo do Darner parou antes de abrir o jogo. O que já ficou pronto continua valendo: o próximo JOGAR segue de onde parou."), warn: true);
             else if (!busy && _gameSeen && _launchNote is not null) SetReady(T("Jogo fechado. Pronto para jogar de novo.") + " ⚠ " + _launchNote, warn: true);
             else if (!busy) SetReady(_gameSeen ? T("Jogo fechado. Pronto para jogar de novo.") : T("O jogo não abriu. Tente de novo."), warn: !_gameSeen);
             if (_inBackground)
@@ -3743,6 +3752,12 @@ public partial class MainWindow : Window
             var subtitle = Installed?.Tag is { Length: > 0 } tag ? $"{PortDisplayName}  ·  {tag}" : PortDisplayName;
             if (IsLarpAny) subtitle += "  ·  " + (IsPalmline ? T("F1: configurações") : T("F10: configurações")); // o larp se configura dentro do jogo, não no launcher
             var game = await GameSplash.WaitForGameWindowAsync(TimeSpan.FromMinutes(10), _cts.Token);
+            // o Darner preparando (a janela dele, uns 10 minutos): o aviso espera o jogo de verdade
+            while (game is not null && _darnerNative && GameSplash.HasWindowOfClass(Darner.PrepareWindowClass))
+            {
+                while (GameSplash.HasWindowOfClass(Darner.PrepareWindowClass)) await Task.Delay(1000, _cts.Token);
+                game = await GameSplash.WaitForGameWindowAsync(TimeSpan.FromMinutes(10), _cts.Token);
+            }
             if (game is null) return;
             await Task.Delay(1500, _cts.Token); // deixa o jogo desenhar a primeira imagem
             await GameSplash.ShowAsync(HeroTitle.Text ?? PortDisplayName, subtitle, PortArtFor(PortKey), game.Value);
@@ -4479,7 +4494,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Abre o jogo pelo Darner, sempre com a DARNER_HOME do launcher (sem ela, a primeira abertura de uma versão antiga
-    /// levaria a %LOCALAPPDATA%\victory do Victory NVIDIA embora: Darner.cs). Base antiga: "darner.exe play
+    /// levaria a %LOCALAPPDATA%\victory do Victory NVIDIA embora: Darner.cs). Versão nativa (v2026.12.23.01 em diante,
+    /// DarnerNativeFor): o darner.exe sem argumentos. Base antiga: "darner.exe play
     /// &lt;game_scarlett_master.exe&gt;"; base nova (v2026.12.10.01 em diante): "darner.exe run &lt;jogo&gt; --execute".
     /// Com o "play", se o darner.exe sair logo dizendo que não conhece o "play" (a etiqueta não disse que era da base
     /// nova), o launcher guarda isso e abre de novo com o "run", uma vez (WatchDarnerPlayAsync).
@@ -4488,10 +4504,15 @@ public partial class MainWindow : Window
     {
         var game = _cfg.GameExeNames.Select(n => System.IO.Path.Combine(_settings.GamePath, n)).FirstOrDefault(File.Exists)
                    ?? throw new InvalidOperationException(T("Não achei o executável do jogo nesta pasta."));
-        var newBase = IsDarnerNew;
-        var psi = Darner.PlayInfo(exe, game, newBase); // nada das VICTORY_* e dos outros ports, e a DARNER_HOME
+        var native = _darnerNative;
+        var newBase = native || IsDarnerNew;
+        // com o truekeys ligado, o teclado e mouse ficam com o do próprio Darner (o truekeys não entra na versão nativa)
+        var psi = native ? Darner.NativeInfo(exe, game, keyboard: _settings.TrueKeys.Length > 0)
+            : Darner.PlayInfo(exe, game, newBase); // nada das VICTORY_* e dos outros ports, e a DARNER_HOME
         ApplyExtraEnv(psi, Darner.Key); // as DARNER_* do AVANÇADO: no play vão pelo --set (ele apaga as do ambiente); no run, pelo ambiente
         var started = DateTime.Now;
+        // notebook com duas placas: na versão nativa quem desenha é o native\darner.exe
+        if (native) PcTweaks.EnsureHighPerformance(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(exe)!, Darner.NativeFolder, Darner.ExeName));
         var p = StartPort(psi, Darner.Key);
         TrackStarter(p);
         if (!newBase) _ = WatchDarnerPlayAsync(p, exe, started);
@@ -5745,10 +5766,16 @@ public partial class MainWindow : Window
         }
         // Darner da base nova: nenhuma opção aqui (ela não lê o darner-settings.txt); diz onde elas estão agora
         if (IsDarnerNew)
-            Section(T("Opções")).Children.Add(new TextBlock
+            (panel = Section(T("Opções"))).Children.Add(new TextBlock
             {
                 Text = T("Nas versões novas do Darner (v2026.12.10 em diante), as opções ficam no menu F1, dentro do jogo: imagem, DLSS e FSR, geração de quadros, console (Series X ou Series S), controles e o resto. O que você muda lá fica salvo para as próximas partidas. As escolhas feitas aqui no launcher para as versões antigas não passam para lá."),
                 FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 8),
+            });
+        if (IsDarner && (Darner.HasNative(Installed?.Tag) || PreviewMode && _demoDarnerNative))
+            (panel ??= Section(T("Opções"))).Children.Add(new TextBlock
+            {
+                Text = T("Esta versão roda o jogo como um programa do Windows, com mais fps. A primeira abertura prepara tudo antes e demora (uns 10 minutos ou mais, com uns 10 GB livres). Com o MOD MENU, mods da página MODS, o volante ou o truekeys sempre ligado, o launcher abre do jeito clássico, porque eles ainda não funcionam nela. Se não abrir ou falhar no seu PC, escreva DARNER_ENGINE=classic no Avançado."),
+                FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 8),
             });
         // ReVIve: as opções moram no launcher dele (mudam a cada versão); um botão abre a janela dele
         if (IsRevive)
@@ -6993,6 +7020,14 @@ public partial class MainWindow : Window
             ToolTip.SetTip(PreloadOpenBtn, null);
             return;
         }
+        if (DarnerNativeFor(withMods: false) && !_preloadRunning)
+        {
+            PreloadStatus.Text = T("Também no JOGAR ✓");
+            PreloadStatus.Foreground = Green;
+            PreloadOpenBtn.Content = T("COMO FUNCIONA");
+            ToolTip.SetTip(PreloadOpenBtn, null);
+            return;
+        }
         if ((IsMandy || IsJaxeNv && JaxeNvidia.Current(_settings)["JNV_PRECOMPILE"] != "0") && !_preloadRunning)
         {
             // o script do mandy (e o do jaxe NVIDIA) prepara os shaders sozinho antes de cada partida
@@ -7080,6 +7115,7 @@ public partial class MainWindow : Window
 
     private void OpenPreload()
     {
+        if (DarnerNativeFor(withMods: false) && !_preloadRunning) { SetStatus(T(DarnerPrepHelp), Green); return; }
         if (IsWhipNv && IsWhiplashV2)
         {
             SetStatus(T("O Whiplash NVIDIA v2 monta os shaders ao jogar e guarda no cache. O primeiro carregamento pode demorar."), Green);
@@ -7107,6 +7143,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task PreloadButtonAsync()
     {
+        if (DarnerNativeFor(withMods: false) && !_preloadRunning) { SetStatus(T(DarnerPrepHelp), Green); return; }
         if (IsWhipNv && IsWhiplashV2)
         {
             SetStatus(T("O Whiplash NVIDIA v2 monta os shaders ao jogar e guarda no cache. O primeiro carregamento pode demorar."), Green);
@@ -7170,7 +7207,7 @@ public partial class MainWindow : Window
     private async Task StartOrStopPreloadAsync()
     {
         if (_preloadRunning) { _preload.Stop(); PreloadNote.Text = T("Parando..."); return; }
-        if (IsBogdy || IsLarpAny || IsMiniVi || IsWhipNv && IsWhiplashV2) return; // montagem ao jogar, sem comando separado
+        if (IsBogdy || IsLarpAny || IsMiniVi || IsWhipNv && IsWhiplashV2 || DarnerNativeFor(withMods: false)) return; // montagem ao jogar, sem comando separado
         var exe = ResolveLaunchExe();
         if (exe is null || !HasGame) return;
         await PrepareTrueKeysAsync(play: false); // a pré-compilação roda com a DLL do jogo
@@ -9707,6 +9744,8 @@ public partial class MainWindow : Window
         _demoWhiplashV2 = state.StartsWith("whipamdv2", StringComparison.Ordinal) || state.StartsWith("whipnvv2", StringComparison.Ordinal);
         if (_demoWhiplashV2) state = state.Replace("whipamdv2", "whipamd", StringComparison.Ordinal).Replace("whipnvv2", "whipnv", StringComparison.Ordinal);
         // "darnernovo", "darnernovosettings": o Darner da base nova (abre com o "run"; as opções ficam no F1 do jogo)
+        _demoDarnerNative = state.StartsWith("darnernativo", StringComparison.Ordinal);
+        if (_demoDarnerNative) state = "darnernovo" + state[12..];
         _demoDarnerNew = state.StartsWith("darnernovo", StringComparison.Ordinal);
         if (_demoDarnerNew) state = "darner" + state[10..];
         ShowPortView();

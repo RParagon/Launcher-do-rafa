@@ -102,8 +102,81 @@ static class DarnerTests
             var fg = new Dictionary<string, string> { ["frame_generation"] = "2x" };
             check(Darner.NeedsFsrNew(fg, "NVIDIA GeForce RTX 3080") && Darner.NeedsDlssNew(fg, "NVIDIA GeForce RTX 3080"), "darner new: frame generation on an RTX 30 is FSR's (and DLSS upscaling)");
             check(!Darner.NeedsFsrNew(fg, "NVIDIA GeForce RTX 4090"), "darner new: frame generation on an RTX 40 is DLSS's");
+            Native(root, home, game, exe, gameExe, check);
             check(Darner.RtxGeneration("NVIDIA GeForce RTX 5080") == 50 && Darner.RtxGeneration("NVIDIA GeForce RTX 2060 SUPER") == 20 && Darner.RtxGeneration("AMD Radeon RX 7800 XT") is null, "darner: RTX generation");
         }
         finally { Environment.SetEnvironmentVariable("DARNER_HOME", before); }
+    }
+
+    /// <summary>A versão que roda o jogo como programa do Windows (v2026.12.23.01).</summary>
+    private static void Native(string root, string home, string game, string exe, string gameExe, Action<bool, string> check)
+    {
+        const string tag = "v2026.12.23.01";
+        check(Darner.HasNative(tag) && Darner.HasNative("darner-" + tag) && Darner.HasNative("v2027.01.01.01"), "darner native: v2026.12.23.01 and later");
+        check(!Darner.HasNative("v2026.12.22.01") && !Darner.HasNative("v2026.12.14.08") && !Darner.HasNative(null) && !Darner.HasNative("local"), "darner native: not the earlier or unknown versions");
+
+        check(Darner.UseNative(tag, true, false, false, false, false, false), "darner native: used by default");
+        check(!Darner.UseNative("v2026.12.22.01", true, false, false, false, false, false) && !Darner.UseNative(tag, false, false, false, false, false, false),
+            "darner native: needs the version and the game exe it looks for");
+        check(!Darner.UseNative(tag, true, true, false, false, false, false) && !Darner.UseNative(tag, true, false, true, false, false, false)
+              && !Darner.UseNative(tag, true, false, false, true, false, false) && !Darner.UseNative(tag, true, false, false, false, true, false)
+              && !Darner.UseNative(tag, true, false, false, false, false, true), "darner native: mod menu, mods, wheel, truekeys always or the classic choice open the classic way");
+        check(!Darner.PickedClassic(null, null) && Darner.PickedClassic(null, "classic") && !Darner.PickedClassic("native", "classic")
+              && Darner.PickedClassic(" Classic ", "native") && Darner.PickedClassic("what", "classic"), "darner native: the environment goes before the F1 choice (native.rs)");
+
+        // sem nenhum argumento: com qualquer um o darner.exe abre do jeito clássico
+        var psi = Darner.NativeInfo(exe, gameExe, keyboard: true);
+        check(psi.ArgumentList.Count == 0 && psi.Arguments.Length == 0 && psi.FileName == exe, "darner native: darner.exe with no arguments");
+        check(psi.Environment["DARNER_GAME_DIR"] == game && psi.Environment["DARNER_HOME"] == home && psi.Environment.ContainsKey("DARNER_CONTROLS_INI"), "darner native: the game folder, the same home and keys");
+        check(psi.Environment["DARNER_MNK"] == "1" && !Darner.NativeInfo(exe, gameExe, keyboard: false).Environment.ContainsKey("DARNER_MNK"), "darner native: its own keyboard and mouse only when asked");
+
+        check(!Darner.HasMods(home), "darner native: no mods folder");
+        var mods = Path.Combine(home, "mods");
+        Directory.CreateDirectory(mods);
+        File.WriteAllText(Path.Combine(mods, "leia.txt"), "");
+        check(!Darner.HasMods(home), "darner native: a text file is not a mod");
+        File.WriteAllText(Path.Combine(mods, "Mod.ASI"), "");
+        check(Darner.HasMods(home), "darner native: an .asi is a mod");
+
+        // o darner.exe de dentro da pasta native é o jogo montado, nunca o port
+        var native = Path.Combine(game, Darner.Folder, Darner.NativeFolder);
+        Directory.CreateDirectory(native);
+        File.WriteAllText(Path.Combine(native, Darner.ExeName), "game");
+        check(Darner.Exe(game, null) == exe, "darner native: the port's exe next to the native folder");
+        var kept = File.ReadAllBytes(exe);
+        File.Delete(exe);
+        check(Darner.Exe(game, null) is null, "darner native: native\\darner.exe is never taken for the port");
+        File.WriteAllBytes(exe, kept);
+
+        // parar o preparo por trás (preparing.lock preso, preparing.stop)
+        var (held, stop) = (Path.Combine(native, "preparing.lock"), Path.Combine(native, "preparing.stop"));
+        bool Stop(TimeSpan wait) => Task.Run(() => Darner.StopBackgroundAsync(game, CancellationToken.None, wait)).GetAwaiter().GetResult();
+        check(Stop(TimeSpan.Zero), "darner native: nothing in the background");
+        File.WriteAllText(held, "");
+        check(Stop(TimeSpan.Zero) && !File.Exists(stop), "darner native: a leftover lock file is not work in progress");
+        if (OperatingSystem.IsWindows())
+        {
+            using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                check(!Stop(TimeSpan.FromMilliseconds(300)) && !File.Exists(stop), "darner native: work that does not stop is reported, without leaving the stop file");
+            var working = new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var asked = false;
+            var worker = Task.Run(async () =>
+            {
+                for (var i = 0; i < 200 && !(asked = File.Exists(stop)); i++) await Task.Delay(20);
+                working.Dispose();
+            });
+            check(Stop(TimeSpan.FromSeconds(10)) && asked && !File.Exists(stop), "darner native: the background work is asked to stop, and the stop file goes away");
+            worker.Wait();
+        }
+        using (var me = System.Diagnostics.Process.GetCurrentProcess()) check(!Darner.IsBackground(me), "darner native: another program is not Darner's background work");
+
+        // o log do preparo por trás não é o da partida
+        var logs = Path.Combine(root, "logs");
+        Directory.CreateDirectory(logs);
+        var play = Path.Combine(logs, "darner-play-1-native.log");
+        File.WriteAllText(play, "x");
+        File.SetLastWriteTimeUtc(play, DateTime.UtcNow.AddMinutes(-5));
+        File.WriteAllText(Path.Combine(logs, "darner-play-1-native-pipelines.log"), "x");
+        check(ErrorReports.NewestLog(logs) == play, "darner native: the game's log, not the background preparation's");
     }
 }

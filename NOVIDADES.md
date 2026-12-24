@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes.
 - WebShooters na página MODS: vire o Homem-Aranha em Vice City, com teias, balanço e acrobacias. Os arquivos originais do jogo ficam guardados e voltam ao remover.
 - Mais onze mods com um clique: chamar o 911, assaltar bancos, comprar lojas, câmbio manual, voltar onde salvou, mais roupas salvas e outros.
 - SERVIDORES voltou a instalar o multiplayer: o sixm saiu do GitHub e agora se chama FasterMP. O launcher baixa do site do autor, e os servidores são os mesmos.

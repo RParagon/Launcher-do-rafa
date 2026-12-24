@@ -404,6 +404,12 @@ public static class GameSplash
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
 
+    /// <summary>Tem uma janela à vista desta classe? (a de preparo do Darner)</summary>
+    public static bool HasWindowOfClass(string name) =>
+        OperatingSystem.IsWindows() && FindWindowW(name, null) is var hwnd && hwnd != IntPtr.Zero && IsWindowVisible(hwnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowW(string? cls, string? title);
+
     /// <summary>O retângulo da janela do jogo agora (a maior visível dos processos); null = não tem.</summary>
     public static PixelRect? GameRect(IEnumerable<int> pids) => OperatingSystem.IsWindows() ? FindWindow(pids.Select(p => (uint)p).ToHashSet()) : null;
 

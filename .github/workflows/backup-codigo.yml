@@ -48,8 +48,7 @@ jobs:
           - { port: foxhound, url: 'https://github.com/readmet3xt-lab/foxhound', alt: 'https://git.gtahub.st/github/readmet3xt-lab--foxhound.git' }
           - { port: cool-fox, url: 'https://github.com/DoubleGhosty/cool_fox', alt: 'https://git.gtahub.st/github/DoubleGhosty--cool_fox.git' }
           - { port: scarlettport, url: 'https://github.com/ZigZagBoi1/ScarlettPort' }
-          - { port: darner, url: 'https://github.com/tyr0nsur/Darner', alt: 'https://git.gtahub.st/github/tyr0nsur--Darner.git' } # o espelho do GitHub, de onde o launcher instala
-          - { port: darner-codeberg, url: 'https://codeberg.org/TrustNo1-Coder/Darner' } # a origem (404 desde 03/12/2026)
+          - { port: darner, url: 'https://git.gtahub.st/TrustNo1/Darner.git' } # a origem (os endereços antigos no GitHub e no Codeberg saíram do ar)
           - { port: xmem, url: 'https://github.com/lobomfz/VIctory-xmem', alt: 'https://git.gtahub.st/github/lobomfz--VIctory-xmem.git' }
           - { port: larp-xmem, url: 'https://git.gtahub.st/github/DekompileDisDih--larp-xmem.git' } # o larp para Linux (port "larpxmem"); fora do GitHub desde 09/12/2026, só a cópia do gtahub
           - { port: pengvin, url: 'https://git.gtahub.st/Panzanella/PengVIn.git' } # o PengVIn, nativo de Linux (port "pengvin"); a origem é o Radicle (rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b) e este é o espelho que copia de lá: os branches main (estável) e unstable

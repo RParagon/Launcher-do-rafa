@@ -922,6 +922,8 @@ public static class ErrorReports
             if (dir is null || !Directory.Exists(dir)) return null;
             return new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.TopDirectoryOnly)
                 .Where(f => f.Extension.Equals(".log", StringComparison.OrdinalIgnoreCase) || f.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+                // o preparo dos shaders do Darner, que segue por trás depois de o jogo fechar: não é o log da partida
+                .Where(f => !f.Name.EndsWith("-native-pipelines.log", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
         }
         catch { return null; }

@@ -259,6 +259,13 @@ public static class SaveBackups
     public static Process[] GameProcesses()
     {
         var all = GameNames.SelectMany(ProcessesNamed).DistinctBy(p => p.Id).ToArray();
+        // o Darner terminando os shaders por trás, com o jogo já fechado, não é o jogo aberto
+        var behind = all.Where(Darner.IsBackground).ToArray();
+        if (behind.Length > 0)
+        {
+            all = all.Except(behind).ToArray();
+            foreach (var p in behind) p.Dispose();
+        }
         lock (NotGame)
         {
             if (NotGame.Count == 0) return all;

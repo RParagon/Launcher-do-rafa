@@ -103,7 +103,7 @@ public sealed class Config
     public string DonnieAlphaAssetName { get; set; } = "windows-nvidia.zip";
     public string DonnieAlphaAmdAssetName { get; set; } = "windows-amd.zip";
 
-    // ---- Darner: o VIctory NVIDIA com o nome novo (do trustno1-coder), no espelho do GitHub (a origem é o Codeberg).
+    // ---- Darner: o VIctory NVIDIA com o nome novo (do trustno1-coder). A origem hoje é git.gtahub.st/TrustNo1/Darner; este espelho saiu do ar e o launcher instala pelos backups (backup-darner.yml).
     // A release traz um darner.exe só (o launcher aceita também um zip com ele); as tags "-test" ficam de fora.
     public string DarnerOwner { get; set; } = "tyr0nsur";
     public string DarnerRepo { get; set; } = "Darner";
