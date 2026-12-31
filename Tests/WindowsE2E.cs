@@ -14,6 +14,9 @@ using LauncherDoRafa;
 ///   3. Co-op na mesma tela no Donnie Alpha (o que o cartão da página MODS faz: motor coop4 + o mod menu publicado).
 ///   4. TRAZER o save de um port para outro (relato #127): o zip "do port" restaurado na pasta de dados de outro port, num
 ///      NTFS de verdade (sem diferença de maiúsculas), e o save fica no formato exato que o port lê.
+///   5. Os PACOTES da página MODS como estão hoje no GitHub dos autores: cada mod da lista ainda tem o arquivo que a receita
+///      procura, e os da leva mais nova (NewBatch) instalam e saem limpos num VODKA de mentira. São de terceiros e mudam sem
+///      avisar: o que não bate sai como AVISO no log, sem reprovar o PR.
 /// Fora do Windows, pula e diz isso (LDR_E2E_PORTABLE=1 roda só as partes 2, 3 e 4, as que não dependem de junção;
 /// LDR_E2E_PARTS=23, por exemplo, escolhe as partes).
 /// </summary>
@@ -44,17 +47,18 @@ static class WindowsE2E
         try
         {
             // LDR_E2E_PARTS (ex.: "3") roda só algumas partes, para conferir à mão; o Actions roda todas
-            var parts = Environment.GetEnvironmentVariable("LDR_E2E_PARTS") is { Length: > 0 } p ? p : "1234";
+            var parts = Environment.GetEnvironmentVariable("LDR_E2E_PARTS") is { Length: > 0 } p ? p : "12345";
             if (parts.Contains('1'))
             {
                 if (OperatingSystem.IsWindows()) CacheAcrossDrives();
                 else Console.WriteLine("SKIP parte 1 (cache em outro disco): precisa do Windows.");
             }
-            if (parts.Contains('2') || parts.Contains('3')) await GitHubReachable(cts.Token);
+            if (parts.Contains('2') || parts.Contains('3') || parts.Contains('5')) await GitHubReachable(cts.Token);
             if (parts.Contains('2')) await ModsOnDonnieAlpha(Path.Combine(work, "mods"), cts.Token);
             if (parts.Contains('3')) await CoopOnDonnieAlpha(Path.Combine(work, "coop"), cts.Token);
             if (parts.Contains('4')) BringSaveBetweenPorts(Path.Combine(work, "saves"));
-            if (parts != "1234") Console.WriteLine($"(só as partes {parts}: LDR_E2E_PARTS)");
+            if (parts.Contains('5')) await ModPackages(Path.Combine(work, "pacotes"), cts.Token);
+            if (parts != "12345") Console.WriteLine($"(só as partes {parts}: LDR_E2E_PARTS)");
             Console.WriteLine($"{Environment.NewLine}PASS (windows-e2e): {_passed} conferências");
             return 0;
         }
@@ -383,6 +387,50 @@ static class WindowsE2E
         Check(SameFiles(before, after), "remover os dois devolve a pasta do Donnie Alpha como estava " + Diff(before, after));
         Check(File.ReadAllText(Path.Combine(bin, "xinput1_4.dll")) == "o xinput1_4.dll que já estava aqui", "o xinput1_4.dll de antes voltou");
         Check(!File.Exists(f.Record) && ExtraMods.Installed(f).Count == 0 && !ExtraMods.AnyOn(port, game), $"{ExtraMods.RecordFile} saiu junto");
+    }
+
+    // ------------------------------------------------------------------ 5. os pacotes dos mods
+
+    private static async Task ModPackages(string game, CancellationToken ct)
+    {
+        Step("5. Os pacotes da página MODS (o que os autores publicam hoje)");
+        var warnings = new List<string>();
+        void Warn(string text) { warnings.Add(text); Console.WriteLine("  AVISO  " + text); }
+        var port = Larp.VodkaKey;
+        foreach (var mod in ExtraMods.All.Where(m => m.Id != Sixm.ModId))
+            try
+            {
+                if (await ExtraMods.LatestAsync(mod, port, ct) is { } latest) Console.WriteLine($"  {mod.Id}: {latest.Tag} · {latest.Asset.Name}");
+                else Warn($"{mod.Id}: a release mais nova não tem o arquivo que a receita procura ({mod.For(port).Asset})");
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested) { Warn($"{mod.Id}: {e.Message}"); }
+
+        var home = Path.Combine(game, Larp.Of(port).Folder);
+        Directory.CreateDirectory(home);
+        File.WriteAllBytes(Path.Combine(home, Larp.Of(port).ExeFile), []);
+        var f = ExtraMods.FoldersOf(port, game) ?? throw new Exception("FoldersOf não achou o VODKA em " + game);
+        await Retry("instalar o VISE", () => ExtraMods.DownloadAndInstallAsync(ExtraMods.All.Single(m => m.Id == "vise"), port, f, null, ct), ct);
+        var before = Snapshot(home);
+        foreach (var id in ExtraMods.NewBatch.Append("local-achievements"))
+        {
+            var mod = ExtraMods.All.Single(m => m.Id == id);
+            try
+            {
+                var clock = Stopwatch.StartNew();
+                var tag = await ExtraMods.DownloadAndInstallAsync(mod, port, f, null, ct);
+                var files = ExtraMods.Installed(f)[id].Files;
+                Console.WriteLine($"  {mod.Name} {tag}: {files.Count} arquivos em {clock.Elapsed.TotalSeconds:0} s");
+                foreach (var file in files.Take(12)) Console.WriteLine($"      {file.Place}\\{file.Path}");
+                if (!ExtraMods.Complete(mod, port, f)) Warn($"{id}: instalou, mas faltam arquivos");
+                ExtraMods.Remove(mod, f);
+                var after = Snapshot(home);
+                after.Remove(ExtraMods.RecordFile); // a lista do VISE, regravada
+                var was = before.Where(b => b.Key != ExtraMods.RecordFile).ToDictionary(b => b.Key, b => b.Value, StringComparer.OrdinalIgnoreCase);
+                if (!SameFiles(was, after)) Warn($"{id}: ao remover, a pasta não voltou como estava {Diff(was, after)}");
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested) { Warn($"{id}: {e.Message}"); }
+        }
+        Console.WriteLine(warnings.Count == 0 ? "  todos os pacotes batem com as receitas" : $"  {warnings.Count} aviso(s) nos pacotes");
     }
 
     // ------------------------------------------------------------------ 4. trazer o save entre ports

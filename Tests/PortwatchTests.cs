@@ -299,6 +299,39 @@ static class PortwatchTests
         check(M("heavy-weight").On(Larp.Key) && M("heavy-weight").On(Darner.Key) && !M("heavy-weight").On(Larp.VodkaKey) && M("meritline").On(Larp.VodkaKey) && !M("meritline").On(Darner.Key),
             "Heavy Weight goes where Kerosene goes; Meritline on the larp family");
 
+        // a leva de 31/12: o formato de cada zip, pelo script de release do autor
+        string AssetOf(string id) => M(id).Larp.Asset;
+        bool Takes(string id, string asset) => System.Text.RegularExpressions.Regex.IsMatch(asset, AssetOf(id), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        check(Takes("local-achievements", "local-interactive-6.0.0.zip") && Takes("local-achievements", "local-achievements-5.1.0.zip") && !Takes("local-achievements", "local-interactive-6.0.0-linux-test.zip"),
+            "Local-Interactive: the renamed zip, and never the Linux one");
+        check(Takes("extended-shops", "ExtendedShops-1.3.5.zip") && !Takes("extended-shops", "ExtendedShops-Setup-1.3.5.exe") && Takes("vice-living", "ViceLiving.zip") && !Takes("vice-living", "ViceLiving-ReVIve-loader.zip")
+              && Takes("vi-copblips", "VI-CopBlips.asi") && !Takes("vi-copblips", "VI-CopBlips.dll"), "31/12 batch: the right file of each release");
+        ExtraMods.Install(M("drivehud"), Larp.Key, f, Zip(Path.Combine(game, "dh.zip"), ("evail-drivehud-3.0.0/install.cmd", "x"), ("evail-drivehud-3.0.0/files/drivehud.dll", "d"), ("evail-drivehud-3.0.0/files/setup.ps1", "x")), "v3.0.0");
+        ExtraMods.Install(M("extended-shops"), Larp.Key, f, Zip(Path.Combine(game, "es.zip"), ("ExtendedShops-1.3.5/bin/plugins/ExtendedShops.asi", "e"), ("ExtendedShops-1.3.5/bin/plugins/ExtendedShops/logo.png", "l"),
+            ("ExtendedShops-1.3.5/bin/scripts/ExtendedShops_pause_icon.luau", "s"), ("ExtendedShops-1.3.5/ExtendedShops-Setup-1.3.5.exe", "x"), ("ExtendedShops-1.3.5/README.md", "x")), "v1.3.5");
+        check(File.Exists(At("mods/drivehud.dll")) && File.Exists(At("bin/plugins/ExtendedShops/logo.png")) && File.Exists(At("bin/scripts/ExtendedShops_pause_icon.luau"))
+              && !Tree().Any(p => p.EndsWith(".cmd") || p.EndsWith(".ps1") || p.EndsWith("Setup-1.3.5.exe")), "DriveHUD and ExtendedShops: only what the game loads");
+        // o Vice Living: muita foto (a lista vai aos poucos), e o que a pessoa comprou fica ao atualizar e ao remover
+        (string, string)[] Living(string v) => [("ViceLiving/Install.cmd", "x"), ("ViceLiving/mods/ViceLiving.asi", v), ("ViceLiving/mods/ViceLiving/models-own.txt", "vazio"), ("ViceLiving/plugins/ViceLivingLink.asi", v),
+            ("ViceLiving/scripts/vice_living_phone.luau", v), .. Enumerable.Range(0, 450).Select(i => ($"ViceLiving/mods/ViceLiving/phone/p{i}.jpg", v + i))];
+        var hook = File.Exists(At("bin/ViceHook.dll"));
+        if (!hook) File.WriteAllText(At("bin/ViceHook.dll"), "ponte");
+        ExtraMods.Install(M("vice-living"), Larp.Key, f, Zip(Path.Combine(game, "vl1.zip"), Living("a")), "v1.27");
+        File.WriteAllText(At("bin/plugins/ViceLiving/homes.ini"), "minha casa");
+        File.WriteAllText(At("bin/plugins/ViceLiving/models-own.txt"), "meus modelos");
+        ExtraMods.Install(M("vice-living"), Larp.Key, f, Zip(Path.Combine(game, "vl2.zip"), Living("b")), "v1.28");
+        check(File.ReadAllText(At("bin/plugins/ViceLiving/phone/p449.jpg")) == "b449" && File.ReadAllText(At("bin/plugins/ViceLiving/homes.ini")) == "minha casa" && File.ReadAllText(At("bin/plugins/ViceLiving/models-own.txt")) == "meus modelos"
+              && ExtraMods.Installed(f)["vice-living"] is { Version: "v1.28", Files.Count: >= 453 }, "Vice Living: updated, and the player's homes stay");
+        ExtraMods.SetEnabled("vice-living", f, false);
+        check(!File.Exists(At("bin/plugins/ViceLiving.asi")) && File.Exists(At("bin/plugins/ViceLiving/homes.ini")), "Vice Living off: the homes stay where they are");
+        ExtraMods.SetEnabled("vice-living", f, true);
+        check(File.Exists(At("bin/plugins/ViceLiving/phone/p0.jpg")) && ExtraMods.Complete(M("vice-living"), Larp.Key, f), "Vice Living back on");
+        foreach (var id in new[] { "vice-living", "extended-shops", "drivehud" }) ExtraMods.Remove(M(id), f);
+        check(!File.Exists(At("bin/plugins/ViceLiving/phone/p449.jpg")) && File.Exists(At("bin/plugins/ViceLiving/homes.ini")) && !File.Exists(At("mods/drivehud.dll")), "Removed: only what the player made is left");
+        Directory.Delete(At("bin/plugins/ViceLiving"), true);
+        if (!hook) File.Delete(At("bin/ViceHook.dll"));
+        check(ExtraMods.NewBatch.All(id => ExtraMods.All.Any(m => m.Id == id) && ExtraMods.About(id) is { Length: > 0 } && ExtraMods.CategoriesOf(id)[0] != "outros"), "The NEW badge: every mod of the batch is in the list, with its text and tab");
+
         // importar: um zip com a pasta de fora, e um .asi solto
         var iz = Zip(Path.Combine(game, "Meu Mod 1.0.zip"), ("MeuMod/README.md", "x"), ("MeuMod/Install.cmd", "x"), ("MeuMod/tool.exe", "x"), ("MeuMod/source/a.cpp", "x"),
             ("MeuMod/plugins/meu.asi", "p"), ("MeuMod/mods/outro.dll", "o"), ("MeuMod/meu.ini", "i"), ("MeuMod/extra.luau", "l"));

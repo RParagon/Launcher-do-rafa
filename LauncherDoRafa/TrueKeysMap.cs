@@ -124,8 +124,9 @@ public static class TrueKeysMap
         new("air", "Helicóptero e avião", "Voando. Inclinar e girar ficam no Num 8 / 5 / 4 / 6 (com o NumLock ligado); as setas continuam com o que fazem no direcional.",
         [
             E("W", "Mais potência", Vh, "accelerate"), E("S", "Menos potência", Vh, "brake"), E("A", "Leme para a esquerda", Vh), E("D", "Leme para a direita", Vh),
-            E("Num8", "Bico para baixo", Vh), E("Num5", "Bico para cima", Vh), E("Num4", "Girar para a esquerda", Vh), E("Num6", "Girar para a direita", Vh),
-            E("Num7", "Alvo à esquerda", Cb), E("Num9", "Alvo à direita", Cb), E("E", "Modo de voo vertical", Vh),
+            E("Num8", "Bico para baixo", Vh, "pitchdown"), E("Num5", "Bico para cima", Vh, "pitchup"),
+            E("Num4", "Girar para a esquerda", Vh, "rollleft"), E("Num6", "Girar para a direita", Vh, "rollright"),
+            E("Num7", "Alvo à esquerda", Cb, "targetleft"), E("Num9", "Alvo à direita", Cb, "targetright"), E("E", "Modo de voo vertical", Vh),
             E("F", "Sair / saltar", Ac, "exit"), E("C", "Olhar para trás", Cm, "lookback"), E("V", "Trocar a câmera", Cm, "camera"),
             E("Mouse1", "Atirar", Cb, "vehattack"), E("Mouse2", "Mirar", Cb, "vehaim"), E("Mouse3", "Olhar para trás", Cm),
             E("Wheel", "Arma da aeronave", Cb), E("Move", "Olhar em volta", Cm),

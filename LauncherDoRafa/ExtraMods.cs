@@ -131,9 +131,11 @@ public static partial class ExtraMods
     // fora ou não: os dois passos de cada um cobrem os dois jeitos (só um deles acha arquivos).
     private static readonly Recipe ViRadio = InMods(@"^vi_radio\.zip$", "vi_radio.asi",
         "No carro: a estação \"Spotify\" aparece na roda de rádios. O Spotify precisa estar aberto no PC.");
-    private static readonly Recipe Achievements = new(@"^local-achievements-.+\.zip$",
+    // a 6.0.0 mudou de nome (Local Achievements -> Local-Interactive), no repositório e no zip; o "-linux-test" fica de fora.
+    // As fotos dos lugares (local_achievements.pak, 380 MB) são um arquivo à parte, que a pessoa põe se quiser
+    private static readonly Recipe Achievements = new(@"^local-(achievements|interactive)-(?!.*linux).+\.zip$",
         [new("mods/local_achievements.dll", Place.Mods), new("*/mods/local_achievements.dll", Place.Mods)],
-        [(Place.Mods, "local_achievements.dll")], "No jogo: F7 abre a lista (controle: botão Xbox).");
+        [(Place.Mods, "local_achievements.dll")], "No jogo: F7 abre a lista e o mapa (controle: botão Xbox).");
     private static readonly Recipe Modmee = new(@"^ModmeeCharacterEditor-.+\.zip$",
         // desde a 0.37 o zip é o "Universal" do instalador deles: os arquivos do editor em payload\editor\plugins (o resto da
         // payload é a atualização opcional do VISE, que o launcher instala à parte); antes, a pasta plugins na raiz (report #235)
@@ -236,8 +238,29 @@ public static partial class ExtraMods
         [new("NativeTransmission.asi", Place.Bin, "plugins"), new("NativeTransmission.ini", Place.Bin, "plugins")], [(Place.Bin, "plugins/NativeTransmission.asi")],
         "No carro: X + B liga o câmbio manual; X sobe e B desce a marcha (teclado: =, [ e ]).");
 
+    // A leva de 31/12/2026 (docs/portwatch-analise-mods-2026-12-31.md): lidos no README e no script de release de cada autor.
+    private static readonly Recipe DriveHud = InMods(@"^evail-drivehud-.+\.zip$", "*/files/drivehud.dll", "No carro: F3 abre o menu (controle: segure R3 e aperte a seta para baixo).");
+    private static readonly Recipe VicePatch = InMods(@"^VicePatch\.zip$", "VicePatch.dll", "No menu de pausa: Mods e Sair do jogo.");
+    // com o VISE instalado, o autor pede o .asi dele (o .dll na "mods" é para quem não tem o VISE; nunca os dois)
+    private static readonly Recipe CopBlips = VisePlugin(@"^VI-CopBlips\.asi$", "VI-CopBlips.asi", "Sem tecla: os pontos aparecem no minimapa.");
+    private static readonly Recipe RealDeath = VisePlugin(@"^RealDeath-.+-windows-x64\.zip$", "RealDeath.asi", "Ao morrer: segure Backspace para pular (controle: B).");
+    // só o "bin" do zip: o Setup.exe que vem junto instala também o VISE, e aqui quem cuida dele é a página
+    private static readonly Recipe ExtendedShops = new(@"^ExtendedShops-\d.*\.zip$",
+        [new("*/bin/plugins/", Place.Bin, "plugins"), new("*/bin/scripts/", Place.Bin, "scripts")], [(Place.Bin, "plugins/ExtendedShops.asi")],
+        "No jogo: Ctrl+M abre o menu (controle: segure R3 e aperte a seta direita).");
+    // sem um ViceHook na "mods" (aqui ele vem no VISE), o autor manda pôr a parte da "mods" dele na plugins. O que a pessoa
+    // compra (homes.ini e os outros) o mod cria nessa pasta: não está no zip, então fica ao atualizar e ao remover
+    private static readonly Recipe ViceLiving = new(@"^ViceLiving\.zip$",
+        [new("*/mods/ViceLiving.asi", Place.Bin, "plugins"), new("*/mods/ViceLiving/", Place.Bin, "plugins/ViceLiving"),
+         new("*/plugins/", Place.Bin, "plugins"), new("*/scripts/", Place.Bin, "scripts")],
+        [(Place.Bin, "plugins/ViceLiving.asi"), (Place.Bin, "plugins/ViceLivingLink.asi"), (Place.Bin, "scripts/vice_living_phone.luau")],
+        "No celular do jogo: os apps ficam na última página (aperte para baixo depois da última linha). Comece pelo Real Estate.");
+
+    /// <summary>A leva mais nova: na página MODS, cada um fica com o selo NOVO até a pessoa abrir os detalhes dele.</summary>
+    public static readonly string[] NewBatch = ["vice-living", "extended-shops", "drivehud", "vice-patch", "vi-copblips", "real-death"];
+
     /// <summary>Os que chamam o ViceHook.dll do VISE: um VISE instalado antes de o launcher trazer esse arquivo precisa ser atualizado.</summary>
-    private static readonly string[] ViceHookPlugins = ["saved-outfits", "persistent-makeup"];
+    private static readonly string[] ViceHookPlugins = ["saved-outfits", "persistent-makeup", "vice-living"];
 
     public static readonly Mod[] All =
     [
@@ -269,6 +292,25 @@ public static partial class ExtraMods
             "Vire o Homem-Aranha: lance teias, balance entre os prédios de Vice City e faça acrobacias no ar.",
             "Muda dois arquivos do jogo (anim.rpf e levels.rpf) e guarda os originais, que voltam ao REMOVER. Precisa de 5 GB livres, e a instalação demora alguns minutos. Com ele instalado, a conferência dos arquivos do jogo aponta esses dois como diferentes.",
             Webs, Webs, [], ["vise"]),
+        // ---- a leva de 31/12/2026 (aqui em cima enquanto é novidade)
+        new("vice-living", "Vice Living", "pictoe", "pictoe", "vice-living", "v",
+            "Compre e mobilie casas, monte garagem e negócios e tenha bichos de estimação, tudo pelo celular do jogo.",
+            "É um mod grande, com milhares de fotos: a instalação demora. O dinheiro gasto fica no save. O que você compra fica na pasta do mod, com uma cópia por dia em Documentos\\Vice Living\\backup.",
+            ViceLiving, null, [], ["vise"]),
+        new("extended-shops", "ExtendedShops", "iMex6K", "iMex6K", "ExtendedShops", "v",
+            "As lojas do jogo passam a vender as roupas, cabelos, tatuagens e maquiagens das pessoas da rua, e dá para jogar como outra pessoa.",
+            "Antes de remover: no menu dele, em Styles, use Remove all styles of the mod com o Jason e com a Lucia, e salve. Guarde uma cópia do save antes de usar.",
+            ExtendedShops, null, [], ["vise"]),
+        new("drivehud", "DriveHUD", "evaildev", "evaildev", "DriveHUD", "v",
+            "Velocímetro em quatro estilos, com a rota do GPS ao lado e setas no mundo.", "", DriveHud, null, []),
+        new("vice-patch", "Vice Patch", "HexAbyss", "HexAbyss", "vice-patch", "v",
+            "Põe Sair do jogo no menu de pausa, tira os filtros da imagem e esconde o ponteiro do mouse para quem joga no controle.",
+            "Ele procura versão nova no GitHub do autor quando o jogo abre, e pergunta antes de instalar.", VicePatch, VicePatch, ["native-quit"]),
+        new("vi-copblips", "VI-CopBlips", "IkBrian", "IkBrian", "VI-CopBlips", "v",
+            "Mostra os policiais como pontos no minimapa. O ponto fica vermelho quando aquele policial está vendo você.", "", CopBlips, CopBlips, [], ["vise"]),
+        new("real-death", "RealDeath", "itzdaimy", "itzdaimy", "RealDeath", "v",
+            "Morreu? A ambulância ou o helicóptero vem buscar você e leva para o hospital mais perto.",
+            "Precisa do VISE atualizado.", RealDeath, RealDeath, [], ["vise"]),
         new("menyoo", "Menyoo DX12", "joeplenty", "joeplenty", "menyoo-dx12", "v",
             "Mod menu com co-op próprio, o plano B se o Co-op do launcher falhar com vocês. Também tem carros, dinheiro, primeira pessoa e editor de objetos.",
             "Código fechado, do autor: se algo falhar nele, fale com ele na página do mod. Jogue com o MOD MENU do launcher desligado. No co-op, todos precisam do Menyoo, na mesma versão.",
@@ -308,8 +350,9 @@ public static partial class ExtraMods
             "O seu Spotify vira uma estação de verdade na roda de rádios do carro, com o nome da música e a capa, no volume do jogo.",
             "Ele se atualiza sozinho pelo GitHub do autor quando o jogo abre.",
             ViRadio, ViRadio, ["spotify-radio"]),
-        new("local-achievements", "Local Achievements", "Kindeeer", "Kindeeer", "local-achievements", "v",
-            "Conquistas do jogo no PC: aviso com som quando você desbloqueia uma, e a lista com o progresso. Tudo fica no seu PC.", "",
+        new("local-achievements", "Local-Interactive", "Kindeeer", "Kindeeer", "Local-Interactive", "v",
+            "A lista dos 100%, um mapa com GPS até o que falta e as conquistas do jogo, em português. Tudo fica no seu PC.",
+            "As fotos dos lugares são um arquivo à parte, de uns 380 MB: baixe o local_achievements.pak na página do mod e ponha na pasta mods.",
             Achievements, Achievements, ["meritline", "sumonoir"]),
         new("modmee", "Modmee Character Editor", "Modmee", "Modmee", "modmee-character-editor", "v",
             "Editor de personagem: corpo, rosto, altura e cabelo do Jason, da Lucia ou de outra pessoa, com personagens salvos.", "",
@@ -557,6 +600,15 @@ public static partial class ExtraMods
         catch (JsonException) { return []; }
     }
 
+    /// <summary>
+    /// A lista a cada arquivo mexido, para saber desfazer se parar no meio. Num mod de milhares de arquivos (as fotos do Vice
+    /// Living) ela tem megabytes, e gravar a cada um levaria minutos: aí vai de 200 em 200.
+    /// </summary>
+    private static void SaveStep(Folders f, Dictionary<string, ModRecord> all, int count)
+    {
+        if (count < 200 || count % 200 == 0) Save(f, all);
+    }
+
     private static void Save(Folders f, Dictionary<string, ModRecord> all)
     {
         if (all.Count == 0) { File.Delete(f.Record); return; }
@@ -691,14 +743,16 @@ public static partial class ExtraMods
                     Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                     // anota antes de escrever: se falhar no meio, o Remove sabe desfazer
                     record.Files.Add(new FileRecord { Place = place, Path = path, Sha256 = sha, Replaced = replaced });
-                    Save(f, all);
+                    SaveStep(f, all, record.Files.Count);
                     File.Move(temp, dest, overwrite: true);
                 }
+                Save(f, all);
                 if (!Complete(mod, port, f))
                     throw new IOException(Tr.F("Os arquivos do {0} sumiram logo depois de instalar: o antivírus deve ter tirado. O mod não foi instalado.", mod.Name));
             }
             catch
             {
+                Save(f, all); // o Remove lê a lista do disco
                 Remove(mod, f, updating: true); // tira o que entrou pela metade, mesmo com mods que usam este instalados
                 throw;
             }
@@ -735,6 +789,7 @@ public static partial class ExtraMods
         // da frente para trás, gravando a cada um: se um arquivo estiver preso, o que falta continua anotado
         foreach (var file in record.Files.ToList())
         {
+            SaveStep(f, all, record.Files.Count);
             var dest = Inside(f.Of(file.Place), file.Path);
             // desligado: os arquivos dele estão guardados, e o que está no lugar é o que havia antes (não é do mod)
             if (record.Off)
@@ -752,7 +807,6 @@ public static partial class ExtraMods
                      && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d)) Directory.Delete(d);
             }
             record.Files.Remove(file);
-            Save(f, all);
         }
         all.Remove(mod.Id);
         Save(f, all);
@@ -821,8 +875,8 @@ public static partial class ExtraMods
                 if (File.Exists(dest + BackupSuffix)) File.Delete(dest);
                 else File.Move(dest, dest + BackupSuffix);
             }
-            file.Replaced = File.Exists(dest + BackupSuffix);
-            Save(f, all);
+            var replaced = File.Exists(dest + BackupSuffix);
+            if (replaced != file.Replaced) { file.Replaced = replaced; Save(f, all); }
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Move(stash, dest, overwrite: true);
         }
@@ -931,6 +985,7 @@ public static partial class ExtraMods
     /// <summary>Um arquivo de configuração, que a pessoa pode ter mexido.</summary>
     /// <summary>O que a pessoa mexe e fica ao atualizar e ao remover: os .ini, a lista de links do Custom Radio e os ajustes do Taxi Leonida.</summary>
     private static bool IsConfig(string path) => path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("plugins/ViceLiving/models-own.txt", StringComparison.OrdinalIgnoreCase)
         || path.Equals("plugins/gta6-custom-radio/youtube.txt", StringComparison.OrdinalIgnoreCase)
         || path.Equals("plugins/saved_outfits.txt", StringComparison.OrdinalIgnoreCase)
         || path.Equals("plugins/trunk_outfits.txt", StringComparison.OrdinalIgnoreCase)

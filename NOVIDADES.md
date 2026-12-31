@@ -10,6 +10,10 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º.
+- Mais seis mods com um clique: comprar e mobiliar casas (Vice Living), roupas e cabelos novos nas lojas (ExtendedShops), velocímetro com GPS (DriveHUD), policiais no minimapa, resgate de ambulância e Sair do jogo no menu de pausa. Os recém-chegados levam o selo NOVO.
+- O Local Achievements virou Local-Interactive, com mapa e lista dos 100%, e o launcher acompanhou a mudança de nome para ele continuar instalando e atualizando.
+- Melhor para o seu PC: a BIBLIOTECA mostra em cima do banner o port que menos cai nas placas da marca da sua. Um clique abre ele.
+- Teclado sem o bloco numérico: em TECLAS E MOUSE, nas abas de moto e de aeronave, um clique põe inclinar e pilotar em I J K L. Essas teclas agora também se trocam uma a uma.
 - Port novo: Vodka Continued, a continuação do VODKA (o autor original parou na v0.9.2), mantida pelo ClemEsBot1. Mesmo motor e mesmas opções, gastando menos memória, com saves e configurações separados na pasta vodka-continued. Feito para NVIDIA RTX; nas Radeon ainda é teste. Cuidado: vodkacontinued.com é um site falso com vírus.
 - Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste.
 

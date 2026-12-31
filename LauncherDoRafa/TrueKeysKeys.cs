@@ -35,6 +35,27 @@ public static class TrueKeysKeys
     public const string DefaultAutoCenter = "off";
     public static readonly string[] AutoCenterModes = ["off", "auto", "on"];
 
+    private const string Aircraft = "Aeronave";
+
+    /// <summary>
+    /// Para teclado sem o bloco numérico (sugestão de Natal): I K J L no lugar de 8 5 4 6, no mesmo desenho, e U O no lugar de
+    /// 7 9. No truekeys.ini essas letras não fazem nada dentro de um veículo.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> NoNumpad = new Dictionary<string, string>
+    {
+        ["leanfwd"] = "I", ["leanback"] = "K", ["pitchdown"] = "I", ["pitchup"] = "K", ["rollleft"] = "J", ["rollright"] = "L",
+        ["targetleft"] = "U", ["targetright"] = "O",
+    };
+
+    /// <summary>As duas valem ao mesmo tempo? A pé e armas juntos; veículo à parte, e nele a moto nunca com a aeronave; o geral em tudo.</summary>
+    public static bool SameMoment(TrueKeysAction a, TrueKeysAction b)
+    {
+        static bool Vehicle(TrueKeysAction x) => x.Group is "Veículo" or Aircraft;
+        static bool Lean(TrueKeysAction x) => x.Id is "leanfwd" or "leanback";
+        if (Lean(a) && b.Group == Aircraft || Lean(b) && a.Group == Aircraft) return false;
+        return a.Group == "Geral" || b.Group == "Geral" || Vehicle(a) == Vehicle(b);
+    }
+
     public static readonly TrueKeysAction[] Actions =
     [
         new("forward", "A pé", "Andar para frente", "W", [("foot", "@LS_UP")]),
@@ -65,6 +86,14 @@ public static class TrueKeysKeys
         new("radio", "Veículo", "Menu do rádio", "Q", [("vehicle", "toggle:key:F15")]),
         new("vehattack", "Veículo", "Atirar do veículo", "Mouse1", [("native", "VEH_ATTACK")]),
         new("vehaim", "Veículo", "Mirar do veículo", "Mouse2", [("native", "VEH_AIM")]),
+        new("leanfwd", "Veículo", "Inclinar para a frente (moto, bicicleta)", "Num8", [("vehicle", "pad:LS_UP"), ("car", "VEH_ARTICULATED_ARM_MOVE_UD*-1")]),
+        new("leanback", "Veículo", "Inclinar para trás (moto, bicicleta)", "Num5", [("vehicle", "pad:LS_DOWN"), ("car", "VEH_ARTICULATED_ARM_MOVE_UD")]),
+        new("pitchdown", Aircraft, "Bico para baixo", "Num8", [("heli", "@PITCH_DOWN"), ("plane", "@PITCH_DOWN")]),
+        new("pitchup", Aircraft, "Bico para cima", "Num5", [("heli", "@PITCH_UP"), ("plane", "@PITCH_UP")]),
+        new("rollleft", Aircraft, "Girar para a esquerda", "Num4", [("heli", "@ROLL_LEFT"), ("plane", "@ROLL_LEFT")]),
+        new("rollright", Aircraft, "Girar para a direita", "Num6", [("heli", "@ROLL_RIGHT"), ("plane", "@ROLL_RIGHT")]),
+        new("targetleft", Aircraft, "Alvo à esquerda", "Num7", [("native", "VEH_FLY_SELECT_TARGET_LEFT")]),
+        new("targetright", Aircraft, "Alvo à direita", "Num9", [("native", "VEH_FLY_SELECT_TARGET_RIGHT")]),
         new("map", "Geral", "Mapa", "M", [("native", "MAP")]),
         new("phone", "Geral", "Celular", "N", [("native", "PHONE")]),
         new("radar", "Geral", "Radar (segurar: lugares perto)", "Z", [("native", "SELECT_RADAR_MODE")]),
@@ -97,8 +126,6 @@ public static class TrueKeysKeys
         new("talk", "Veículo", "Falar com pessoas (segurar)", "E", [("vehicle", "layer:talk")]),
         new("radioprev", "Veículo", "Rádio: estação anterior", "Comma", [("vehicle", "tap(350-470):HUD_QUICK_SELECT_AUDIO_SELECTION_PREV")]),
         new("radionext", "Veículo", "Rádio: próxima estação", "Period", [("vehicle", "tap(350-470):HUD_QUICK_SELECT_AUDIO_SELECTION_NEXT")]),
-        new("leanfwd", "Veículo", "Inclinar para a frente (moto, bicicleta)", "Num8", [("vehicle", "pad:LS_UP")]),
-        new("leanback", "Veículo", "Inclinar para trás (moto, bicicleta)", "Num5", [("vehicle", "pad:LS_DOWN")]),
         new("vehprev", "Veículo", "Arma do veículo anterior", "WheelUp", [("vehicle", "VEH_SELECT_PREV_WEAPON")]),
         new("vehnext", "Veículo", "Próxima arma do veículo", "WheelDown", [("vehicle", "VEH_SELECT_NEXT_WEAPON")]),
         new("focus", "Geral", "Modo foco", "CapsLock", [("native", "SPECIAL_ABILITY")]),
@@ -110,6 +137,7 @@ public static class TrueKeysKeys
     public static Kind KindOf(string id) => id switch
     {
         "forward" or "back" or "left" or "right" or "jump" or "sprint" or "duck" or "leanfwd" or "leanback" => Kind.Movement,
+        "targetleft" or "targetright" => Kind.Combat,
         "enter" or "context" or "cover" or "rest" or "greet" or "taunt" or "talk" => Kind.Action,
         "aim" or "attack" or "reload" or "throw" or "detonate" or "vehattack" or "vehaim" or "wheel" or "holster" or "prevweapon"
             or "nextweapon" or "vehprev" or "vehnext" or "focus" => Kind.Combat,
@@ -133,7 +161,9 @@ public static class TrueKeysKeys
         "holster" => "Guardar arma", "slot1" => "Mãos", "slot2" => "Corpo a corpo", "slot3" => "Pistolas",
         "slot4" => "Itens", "slot5" => "Armas longas", "slot6" => "Outras armas", "prevweapon" or "vehprev" => "Arma anterior",
         "nextweapon" or "vehnext" => "Próxima arma", "talk" => "Falar", "radioprev" => "Rádio ◀",
-        "radionext" => "Rádio ▶", "leanfwd" => "Inclinar frente", "leanback" => "Inclinar trás", "focus" => "Foco",
+        "radionext" => "Rádio ▶", "leanfwd" => "Inclinar frente", "leanback" => "Inclinar trás",
+        "pitchdown" => "Bico baixo", "pitchup" => "Bico cima", "rollleft" => "Girar ◀", "rollright" => "Girar ▶",
+        "targetleft" => "Alvo ◀", "targetright" => "Alvo ▶", "focus" => "Foco",
         _ => id,
     };
 

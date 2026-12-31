@@ -265,7 +265,7 @@ public partial class MainWindow
             AddModTile(ModTile(mod.Name, FirstClause(T(mod.Summary)), mod.Author + (latest is { Length: > 0 } ? " · " + latest : ""),
                 T("não instalado"), "n", false,
                 _ => { ExtraModsNote.Foreground = Yellow; ExtraModsNote.Text = F("Para ligar o {0}: {1}", mod.Name, need); RefreshExtraMods(); },
-                null, PortArtCount + 8 + _modsTiles.Count * 3, open: () => OpenModDetail(mod, port, null, [])), mod.Id);
+                null, PortArtCount + 8 + _modsTiles.Count * 3, open: () => OpenModDetail(mod, port, null, []), fresh: IsNewMod(mod.Id)), mod.Id);
         }
     }
 
@@ -281,7 +281,7 @@ public partial class MainWindow
     /// Um cartão de mod da maquete: a faixa de arte com o nome em Bebas, a frase curta, o autor e a versão, e embaixo a
     /// pílula (ligado / desligado) com a chave. Clicar na arte abre os detalhes (o cartão antigo, com tudo).
     /// </summary>
-    private Control ModTile(string title, string summary, string sub, string pill, string pillKind, bool? on, Action<bool>? toggle, Control? details, int art, string? tip = null, Action? open = null)
+    private Control ModTile(string title, string summary, string sub, string pill, string pillKind, bool? on, Action<bool>? toggle, Control? details, int art, string? tip = null, Action? open = null, bool fresh = false)
     {
         var banner = new Grid { Height = 76 };
         banner.Children.Add(new Image { Source = ArtThumbAt(art, 360), Stretch = Stretch.UniformToFill }); // faixa de 76 px: a arte inteira (1280) pesava ~4 MB por cartão
@@ -292,6 +292,13 @@ public partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(8, 4, 8, 0),
             Effect = new DropShadowEffect { BlurRadius = 10, OffsetX = 0, OffsetY = 2, Color = Colors.Black, Opacity = 0.8 },
         });
+        if (fresh)
+            banner.Children.Add(new Border
+            {
+                Background = Pink, CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2), Margin = new Thickness(8, 8, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Child = new TextBlock { Text = T("NOVO"), FontSize = 9, FontWeight = FontWeight.ExtraBold, LetterSpacing = 0.6, Foreground = Brushes.White },
+            });
         var texts = new StackPanel
         {
             Margin = new Thickness(10, 8, 10, 0), Spacing = 1,
@@ -366,6 +373,18 @@ public partial class MainWindow
             on ? T("ligado") : T("desligado"), on ? "ok" : "n", on, v => _ = ChangeTrueKeysAsync(v), TrueKeysCard(), PortArtCount + 2);
     }
 
+    /// <summary>O selo NOVO: um mod da leva mais nova que a pessoa ainda não abriu nem instalou.</summary>
+    private bool IsNewMod(string id) => ExtraMods.NewBatch.Contains(id) && !_settings.SeenNew.Contains("mod:" + id);
+
+    /// <summary>Abriu os detalhes ou ligou: o selo sai.</summary>
+    private void SawMod(string id)
+    {
+        if (PreviewMode || !IsNewMod(id)) return;
+        _settings.SeenNew.Add("mod:" + id);
+        _settings.Save();
+        Avalonia.Threading.Dispatcher.UIThread.Post(RefreshExtraMods, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     private Control ExtraModTile(ExtraMods.Mod mod, string port, ExtraMods.Folders folders, Dictionary<string, ExtraMods.ModRecord> have)
     {
         have.TryGetValue(mod.Id, out var record);
@@ -389,7 +408,7 @@ public partial class MainWindow
         var version = record?.Version ?? latest;
         return ModTile(mod.Name, FirstClause(T(mod.Summary)), mod.Author + (version is { Length: > 0 } ? " · " + version : ""), pill, kind,
             record is not null && !off, toggle, null, PortArtCount + 8 + _modsTiles.Count * 3,
-            why, open: () => OpenModDetail(mod, port, folders, have));
+            why, open: () => OpenModDetail(mod, port, folders, have), fresh: IsNewMod(mod.Id));
     }
 
     private Control ImportedTile(string id, ExtraMods.ModRecord record, string port)

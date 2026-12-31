@@ -10368,7 +10368,7 @@ public partial class MainWindow : Window
                     }, Avalonia.Threading.DispatcherPriority.Background);
                 }
                 break;
-            case "library" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado" or "libraryrecentes" or "libraryestaveis":
+            case "library" or "librarymelhor" or "librarymelhorabre" or "librarymin" or "librarymeta" or "librarydestaque" or "libraryrolada" or "padteclado" or "libraryrecentes" or "libraryestaveis":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
@@ -10381,6 +10381,7 @@ public partial class MainWindow : Window
                 // libraryrecentes / libraryestaveis: a grade nas outras ordens (os ports mais novos; os que menos caem)
                 _settings.LibrarySort = state switch { "libraryrecentes" => "recentes", "libraryestaveis" => "estaveis", _ => "" };
                 BuildLibrarySort();
+                _demoBest = state == "librarymelhor" ? Donnie.Key : state == "librarymelhorabre" ? PortKey : null;
                 DemoLibrary(state != "librarymin"); // librarymin: a barra lateral aberta
                 if (state == "padteclado") DemoPadKeyboard(); // o teclado na tela do controle, na busca da biblioteca
                 if (state == "libraryrolada")

@@ -42,6 +42,8 @@ static class TrueKeysKeysTests
         Mouse2 = VEH_AIM VEH_CAR_AIM
         W = VEH_BOAT_ACCELERATE VEH_FLY_THROTTLE_UP
         S = VEH_BRAKE VEH_CAR_BRAKE
+        Num7 = VEH_FLY_SELECT_TARGET_LEFT
+        Num9 = VEH_FLY_SELECT_TARGET_RIGHT
         W = GAME_MENU_STICK_UP FRONTEND_NAV_UP
 
         [mouse]
@@ -69,7 +71,26 @@ static class TrueKeysKeysTests
         S = LOCKPICK_LEFT_UD
         A = @STEER_LEFT
         D = @STEER_RIGHT
+        Num8 = pad:LS_UP
+        Num5 = pad:LS_DOWN
         Q = toggle:key:F15 toggle:layer:radio
+
+        [car : vehicle]
+        Num8 = VEH_ARTICULATED_ARM_MOVE_UD*-1 VEH_MOVE_UD*-1
+        Num5 = VEH_ARTICULATED_ARM_MOVE_UD VEH_MOVE_UD
+
+        [heli : vehicle]
+        A =
+        Num8 = @PITCH_DOWN
+        Num5 = @PITCH_UP
+        Num4 = @ROLL_LEFT
+        Num6 = @ROLL_RIGHT
+
+        [plane : vehicle]
+        Num8 = @PITCH_DOWN
+        Num5 = @PITCH_UP
+        Num4 = @ROLL_LEFT
+        Num6 = @ROLL_RIGHT
         """;
 
     public static void Run(string root, Action<bool, string> check)
@@ -101,6 +122,15 @@ static class TrueKeysKeysTests
         var bike = TrueKeysKeys.Apply("[bicycle : vehicle]\nW = VEH_PUSHBIKE_PEDAL VEH_PUSHBIKE_PEDAL_ALT\n[boat : vehicle]\nA = LOCKPICK_LEFT_LR*-1 VEH_BOAT_TURN_LR*-1 VEH_BOAT_TURN_LEFT_ONLY\n",
             new Dictionary<string, string> { ["accelerate"] = "Up", ["steerleft"] = "J" });
         check(bike.Contains("Up = VEH_PUSHBIKE_PEDAL") && bike.Contains("J = LOCKPICK_LEFT_LR*-1 VEH_BOAT_TURN"), "truekeys keys: pedal and boat steering move with accelerate and steer");
+        // teclado sem o bloco numérico: um clique, e nada mais fica no numérico; as letras não batem com as outras do veículo
+        var noPad = TrueKeysKeys.Apply(Ini, TrueKeysKeys.NoNumpad);
+        check(!noPad.Contains("Num") && noPad.Contains("I = pad:LS_UP") && noPad.Contains("K = VEH_ARTICULATED_ARM_MOVE_UD VEH_MOVE_UD") && noPad.Split("I = @PITCH_DOWN").Length == 3
+              && noPad.Split("L = @ROLL_RIGHT").Length == 3 && noPad.Contains("U = VEH_FLY_SELECT_TARGET_LEFT"), "truekeys no numpad: lean, arm, pitch, roll and targets all leave the numpad");
+        check(TrueKeysKeys.Apply(noPad, TrueKeysKeys.NoNumpad.Keys.ToDictionary(k => k, k => ids[k].Default)) == Ini, "truekeys no numpad: going back gives the same file");
+        check(TrueKeysKeys.NoNumpad.All(k => TrueKeysKeys.Actions.All(a => a.Id == k.Key || (TrueKeysKeys.NoNumpad.GetValueOrDefault(a.Id) ?? a.Default) != k.Value || !TrueKeysKeys.SameMoment(a, ids[k.Key]))),
+            "truekeys no numpad: the letters don't clash with any default key of the vehicle");
+        check(!TrueKeysKeys.SameMoment(ids["leanfwd"], ids["pitchdown"]) && TrueKeysKeys.SameMoment(ids["pitchdown"], ids["accelerate"]) && !TrueKeysKeys.SameMoment(ids["pitchdown"], ids["jump"])
+              && TrueKeysKeys.SameMoment(ids["map"], ids["pitchup"]), "truekeys keys: a bike and an aircraft never share the moment");
         check(TrueKeysKeys.Apply(Ini, none) == Ini, "truekeys keys: nothing saved leaves the file as it is");
         // controle conectado com o jogo aberto: host_pad = keep deixa ele valer; desconectou, volta para ignore
         var pad = "[options]\r\nhost_pad = ignore   # comentario\r\n[mouse]\r\nhost_pad = ignore\r\n";

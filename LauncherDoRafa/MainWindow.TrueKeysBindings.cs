@@ -223,6 +223,7 @@ public partial class MainWindow
         // a câmera do veículo: nas abas de veículo fica logo em cima, à vista (nas outras, no fim, com a sensibilidade)
         var vehicleTab = _tkTab is "car" or "bicycle" or "boat" or "air";
         if (vehicleTab && AutoCenterRow() is { } centerTop) BindingsList.Children.Add(centerTop);
+        if (_tkTab is "car" or "bicycle" or "air") BindingsList.Children.Add(NoNumpadRow());
 
         // o teclado, o mouse e o numérico, lado a lado; encolhem juntos se a janela for estreita
         var board = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
@@ -257,6 +258,42 @@ public partial class MainWindow
         if (ModKeysCard() is { } modsCard) cards.Children.Add(modsCard); // as teclas dos mods da página MODS ligados neste port
         BindingsList.Children.Add(cards);
         if (!vehicleTab && AutoCenterRow() is { } center) BindingsList.Children.Add(center);
+    }
+
+    /// <summary>Teclado sem o bloco numérico: um clique põe inclinar, bico e girar em I K J L (e os alvos em U O), e outro devolve.</summary>
+    private Control NoNumpadRow()
+    {
+        var on = TrueKeysKeys.NoNumpad.All(k => _tkKeys[k.Key].Equals(k.Value, StringComparison.OrdinalIgnoreCase));
+        var button = new Button
+        {
+            Content = on ? T("VOLTAR PARA O NUMÉRICO") : T("USAR I J K L"), FontSize = 11, Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(13, 6), CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Center,
+        };
+        button.Classes.Add("ghost");
+        button.Click += (_, _) =>
+        {
+            _capture = null;
+            foreach (var (id, key) in TrueKeysKeys.NoNumpad)
+                _tkKeys[id] = _settings.TrueKeysKeys[id] = on ? TrueKeysKeys.Actions.First(a => a.Id == id).Default : key;
+            // as letras que a pessoa já usa em outra coisa dentro do veículo
+            var clash = on ? [] : TrueKeysKeys.Actions.Where(a => !TrueKeysKeys.NoNumpad.ContainsKey(a.Id) && TrueKeysKeys.NoNumpad.Any(k =>
+                _tkKeys[a.Id].Equals(k.Value, StringComparison.OrdinalIgnoreCase) && TrueKeysKeys.SameMoment(a, TrueKeysKeys.Actions.First(x => x.Id == k.Key)))).ToList();
+            SaveTrueKeys(clash.Count > 0 ? F("Salvo. Atenção: {0} também está em {1}.", string.Join(", ", clash.Select(a => TrueKeysKeys.Display(_tkKeys[a.Id])).Distinct()), string.Join(", ", clash.Select(a => T(a.Label)))) : null);
+            BuildTrueKeysList();
+        };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(new StackPanel
+        {
+            Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = T("Teclado sem o bloco numérico?"), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = T("Põe inclinar a moto e pilotar em I K J L, no lugar de 8 5 4 6, e os alvos da aeronave em U e O."), FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#A79FB7")), TextWrapping = TextWrapping.Wrap },
+            },
+        });
+        Grid.SetColumn(button, 1);
+        row.Children.Add(button);
+        row.Margin = new Thickness(0, 2, 0, 8); // solta como a da câmera, logo acima
+        return row;
     }
 
     /// <summary>
@@ -542,13 +579,6 @@ public partial class MainWindow
         return row;
     }
 
-    /// <summary>A pé e armas valem juntos; veículo, à parte; o geral vale nos dois.</summary>
-    private static bool SameMoment(TrueKeysAction a, TrueKeysAction b)
-    {
-        static bool Car(TrueKeysAction x) => x.Group == "Veículo";
-        return a.Group == "Geral" || b.Group == "Geral" || Car(a) == Car(b);
-    }
-
     private void SetTrueKeysCaptured(string key)
     {
         var id = _capture!.Value.Action;
@@ -556,7 +586,7 @@ public partial class MainWindow
         var action = TrueKeysKeys.Actions.First(a => a.Id == id);
         _tkKeys[id] = key;
         _settings.TrueKeysKeys[id] = key;
-        var others = TrueKeysKeys.Actions.Where(a => a.Id != id && SameMoment(a, action)
+        var others = TrueKeysKeys.Actions.Where(a => a.Id != id && TrueKeysKeys.SameMoment(a, action)
             && _tkKeys[a.Id].Equals(key, StringComparison.OrdinalIgnoreCase)).Select(a => T(a.Label)).ToList();
         SaveTrueKeys(others.Count > 0 ? F("Salvo. Atenção: {0} também está em {1}.", TrueKeysKeys.Display(key), string.Join(", ", others)) : null);
         BuildTrueKeysList();

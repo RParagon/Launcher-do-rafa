@@ -355,6 +355,22 @@ public static partial class Tr
             ("New Year 2027: a countdown to midnight and a thank-you to everyone each time the launcher opens on December 31, and HAPPY 2027 until 6 PM on January 1.",
              "Año nuevo 2027: la cuenta atrás hasta la medianoche y un agradecimiento a todos cada vez que se abre el launcher el día 31, y el FELIZ 2027 hasta las 18:00 del 1 de enero.",
              "Новый 2027 год: обратный отсчёт до полуночи и благодарность всем при каждом запуске лаунчера 31 декабря, а поздравление с 2027 годом — до 18:00 1 января."),
+        ["Mais seis mods com um clique: comprar e mobiliar casas (Vice Living), roupas e cabelos novos nas lojas (ExtendedShops), velocímetro com GPS (DriveHUD), policiais no minimapa, resgate de ambulância e Sair do jogo no menu de pausa. Os recém-chegados levam o selo NOVO."] =
+            ("Six more one-click mods: buy and furnish homes (Vice Living), new clothes and hair in the shops (ExtendedShops), a speedometer with GPS (DriveHUD), cops on the minimap, ambulance rescue and Exit game in the pause menu. New arrivals carry a NEW badge.",
+             "Seis mods más con un clic: comprar y amueblar casas (Vice Living), ropa y peinados nuevos en las tiendas (ExtendedShops), velocímetro con GPS (DriveHUD), policías en el minimapa, rescate en ambulancia y Salir del juego en el menú de pausa. Los recién llegados llevan el sello NUEVO.",
+             "Ещё шесть модов в один клик: покупка и обстановка домов (Vice Living), новая одежда и причёски в магазинах (ExtendedShops), спидометр с GPS (DriveHUD), полиция на мини-карте, спасение на скорой и выход из игры в меню паузы. У новинок есть метка НОВОЕ."),
+        ["O Local Achievements virou Local-Interactive, com mapa e lista dos 100%, e o launcher acompanhou a mudança de nome para ele continuar instalando e atualizando."] =
+            ("Local Achievements became Local-Interactive, with a map and the 100% checklist, and the launcher follows the new name so it keeps installing and updating.",
+             "Local Achievements ahora es Local-Interactive, con mapa y lista del 100 %, y el launcher sigue el nuevo nombre para que se siga instalando y actualizando.",
+             "Local Achievements теперь называется Local-Interactive, с картой и списком на 100%, и лаунчер учёл новое имя, чтобы мод по-прежнему ставился и обновлялся."),
+        ["Melhor para o seu PC: a BIBLIOTECA mostra em cima do banner o port que menos cai nas placas da marca da sua. Um clique abre ele."] =
+            ("Best for your PC: the LIBRARY shows, on top of the banner, the port that crashes least on cards of your brand. One click opens it.",
+             "Mejor para tu PC: la BIBLIOTECA muestra sobre el banner el port que menos se cierra en tarjetas de tu marca. Un clic lo abre.",
+             "Лучший для вашего ПК: БИБЛИОТЕКА показывает поверх баннера порт, который реже всего вылетает на видеокартах вашей марки. Он открывается одним кликом."),
+        ["Teclado sem o bloco numérico: em TECLAS E MOUSE, nas abas de moto e de aeronave, um clique põe inclinar e pilotar em I J K L. Essas teclas agora também se trocam uma a uma."] =
+            ("Keyboard without a numpad: in KEYS AND MOUSE, on the bike and aircraft tabs, one click puts leaning and flying on I J K L. Those keys can now also be changed one by one.",
+             "Teclado sin bloque numérico: en TECLAS Y RATÓN, en las pestañas de moto y aeronave, un clic pone inclinar y pilotar en I J K L. Esas teclas ahora también se cambian una a una.",
+             "Клавиатура без цифрового блока: в разделе КЛАВИШИ И МЫШЬ, на вкладках мотоцикла и авиации, один клик переносит наклон и пилотирование на I J K L. Теперь эти клавиши можно менять и по одной."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -477,6 +493,14 @@ public static partial class Tr
             "پورت جدید: Tequila از recompdev، پورت دیگری بر پایه‌ی VODKA با ری تریسینگ حداکثری، DLSS همراه با Ray Reconstruction و سوسوی کمتر. ذخیره‌ها و تنظیمات جدا در پوشه‌ی tequila. ساخته‌شده برای NVIDIA RTX؛ روی Radeon و Intel Arc هنوز آزمایشی است.",
         ["Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º."] =
             "سال نوی ۲۰۲۷: شمارش معکوس تا نیمه‌شب و تشکر از همه، هر بار که لانچر در ۳۱ دسامبر باز می‌شود، و تبریک ۲۰۲۷ تا ساعت ۱۸ روز ۱ ژانویه.",
+        ["Mais seis mods com um clique: comprar e mobiliar casas (Vice Living), roupas e cabelos novos nas lojas (ExtendedShops), velocímetro com GPS (DriveHUD), policiais no minimapa, resgate de ambulância e Sair do jogo no menu de pausa. Os recém-chegados levam o selo NOVO."] =
+            "شش مود دیگر با یک کلیک: خرید و مبله کردن خانه (Vice Living)، لباس و موی تازه در فروشگاه‌ها (ExtendedShops)، سرعت‌سنج با GPS (DriveHUD)، پلیس روی نقشه‌ی کوچک، نجات با آمبولانس و خروج از بازی در منوی توقف. تازه‌واردها نشان «جدید» دارند.",
+        ["O Local Achievements virou Local-Interactive, com mapa e lista dos 100%, e o launcher acompanhou a mudança de nome para ele continuar instalando e atualizando."] =
+            "Local Achievements حالا Local-Interactive است، با نقشه و فهرست ۱۰۰٪، و لانچر با نام تازه هماهنگ شد تا نصب و به‌روزرسانی آن ادامه یابد.",
+        ["Melhor para o seu PC: a BIBLIOTECA mostra em cima do banner o port que menos cai nas placas da marca da sua. Um clique abre ele."] =
+            "بهترین برای رایانه‌ی شما: کتابخانه بالای بنر، پورتی را نشان می‌دهد که روی کارت‌های هم‌برند کارت شما کمتر بسته می‌شود. با یک کلیک باز می‌شود.",
+        ["Teclado sem o bloco numérico: em TECLAS E MOUSE, nas abas de moto e de aeronave, um clique põe inclinar e pilotar em I J K L. Essas teclas agora também se trocam uma a uma."] =
+            "صفحه‌کلید بدون بخش عددی: در بخش کلیدها و ماوس، در زبانه‌های موتور و هواپیما، یک کلیک خم شدن و خلبانی را روی I J K L می‌گذارد. این کلیدها را حالا تک‌تک هم می‌شود عوض کرد.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>

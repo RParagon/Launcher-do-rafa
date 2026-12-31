@@ -40,6 +40,7 @@ public partial class MainWindow
     private void OpenModDetail(ExtraMods.Mod mod, string port, ExtraMods.Folders? folders, Dictionary<string, ExtraMods.ModRecord> have)
     {
         _modDetail = (mod, port);
+        SawMod(mod.Id);
         ModDetailOverlay.Child = ModDetail(mod, port, folders, have);
         ModDetailOverlay.IsVisible = true;
         if (_portWatchMods is null && !PreviewMode) _ = LoadPortWatchModsAsync(mod, port, folders, have);
