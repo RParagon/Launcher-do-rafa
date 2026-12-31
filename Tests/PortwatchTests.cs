@@ -815,6 +815,29 @@ static class PortwatchTests
         check(ErrorReports.ForPort(Larp.VodkaContKey, "AMD Radeon RX 7800 XT 32.0.1", "larp: unhandled exception 0xc0000005", null) is { Code: "vodkacont_radeon", PortTarget: Larp.SherexKey }
               && ErrorReports.ForPort(Larp.VodkaContKey, "NVIDIA GeForce RTX 4070 32.0.1", "larp: unhandled exception 0xc0000005", null) is null, "Vodka Continued: a crash on a Radeon points to Sherex");
 
+        // Tequila (recompdev/tequila): fork do VODKA, tequila.exe na raiz, a versão clássica, sem as linhas que ele não lê
+        var tq = Larp.Of(Larp.TequilaKey);
+        check(Larp.Is(Larp.TequilaKey) && tq == Larp.TequilaPort && tq.Vodka && tq.Tequila && tq.Nvidia && !tq.Continued && !tq.VodkaRdna && tq.ExeFile == "tequila.exe"
+              && Path.GetFileName(tq.DefaultHome) == "tequila" && TrueKeys.UsesVodkaEngine(Larp.TequilaKey), "Tequila: its own port on the VODKA engine, tequila.exe, %LOCALAPPDATA%\\tequila");
+        check(tq.Options == Larp.TequilaOptions && Larp.NotInTequila.All(x => Larp.VodkaOptions.Any(o => o.Var == x) && tq.Options.All(o => o.Var != x))
+              && tq.Options.Any(o => o.Var == "LP_NR") && tq.Options.Any(o => o.Var == "LP_FRAMEGEN"), "Tequila: VODKA's options without the lines it does not read");
+        var tqexe = Path.Combine(game, "tequila", "tequila.exe");
+        Put(game, "tequila/tequila.exe", "x");
+        Put(game, "tequila/native/tequila-native.exe", "x");
+        check(tq.Exe(game, null) == tqexe && Larp.VodkaPort.Exe(game, null) != tqexe, "Tequila: finds its own program, and VODKA does not take it");
+        var tqp = tq.PlayInfo(tqexe, game, new Dictionary<string, string> { ["LP_YELLOW"] = "50", ["LP_KBM"] = "own" });
+        check(tqp.ArgumentList[0] == "run" && tqp.ArgumentList.Contains("--execute") && tqp.Environment["LARP_DATA_DIR"] == tq.DataDir && tqp.Environment["LARP_MNK"] == "1"
+              && tqp.Environment["LARP_ENGINE"] == "classic" && !tqp.Environment.ContainsKey("LARP_COLOR_FILTER"), "Tequila: opens the classic version, with its own data folder and without the variables it does not read");
+        check(!vcp.Environment.ContainsKey("LARP_ENGINE"), "Vodka Continued: LARP_ENGINE is only Tequila's");
+        var tqset = new Settings();
+        tqset.SetInstalled(game, new InstallRecord(), Larp.TequilaKey);
+        check(!ReferenceEquals(tq.Store(tqset), Larp.VodkaPort.Store(tqset)) && !ReferenceEquals(tq.Store(tqset), vc.Store(tqset)) && tqset.InstalledFor(game, Larp.TequilaKey) is not null
+              && tqset.InstalledFor(game, Larp.VodkaKey) is null && tqset.InstalledFor(game, Larp.VodkaContKey) is null, "Tequila: its choices and installs are its own");
+        var tqsrc = PortSource.Tequila(new Config());
+        check(tqsrc.MirrorOnly && tqsrc.SubDir == "tequila" && tqsrc.ExeName == "tequila.exe" && tqsrc.MirrorPrefix == "tequila-", "Tequila: installs from its own backups");
+        check(ErrorReports.ForPort(Larp.TequilaKey, "AMD Radeon RX 7800 XT 32.0.1", "larp: unhandled exception 0xc0000005", null) is { Code: "tequila_radeon", PortTarget: Larp.SherexKey }
+              && ErrorReports.ForPort(Larp.TequilaKey, "NVIDIA GeForce RTX 4070 32.0.1", "larp: unhandled exception 0xc0000005", null) is null, "Tequila: a crash on a Radeon points to Sherex");
+
         // VODKA RDNA (VGLALALA/vodka-rdna): o VODKA para Radeon, vodka.exe, sem nada da NVIDIA, ray tracing em hardware
         var rd = Larp.Of(Larp.VodkaRdnaKey);
         check(Larp.Is(Larp.VodkaRdnaKey) && rd == Larp.VodkaRdnaPort && rd.Vodka && rd.VodkaRdna && !rd.Nvidia && !rd.Whiskey && rd.ExeFile == "vodka.exe"

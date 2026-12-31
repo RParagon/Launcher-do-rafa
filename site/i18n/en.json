@@ -432,6 +432,7 @@
  "FPS, tempo de cada quadro e memória de vídeo num canto da tela, e testes de desempenho.": "FPS, frame time and video memory in a corner of the screen, plus performance tests.",
  "Desempenho": "Performance",
  "A continuação do VODKA, mantida pelo ClemEsBot1 depois que o autor original parou: menos memória, menos travadas e correções de imagem, com DLSS e geração de quadros. Nas Radeon ainda é experimental.": "The continuation of VODKA, maintained by ClemEsBot1 after the original author stopped: less memory, fewer freezes and picture fixes, with DLSS and frame generation. Still experimental on Radeon.",
+ "Outro port feito sobre o VODKA, do recompdev: ray tracing no máximo, DLSS com Ray Reconstruction e geração de quadros, com menos cintilação. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste.": "Another port built on VODKA, by recompdev: maximum ray tracing, DLSS with Ray Reconstruction and frame generation, with less flicker. Made for NVIDIA RTX; still in testing on Radeon and Intel Arc.",
  "O VODKA feito para jogar em 4K nativo com ray tracing nas NVIDIA RTX: shaders próprios e o motor do VODKA v0.7.0, com DLSS e geração de quadros.": "VODKA made for native 4K with ray tracing on NVIDIA RTX cards: its own shaders on the VODKA v0.7.0 engine, with DLSS and frame generation.",
  "O VODKA feito para rodar em placa AMD Radeon, com FSR e ray tracing em hardware. Ainda no começo: testado numa RX 7900 XTX.": "VODKA made to run on AMD Radeon cards, with FSR and hardware ray tracing. Still early: tested on an RX 7900 XTX.",
  "4K": "4K",

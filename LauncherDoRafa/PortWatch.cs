@@ -80,6 +80,7 @@ public static class PortWatch
         "kelvaroq" => Larp.KelvaroqKey,
         "radeoncity" or "radeon-city" => Larp.RadeonCityKey,
         "vodka-continued" => Larp.VodkaContKey,
+        "recompdev-tequila" => Larp.TequilaKey, // o id "tequila" de lá é outro port, o Merlin (neon-agi)
         "vodka-rdna" => Larp.VodkaRdnaKey,
         "clancy-larp" => Larp.ClancyKey,
         "port-gellhorn" => Larp.GellhornKey,

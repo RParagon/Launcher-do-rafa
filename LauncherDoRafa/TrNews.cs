@@ -347,6 +347,10 @@ public static partial class Tr
             ("New port: Vodka Continued, the continuation of VODKA (the original author stopped at v0.9.2), maintained by ClemEsBot1. Same engine and same options, using less memory, with its own saves and settings in the vodka-continued folder. Made for NVIDIA RTX; still in testing on Radeon. Careful: vodkacontinued.com is a fake site with malware.",
              "Port nuevo: Vodka Continued, la continuación de VODKA (el autor original paró en la v0.9.2), mantenida por ClemEsBot1. El mismo motor y las mismas opciones, con menos consumo de memoria y con partidas y ajustes propios en la carpeta vodka-continued. Hecho para NVIDIA RTX; en las Radeon sigue en pruebas. Cuidado: vodkacontinued.com es un sitio falso con virus.",
              "Новый порт: Vodka Continued, продолжение VODKA (автор оригинала остановился на v0.9.2), его ведёт ClemEsBot1. Тот же движок и те же настройки, меньше расход памяти, отдельные сохранения и настройки в папке vodka-continued. Сделан для NVIDIA RTX; на Radeon пока тестируется. Осторожно: vodkacontinued.com — поддельный сайт с вирусом."),
+        ["Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste."] =
+            ("New port: Tequila, by recompdev, another port built on VODKA, with maximum ray tracing, DLSS with Ray Reconstruction and less flicker. Its own saves and settings in the tequila folder. Made for NVIDIA RTX; still in testing on Radeon and Intel Arc.",
+             "Port nuevo: Tequila, de recompdev, otro port hecho sobre VODKA, con ray tracing al máximo, DLSS con Ray Reconstruction y menos parpadeo. Partidas y ajustes propios en la carpeta tequila. Hecho para NVIDIA RTX; en las Radeon e Intel Arc sigue en pruebas.",
+             "Новый порт: Tequila от recompdev, ещё один порт на основе VODKA: максимальный ray tracing, DLSS с Ray Reconstruction и меньше мерцания. Отдельные сохранения и настройки в папке tequila. Сделан для NVIDIA RTX; на Radeon и Intel Arc пока тестируется."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -465,6 +469,8 @@ public static partial class Tr
         ["Última partida: se você jogou mais de 10 minutos e o jogo não gravou nenhum save, o launcher avisa \"nada foi salvo\"."] = "آخرین نوبت بازی: اگر بیش از ۱۰ دقیقه بازی کرده باشید و بازی هیچ ذخیره‌ای ننوشته باشد، لانچر می‌گوید «چیزی ذخیره نشد».",
         ["Port novo: Vodka Continued, a continuação do VODKA (o autor original parou na v0.9.2), mantida pelo ClemEsBot1. Mesmo motor e mesmas opções, gastando menos memória, com saves e configurações separados na pasta vodka-continued. Feito para NVIDIA RTX; nas Radeon ainda é teste. Cuidado: vodkacontinued.com é um site falso com vírus."] =
             "پورت جدید: Vodka Continued، ادامه‌ی VODKA (سازنده‌ی اصلی در v0.9.2 متوقف شد) که ClemEsBot1 آن را نگهداری می‌کند. همان موتور و همان گزینه‌ها با مصرف حافظه‌ی کمتر، و ذخیره‌ها و تنظیمات جدا در پوشه‌ی vodka-continued. ساخته‌شده برای NVIDIA RTX؛ روی Radeon هنوز آزمایشی است. مراقب باشید: vodkacontinued.com یک سایت جعلی و آلوده است.",
+        ["Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste."] =
+            "پورت جدید: Tequila از recompdev، پورت دیگری بر پایه‌ی VODKA با ری تریسینگ حداکثری، DLSS همراه با Ray Reconstruction و سوسوی کمتر. ذخیره‌ها و تنظیمات جدا در پوشه‌ی tequila. ساخته‌شده برای NVIDIA RTX؛ روی Radeon و Intel Arc هنوز آزمایشی است.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>

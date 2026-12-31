@@ -255,6 +255,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles vodka-continued-1.1.5 vira vodkacont-v1.1.5). Não começa com "vodka-", que é o do VODKA.</summary>
     public string VodkaContMirrorTagPrefix { get; set; } = "vodkacont-";
 
+    // ---- Tequila (recompdev/tequila, fork do VODKA para NVIDIA RTX): o backup-tequila.yml guarda aqui o pacote com os runtimes
+    public string TequilaOwner { get; set; } = "recompdev";
+    public string TequilaRepo { get; set; } = "tequila";
+    public string TequilaAssetName { get; set; } = "tequila-windows.zip";
+    /// <summary>Prefixo dos backups do Tequila (a tag deles v1.1.0 vira tequila-v1.1.0).</summary>
+    public string TequilaMirrorTagPrefix { get; set; } = "tequila-";
+
     // ---- VODKA RDNA (VGLALALA/vodka-rdna, o VODKA para Radeon): o backup-vodkardna.yml guarda aqui o pacote com os shaders e os runtimes
     public string VodkaRdnaOwner { get; set; } = "VGLALALA";
     public string VodkaRdnaRepo { get; set; } = "vodka-rdna";

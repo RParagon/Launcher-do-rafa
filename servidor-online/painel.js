@@ -29,6 +29,7 @@ const PORTS = [
   { key: "gellhorn", name: "Port Gellhorn", color: "var(--p-gellhorn)" },
   { key: "sherex", name: "Sherex AMD", color: "var(--p-sherex)" },
   { key: "vodkacont", name: "Vodka Continued", color: "var(--p-vodkacont)" },
+  { key: "tequila", name: "Tequila", color: "var(--p-tequila)" },
   { key: "whiskey", name: "Whiskey", color: "var(--p-whiskey)" },
   { key: "vodkardna", name: "VODKA RDNA", color: "var(--p-vodkardna)" },
   { key: "kovak", name: "Project Kovak", color: "var(--p-kovak)" },

@@ -10,6 +10,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - Port novo: Vodka Continued, a continuação do VODKA (o autor original parou na v0.9.2), mantida pelo ClemEsBot1. Mesmo motor e mesmas opções, gastando menos memória, com saves e configurações separados na pasta vodka-continued. Feito para NVIDIA RTX; nas Radeon ainda é teste. Cuidado: vodkacontinued.com é um site falso com vírus.
+- Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste.
 
 ## v4.5.32 · 24/12/2026
 

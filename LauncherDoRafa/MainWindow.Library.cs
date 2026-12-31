@@ -323,7 +323,7 @@ public partial class MainWindow
         Turing.Key, Belobug.Key, Larp.Key, Larp.AmdKey, Bogdy.Key, Larp.IceKey, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.VodkaKey,
         Larp.DilihKey, Larp.Sixmoon3Key, Larp.ClancyKey, Larp.Coop4Key, LarpXmem.Key, Larp.GellhornKey, Larp.SherexKey, Revive.Key,
         Larp.VodkaRdnaKey, Larp.WhiskeyKey, Larp.KovakKey, Larp.YotikzKey, Larp.PalmlineKey, Larp.LarpMbKey, Larp.KelvaroqKey, Larp.RadeonCityKey,
-        PengVin.Key, Larp.VodkaContKey,
+        PengVin.Key, Larp.VodkaContKey, Larp.TequilaKey,
     ];
 
     private static int AddedIndex(string port) => Array.IndexOf(PortAddedOrder, port) is >= 0 and var i ? i : int.MaxValue;
@@ -344,7 +344,7 @@ public partial class MainWindow
         if (mine is null) return null;
         // o VODKA, o Kovak e o sixmoon 3 nas Radeon têm pouco teste: as partidas deles vêm quase todas das NVIDIA, então não são destaque para AMD
         return AllPorts.Where(p => VendorOf(p) == mine || VendorOf(p) == "both")
-            .Where(p => !(mine == "amd" && p is Larp.VodkaKey or Larp.VodkaContKey or Larp.KovakKey or Larp.Sixmoon3Key))
+            .Where(p => !(mine == "amd" && p is Larp.VodkaKey or Larp.VodkaContKey or Larp.TequilaKey or Larp.KovakKey or Larp.Sixmoon3Key))
             .Select(p => (p, h: _portHealth.TryGetValue(p, out var h) ? h : default))
             .Where(x => x.h.Sessions >= 50)
             .OrderBy(x => x.h.Rate).Select(x => x.p).FirstOrDefault();

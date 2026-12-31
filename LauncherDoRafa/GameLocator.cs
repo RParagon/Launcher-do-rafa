@@ -103,14 +103,14 @@ public static class GameLocator
         JaxeNvidia.Folder, OldWolf.Folder, Belobug.Folder, Revive.Folder, Bogdy.Folder, SandBar.Folder, MiniVi.Folder, Turing.Folder, ReVictory.Folder,
         Leila.Folder, Scarlett.Folder, Mandy.Folder, Donnie.Folder, Donnie.AmdFolder, Darner.Folder, LarpXmem.Folder, PengVin.Folder,
         Whiplash.AmdFolder, Whiplash.NvidiaFolder, Larp.NvidiaPort.Folder, Larp.AmdPort.Folder, Larp.IcePort.Folder,
-        Larp.DilihPort.Folder, Larp.VodkaPort.Folder, Larp.Sixmoon3Port.Folder, Larp.ClancyPort.Folder, Larp.SherexPort.Folder, Larp.WhiskeyPort.Folder, Larp.VodkaContPort.Folder, Larp.VodkaRdnaPort.Folder, Larp.KovakPort.Folder, Larp.YotikzPort.Folder, Larp.PalmlinePort.Folder, Larp.LarpMbPort.Folder, Larp.KelvaroqPort.Folder, Larp.RadeonCityPort.Folder,
+        Larp.DilihPort.Folder, Larp.VodkaPort.Folder, Larp.Sixmoon3Port.Folder, Larp.ClancyPort.Folder, Larp.SherexPort.Folder, Larp.WhiskeyPort.Folder, Larp.VodkaContPort.Folder, Larp.TequilaPort.Folder, Larp.VodkaRdnaPort.Folder, Larp.KovakPort.Folder, Larp.YotikzPort.Folder, Larp.PalmlinePort.Folder, Larp.LarpMbPort.Folder, Larp.KelvaroqPort.Folder, Larp.RadeonCityPort.Folder,
         Larp.GellhornPort.Folder, Larp.Coop4Port.Folder, Larp.AlphaPort.Folder, Larp.AlphaAmdPort.Folder,
     ];
 
     /// <summary>Os programas dos ports e do launcher (victory*.exe também conta: victory-amd.exe, victory-xmem.exe...).</summary>
     public static readonly string[] PortExeNames =
     [
-        Installer.ExeName, "larp.exe", "vodka.exe", "whiskey.exe", "vodka-continued.exe", "kovak.exe", "yotikz.exe", "palmline.exe", "kelvaroq-engine.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
+        Installer.ExeName, "larp.exe", "vodka.exe", "whiskey.exe", "vodka-continued.exe", "tequila.exe", "kovak.exe", "yotikz.exe", "palmline.exe", "kelvaroq-engine.exe", "clancy.exe", "larp-coop.exe", "donnie.exe", "donnie-alpha.exe", "darner.exe",
         "jaxe.exe", "sixmoon.exe", "sixmoon-amd.exe", "sixmoon-intel.exe", "leonida.exe", "leila.exe", "MiniXS.exe", "MiniVI.exe", "Foxhound.exe", "whiplash.exe",
         "whiplash-nvidia.exe", Xen.RuntimeExe, Scarlett.RuntimeExe,
     ];
@@ -160,7 +160,7 @@ public static class GameLocator
     /// </summary>
     private static readonly HashSet<string> PortStems = new(
         PortFolderNames.Concat([
-            "larp", "larpamd", "vodka", "vodkardna", "whiskey", "vodkacontinued", "vodkacontinuedwin64", "kovak", "projectkovak", "yotikz", "palmline", "larpmorebetter", "larpmb", "kelvaroq", "radeoncity", "sherex", "sherexamd", "gellhorn", "portgellhorn", "clancy", "clancylarp", "dropitlikeitshot",
+            "larp", "larpamd", "vodka", "vodkardna", "whiskey", "vodkacontinued", "vodkacontinuedwin64", "tequila", "tequilawin64", "kovak", "projectkovak", "yotikz", "palmline", "larpmorebetter", "larpmb", "kelvaroq", "radeoncity", "sherex", "sherexamd", "gellhorn", "portgellhorn", "clancy", "clancylarp", "dropitlikeitshot",
             "larpdilih", "darner", "donnie", "donnieamd", "victory", "victoryamd", "victoryxmem", "xmem", "oldwolf", "whiplash", "minixs",
             "jaxe", "4playerscoop", "coop4", "larpxmem", "pengvin", "xen", "razda4axen", "coolfox", "leila", "turing", "sandbar", "belobug", "revive", "victoryx", "bogdy",
             "victorybogdy", "mandy", "foxhound", "sixmoon", "sixmoon3", "scarlettport", "revictory", "launcherdorafa",
