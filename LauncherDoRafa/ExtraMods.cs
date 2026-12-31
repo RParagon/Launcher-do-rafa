@@ -69,7 +69,8 @@ public static partial class ExtraMods
     /// serve nestes ports (o que mexe no programa de um port só); null = em todos os que a receita alcança.
     /// </summary>
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
-                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null, Func<string, bool>? Only = null)
+                             Recipe Larp, Recipe? Darner, string[] Conflicts, string[]? Requires = null, Recipe? Vodka = null, Func<string, bool>? Only = null,
+                             Func<string, bool>? Gone = null)
     {
         public string Page => Id == Sixm.ModId ? Sixm.Page : $"https://github.com/{Owner}/{Repo}";
         public bool On(string port) => (Only is null || Only(port)) && (!VictoryLike(port) || Darner is not null)
@@ -78,6 +79,8 @@ public static partial class ExtraMods
         public Recipe For(string port) => VictoryLike(port) ? Darner ?? throw new InvalidOperationException(Name)
             : Vodka is not null && TrueKeys.UsesVodkaEngine(port) ? Vodka : Larp;
         public string[] Needs => Requires ?? [];
+        /// <summary>O autor tirou do ar (ou parou de fazer para este port): só aparece para quem já tem, para poder remover.</summary>
+        public bool IsGone(string port) => Gone?.Invoke(port) == true;
     }
 
     private static readonly Step[] ViseSteps =
@@ -156,7 +159,7 @@ public static partial class ExtraMods
     // release do autor.
     private static readonly Recipe X3Gps = InMods(@"^x3GPS-v.+\.zip$", "x3GPS.dll", "No jogo: Home abre o menu do GPS.");
     private static readonly Recipe ViPresence = InMods(@"^VI-Presence\.dll$", "VI-Presence.dll", "Sem tecla: com o Discord aberto, aparece no seu perfil.");
-    private static readonly Recipe BetterSettings = InMods(@"^BetterSettings\.dll$", "BetterSettings.dll",
+    private static readonly Recipe BetterSettings = VisePlugin(@"^BetterSettings\.asi$", "BetterSettings.asi",
         "No celular do jogo: o app BSVI, ou Ajustes > Third-party plugins.");
     private static readonly Recipe NoFilter = new(@"^nofilter\.luau$", [new("nofilter.luau", Place.Bin, "scripts")], [(Place.Bin, "scripts/nofilter.luau")],
         "No jogo: U compara a imagem com e sem os filtros.");
@@ -251,8 +254,8 @@ public static partial class ExtraMods
     // sem um ViceHook na "mods" (aqui ele vem no VISE), o autor manda pôr a parte da "mods" dele na plugins. O que a pessoa
     // compra (homes.ini e os outros) o mod cria nessa pasta: não está no zip, então fica ao atualizar e ao remover
     private static readonly Recipe ViceLiving = new(@"^ViceLiving\.zip$",
-        [new("*/mods/ViceLiving.asi", Place.Bin, "plugins"), new("*/mods/ViceLiving/", Place.Bin, "plugins/ViceLiving"),
-         new("*/plugins/", Place.Bin, "plugins"), new("*/scripts/", Place.Bin, "scripts")],
+        [new("mods/ViceLiving.asi", Place.Bin, "plugins"), new("mods/ViceLiving/", Place.Bin, "plugins/ViceLiving"),
+         new("plugins/", Place.Bin, "plugins"), new("scripts/", Place.Bin, "scripts")],
         [(Place.Bin, "plugins/ViceLiving.asi"), (Place.Bin, "plugins/ViceLivingLink.asi"), (Place.Bin, "scripts/vice_living_phone.luau")],
         "No celular do jogo: os apps ficam na última página (aperte para baixo depois da última linha). Comece pelo Real Estate.");
 
@@ -273,17 +276,15 @@ public static partial class ExtraMods
                 [(Place.Mods, "ViceHook.dll"), (Place.Mods, "Kerosene.asi")],
                 "No jogo: F6 (controle: RB + seta esquerda)."),
             ["vise"]),
-        new("protagonist-swap", "Protagonist Swap", "Sweet Victory", "Sweet-Victory", "protagonist-swap-mod", "alpha-",
+        // a 3.x é um arquivo só, para o VODKA e os do larp; o autor parou de fazer o do Darner (a receita dele fica só para
+        // quem ainda tem o antigo poder conferir e remover)
+        new("protagonist-swap", "Protagonist Swap", "Sweet Victory", "Sweet-Victory", "protagonist-swap-mod", "v",
             "Jogue a história com outro personagem no lugar da Lucia ou do Jason, com o rosto, o corpo e as roupas dele.",
-            "O save fica com as roupas do personagem escolhido. Antes de remover: no menu dele, ponha Mod em OFF, salve, carregue esse save, jogue um pouco com a Lucia e com o Jason e salve de novo.",
-            new(@"^ProtagonistSwapMod-.+\.zip$", [new("for-CNF/winmm.dll", Place.Bin)], [(Place.Bin, "winmm.dll")],
-                "No jogo: F5 (controle: RB + seta direita)."),
+            "O download tem uns 800 MB, por causa da voz da Vicki. O save fica com as roupas do personagem escolhido. Antes de remover: no menu dele, volte a Lucia e o Jason para eles mesmos, salve, carregue esse save e salve de novo.",
+            InMods(@"^protagonist-swap\.dll$", "protagonist-swap.dll", "No jogo: Page Up (controle: RB + seta direita)."),
             new(@"^ProtagonistSwapMod-.+\.zip$", [new("for-Darner/protagonist-swap.dll", Place.Mods)], [(Place.Mods, "protagonist-swap.dll")],
                 "No jogo: F5 (controle: RB + seta direita)."),
-            [],
-            // desde a alpha-2.2 o autor manda um para o VODKA: na pasta mods ao lado do vodka.exe, não como winmm.dll
-            Vodka: new(@"^ProtagonistSwapMod-.+\.zip$", [new("for-VODKA/protagonist-swap.dll", Place.Mods)], [(Place.Mods, "protagonist-swap.dll")],
-                "No jogo: F5 (controle: RB + seta direita).")),
+            [], Gone: VictoryLike),
         new("vise", "VISE", "Letilav", "letilav0", "VISE", "v",
             "Mod menu e carregador de scripts: carros, objetos, roupas, trocar de personagem, armas diferentes, teleportes e câmera livre.", "",
             Vise, Vise, ["kerosene"]),
@@ -323,14 +324,15 @@ public static partial class ExtraMods
             "Mostra o FPS, o tempo de cada quadro e a memória de vídeo num canto da tela, e grava testes de desempenho.", "", ViceMon, ViceMon, []),
         new("larpfpv", "LarpFPV", "Printathan", "Printathan", "LarpFPV", "v",
             "Pilote um drone FPV pela cidade, com a física e a tela do Betaflight. Dá para usar um rádio de drone de verdade.", "",
-            new(@"^LarpFPV-.+\.zip$", [new("Larp/mods/LarpFPV.dll", Place.Mods), new("Larp/mods/LarpFPV/", Place.Mods, "LarpFPV")],
+            new(@"^LarpFPV-(?!source)(?!.*linux).+\.zip$", [new("Larp/mods/LarpFPV.dll", Place.Mods), new("Larp/mods/LarpFPV/", Place.Mods, "LarpFPV")],
                 [(Place.Mods, "LarpFPV.dll"), (Place.Mods, "LarpFPV/libfpv.dll")], "No jogo: F2 decola e volta ao personagem; F4 abre os ajustes do drone."),
             null, ["leonida-fpv"]),
         new("fp-drivecam", "FP DriveCam", "reqlay", "reqlay", "fp-drivecam", "v",
             "Uma câmera de primeira pessoa nova dentro do carro, a DriveCam.", "", DriveCam, DriveCam, []),
-        new("spotify-radio", "Spotify Radio", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
+        new("spotify-radio", "ViceWave (Spotify Radio)", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
             "A música do seu PC toca no rádio do carro, com a capa e o nome da faixa na tela.", "",
-            InMods(@"^SpotifyRadio-.+\.zip$", "*/SpotifyRadio.asi", "No Kerosene: Addons > Spotify Radio > Enabled. Com o rádio do carro desligado, toca a sua música."),
+            new(@"^ViceWave-.+-Kerosene-Workshop\.zip$", [new("SpotifyRadio.asi", Place.Mods), new("Kerosene/addons/", Place.Mods, "Kerosene/addons")], [(Place.Mods, "SpotifyRadio.asi")],
+                "No Kerosene: Addons > ViceWave > Enabled. Depois escolha a Vice Spotify na roda de rádios do carro."),
             null, ["vi-radio"], ["kerosene"]),
         new("flying-cars", "Flying Cars", "iMex6K", "iMex6K", "FlyingCarsGTAVI", "v",
             "Carros que voam como no truque do San Andreas.", "", FlyingCars, FlyingCars, [], ["vise"]),
@@ -340,7 +342,7 @@ public static partial class ExtraMods
         new("quicksilver", "QuicksilverVI", "ApolloVulpez", "ApolloVulpez", "QuicksilverVI", "v",
             "A supervelocidade do Quicksilver para o Jason e a Lucia: o mundo fica 20 vezes mais lento, e você não.", "", Quicksilver, Quicksilver, [], ["vise"]),
         new("prone-firing", "Prone Firing", "Zyder99", "Zyder99", "worldsmith-prone-firing", "vise-",
-            "Deitar no chão e atirar deitado.", "", Prone, Prone, [], ["vise"]),
+            "Deitar no chão e atirar deitado.", "", Prone, Prone, [], ["vise"], Gone: _ => true),
         new("open-all-interiors", "Open All Interiors", "AvixWinner", "AvixWinner", "open-all-interiors", "v",
             "Abre as portas quando você chega perto, libera 733 interiores da história e deixa usar armas dentro deles.",
             "Use um save separado: ele muda o que a história permite.", OpenInteriors, OpenInteriors, [], ["vise"]),
@@ -367,7 +369,7 @@ public static partial class ExtraMods
         new("bsvi", "BetterSettings VI", "Nagatito", "Nagatito", "bsvi", "v",
             "Papel de parede e toque próprios no celular do jogo, com as suas imagens e músicas.",
             "Ele tem um atualizador próprio dentro do app: se você atualizar por lá, a versão sai da que o launcher conferiu.",
-            BetterSettings, null, []),
+            BetterSettings, null, [], ["vise"]), // a 0.5 virou plugin do VISE; ele mesmo traz as imagens e músicas da mods/BSVI
         new("nofilter", "NoFilter", "keiranross", "keiranross", "nofilter", "v",
             "Tira a vinheta escura e o tom amarelo-esverdeado da imagem do jogo.", "", NoFilter, NoFilter, [], ["vise"]),
         new("sorry-officer", "Sorry Officer", "keiranross", "keiranross", "SorryOfficer", "v",
@@ -414,7 +416,7 @@ public static partial class ExtraMods
             "As corridas pagam em dinheiro do jogo, que fica no save.", Taxi, Taxi, [], ["vise"]),
         new("street-scene", "VISE Street Scene", "null-pointer-it", "null-pointer-it", "vise-street-scene", "v",
             "Rachas de rua: desafie outros carros na buzina, aposte, suba de reputação e enfrente o chefe.",
-            "As apostas mexem no dinheiro do jogo, e um racha pode deixar você procurado.", StreetScene, StreetScene, [], ["vise"]),
+            "As apostas mexem no dinheiro do jogo, e um racha pode deixar você procurado.", StreetScene, StreetScene, [], ["vise"], Gone: _ => true),
         new("quicksave", "Rotating Quicksave", "JiggsNephron", "JiggsNephron", "rotating-quicksave", "v",
             "F6 salva na hora, num rodízio de espaços de save, e dá para ligar um salvamento automático a cada 5 minutos.",
             "Ele grava nos espaços de save da história. Os saves que você já tinha ficam protegidos enquanto protect_existing_saves estiver ligado no quicksave_ring.ini.",

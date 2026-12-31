@@ -397,11 +397,16 @@ static class WindowsE2E
         var warnings = new List<string>();
         void Warn(string text) { warnings.Add(text); Console.WriteLine("  AVISO  " + text); }
         var port = Larp.VodkaKey;
-        foreach (var mod in ExtraMods.All.Where(m => m.Id != Sixm.ModId))
+        foreach (var mod in ExtraMods.All.Where(m => m.Id != Sixm.ModId && !m.IsGone(port)))
             try
             {
                 if (await ExtraMods.LatestAsync(mod, port, ct) is { } latest) Console.WriteLine($"  {mod.Id}: {latest.Tag} · {latest.Asset.Name}");
-                else Warn($"{mod.Id}: a release mais nova não tem o arquivo que a receita procura ({mod.For(port).Asset})");
+                else
+                {
+                    var rel = await GitHub.LatestFromPagesAsync(mod.Owner, mod.Repo, mod.TagPrefix, ct);
+                    Warn($"{mod.Id}: a release mais nova não tem o arquivo que a receita procura ({mod.For(port).Asset})"
+                         + (rel is null ? $"; sem release \"{mod.TagPrefix}*\" em {mod.Owner}/{mod.Repo}" : $"; {rel.Value.Tag} tem: {string.Join(", ", rel.Value.Assets.Select(a => a.Name))}"));
+                }
             }
             catch (Exception e) when (!ct.IsCancellationRequested) { Warn($"{mod.Id}: {e.Message}"); }
 
@@ -411,7 +416,7 @@ static class WindowsE2E
         var f = ExtraMods.FoldersOf(port, game) ?? throw new Exception("FoldersOf não achou o VODKA em " + game);
         await Retry("instalar o VISE", () => ExtraMods.DownloadAndInstallAsync(ExtraMods.All.Single(m => m.Id == "vise"), port, f, null, ct), ct);
         var before = Snapshot(home);
-        foreach (var id in ExtraMods.NewBatch.Append("local-achievements"))
+        foreach (var id in ExtraMods.NewBatch.Concat(["local-achievements", "larpfpv", "bsvi"]))
         {
             var mod = ExtraMods.All.Single(m => m.Id == id);
             try
@@ -428,9 +433,25 @@ static class WindowsE2E
                 var was = before.Where(b => b.Key != ExtraMods.RecordFile).ToDictionary(b => b.Key, b => b.Value, StringComparer.OrdinalIgnoreCase);
                 if (!SameFiles(was, after)) Warn($"{id}: ao remover, a pasta não voltou como estava {Diff(was, after)}");
             }
-            catch (Exception e) when (!ct.IsCancellationRequested) { Warn($"{id}: {e.Message}"); }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                Warn($"{id}: {e.Message}");
+                if (e is InvalidDataException) await ShowPackage(mod, port, game, ct);
+            }
         }
         Console.WriteLine(warnings.Count == 0 ? "  todos os pacotes batem com as receitas" : $"  {warnings.Count} aviso(s) nos pacotes");
+    }
+
+    /// <summary>O que há no zip que não bateu: as pastas de cima e os primeiros arquivos, para acertar a receita lendo o log.</summary>
+    private static async Task ShowPackage(ExtraMods.Mod mod, string port, string dir, CancellationToken ct)
+    {
+        if (await ExtraMods.LatestAsync(mod, port, ct) is not { } latest || !latest.Asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return;
+        var file = Path.Combine(dir, "ver.zip");
+        await GitHub.DownloadAsync(latest.Asset, file, null, ct);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(file))
+            foreach (var group in zip.Entries.GroupBy(x => string.Join('/', x.FullName.Replace('\\', '/').Split('/')[..^1].Take(4))).Take(60))
+                Console.WriteLine($"      {group.Key}/ ({group.Count()}): {string.Join(", ", group.Take(6).Select(x => x.Name))}");
+        File.Delete(file);
     }
 
     // ------------------------------------------------------------------ 4. trazer o save entre ports

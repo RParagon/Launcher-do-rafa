@@ -371,6 +371,10 @@ public static partial class Tr
             ("Keyboard without a numpad: in KEYS AND MOUSE, on the bike and aircraft tabs, one click puts leaning and flying on I J K L. Those keys can now also be changed one by one.",
              "Teclado sin bloque numérico: en TECLAS Y RATÓN, en las pestañas de moto y aeronave, un clic pone inclinar y pilotar en I J K L. Esas teclas ahora también se cambian una a una.",
              "Клавиатура без цифрового блока: в разделе КЛАВИШИ И МЫШЬ, на вкладках мотоцикла и авиации, один клик переносит наклон и пилотирование на I J K L. Теперь эти клавиши можно менять и по одной."),
+        ["Voltaram a instalar e atualizar quatro mods que mudaram de formato: Protagonist Swap 3 (o menu agora é no Page Up), BetterSettings VI (agora usa o VISE), Spotify Radio (virou ViceWave) e LarpFPV."] =
+            ("Four mods that changed format install and update again: Protagonist Swap 3 (its menu is now on Page Up), BetterSettings VI (now uses VISE), Spotify Radio (now ViceWave) and LarpFPV.",
+             "Vuelven a instalarse y actualizarse cuatro mods que cambiaron de formato: Protagonist Swap 3 (su menú ahora es Page Up), BetterSettings VI (ahora usa VISE), Spotify Radio (ahora ViceWave) y LarpFPV.",
+             "Снова устанавливаются и обновляются четыре мода, сменившие формат: Protagonist Swap 3 (меню теперь на Page Up), BetterSettings VI (теперь использует VISE), Spotify Radio (теперь ViceWave) и LarpFPV."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -501,6 +505,8 @@ public static partial class Tr
             "بهترین برای رایانه‌ی شما: کتابخانه بالای بنر، پورتی را نشان می‌دهد که روی کارت‌های هم‌برند کارت شما کمتر بسته می‌شود. با یک کلیک باز می‌شود.",
         ["Teclado sem o bloco numérico: em TECLAS E MOUSE, nas abas de moto e de aeronave, um clique põe inclinar e pilotar em I J K L. Essas teclas agora também se trocam uma a uma."] =
             "صفحه‌کلید بدون بخش عددی: در بخش کلیدها و ماوس، در زبانه‌های موتور و هواپیما، یک کلیک خم شدن و خلبانی را روی I J K L می‌گذارد. این کلیدها را حالا تک‌تک هم می‌شود عوض کرد.",
+        ["Voltaram a instalar e atualizar quatro mods que mudaram de formato: Protagonist Swap 3 (o menu agora é no Page Up), BetterSettings VI (agora usa o VISE), Spotify Radio (virou ViceWave) e LarpFPV."] =
+            "چهار مودی که قالبشان عوض شده بود دوباره نصب و به‌روز می‌شوند: Protagonist Swap 3 (منوی آن حالا Page Up است)، BetterSettings VI (حالا از VISE استفاده می‌کند)، Spotify Radio (حالا ViceWave) و LarpFPV.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>

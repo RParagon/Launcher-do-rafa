@@ -55,11 +55,10 @@ static class HvtModTests
         check(!File.Exists(S("hitman_contracts.luau")) && !File.Exists(S("lib/hitman_view.luau")) && File.Exists(S("lib/phone_app.luau")) && File.Exists(S("lib/npc_director.luau")),
               "HVT Contracts: removing takes only its files, VISE's libraries stay");
 
-        // ---- Protagonist Swap: o do VODKA na mods (alpha-2.2), o winmm.dll nos outros do larp, o do Darner no VIctory
+        // ---- Protagonist Swap: um arquivo só na mods (3.x); no Darner o autor parou, e só quem já tem o vê
         var ps = ExtraMods.All.Single(m => m.Id == "protagonist-swap");
-        check(ps.For(Larp.VodkaKey).Steps.Single().From == "for-VODKA/protagonist-swap.dll" && ps.For(Larp.SherexKey).Steps.Single().To == ExtraMods.Place.Mods
-              && ps.For(Larp.Key).Steps.Single().From == "for-CNF/winmm.dll" && ps.For(Darner.Key).Steps.Single().From == "for-Darner/protagonist-swap.dll",
-              "Protagonist Swap: VODKA engine gets its own file in mods; larp keeps winmm.dll; Darner its DLL");
+        check(new[] { Larp.VodkaKey, Larp.SherexKey, Larp.Key }.All(p => ps.For(p).Steps.Single() is { From: "protagonist-swap.dll", To: ExtraMods.Place.Mods } && !ps.IsGone(p))
+              && ps.On(Darner.Key) && ps.IsGone(Darner.Key), "Protagonist Swap: one file in mods; on Darner only who already has it sees it");
 
         // ---- Menyoo DX12 4.3.1 (report #199): o zip traz só o menyooConfig.example.ini, não o menyooConfig.ini
         var menyoo = ExtraMods.All.Single(m => m.Id == "menyoo");

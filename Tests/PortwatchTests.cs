@@ -183,9 +183,10 @@ static class PortwatchTests
             ("VISE-x/plugins/vise-mnk.asi", "1"), ("VISE-x/plugins/hello.asi", "1"), ("VISE-x/scripts/lib/a.luau", "1"), ("VISE-x/profiles/p.json", "1"), ("VISE-x/Install-VISE.cmd", "x"));
         Throws(() => ExtraMods.Install(vise, Larp.Key, f, vz, "v1"), check, "VISE and Kerosene cannot be installed together");
 
-        // o zip do Protagonist Swap vem com barras do Windows
-        ExtraMods.Install(swap, Larp.Key, f, Zip(Path.Combine(game, "s.zip"), ("for-CNF\\winmm.dll", "swap"), ("for-Darner\\protagonist-swap.dll", "d"), ("source\\x.rs", "x")), "alpha-2.0");
-        check(File.ReadAllText(At("bin/winmm.dll")) == "swap" && !File.Exists(At("bin/x.rs")), "Protagonist Swap is one file");
+        // o Protagonist Swap 3 é um arquivo só, sem zip
+        var swapDll = Path.Combine(game, "protagonist-swap.dll"); File.WriteAllText(swapDll, "swap");
+        ExtraMods.Install(swap, Larp.Key, f, swapDll, "v3.1.1");
+        check(File.ReadAllText(At("mods/protagonist-swap.dll")) == "swap", "Protagonist Swap is one file");
         ExtraMods.Remove(swap, f);
         ExtraMods.Remove(kerosene, f);
         check(Tree().SequenceEqual(before.Append("mods/Kerosene/settings.txt").Order()), "Removing leaves the folder as it was: " + string.Join(", ", Tree()));
@@ -305,15 +306,16 @@ static class PortwatchTests
         check(Takes("local-achievements", "local-interactive-6.0.0.zip") && Takes("local-achievements", "local-achievements-5.1.0.zip") && !Takes("local-achievements", "local-interactive-6.0.0-linux-test.zip"),
             "Local-Interactive: the renamed zip, and never the Linux one");
         check(Takes("extended-shops", "ExtendedShops-1.3.5.zip") && !Takes("extended-shops", "ExtendedShops-Setup-1.3.5.exe") && Takes("vice-living", "ViceLiving.zip") && !Takes("vice-living", "ViceLiving-ReVIve-loader.zip")
-              && Takes("vi-copblips", "VI-CopBlips.asi") && !Takes("vi-copblips", "VI-CopBlips.dll"), "31/12 batch: the right file of each release");
+              && Takes("vi-copblips", "VI-CopBlips.asi") && Takes("larpfpv", "LarpFPV-v0.17.0-Windows-Larp-Vodka-x64.zip") && !Takes("larpfpv", "LarpFPV-v0.17.0-Linux-PengVIn-x86_64.zip")
+              && Takes("spotify-radio", "ViceWave-2.1.0-Kerosene-Workshop.zip") && !Takes("spotify-radio", "ViceWave-2.1.0-win64.zip") && Takes("bsvi", "BetterSettings.asi") && !Takes("larpfpv", "LarpFPV-source-v0.17.0.zip") && !Takes("vi-copblips", "VI-CopBlips.dll"), "31/12 batch: the right file of each release");
         ExtraMods.Install(M("drivehud"), Larp.Key, f, Zip(Path.Combine(game, "dh.zip"), ("evail-drivehud-3.0.0/install.cmd", "x"), ("evail-drivehud-3.0.0/files/drivehud.dll", "d"), ("evail-drivehud-3.0.0/files/setup.ps1", "x")), "v3.0.0");
         ExtraMods.Install(M("extended-shops"), Larp.Key, f, Zip(Path.Combine(game, "es.zip"), ("ExtendedShops-1.3.5/bin/plugins/ExtendedShops.asi", "e"), ("ExtendedShops-1.3.5/bin/plugins/ExtendedShops/logo.png", "l"),
             ("ExtendedShops-1.3.5/bin/scripts/ExtendedShops_pause_icon.luau", "s"), ("ExtendedShops-1.3.5/ExtendedShops-Setup-1.3.5.exe", "x"), ("ExtendedShops-1.3.5/README.md", "x")), "v1.3.5");
         check(File.Exists(At("mods/drivehud.dll")) && File.Exists(At("bin/plugins/ExtendedShops/logo.png")) && File.Exists(At("bin/scripts/ExtendedShops_pause_icon.luau"))
               && !Tree().Any(p => p.EndsWith(".cmd") || p.EndsWith(".ps1") || p.EndsWith("Setup-1.3.5.exe")), "DriveHUD and ExtendedShops: only what the game loads");
         // o Vice Living: muita foto (a lista vai aos poucos), e o que a pessoa comprou fica ao atualizar e ao remover
-        (string, string)[] Living(string v) => [("ViceLiving/Install.cmd", "x"), ("ViceLiving/mods/ViceLiving.asi", v), ("ViceLiving/mods/ViceLiving/models-own.txt", "vazio"), ("ViceLiving/plugins/ViceLivingLink.asi", v),
-            ("ViceLiving/scripts/vice_living_phone.luau", v), .. Enumerable.Range(0, 450).Select(i => ($"ViceLiving/mods/ViceLiving/phone/p{i}.jpg", v + i))];
+        (string, string)[] Living(string v) => [("Install.cmd", "x"), ("mods/ViceLiving.asi", v), ("mods/ViceLiving/models-own.txt", "vazio"), ("plugins/ViceLivingLink.asi", v),
+            ("scripts/vice_living_phone.luau", v), .. Enumerable.Range(0, 450).Select(i => ($"mods/ViceLiving/phone/p{i}.jpg", v + i))];
         var hook = File.Exists(At("bin/ViceHook.dll"));
         if (!hook) File.WriteAllText(At("bin/ViceHook.dll"), "ponte");
         ExtraMods.Install(M("vice-living"), Larp.Key, f, Zip(Path.Combine(game, "vl1.zip"), Living("a")), "v1.27");

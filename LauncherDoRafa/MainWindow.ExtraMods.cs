@@ -38,7 +38,8 @@ public partial class MainWindow
         PreviewMode ? (_demoModsNoFolder ? null : new ExtraMods.Folders("", "", "")) : HasFolder ? ExtraMods.FoldersOf(port, _settings.GamePath) : null;
 
     /// <summary>O mod aparece na página MODS deste port? O sixm só depois do lançamento dos SERVIDORES (chega com a IA).</summary>
-    private bool ExtraModShown(ExtraMods.Mod mod, string port) => mod.On(port) && (mod.Id != Sixm.ModId || ServersUnlocked);
+    private bool ExtraModShown(ExtraMods.Mod mod, string port, Dictionary<string, ExtraMods.ModRecord>? have = null) => mod.On(port)
+        && (!mod.IsGone(port) || have?.ContainsKey(mod.Id) == true) && (mod.Id != Sixm.ModId || ServersUnlocked);
 
     private bool _extraModsFilling;
     /// <summary>Prévia: a página MODS sem nenhum port com carregador de mods instalado.</summary>
@@ -171,7 +172,7 @@ public partial class MainWindow
             catch (Exception ex) { ExtraModsNote.Foreground = Red; ExtraModsNote.Text = ex.Message; return; }
         ExtraModsImportBtn.IsEnabled = !_extraModsBusy;
         if (have.Count > 0) ModProfileTabs(port, have);
-        foreach (var mod in ExtraMods.All.Where(m => ExtraModShown(m, port))) AddModTile(ExtraModTile(mod, port, folders, have), mod.Id);
+        foreach (var mod in ExtraMods.All.Where(m => ExtraModShown(m, port, have))) AddModTile(ExtraModTile(mod, port, folders, have), mod.Id);
         var imported = PreviewMode ? new() { ["import:meu-mod"] = new() { Version = "v1.0", Name = "Meu-Mod" } }
             : have.Where(h => ExtraMods.IsImported(h.Key)).ToDictionary();
         foreach (var (id, record) in imported) AddModTile(ImportedTile(id, record, port), id);

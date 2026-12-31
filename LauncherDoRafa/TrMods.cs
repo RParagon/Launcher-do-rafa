@@ -213,7 +213,6 @@ public static partial class Tr
         ["Alternar a câmera normal e a DriveCam"] = ("Toggle between the normal camera and DriveCam", "Alternar entre la cámara normal y DriveCam", "Переключать обычную камеру и DriveCam"),
         ["No carro, em primeira pessoa: o botão de trocar a câmera do jogo"] = ("In the car, in first person: the game's change camera button", "En el coche, en primera persona: el botón de cambiar la cámara del juego", "В машине, от первого лица: кнопка смены камеры в игре"),
         ["Ligar a rádio"] = ("Turn on the radio", "Encender la radio", "Включить радио"),
-        ["No menu do Kerosene: Addons > Spotify Radio > Enabled"] = ("In the Kerosene menu: Addons > Spotify Radio > Enabled", "En el menú de Kerosene: Addons > Spotify Radio > Enabled", "В меню Kerosene: Addons > Spotify Radio > Enabled"),
         ["Ligar os carros voadores"] = ("Turn on flying cars", "Activar los coches voladores", "Включить летающие машины"),
         ["Ou ligue para \"Carl Johnson\" no celular"] = ("Or call \"Carl Johnson\" on the phone", "O llama a \"Carl Johnson\" en el móvil", "Или позвоните \"Carl Johnson\" по телефону"),
         ["Abrir os contratos"] = ("Open the contracts", "Abrir los contratos", "Открыть заказы"),
@@ -600,6 +599,10 @@ public static partial class Tr
         ["Policiais no minimapa"] = ("Cops on the minimap", "Policías en el minimapa", "Полиция на мини-карте"),
         ["Pular o resgate (segure)"] = ("Skip the rescue (hold)", "Saltar el rescate (mantener)", "Пропустить спасение (удерживать)"),
         ["Controle: B"] = ("Controller: B", "Mando: B", "Геймпад: B"),
+        ["O download tem uns 800 MB, por causa da voz da Vicki. O save fica com as roupas do personagem escolhido. Antes de remover: no menu dele, volte a Lucia e o Jason para eles mesmos, salve, carregue esse save e salve de novo."] = ("The download is about 800 MB because of Vicki's voice. The save keeps the chosen character's clothes. Before removing: in its menu, set Lucia and Jason back to themselves, save, load that save and save again.", "La descarga ocupa unos 800 MB por la voz de Vicki. La partida se queda con la ropa del personaje elegido. Antes de quitarlo: en su menú, vuelve a poner a Lucia y a Jason como ellos mismos, guarda, carga esa partida y guarda otra vez.", "Загрузка около 800 МБ из-за голоса Вики. В сохранении остаётся одежда выбранного персонажа. Перед удалением: в его меню верните Лусию и Джейсона к самим себе, сохранитесь, загрузите это сохранение и сохранитесь ещё раз."),
+        ["No jogo: Page Up (controle: RB + seta direita)."] = ("In the game: Page Up (controller: RB + D-pad right).", "En el juego: Page Up (mando: RB + cruceta derecha).", "В игре: Page Up (геймпад: RB + крестовина вправо)."),
+        ["No Kerosene: Addons > ViceWave > Enabled. Depois escolha a Vice Spotify na roda de rádios do carro."] = ("In Kerosene: Addons > ViceWave > Enabled. Then pick Vice Spotify on the car's radio wheel.", "En Kerosene: Addons > ViceWave > Enabled. Después elige Vice Spotify en la rueda de radios del coche.", "В Kerosene: Addons > ViceWave > Enabled. Затем выберите Vice Spotify на колесе радио в машине."),
+        ["No menu do Kerosene: Addons > ViceWave > Enabled"] = ("In the Kerosene menu: Addons > ViceWave > Enabled", "En el menú de Kerosene: Addons > ViceWave > Enabled", "В меню Kerosene: Addons > ViceWave > Enabled"),
     };
 
     private static readonly Dictionary<string, string> FaMods = new()
@@ -793,7 +796,6 @@ public static partial class Tr
         ["Alternar a câmera normal e a DriveCam"] = "جابه‌جایی بین دوربین عادی و DriveCam",
         ["No carro, em primeira pessoa: o botão de trocar a câmera do jogo"] = "در ماشین، اول‌شخص: دکمهٔ تغییر دوربین خود بازی",
         ["Ligar a rádio"] = "روشن کردن رادیو",
-        ["No menu do Kerosene: Addons > Spotify Radio > Enabled"] = "در منوی Kerosene: Addons > Spotify Radio > Enabled",
         ["Ligar os carros voadores"] = "روشن کردن ماشین‌های پرنده",
         ["Ou ligue para \"Carl Johnson\" no celular"] = "یا با گوشی به \"Carl Johnson\" زنگ بزنید",
         ["Abrir os contratos"] = "باز کردن قراردادها",
@@ -1165,5 +1167,9 @@ public static partial class Tr
         ["Policiais no minimapa"] = "پلیس روی نقشه‌ی کوچک",
         ["Pular o resgate (segure)"] = "رد کردن امداد (نگه دارید)",
         ["Controle: B"] = "دسته: B",
+        ["O download tem uns 800 MB, por causa da voz da Vicki. O save fica com as roupas do personagem escolhido. Antes de remover: no menu dele, volte a Lucia e o Jason para eles mesmos, salve, carregue esse save e salve de novo."] = "حجم دانلود به خاطر صدای ویکی حدود ۸۰۰ مگابایت است. لباس شخصیت انتخابی در ذخیره می‌ماند. پیش از حذف: در منوی آن لوسیا و جیسون را به خودشان برگردانید، ذخیره کنید، همان ذخیره را بارگذاری و دوباره ذخیره کنید.",
+        ["No jogo: Page Up (controle: RB + seta direita)."] = "در بازی: Page Up (دسته: RB + جهت راست).",
+        ["No Kerosene: Addons > ViceWave > Enabled. Depois escolha a Vice Spotify na roda de rádios do carro."] = "در Kerosene: Addons > ViceWave > Enabled. سپس Vice Spotify را در چرخ رادیوی خودرو انتخاب کنید.",
+        ["No menu do Kerosene: Addons > ViceWave > Enabled"] = "در منوی Kerosene: Addons > ViceWave > Enabled",
     };
 }

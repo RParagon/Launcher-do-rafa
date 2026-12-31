@@ -114,7 +114,7 @@ public static partial class ExtraMods
     public static KeyRow[] KeysOf(string id, string port) => id switch
     {
         "kerosene" => [new("Abrir o menu", [VictoryLike(port) ? "F6" : "F5"], "Controle: RB + seta esquerda")],
-        "protagonist-swap" => [new("Abrir o menu do personagem", ["F5"], "Controle: RB + seta direita")],
+        "protagonist-swap" => [new("Abrir o menu do personagem", ["PageUp"], "Controle: RB + seta direita")],
         "vise" => [new("Abrir o menu do VISE", ["F4", "Insert"], "Controle: RB + seta esquerda")],
         "menyoo" => [new("Abrir o menu", ["F7"], "Controle: RB + seta para baixo. O co-op fica em Online.")],
         "vimenu" => [new("Abrir o menu", ["F8"])],
@@ -122,7 +122,7 @@ public static partial class ExtraMods
         "vicemon" => [new("Trocar o modo do painel", ["Ctrl+F1"]), new("Gravar um teste de desempenho", ["Ctrl+F2"])],
         "larpfpv" => [new("Decolar o drone / voltar ao personagem", ["F2"]), new("Ajustes do drone", ["F4"])],
         "fp-drivecam" => [new("Alternar a câmera normal e a DriveCam", [], "No carro, em primeira pessoa: o botão de trocar a câmera do jogo")],
-        "spotify-radio" => [new("Ligar a rádio", [], "No menu do Kerosene: Addons > Spotify Radio > Enabled")],
+        "spotify-radio" => [new("Ligar a rádio", [], "No menu do Kerosene: Addons > ViceWave > Enabled")],
         "flying-cars" => [new("Ligar os carros voadores", ["Ctrl+Shift+U"], "Ou ligue para \"Carl Johnson\" no celular")],
         "hvt-contracts" => [new("Abrir os contratos", ["F10"], "Ou o app Contracts no celular, com um save carregado")],
         "quicksilver" => [new("Ligar e desligar a supervelocidade", ["E"]), new("Mais rápido / mais lento", ["T", "G"])],

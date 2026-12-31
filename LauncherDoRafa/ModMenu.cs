@@ -686,7 +686,7 @@ public static class ModMenu
             switch (id)
             {
                 case "kerosene": taken.Add((port == Darner.Key ? "F6" : "F5", "Kerosene")); break;
-                case "protagonist-swap": taken.Add(("F5", "Protagonist Swap")); break;
+                case "protagonist-swap": taken.AddRange([("PageUp", "Protagonist Swap"), ("F5", "Protagonist Swap")]); break;
                 case "vise": taken.AddRange([("F4", "VISE"), ("Insert", "VISE")]); break;
                 case "menyoo": taken.Add(("F7", "Menyoo DX12")); break;
             }

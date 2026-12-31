@@ -18,6 +18,17 @@ escreve AVISO no log quando um deles não bate com a receita.
 O **Local Achievements** virou **Local-Interactive** (repositório e zip com outro nome): a receita aceita os dois nomes. O
 pacote de fotos (`local_achievements.pak`, uns 380 MB) continua à parte.
 
+## Consertados: o autor mudou o pacote
+
+O `--windows-e2e` mostrou que estes não instalavam mais (o arquivo que a receita procurava sumiu da release):
+
+- **Protagonist Swap 3.x:** um `protagonist-swap.dll` só, na `mods`, menu no Page Up. Não há mais o do Darner: lá só aparece
+  para quem já tem.
+- **BetterSettings VI 0.5:** virou plugin do VISE (`.asi`). Ele mesmo traz as imagens e músicas da versão antiga.
+- **Spotify Radio:** virou ViceWave (pacote Kerosene-Workshop).
+- **LarpFPV:** a receita pegava o zip do código-fonte; agora pega o do Windows.
+- **Prone Firing e VISE Street Scene:** o repositório não abre mais. Só aparecem para quem já tem, para poder remover.
+
 ## Ficaram de fora
 
 - **Real Car Logos:** tem instalador próprio, que muda arquivos do jogo.
