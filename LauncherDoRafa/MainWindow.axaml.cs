@@ -10549,7 +10549,7 @@ public partial class MainWindow : Window
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoNewYear(state);
                 break;
-            case "natal" or "natalneve" or "natalfim":
+            case "natal" or "natalneve" or "natalfim" or "anonovofundo":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);

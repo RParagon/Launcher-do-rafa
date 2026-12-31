@@ -379,6 +379,10 @@ public static partial class Tr
             ("sixmoon 8, at srmoon's request: the launcher downloads the official installer from their GitHub and opens it. Once installed, PLAY opens sixmoon 8's window. 7 stays in VERSIONS.",
              "sixmoon 8, a pedido de srmoon: el launcher descarga el instalador oficial de su GitHub y lo abre. Una vez instalado, JUGAR abre la ventana de sixmoon 8. El 7 sigue en VERSIONES.",
              "sixmoon 8 по просьбе srmoon: лаунчер скачивает официальный установщик с GitHub автора и открывает его. После установки ИГРАТЬ открывает окно sixmoon 8. Версия 7 остаётся в ВЕРСИЯХ."),
+        ["Enfeites de Ano Novo: saem a neve e as luzes de Natal e entram fogos, confete dourado e luzes douradas no fundo do launcher, até 6 de janeiro. Dá para desligar em Configurações."] =
+            ("New Year decorations: the snow and the Christmas lights are gone, and fireworks, golden confetti and golden lights take their place in the launcher's background, until January 6. You can turn them off in Settings.",
+             "Adornos de Año Nuevo: se van la nieve y las luces de Navidad y llegan fuegos, confeti dorado y luces doradas al fondo del launcher, hasta el 6 de enero. Se pueden apagar en Configuración.",
+             "Новогодние украшения: снег и рождественские огни сменились салютом, золотым конфетти и золотыми огоньками на фоне лаунчера, до 6 января. Их можно выключить в настройках."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -513,6 +517,8 @@ public static partial class Tr
             "چهار مودی که قالبشان عوض شده بود دوباره نصب و به‌روز می‌شوند: Protagonist Swap 3 (منوی آن حالا Page Up است)، BetterSettings VI (حالا از VISE استفاده می‌کند)، Spotify Radio (حالا ViceWave) و LarpFPV.",
         ["sixmoon 8, a pedido do srmoon: o launcher baixa o instalador oficial do GitHub dele e abre. Depois de instalado, o JOGAR abre a janela do sixmoon 8. O 7 continua em VERSÕES."] =
             "sixmoon 8 به درخواست srmoon: لانچر نصب‌کننده‌ی رسمی را از GitHub سازنده می‌گیرد و باز می‌کند. پس از نصب، دکمه‌ی بازی پنجره‌ی sixmoon 8 را باز می‌کند. نسخه‌ی 7 در نسخه‌ها می‌ماند.",
+        ["Enfeites de Ano Novo: saem a neve e as luzes de Natal e entram fogos, confete dourado e luzes douradas no fundo do launcher, até 6 de janeiro. Dá para desligar em Configurações."] =
+            "تزئینات سال نو: برف و چراغ‌های کریسمس رفتند و آتش‌بازی، کاغذرنگی طلایی و چراغ‌های طلایی به پس‌زمینهٔ لانچر آمدند، تا ۶ ژانویه. در تنظیمات می‌توان خاموششان کرد.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>

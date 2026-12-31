@@ -13,7 +13,7 @@ namespace LauncherDoRafa;
 public partial class MainWindow
 {
     private const int MaxIdea = 1000;
-    private bool _ideaSending, _natalDemo;
+    private bool _ideaSending, _natalDemo, _partyDemo;
     private DispatcherTimer? _natalWait, _newYearTick;
 
     private void InitNatal()
@@ -52,6 +52,7 @@ public partial class MainWindow
     private void SyncSnow()
     {
         var season = _natalDemo || !PreviewMode && Natal.Season(DateTime.Now);
+        Snow.Party = _partyDemo || !_natalDemo && NewYear.Look(DateTime.Now); // de 31/12 em diante, fogos no lugar da neve
         Snow.IsVisible = season && _settings.NatalLook;
         var move = !PreviewMode && IsVisible && IsActive && WindowState != WindowState.Minimized && !QuietMode.Active;
         Snow.Running = move && Snow.IsVisible && !NatalOverlay.IsVisible && !NewYearOverlay.IsVisible && !IntroOverlay.IsVisible;
@@ -203,10 +204,12 @@ public partial class MainWindow
     /// <summary>Para as prévias: "anonovo" a contagem; "anonovofim" depois da meia-noite.</summary>
     internal void DemoNewYear(string state) => ShowNewYear(state == "anonovofim" ? NewYear.Midnight : NewYear.Midnight.AddSeconds(-20952));
 
-    /// <summary>Para as prévias: "natalneve" só o fundo; "natal" o aviso com as sugestões; "natalfim" depois do dia 27.</summary>
+    /// <summary>Para as prévias: "anonovofundo" só os fogos; "natalneve" só a neve; "natal" o aviso com as sugestões; "natalfim" depois do dia 27.</summary>
     internal void DemoNatal(string state)
     {
         _natalDemo = true;
+        _partyDemo = state == "anonovofundo";
+        if (_partyDemo) { SyncSnow(); return; }
         IdeasBtn.IsVisible = true;
         SyncSnow();
         if (state == "natalneve") return;

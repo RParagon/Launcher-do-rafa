@@ -130,8 +130,6 @@ public static partial class Tr
         ["Recebida! Muito obrigado pelo presente."] = ("Got it! Thank you so much for the gift.", "¡Recibida! Muchas gracias por el regalo.", "Получено! Большое спасибо за подарок."),
         ["Sugestões de Natal"] = ("Christmas ideas", "Ideas de Navidad", "Идеи к Рождеству"),
         ["Até 27/12: mande a sua ideia para melhorar o launcher"] = ("Until December 27: send your idea to improve the launcher", "Hasta el 27/12: envía tu idea para mejorar el launcher", "До 27 декабря: пришлите идею, как улучшить лаунчер"),
-        ["Clima de Natal"] = ("Christmas mood", "Ambiente navideño", "Рождественское настроение"),
-        ["A neve e as luzes no fundo do launcher, até 6 de janeiro"] = ("Snow and lights in the launcher's background, until January 6", "La nieve y las luces en el fondo del launcher, hasta el 6 de enero", "Снег и огоньки на фоне лаунчера, до 6 января"),
         // ---- os detalhes de um mod
         ["Fechar (Esc)"] = ("Close (Esc)", "Cerrar (Esc)", "Закрыть (Esc)"),
         ["Sobre"] = ("About", "Acerca de", "Описание"),
@@ -617,6 +615,11 @@ public static partial class Tr
         ["BAIXAR O SIXMOON 8"] = ("GET SIXMOON 8", "DESCARGAR SIXMOON 8", "СКАЧАТЬ SIXMOON 8"),
         ["Baixa o instalador do GitHub do srmoon e abre. O sixmoon 7 continua instalado aqui"] = ("Downloads the installer from srmoon's GitHub and opens it. sixmoon 7 stays installed here", "Descarga el instalador del GitHub de srmoon y lo abre. sixmoon 7 sigue instalado aquí", "Скачивает установщик с GitHub srmoon и открывает его. sixmoon 7 остаётся установленным"),
         ["BAIXANDO…"] = ("DOWNLOADING…", "DESCARGANDO…", "СКАЧИВАЮ…"),
+        ["Clima de Ano Novo"] = ("New Year mood", "Ambiente de Año Nuevo", "Новогоднее настроение"),
+        ["Os fogos, o confete e as luzes no fundo do launcher, até 6 de janeiro"] = ("Fireworks, confetti and lights in the launcher's background, until January 6", "Los fuegos, el confeti y las luces en el fondo del launcher, hasta el 6 de enero", "Салют, конфетти и огоньки на фоне лаунчера, до 6 января"),
+        ["CAIXINHA DE ANO NOVO"] = ("NEW YEAR TIP JAR", "CAJITA DE AÑO NUEVO", "НОВОГОДНИЙ СБОР"),
+        ["Caixinha de Ano Novo"] = ("New Year tip jar", "Cajita de Año Nuevo", "Новогодняя копилка"),
+        ["Caixinha de Ano Novo (opcional)"] = ("New Year tip jar (optional)", "Cajita de Año Nuevo (opcional)", "Новогодняя копилка (по желанию)"),
     };
 
     private static readonly Dictionary<string, string> FaMods = new()
@@ -741,8 +744,6 @@ public static partial class Tr
         ["Recebida! Muito obrigado pelo presente."] = "رسید! خیلی ممنون بابت هدیه.",
         ["Sugestões de Natal"] = "پیشنهادهای کریسمس",
         ["Até 27/12: mande a sua ideia para melhorar o launcher"] = "تا ۲۷ دسامبر: ایدهٔ خود را برای بهتر شدن لانچر بفرستید",
-        ["Clima de Natal"] = "حال‌وهوای کریسمس",
-        ["A neve e as luzes no fundo do launcher, até 6 de janeiro"] = "برف و چراغ‌ها در پس‌زمینهٔ لانچر، تا ۶ ژانویه",
         // ---- o CORRIGIR dos arquivos do jogo (GameRepair)
         ["Feche o jogo para corrigir os arquivos dele."] = "برای درست کردن فایل‌های بازی، بازی را ببندید.",
         ["Conferindo e corrigindo os arquivos do jogo…"] = "در حال بررسی و درست کردن فایل‌های بازی…",
@@ -1199,5 +1200,10 @@ public static partial class Tr
         ["BAIXAR O SIXMOON 8"] = "دریافت SIXMOON 8",
         ["Baixa o instalador do GitHub do srmoon e abre. O sixmoon 7 continua instalado aqui"] = "نصب‌کننده را از GitHub سازنده می‌گیرد و باز می‌کند. sixmoon 7 همین‌جا نصب می‌ماند",
         ["BAIXANDO…"] = "در حال دریافت…",
+        ["Clima de Ano Novo"] = "حال‌وهوای سال نو",
+        ["Os fogos, o confete e as luzes no fundo do launcher, até 6 de janeiro"] = "آتش‌بازی، کاغذرنگی و چراغ‌ها در پس‌زمینهٔ لانچر، تا ۶ ژانویه",
+        ["CAIXINHA DE ANO NOVO"] = "صندوق سال نو",
+        ["Caixinha de Ano Novo"] = "صندوق سال نو",
+        ["Caixinha de Ano Novo (opcional)"] = "صندوق کمک سال نو (اختیاری)",
     };
 }
