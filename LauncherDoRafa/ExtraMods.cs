@@ -65,7 +65,7 @@ public static partial class ExtraMods
     /// <summary>
     /// Um mod da lista. Summary, Warning e Keys são textos do Tr. Darner null = só no larp. Requires: os mods que precisam estar
     /// instalados antes (os plugins do VISE, os addons do Kerosene). Vodka: uma receita só para os ports do motor do VODKA
-    /// (VODKA, VODKA RDNA, Sherex AMD, Whiskey), quando o autor manda outro arquivo para eles; null = a do larp. Only: o mod só
+    /// (VODKA, VODKA RDNA, Sherex AMD, Whiskey, Vodka Continued), quando o autor manda outro arquivo para eles; null = a do larp. Only: o mod só
     /// serve nestes ports (o que mexe no programa de um port só); null = em todos os que a receita alcança.
     /// </summary>
     public sealed record Mod(string Id, string Name, string Author, string Owner, string Repo, string TagPrefix, string Summary, string Warning,
@@ -433,7 +433,7 @@ public static partial class ExtraMods
 
     public static readonly string[] Ports =
     [
-        Donnie.Key, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.ClancyKey, Larp.VodkaKey, Larp.SherexKey, Larp.RadeonCityKey, Larp.WhiskeyKey, Larp.VodkaRdnaKey, Larp.KovakKey,
+        Donnie.Key, Larp.AlphaKey, Larp.AlphaAmdKey, Larp.Key, Larp.AmdKey, Larp.IceKey, Larp.DilihKey, Larp.ClancyKey, Larp.VodkaKey, Larp.SherexKey, Larp.RadeonCityKey, Larp.WhiskeyKey, Larp.VodkaContKey, Larp.VodkaRdnaKey, Larp.KovakKey,
         Larp.GellhornKey, Larp.Coop4Key, Larp.Sixmoon3Key, MiniVi.Key, Darner.Key, "vamd", JaxeNvidia.Key, "revictory", SandBar.Key, Turing.Key, "sixmoon", Revive.Key,
     ];
     public static bool Supported(string port) => Ports.Contains(port);
@@ -516,7 +516,7 @@ public static partial class ExtraMods
         if (!Larp.Is(port) || !Has(Larp.Of(port).ExeFile)) return null;
         // VODKA, Sherex, sixmoon 3 e Gellhorn: o .exe na raiz do pacote, e a "mods" ao lado dele (o sixmoon 3 também lê a de
         // cima e a dele: a loja de mods dele põe em %LOCALAPPDATA%\sixmoon2\mods)
-        if (port is Larp.VodkaKey or Larp.SherexKey or Larp.RadeonCityKey or Larp.WhiskeyKey or Larp.VodkaRdnaKey or Larp.KovakKey or Larp.Sixmoon3Key or Larp.GellhornKey) return new Folders(bin, Path.Combine(bin, "mods"), bin);
+        if (port is Larp.VodkaKey or Larp.SherexKey or Larp.RadeonCityKey or Larp.WhiskeyKey or Larp.VodkaContKey or Larp.VodkaRdnaKey or Larp.KovakKey or Larp.Sixmoon3Key or Larp.GellhornKey) return new Folders(bin, Path.Combine(bin, "mods"), bin);
         // larp, Donnie Alpha, Clancy e 4 Players Co-op: a "mods" ao lado da "bin" (a primeira que eles leem; o carregador do
         // Kerosene procura essa)
         if (!Path.GetFileName(bin).Equals("bin", StringComparison.OrdinalIgnoreCase)) return null;

@@ -248,6 +248,13 @@ public sealed class Config
     /// <summary>Prefixo dos backups (a tag deles v0.1.1 vira whiskey-v0.1.1).</summary>
     public string WhiskeyMirrorTagPrefix { get; set; } = "whiskey-";
 
+    // ---- Vodka Continued (ClemEsBot1/vodka-continued no GTA HUB, a continuação do VODKA): o backup-vodkacont.yml guarda aqui o pacote com os runtimes
+    public string VodkaContOwner { get; set; } = "ClemEsBot1";
+    public string VodkaContRepo { get; set; } = "vodka-continued";
+    public string VodkaContAssetName { get; set; } = "vodkacont-windows.zip";
+    /// <summary>Prefixo dos backups (a tag deles vodka-continued-1.1.5 vira vodkacont-v1.1.5). Não começa com "vodka-", que é o do VODKA.</summary>
+    public string VodkaContMirrorTagPrefix { get; set; } = "vodkacont-";
+
     // ---- VODKA RDNA (VGLALALA/vodka-rdna, o VODKA para Radeon): o backup-vodkardna.yml guarda aqui o pacote com os shaders e os runtimes
     public string VodkaRdnaOwner { get; set; } = "VGLALALA";
     public string VodkaRdnaRepo { get; set; } = "vodka-rdna";

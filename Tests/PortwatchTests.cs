@@ -794,6 +794,27 @@ static class PortwatchTests
         var wksrc = PortSource.Whiskey(new Config());
         check(wksrc.MirrorOnly && wksrc.SubDir == "whiskey" && wksrc.ExeName == "whiskey.exe" && wksrc.MirrorPrefix == "whiskey-", "Whiskey: installs from its own backups");
 
+        // Vodka Continued (ClemEsBot1/vodka-continued): a continuação do VODKA, vodka-continued.exe na raiz, tudo o mais do VODKA
+        var vc = Larp.Of(Larp.VodkaContKey);
+        check(Larp.Is(Larp.VodkaContKey) && vc == Larp.VodkaContPort && vc.Vodka && vc.Continued && vc.Nvidia && !vc.Whiskey && !vc.VodkaRdna && vc.ExeFile == "vodka-continued.exe"
+              && Path.GetFileName(vc.DefaultHome) == "vodka-continued" && vc.Options == Larp.VodkaOptions && TrueKeys.UsesVodkaEngine(Larp.VodkaContKey),
+              "Vodka Continued: its own port on the VODKA engine, vodka-continued.exe, %LOCALAPPDATA%\\vodka-continued, all of VODKA's options");
+        var vcexe = Path.Combine(game, "vodka-continued", "vodka-continued.exe");
+        Put(game, "vodka-continued/vodka-continued.exe", "x");
+        Put(game, "vodka-continued/native/vodka-native.exe", "x");
+        check(vc.Exe(game, null) == vcexe && Larp.VodkaPort.Exe(game, null) != vcexe, "Vodka Continued: finds its own program (Legacy renderer), and VODKA does not take it");
+        var vcp = vc.PlayInfo(vcexe, game, new Dictionary<string, string> { ["LP_KBM"] = "own", ["LP_ANISO"] = "0" });
+        check(vcp.ArgumentList[0] == "run" && vcp.ArgumentList.Contains("--execute") && vcp.Environment["LARP_DATA_DIR"] == vc.DataDir && vcp.Environment["LARP_MNK"] == "1"
+              && vcp.Environment["NO_COLOR"] == "1", "Vodka Continued: opens like the VODKA, with its own data folder");
+        var vcset = new Settings();
+        vcset.SetInstalled(game, new InstallRecord(), Larp.VodkaContKey);
+        check(!ReferenceEquals(vc.Store(vcset), Larp.VodkaPort.Store(vcset)) && vcset.InstalledFor(game, Larp.VodkaContKey) is not null && vcset.InstalledFor(game, Larp.VodkaKey) is null, "Vodka Continued: its choices and installs are not VODKA's");
+        var vcsrc = PortSource.VodkaCont(new Config());
+        check(vcsrc.MirrorOnly && vcsrc.SubDir == "vodka-continued" && vcsrc.ExeName == "vodka-continued.exe" && vcsrc.MirrorPrefix == "vodkacont-"
+              && !vcsrc.MirrorPrefix.StartsWith(PortSource.Vodka(new Config()).MirrorPrefix), "Vodka Continued: installs from its own backups, never mixed with VODKA's");
+        check(ErrorReports.ForPort(Larp.VodkaContKey, "AMD Radeon RX 7800 XT 32.0.1", "larp: unhandled exception 0xc0000005", null) is { Code: "vodkacont_radeon", PortTarget: Larp.SherexKey }
+              && ErrorReports.ForPort(Larp.VodkaContKey, "NVIDIA GeForce RTX 4070 32.0.1", "larp: unhandled exception 0xc0000005", null) is null, "Vodka Continued: a crash on a Radeon points to Sherex");
+
         // VODKA RDNA (VGLALALA/vodka-rdna): o VODKA para Radeon, vodka.exe, sem nada da NVIDIA, ray tracing em hardware
         var rd = Larp.Of(Larp.VodkaRdnaKey);
         check(Larp.Is(Larp.VodkaRdnaKey) && rd == Larp.VodkaRdnaPort && rd.Vodka && rd.VodkaRdna && !rd.Nvidia && !rd.Whiskey && rd.ExeFile == "vodka.exe"

@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Port novo: Vodka Continued, a continuação do VODKA (o autor original parou na v0.9.2), mantida pelo ClemEsBot1. Mesmo motor e mesmas opções, gastando menos memória, com saves e configurações separados na pasta vodka-continued. Feito para NVIDIA RTX; nas Radeon ainda é teste. Cuidado: vodkacontinued.com é um site falso com vírus.
+
 ## v4.5.32 · 24/12/2026
 
 - Larp More Better 0.8: o launcher já instala e abre o formato novo do pacote. O que você tinha escolhido no F10 da v0.6.3 vai junto, e o CONFIGURAR continua valendo. A v0.6.3 segue abrindo como antes.

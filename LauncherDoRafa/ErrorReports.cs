@@ -469,6 +469,11 @@ public static class ErrorReports
             && !main.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
             return new KnownProblem("vodka_placa_errada", port == Larp.WhiskeyKey ? Tr.T("O Whiskey é o VODKA feito só para placas NVIDIA, e a sua é AMD (Radeon): nela o driver cai ao montar os shaders. O Sherex AMD é o mesmo motor do VODKA, feito para Radeon: troque para ele.") : Tr.T("O VODKA nas Radeon ainda é experimental (desde a v0.7.7), e a sua é AMD. O Sherex AMD é o mesmo motor do VODKA feito para Radeon: troque para ele. Se quiser continuar no VODKA, use o FSR e deixe a geração de quadros desligada."),
                 FixAction.ChangePort, Tr.T("TROCAR PARA O SHEREX AMD")) { PortTarget = Larp.SherexKey };
+        // o Vodka Continued nas Radeon também é experimental (o README deles)
+        if (port == Larp.VodkaContKey && (main.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || main.Contains("AMD", StringComparison.OrdinalIgnoreCase))
+            && !main.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+            return new KnownProblem("vodkacont_radeon", Tr.T("O Vodka Continued nas Radeon ainda é experimental, e a sua é AMD. O Sherex AMD é o motor do VODKA feito para Radeon: troque para ele. Se quiser continuar no Vodka Continued, use o FSR e deixe a geração de quadros desligada."),
+                FixAction.ChangePort, Tr.T("TROCAR PARA O SHEREX AMD")) { PortTarget = Larp.SherexKey };
         // o Project Kovak nas Radeon é experimental (o runtime.md deles): caiu numa AMD, o VODKA RDNA é o mesmo motor feito para ela
         if (port == Larp.KovakKey && (main.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || main.Contains("AMD", StringComparison.OrdinalIgnoreCase))
             && !main.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))

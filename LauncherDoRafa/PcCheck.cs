@@ -85,6 +85,9 @@ public static class PcCheck
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O VODKA é feito para NVIDIA RTX (e em teste nas Radeon): nas placas Intel ninguém conferiu ainda. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         else if (port == Larp.WhiskeyKey && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port para outra placa"), Tr.T("O Whiskey é o VODKA para NVIDIA RTX: nas AMD e Intel o driver costuma cair montando os shaders. Use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
+        // o Vodka Continued: testado numa NVIDIA; nas Radeon (RX 6000 em diante) é experimental, e nas Intel ninguém conferiu (o README deles)
+        else if (port == Larp.VodkaContKey && !nvCard)
+            items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port em teste na sua placa"), Tr.T("O Vodka Continued é testado nas NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) ele ainda é experimental, e nas Intel ninguém conferiu. Comece com o FSR e a geração de quadros desligada. Se cair, use um port feito para a sua placa."), FixAction.ChangePort, Tr.T("TROCAR DE PORT")));
         // o Project Kovak: testado nas NVIDIA RTX; nas Radeon (RX 6000 em diante) é experimental, e nas Intel ninguém conferiu (runtime.md deles)
         else if (port == Larp.KovakKey && amdCard && !nvCard)
             items.Add(new PcItem("port", PcItem.Warn, Tr.T("Port em teste na sua placa"), Tr.T("O Project Kovak é testado nas NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) ele ainda é experimental. Comece com o FSR e deixe o que é da NVIDIA desligado. Se cair montando os shaders, o VODKA RDNA é o mesmo motor feito para Radeon."), FixAction.ChangePort, Tr.T("TROCAR PARA O VODKA RDNA")));

@@ -845,6 +845,10 @@ public sealed record PortSource(string Owner, string Repo, string AssetName, str
     public static PortSource Whiskey(Config c) =>
         new(c.WhiskeyOwner, c.WhiskeyRepo, c.WhiskeyAssetName, LauncherDoRafa.Larp.WhiskeyExeName, c.WhiskeyMirrorTagPrefix, LauncherDoRafa.Larp.WhiskeyPort.Folder) { MirrorOnly = true };
 
+    /// <summary>O Vodka Continued fica em &lt;pasta do jogo&gt;\vodka-continued (o zip traz o vodka-continued.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
+    public static PortSource VodkaCont(Config c) =>
+        new(c.VodkaContOwner, c.VodkaContRepo, c.VodkaContAssetName, LauncherDoRafa.Larp.VodkaContExeName, c.VodkaContMirrorTagPrefix, LauncherDoRafa.Larp.VodkaContPort.Folder) { MirrorOnly = true };
+
     /// <summary>O VODKA RDNA fica em &lt;pasta do jogo&gt;\vodka-rdna (o zip traz o vodka.exe na raiz, com a shader-replace e os runtimes ao lado).</summary>
     public static PortSource VodkaRdna(Config c) =>
         new(c.VodkaRdnaOwner, c.VodkaRdnaRepo, c.VodkaRdnaAssetName, LauncherDoRafa.Larp.VodkaExeName, c.VodkaRdnaMirrorTagPrefix, LauncherDoRafa.Larp.VodkaRdnaPort.Folder) { MirrorOnly = true };

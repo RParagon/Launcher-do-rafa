@@ -1,0 +1,181 @@
+# Backup do Vodka Continued (git.gtahub.st/ClemEsBot1/vodka-continued, a continuação do VODKA depois que o skuza parou):
+# confere as últimas releases da origem e guarda aqui uma cópia de cada pacote do Windows que ainda não tem, já com os runtimes:
+#   tag vodka-continued-1.1.5, vodka-continued-win64.zip  ->  release "vodkacont-v1.1.5", vodkacont-windows.zip
+# (o prefixo não é "vodka-continued-" porque começaria com "vodka-", o dos backups do VODKA: a limpeza e o launcher misturariam os dois)
+#
+# O projeto não está no GitHub: os sites oficiais são o GTA HUB (com os arquivos) e o CodeFloe (só aponta para lá). O
+# vodkacontinued.com é falso e distribui vírus (o aviso está no README deles): nunca usar.
+#
+# O zip traz o vodka-continued.exe, o launcher deles, a shader-replace e a native\, mas não os runtimes: aqui roda o
+# scripts\get-runtimes.ps1 do próprio pacote, num Windows, que baixa cada um da fonte (Microsoft, NVIDIA, AMD, Intel, SDL)
+# e confere o SHA-256 fixado e a assinatura. O MFG Unlocker (de terceiros) fica de fora, como no VODKA.
+#
+# Só as versões estáveis (as -beta e as de teste ficam de fora). GPL-3.0-or-later, com o código-fonte de cada versão.
+# Nenhum arquivo do jogo. Limpeza: rode à mão com "manter" = quantos backups guardar.
+name: Backup do Vodka Continued
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup-vodkacont.yml']
+  schedule:
+    - cron: '49 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Limpeza: quantos backups manter (os mais novos). Vazio = não apaga nada'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  FORGE: https://git.gtahub.st/ClemEsBot1/vodka-continued
+  TAG_PREFIX: vodka-continued-
+  PREFIX: vodkacont-
+  ASSET: vodka-continued-win64.zip
+  PACKAGE: vodkacont-windows.zip
+  RUNTIMES: D3D12,DLSS,Streamline,FSR,XeSS,SDL3
+
+jobs:
+  backup:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Conferir e copiar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.manter }}
+        run: |
+          set -euo pipefail
+          FORGE_API="${FORGE%/*/*}/api/v1/repos/${FORGE#*://*/}"
+          export REPO_URL="$FORGE"
+          # sem origem o workflow falha: a v0.9.1 do VODKA passou batida porque ele terminava em verde sem copiar nada
+          if ! curl -fsS -m 60 --retry 3 "$FORGE_API/releases?limit=20&pre-release=false&draft=false" > releases.json || ! jq -e 'type == "array" and length > 0' releases.json >/dev/null; then
+            echo "::error::O $FORGE não respondeu. Os backups daqui continuam valendo."
+            exit 1
+          fi
+          jq -r --arg a "$ASSET" '.[] | select((.draft or .prerelease) | not) | select(.tag_name | test("^vodka-continued-[0-9]+([.][0-9]+)*$")) | . as $r
+            | [.assets[] | select(.name == $a)][0] | select(. != null)
+            | [$r.tag_name, ($r.prerelease|tostring), .name, (.size|tostring)] | @tsv' releases.json | tr -d '\r' > assets.tsv
+          cat assets.tsv
+
+          backup_one() {
+            tag="$1" pre="$2" name="$3" size="$4" sha="" mine="${PREFIX}v${1#"$TAG_PREFIX"}"
+            if had=$(gh release view "$mine" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease 2>/dev/null); then
+              if [ "$had" != "$pre" ]; then
+                echo "Backup $mine: pré-lançamento $had -> $pre (como na origem)."
+                gh release edit "$mine" -R "$GITHUB_REPOSITORY" --prerelease="$pre"
+              else
+                echo "Backup $mine já existe."
+              fi
+              return 0
+            fi
+            work=$(mktemp -d)
+            curl -fsSL -m 900 --retry 3 "$REPO_URL/releases/download/$tag/$name" -o "$work/$name"
+            curl -fsSL -m 120 --retry 3 "$REPO_URL/releases/download/$tag/SHA256SUMS.txt" -o "$work/sums.txt"
+            sha=$(tr -d '\r' < "$work/sums.txt" | awk -v n="$name" '{f=$2; sub(/^\*/, "", f)} f == n {print tolower($1); exit}')
+            rm -f "$work/sums.txt"
+            if [ -z "$sha" ]; then echo "O SHA256SUMS.txt da $tag não traz o $name."; return 1; fi
+            got=$(stat -c %s "$work/$name")
+            if [ "$got" != "$size" ]; then echo "O $name veio com $got bytes, e não $size."; return 1; fi
+            echo "$sha  $work/$name" | sha256sum -c -
+            # o pacote deles, com o vodka-continued.exe na raiz (ou dentro de uma pasta só: ela sai)
+            mkdir "$work/pkg"
+            python -I - "$work/$name" "$work/pkg" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = sys.argv[1], pathlib.Path(sys.argv[2])
+          with zipfile.ZipFile(src) as z:
+              names = [i.filename for i in z.infolist()]
+              top = ""
+              if "vodka-continued.exe" not in names:
+                  tops = {n.split("/", 1)[0] for n in names}
+                  if len(tops) != 1 or f"{next(iter(tops))}/vodka-continued.exe" not in names:
+                      sys.exit("O pacote não tem o vodka-continued.exe (nem numa pasta só).")
+                  top = next(iter(tops)) + "/"
+              for i in z.infolist():
+                  rest = i.filename[len(top):]
+                  if not rest or i.is_dir():
+                      continue
+                  if "\\" in rest or ":" in rest or rest.startswith("/") or ".." in rest.split("/"):
+                      sys.exit(f"caminho estranho no pacote: {i.filename}")
+                  out = dst / rest
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(z.read(i))
+          PY
+            [ -f "$work/pkg/scripts/get-runtimes.ps1" ] || { echo "O pacote não tem o scripts/get-runtimes.ps1."; return 1; }
+            # os runtimes, pelo script deles (SHA-256 fixado e assinatura de cada DLL)
+            # -Command, e não -File: com -File a lista chega como um texto só ("D3D12,DLSS,...") e o script recusa.
+            # O PATH do Git Bash tem um segundo curl.exe (o do Git): o Get-Command curl.exe do script acha os dois e
+            # tenta abrir "os dois caminhos juntos". Só o do Windows (system32) fica no PATH do script.
+            pwsh -NoProfile -ExecutionPolicy Bypass -Command \
+              "\$env:PATH = (\$env:PATH -split ';' | Where-Object { \$_ -and (\$_ -match 'system32' -or -not (Test-Path -LiteralPath (Join-Path \$_ 'curl.exe'))) }) -join ';'; & '$(cygpath -w "$work/pkg/scripts/get-runtimes.ps1")' -Destination '$(cygpath -w "$work/pkg")' -Components $RUNTIMES"
+            for f in D3D12/D3D12Core.dll dlss/nvngx_dlss.dll fsr/amd_fidelityfx_loader_dx12.dll streamline/sl.interposer.dll xess/libxess.dll SDL3.dll; do
+              [ -f "$work/pkg/$f" ] || { echo "Faltou o runtime $f."; return 1; }
+            done
+            python -I - "$work/pkg" "$work/$PACKAGE" <<'PY'
+          import pathlib, sys, zipfile
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                  z.write(f, f.relative_to(src).as_posix())
+          PY
+            curl -fsSL -m 600 --retry 3 "$REPO_URL/archive/$tag.zip" -o "$work/$mine-source.zip"
+            python -I -m zipfile -t "$work/$mine-source.zip" >/dev/null || { echo "O código-fonte da $tag não é um zip inteiro."; return 1; }
+            (cd "$work" && sha256sum "$PACKAGE" "$mine-source.zip" > SHA256SUMS.txt)
+            {
+              echo "> **Backup automático** da release [$tag]($REPO_URL/releases/tag/$tag) do"
+              echo "> [Vodka Continued]($REPO_URL) do ClemEsBot1, feito pelo Launcher do Rafa. O pacote é o \`$name\` deles"
+              echo "> com os runtimes que o \`scripts/get-runtimes.ps1\` do próprio pacote baixa e confere ($RUNTIMES; cada"
+              echo "> pasta com a licença do autor dela; sem o MFG Unlocker). O Vodka Continued é software livre sob a GPL-3.0-or-later;"
+              echo "> o código-fonte desta versão está anexado. Nenhum arquivo do jogo está incluído: você precisa do seu próprio dump."
+              echo
+              echo "---"
+              echo
+              jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' releases.json | head -c 20000 || true
+            } > "$work/notes.md"
+            extra=()
+            if [ "$pre" = true ]; then extra+=(--prerelease); fi
+            gh release create "$mine" "$work/$PACKAGE" "$work/$mine-source.zip" "$work/SHA256SUMS.txt" \
+              -R "$GITHUB_REPOSITORY" "${extra[@]}" --title "Vodka Continued ${mine#"$PREFIX"} (backup)" --notes-file "$work/notes.md" --latest=false
+            rm -rf "$work"
+          }
+
+          export -f backup_one
+          failed=0
+          while IFS=$'\t' read -r tag pre name size; do
+            bash -euo pipefail -c 'backup_one "$@"' _ "$tag" "$pre" "$name" "$size" </dev/null || { echo "::warning::Backup de $tag falhou"; failed=1; }
+          done < assets.tsv
+
+          if [ -n "${KEEP:-}" ]; then
+            case "$KEEP" in *[!0-9]*) echo "manter tem que ser um número"; exit 1;; esac
+            if [ "$KEEP" -lt 2 ]; then echo "Guarde pelo menos 2 backups."; exit 1; fi
+            gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              -q ".[] | select(.tagName | startswith(\"$PREFIX\")) | .tagName" | tr -d '\r' |
+            sort -V -r | tail -n +$((KEEP + 1)) |
+            while read -r old; do
+              echo "Apagando o backup $old"
+              gh release delete "$old" -R "$GITHUB_REPOSITORY" --cleanup-tag -y
+            done
+          fi
+          exit $failed
+
+  # o pacote pequeno para quem já tem o port instalado (as DLLs do DLSS, do FSR e do D3D12 quase nunca mudam)
+  leve:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publicar_leve.sh vodkacont- vodkacont-windows.zip

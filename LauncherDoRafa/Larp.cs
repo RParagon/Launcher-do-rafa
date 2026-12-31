@@ -107,6 +107,14 @@ public sealed class LarpPort
     /// </summary>
     public bool Whiskey { get; init; }
     /// <summary>
+    /// O Vodka Continued (git.gtahub.st/ClemEsBot1/vodka-continued, GPL-3.0-or-later): a continuação do VODKA depois que o
+    /// skuza parou (v0.9.2), renomeada: o programa é o vodka-continued.exe, na raiz do pacote. Tudo o mais é o VODKA
+    /// (Vodka = true): as mesmas LARP_*, o mesmo "nvprofile", o mesmo settings.ini. O launcher abre o renderizador
+    /// "Legacy" (o de sempre); o "Native" (native\vodka-native.exe) é outro programa, tem a preparação dele e, segundo o
+    /// próprio autor, ainda para depois de 20 a 50 minutos em algumas NVIDIA: esse fica no launcher deles.
+    /// </summary>
+    public bool Continued { get; init; }
+    /// <summary>
     /// O VODKA RDNA (github.com/VGLALALA/vodka-rdna, GPL-3.0-or-later): o VODKA feito para rodar nas Radeon (no VODKA elas
     /// caem montando os shaders). O mesmo vodka.exe e as mesmas LARP_* (Vodka = true, Nvidia = false): sem o nvprofile e
     /// sem DLSS, com o ray tracing em hardware (LARP_RT=hardware), como o launcher deles. O zip deles (vodka-rdna-win64.zip)
@@ -169,7 +177,7 @@ public sealed class LarpPort
     public bool Kelvaroq { get; init; }
 
     /// <summary>O nome do programa no pacote: larp.exe, ou donnie-alpha.exe no Donnie Alpha.</summary>
-    public string ExeFile => Kelvaroq ? Larp.KelvaroqExeName : Palmline ? Larp.PalmlineExeName : Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
+    public string ExeFile => Kelvaroq ? Larp.KelvaroqExeName : Palmline ? Larp.PalmlineExeName : Yotikz ? Larp.YotikzExeName : Alpha ? Larp.AlphaExeName : Coop4 ? Larp.Coop4ExeName : Clancy ? Larp.ClancyExeName : Kovak ? Larp.KovakExeName : Whiskey ? Larp.WhiskeyExeName : Continued ? Larp.VodkaContExeName : Vodka || Sherex ? Larp.VodkaExeName : Sixmoon3 ? Larp.Sixmoon3ExeName : Larp.ExeName;
 
     /// <summary>A pasta dele: a escolhida em PASTAS, ou %LOCALAPPDATA%\larp, \larp-amd... (só deste port).</summary>
     public string Home => PortData.ChosenOr(Key, DefaultHome);
@@ -207,7 +215,7 @@ public sealed class LarpPort
     public VictoryOption[] Options => Kelvaroq ? Larp.KelvaroqOptions : MoreBetter ? Larp.MoreBetterOptions : Palmline ? Larp.PalmlineOptions : Yotikz ? Larp.YotikzOptions : Alpha ? (Nvidia ? Larp.AlphaNvidiaOptions : Larp.AlphaAmdOptions) : Coop4 ? Larp.Coop4Options : Clancy ? Larp.ClancyOptions : RadeonCity ? Larp.RadeonCityOptions : Sherex ? Larp.SherexOptions : Gellhorn ? Larp.GellhornOptions : Ice ? Larp.IceOptions : Dilih ? Larp.DilihOptions : Vodka ? (Kovak ? Larp.KovakOptions : Whiskey ? Larp.WhiskeyOptions : Nvidia ? Larp.VodkaOptions : Larp.VodkaRdnaOptions) : Sixmoon3 ? Larp.Sixmoon3Options : Nvidia ? Larp.NvidiaOptions : Larp.AmdOptions;
 
     public Dictionary<string, string> Store(Settings s) =>
-        Kelvaroq ? s.KelvaroqOptions : MoreBetter ? s.LarpMbOptions : Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : RadeonCity ? s.RadeonCityOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
+        Kelvaroq ? s.KelvaroqOptions : MoreBetter ? s.LarpMbOptions : Palmline ? s.PalmlineOptions : Yotikz ? s.YotikzOptions : Alpha ? (Nvidia ? s.DonnieAlphaOptions : s.DonnieAlphaAmdOptions) : Coop4 ? s.Coop4Options : Clancy ? s.ClancyOptions : RadeonCity ? s.RadeonCityOptions : Sherex ? s.SherexOptions : Gellhorn ? s.GellhornOptions : Ice ? s.LarpIceOptions : Dilih ? s.LarpDilihOptions : Vodka ? (Continued ? s.VodkaContOptions : Whiskey ? s.WhiskeyOptions : Kovak ? s.KovakOptions : Nvidia ? s.VodkaOptions : s.VodkaRdnaOptions) : Sixmoon3 ? s.Sixmoon3Options : Nvidia ? s.LarpOptions : s.LarpAmdOptions;
 
     public Dictionary<string, string> Current(Settings s) =>
         Options.ToDictionary(o => o.Var, o => Store(s).GetValueOrDefault(o.Var, ""));
@@ -1339,6 +1347,9 @@ public static class Larp
     public const string VodkaKey = "vodka";
     public const string VodkaExeName = "vodka.exe";
     public const string WhiskeyExeName = "whiskey.exe";
+    /// <summary>O Vodka Continued (git.gtahub.st/ClemEsBot1/vodka-continued), guardado pelo backup-vodkacont.yml com os runtimes.</summary>
+    public const string VodkaContKey = "vodkacont";
+    public const string VodkaContExeName = "vodka-continued.exe";
     /// <summary>O Project Kovak (github.com/wagnur/Project-Kovak), guardado pelo backup-kovak.yml com os runtimes.</summary>
     public const string KovakKey = "kovak";
     public const string KovakExeName = "kovak.exe";
@@ -1387,6 +1398,7 @@ public static class Larp
     public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };
     public static readonly LarpPort RadeonCityPort = new() { Key = RadeonCityKey, Folder = "radeon-city", Name = "Radeon City", Nvidia = false, Sherex = true, RadeonCity = true };
     public static readonly LarpPort WhiskeyPort = new() { Key = WhiskeyKey, Folder = "whiskey", Name = "Whiskey", Nvidia = true, Vodka = true, Whiskey = true };
+    public static readonly LarpPort VodkaContPort = new() { Key = VodkaContKey, Folder = "vodka-continued", Name = "Vodka Continued", Nvidia = true, Vodka = true, Continued = true };
     public static readonly LarpPort KovakPort = new() { Key = KovakKey, Folder = "kovak", Name = "Project Kovak", Nvidia = true, Vodka = true, Kovak = true };
     public static readonly LarpPort VodkaRdnaPort = new() { Key = VodkaRdnaKey, Folder = "vodka-rdna", Name = "VODKA RDNA", Nvidia = false, Vodka = true };
     public static readonly LarpPort GellhornPort = new() { Key = GellhornKey, Folder = "port-gellhorn", Name = "Port Gellhorn", Nvidia = false, Gellhorn = true };
@@ -1402,11 +1414,11 @@ public static class Larp
     public static readonly LarpPort AlphaAmdPort = new() { Key = AlphaAmdKey, Folder = "donnie-alpha-amd", Name = "Donnie Alpha AMD", Nvidia = false, Alpha = true };
 
     /// <summary>Todos os ports da família larp (o teste confere que o .exe de cada um é visto como o jogo aberto).</summary>
-    public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort,
+    public static readonly LarpPort[] All = [NvidiaPort, AmdPort, IcePort, DilihPort, VodkaPort, Sixmoon3Port, ClancyPort, SherexPort, WhiskeyPort, VodkaContPort,
                                              VodkaRdnaPort, KovakPort, YotikzPort, PalmlinePort, LarpMbPort, KelvaroqPort, RadeonCityPort, GellhornPort, Coop4Port, AlphaPort, AlphaAmdPort];
 
     /// <summary>Um dos ports feitos sobre o larp (os mesmos comandos): larp, larp AMD, larp iceboerg, larp DILIH, VODKA e Donnie Alpha.</summary>
-    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or LarpMbKey or KelvaroqKey or RadeonCityKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
+    public static bool Is(string? key) => key is Key or AmdKey or IceKey or DilihKey or VodkaKey or ClancyKey or SherexKey or WhiskeyKey or VodkaContKey or VodkaRdnaKey or KovakKey or YotikzKey or PalmlineKey or LarpMbKey or KelvaroqKey or RadeonCityKey or GellhornKey or Coop4Key or Sixmoon3Key or AlphaKey or AlphaAmdKey;
     public static bool IsAlpha(string? key) => key is AlphaKey or AlphaAmdKey;
     public static LarpPort Of(string key) => key switch
     {
@@ -1416,6 +1428,7 @@ public static class Larp
         ClancyKey => ClancyPort,
         SherexKey => SherexPort,
         WhiskeyKey => WhiskeyPort,
+        VodkaContKey => VodkaContPort,
         VodkaRdnaKey => VodkaRdnaPort,
         KovakKey => KovakPort,
         YotikzKey => YotikzPort,
