@@ -9,6 +9,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º.
 - Port novo: Vodka Continued, a continuação do VODKA (o autor original parou na v0.9.2), mantida pelo ClemEsBot1. Mesmo motor e mesmas opções, gastando menos memória, com saves e configurações separados na pasta vodka-continued. Feito para NVIDIA RTX; nas Radeon ainda é teste. Cuidado: vodkacontinued.com é um site falso com vírus.
 - Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste.
 

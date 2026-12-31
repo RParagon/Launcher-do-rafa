@@ -14,12 +14,14 @@ public partial class MainWindow
 {
     private const int MaxIdea = 1000;
     private bool _ideaSending, _natalDemo;
-    private DispatcherTimer? _natalWait;
+    private DispatcherTimer? _natalWait, _newYearTick;
 
     private void InitNatal()
     {
         NatalCloseBtn.Click += (_, _) => CloseNatal();
         NatalOkBtn.Click += (_, _) => CloseNatal();
+        NewYearCloseBtn.Click += (_, _) => CloseNewYear();
+        NewYearOkBtn.Click += (_, _) => CloseNewYear();
         IdeasBtn.Click += (_, _) => OpenNatal();
         IdeaSendBtn.Click += async (_, _) => await SendIdeaAsync();
         IdeaText.PropertyChanged += (_, e) =>
@@ -34,7 +36,7 @@ public partial class MainWindow
             _settings.Save();
             SyncSnow();
         };
-        foreach (var snow in new Control[] { NatalOverlay, IntroOverlay })
+        foreach (var snow in new Control[] { NatalOverlay, NewYearOverlay, IntroOverlay })
             snow.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) SyncSnow(); };
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == IsVisibleProperty) SyncSnow(); };
         Activated += (_, _) => SyncSnow();
@@ -52,24 +54,28 @@ public partial class MainWindow
         var season = _natalDemo || !PreviewMode && Natal.Season(DateTime.Now);
         Snow.IsVisible = season && _settings.NatalLook;
         var move = !PreviewMode && IsVisible && IsActive && WindowState != WindowState.Minimized && !QuietMode.Active;
-        Snow.Running = move && Snow.IsVisible && !NatalOverlay.IsVisible && !IntroOverlay.IsVisible;
+        Snow.Running = move && Snow.IsVisible && !NatalOverlay.IsVisible && !NewYearOverlay.IsVisible && !IntroOverlay.IsVisible;
         NatalSnow.Running = move && NatalOverlay.IsVisible;
+        NewYearSnow.Running = move && NewYearOverlay.IsVisible;
     }
 
     /// <summary>
     /// Depois da abertura: o aviso, uma vez. Com outra tela na frente (o presente, o O QUE MUDOU) ou um download, espera ela
-    /// sair. Quem abriu o launcher pela primeira vez vê na próxima: primeiro ele conhece o launcher.
+    /// sair. Quem abriu o launcher pela primeira vez vê na próxima: primeiro ele conhece o launcher. Na virada do ano
+    /// (NewYear), no lugar dele vem a contagem, e em toda abertura.
     /// </summary>
     private void MaybeShowNatal()
     {
-        if (PreviewMode || _firstRunSession || _settings.NatalSeen || !Natal.Greeting(DateTime.Now)) return;
+        var newYear = NewYear.Showing(DateTime.Now);
+        if (PreviewMode || _firstRunSession || !newYear && (_settings.NatalSeen || !Natal.Greeting(DateTime.Now))) return;
+        Action open = newYear ? OpenNewYear : OpenNatal;
         _askedThisRun = true; // nesta abertura o aviso é este, não o da caixinha
-        if (NatalCanOpen()) { OpenNatal(); return; }
+        if (NatalCanOpen()) { open(); return; }
         var left = 300; // uns 10 minutos
         _natalWait = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) =>
         {
-            if (--left <= 0 || _settings.NatalSeen) { _natalWait!.Stop(); return; }
-            if (NatalCanOpen()) OpenNatal();
+            if (--left <= 0 || !newYear && _settings.NatalSeen) { _natalWait!.Stop(); return; }
+            if (NatalCanOpen()) { _natalWait!.Stop(); open(); }
         });
         _natalWait.Start();
     }
@@ -102,6 +108,43 @@ public partial class MainWindow
     {
         NatalOverlay.IsVisible = false;
         NatalArt.Source = null; // RAM: a arte grande sai da memória
+        ScheduleTrim();
+    }
+
+    /// <summary>A contagem para 2027 e, depois da meia-noite, o FELIZ 2027. Com a tela aberta, uma vira a outra na hora.</summary>
+    private void OpenNewYear()
+    {
+        _natalWait?.Stop();
+        if (!NewYear.Showing(DateTime.Now)) return; // esperou uma tela sair e já passou das 18h do dia 1º
+        ShowNewYear(DateTime.Now);
+        _newYearTick ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => SyncNewYear(DateTime.Now));
+        _newYearTick.IsEnabled = !NewYear.Arrived(DateTime.Now);
+    }
+
+    private void ShowNewYear(DateTime now)
+    {
+        NewYearArt.Source ??= LoadArt("art/p10.jpg", 1280);
+        var latin = Tr.Lang is not ("ru" or "fa"); // como no aviso de Natal
+        NewYearTitle1.LineHeight = NewYearTitle2.LineHeight = latin ? 118 : double.NaN;
+        SyncNewYear(now);
+        NewYearOverlay.IsVisible = true;
+    }
+
+    private void SyncNewYear(DateTime now)
+    {
+        var arrived = NewYear.Arrived(now);
+        NewYearBefore.IsVisible = !arrived;
+        NewYearAfter.IsVisible = arrived;
+        if (arrived) { _newYearTick?.Stop(); return; }
+        var left = NewYear.Left(now);
+        if (NewYearCount.Text != left) NewYearCount.Text = left;
+    }
+
+    private void CloseNewYear()
+    {
+        _newYearTick?.Stop();
+        NewYearOverlay.IsVisible = false;
+        NewYearArt.Source = null; // RAM: a arte grande sai da memória
         ScheduleTrim();
     }
 
@@ -156,6 +199,9 @@ public partial class MainWindow
             IdeaSendBtn.IsEnabled = true;
         }
     }
+
+    /// <summary>Para as prévias: "anonovo" a contagem; "anonovofim" depois da meia-noite.</summary>
+    internal void DemoNewYear(string state) => ShowNewYear(state == "anonovofim" ? NewYear.Midnight : NewYear.Midnight.AddSeconds(-20952));
 
     /// <summary>Para as prévias: "natalneve" só o fundo; "natal" o aviso com as sugestões; "natalfim" depois do dia 27.</summary>
     internal void DemoNatal(string state)

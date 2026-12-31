@@ -547,6 +547,12 @@ public static partial class Tr
         ["O cabeçalho deste save não confere com a soma que o próprio jogo grava nele: o arquivo foi cortado ou alterado, e o jogo não carrega. Restaure um backup em BACKUPS."] = ("This save's header doesn't match the checksum the game itself writes into it: the file was cut short or changed, and the game won't load it. Restore a backup in BACKUPS.", "La cabecera de esta partida no coincide con la suma que el propio juego graba en ella: el archivo se cortó o se alteró, y el juego no la carga. Restaura una copia en COPIAS.", "Заголовок этого сохранения не совпадает с контрольной суммой, которую игра сама в него записывает: файл обрезан или изменён, и игра его не загрузит. Восстановите резервную копию в разделе КОПИИ."),
         ["nada foi salvo"] = ("nothing was saved", "no se guardó nada", "ничего не сохранено"),
         ["O jogo não gravou nenhum save nessa partida: o progresso dela não ficou. O jogo só salva sozinho em alguns pontos da história: para garantir, salve pelo jogo antes de fechar."] = ("The game wrote no save during that session: its progress was not kept. The game only saves by itself at certain points of the story: to be sure, save in the game before closing.", "El juego no guardó ninguna partida en esa sesión: su progreso no quedó. El juego solo guarda por sí mismo en algunos puntos de la historia: para asegurarte, guarda desde el juego antes de cerrar.", "За эту сессию игра не записала ни одного сохранения: её прогресс не сохранился. Игра сама сохраняется только в некоторых точках сюжета: чтобы наверняка, сохранитесь в игре перед закрытием."),
+        ["RUMO A 2027"] = ("ON TO 2027", "RUMBO A 2027", "НАВСТРЕЧУ 2027"),
+        ["FALTAM PARA A MEIA-NOITE"] = ("UNTIL MIDNIGHT", "FALTAN PARA LA MEDIANOCHE", "ДО ПОЛУНОЧИ ОСТАЛОСЬ"),
+        ["FELIZ 2027!"] = ("HAPPY 2027!", "¡FELIZ 2027!", "С НОВЫМ 2027!"),
+        ["Feliz ano novo!"] = ("Happy New Year!", "¡Feliz año nuevo!", "С Новым годом!"),
+        ["Gratidão imensa a cada um de vocês: quem jogou, testou, reportou, traduziu, fez os ports e os mods e ajudou a comunidade. Este projeto só existe por causa de vocês."] = ("Immense gratitude to every one of you: everyone who played, tested, reported, translated, made the ports and the mods and helped the community. This project only exists because of you.", "Inmensa gratitud a cada uno de ustedes: quienes jugaron, probaron, reportaron, tradujeron, hicieron los ports y los mods y ayudaron a la comunidad. Este proyecto solo existe gracias a ustedes.", "Огромная благодарность каждому из вас: тем, кто играл, тестировал, сообщал об ошибках, переводил, делал порты и моды и помогал сообществу. Этот проект существует только благодаря вам."),
+        ["Que 2027 venha com muita saúde, paz, família e Vice City para todo mundo."] = ("May 2027 bring plenty of health, peace, family time and Vice City to everyone.", "Que 2027 traiga mucha salud, paz, familia y Vice City para todos.", "Пусть 2027 год принесёт всем здоровье, мир, тепло семьи и побольше Вайс-Сити."),
     };
 
     private static readonly Dictionary<string, string> FaMods = new()
@@ -1059,5 +1065,11 @@ public static partial class Tr
         ["O cabeçalho deste save não confere com a soma que o próprio jogo grava nele: o arquivo foi cortado ou alterado, e o jogo não carrega. Restaure um backup em BACKUPS."] = "سرآیند این ذخیره با جمع‌آزمایی که خود بازی در آن می‌نویسد نمی‌خواند: فایل ناقص یا تغییر کرده است و بازی آن را بارگذاری نمی‌کند. از بخش پشتیبان‌ها یک پشتیبان را برگردانید.",
         ["nada foi salvo"] = "چیزی ذخیره نشد",
         ["O jogo não gravou nenhum save nessa partida: o progresso dela não ficou. O jogo só salva sozinho em alguns pontos da história: para garantir, salve pelo jogo antes de fechar."] = "بازی در آن نوبت هیچ ذخیره‌ای ننوشت: پیشرفت آن نماند. بازی فقط در بعضی نقاط داستان خودش ذخیره می‌کند: برای اطمینان، پیش از بستن از داخل بازی ذخیره کنید.",
+        ["RUMO A 2027"] = "به سوی ۲۰۲۷",
+        ["FALTAM PARA A MEIA-NOITE"] = "مانده تا نیمه‌شب",
+        ["FELIZ 2027!"] = "۲۰۲۷ مبارک!",
+        ["Feliz ano novo!"] = "سال نو میلادی مبارک!",
+        ["Gratidão imensa a cada um de vocês: quem jogou, testou, reportou, traduziu, fez os ports e os mods e ajudou a comunidade. Este projeto só existe por causa de vocês."] = "سپاس بی‌کران از تک‌تک شما: همه‌ی کسانی که بازی کردند، آزمایش کردند، گزارش دادند، ترجمه کردند، پورت‌ها و مادها را ساختند و به جامعه کمک کردند. این پروژه فقط به خاطر شما وجود دارد.",
+        ["Que 2027 venha com muita saúde, paz, família e Vice City para todo mundo."] = "امیدواریم ۲۰۲۷ برای همه سلامتی، آرامش، خانواده و وایس سیتی به همراه بیاورد.",
     };
 }

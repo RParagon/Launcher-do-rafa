@@ -494,6 +494,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.Escape && OutageOverlay.IsVisible) CloseOutageNotice();
             else if (e.Key == Key.Escape && WhatsNewOverlay.IsVisible) WhatsNewOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && NatalOverlay.IsVisible) CloseNatal();
+            else if (e.Key == Key.Escape && NewYearOverlay.IsVisible) CloseNewYear();
             else if (e.Key == Key.Escape && VersionsOverlay.IsVisible) VersionsOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && PcCheckOverlay.IsVisible) PcCheckOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && WizardEsc()) { } // na primeira abertura, o Esc (e o B) volta um passo
@@ -10507,6 +10508,12 @@ public partial class MainWindow : Window
                 DemoServers(state == "servidoresrolada" ? "servidoreslista" : state);
                 // servidoresrolada: a lista rolada um pouco (o banner encolhido e a sombra em cima)
                 if (state == "servidoresrolada") Avalonia.Threading.Dispatcher.UIThread.Post(() => ServersScroll.Offset = new Vector(0, 140), Avalonia.Threading.DispatcherPriority.Background);
+                break;
+            case "anonovo" or "anonovofim":
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoNewYear(state);
                 break;
             case "natal" or "natalneve" or "natalfim":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

@@ -18,6 +18,23 @@ public static class Natal
 }
 
 /// <summary>
+/// A virada para 2027, pelo relógio do PC de cada um: no dia 31 a contagem até a meia-noite, e no dia 1º o FELIZ 2027 até as
+/// 18h. O aviso abre toda vez que o launcher abre nesse período e some sozinho depois.
+/// </summary>
+public static class NewYear
+{
+    public static readonly DateTime Midnight = new(2027, 1, 1);
+    public static bool Showing(DateTime now) => now >= new DateTime(2026, 12, 31) && now < new DateTime(2027, 1, 1, 18, 0, 0);
+    public static bool Arrived(DateTime now) => now >= Midnight;
+    /// <summary>Quanto falta, "05:49:12". Arredonda para cima: o zero só aparece na hora da virada.</summary>
+    public static string Left(DateTime now)
+    {
+        var s = Math.Max(0, (long)Math.Ceiling((Midnight - now).TotalSeconds));
+        return $"{s / 3600:00}:{s / 60 % 60:00}:{s % 60:00}";
+    }
+}
+
+/// <summary>
 /// A neve do Natal, bem leve: poucos flocos, devagar, atrás dos botões e dos cartões (e um varal de luzes, se pedido).
 /// Desenha 20 vezes por segundo e só com Running ligado (a janela em uso e nenhum jogo aberto): parada, não gasta nada.
 /// </summary>

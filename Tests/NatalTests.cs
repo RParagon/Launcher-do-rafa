@@ -10,5 +10,10 @@ static class NatalTests
         check(Natal.Greeting(new DateTime(2027, 1, 1, 20, 0, 0)) && !Natal.Greeting(new DateTime(2027, 1, 2)), "Christmas: the greeting ends by itself");
         check(Natal.SuggestionsOpen(new DateTimeOffset(2026, 12, 28, 2, 59, 0, TimeSpan.Zero)) && !Natal.SuggestionsOpen(new DateTimeOffset(2026, 12, 28, 3, 0, 0, TimeSpan.Zero)),
             "Christmas: suggestions close at the end of 27/12 in Brasília, like the server");
+        check(!NewYear.Showing(new DateTime(2026, 12, 30, 23, 59, 59)) && NewYear.Showing(new DateTime(2026, 12, 31)) && NewYear.Showing(new DateTime(2027, 1, 1, 17, 59, 59))
+              && !NewYear.Showing(new DateTime(2027, 1, 1, 18, 0, 0)), "New Year: from the start of 31/12 to 18:00 on 1/1");
+        check(!NewYear.Arrived(NewYear.Midnight.AddMilliseconds(-1)) && NewYear.Arrived(NewYear.Midnight), "New Year: turns at midnight");
+        check(NewYear.Left(new DateTime(2026, 12, 31)) == "24:00:00" && NewYear.Left(new DateTime(2026, 12, 31, 18, 10, 48)) == "05:49:12"
+              && NewYear.Left(NewYear.Midnight.AddMilliseconds(-300)) == "00:00:01" && NewYear.Left(NewYear.Midnight) == "00:00:00", "New Year: the countdown");
     }
 }

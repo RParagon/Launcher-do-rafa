@@ -351,6 +351,10 @@ public static partial class Tr
             ("New port: Tequila, by recompdev, another port built on VODKA, with maximum ray tracing, DLSS with Ray Reconstruction and less flicker. Its own saves and settings in the tequila folder. Made for NVIDIA RTX; still in testing on Radeon and Intel Arc.",
              "Port nuevo: Tequila, de recompdev, otro port hecho sobre VODKA, con ray tracing al máximo, DLSS con Ray Reconstruction y menos parpadeo. Partidas y ajustes propios en la carpeta tequila. Hecho para NVIDIA RTX; en las Radeon e Intel Arc sigue en pruebas.",
              "Новый порт: Tequila от recompdev, ещё один порт на основе VODKA: максимальный ray tracing, DLSS с Ray Reconstruction и меньше мерцания. Отдельные сохранения и настройки в папке tequila. Сделан для NVIDIA RTX; на Radeon и Intel Arc пока тестируется."),
+        ["Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º."] =
+            ("New Year 2027: a countdown to midnight and a thank-you to everyone each time the launcher opens on December 31, and HAPPY 2027 until 6 PM on January 1.",
+             "Año nuevo 2027: la cuenta atrás hasta la medianoche y un agradecimiento a todos cada vez que se abre el launcher el día 31, y el FELIZ 2027 hasta las 18:00 del 1 de enero.",
+             "Новый 2027 год: обратный отсчёт до полуночи и благодарность всем при каждом запуске лаунчера 31 декабря, а поздравление с 2027 годом — до 18:00 1 января."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -471,6 +475,8 @@ public static partial class Tr
             "پورت جدید: Vodka Continued، ادامه‌ی VODKA (سازنده‌ی اصلی در v0.9.2 متوقف شد) که ClemEsBot1 آن را نگهداری می‌کند. همان موتور و همان گزینه‌ها با مصرف حافظه‌ی کمتر، و ذخیره‌ها و تنظیمات جدا در پوشه‌ی vodka-continued. ساخته‌شده برای NVIDIA RTX؛ روی Radeon هنوز آزمایشی است. مراقب باشید: vodkacontinued.com یک سایت جعلی و آلوده است.",
         ["Port novo: Tequila, do recompdev, outro port feito sobre o VODKA, com ray tracing no máximo, DLSS com Ray Reconstruction e menos cintilação. Saves e configurações separados na pasta tequila. Feito para NVIDIA RTX; nas Radeon e Intel Arc ainda é teste."] =
             "پورت جدید: Tequila از recompdev، پورت دیگری بر پایه‌ی VODKA با ری تریسینگ حداکثری، DLSS همراه با Ray Reconstruction و سوسوی کمتر. ذخیره‌ها و تنظیمات جدا در پوشه‌ی tequila. ساخته‌شده برای NVIDIA RTX؛ روی Radeon و Intel Arc هنوز آزمایشی است.",
+        ["Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º."] =
+            "سال نوی ۲۰۲۷: شمارش معکوس تا نیمه‌شب و تشکر از همه، هر بار که لانچر در ۳۱ دسامبر باز می‌شود، و تبریک ۲۰۲۷ تا ساعت ۱۸ روز ۱ ژانویه.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>
