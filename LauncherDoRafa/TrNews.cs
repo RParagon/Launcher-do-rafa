@@ -10,6 +10,10 @@ public static partial class Tr
 {
     private static readonly Dictionary<string, (string En, string Es, string Ru)> DNews = new()
     {
+        ["Multiplayer: a aba AMERICASM mostra os servidores do AmericasM, um multiplayer com programa próprio. Com ele instalado, o ENTRAR abre direto no servidor."] =
+            ("Multiplayer: the AMERICASM tab shows the servers of AmericasM, a multiplayer mod with its own program. With it installed, JOIN opens straight on the server.",
+             "Multijugador: la pestaña AMERICASM muestra los servidores de AmericasM, un multijugador con programa propio. Con él instalado, ENTRAR abre directo en el servidor.",
+             "Мультиплеер: вкладка AMERICASM показывает серверы AmericasM, мультиплеера с собственной программой. Если она установлена, ВОЙТИ сразу открывает выбранный сервер."),
         ["Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes."] =
             ("New Darner (v2026.12.23.01 and later): the launcher opens the game as a Windows program, with more fps. The first start takes a while (about 10 minutes or more), in a window that shows the progress. In testing; with the mod menu or the steering wheel, it opens the old way.",
              "Darner nuevo (v2026.12.23.01 en adelante): el launcher abre el juego como un programa de Windows, con más fps. La primera vez tarda (unos 10 minutos o más), en una ventana que muestra el avance. En pruebas; con el mod menu o el volante, se abre como antes.",
@@ -383,6 +387,7 @@ public static partial class Tr
 
     private static readonly Dictionary<string, string> FaNews = new()
     {
+        ["Multiplayer: a aba AMERICASM mostra os servidores do AmericasM, um multiplayer com programa próprio. Com ele instalado, o ENTRAR abre direto no servidor."] = "چندنفره: برگه‌ی AMERICASM سرورهای AmericasM را نشان می‌دهد، یک چندنفره با برنامه‌ی خودش. اگر نصب باشد، «ورود» مستقیم همان سرور را باز می‌کند.",
         ["Darner novo (v2026.12.23.01 em diante): o launcher abre o jogo como um programa do Windows, com mais fps. A primeira abertura demora (uns 10 minutos ou mais), numa janela que mostra o andamento. Em teste; com o mod menu ou o volante, abre do jeito de antes."] = "Darner جدید (از v2026.12.23.01 به بعد): لانچر بازی را مثل یک برنامهٔ ویندوز و با fps بیشتر باز می‌کند. بار اول طول می‌کشد (حدود ۱۰ دقیقه یا بیشتر) و پنجره‌ای پیشرفت را نشان می‌دهد. آزمایشی؛ با مود منو یا فرمان، به روش قبلی باز می‌شود.",
         ["WebShooters na página MODS: vire o Homem-Aranha em Vice City, com teias, balanço e acrobacias. Os arquivos originais do jogo ficam guardados e voltam ao remover."] = "WebShooters در صفحه‌ی مودها: در وایس سیتی مرد عنکبوتی شوید، با تار، تاب خوردن و حرکات نمایشی. فایل‌های اصلی بازی نگه داشته می‌شوند و با حذف برمی‌گردند.",
         ["Mais onze mods com um clique: chamar o 911, assaltar bancos, comprar lojas, câmbio manual, voltar onde salvou, mais roupas salvas e outros."] = "یازده مود دیگر با یک کلیک: تماس با ۹۱۱، سرقت بانک، خرید مغازه، دنده‌ی دستی، بازگشت به محل ذخیره، لباس‌های ذخیره‌شده‌ی بیشتر و چند مود دیگر.",

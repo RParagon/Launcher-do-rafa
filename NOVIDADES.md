@@ -9,6 +9,8 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 
 ## Próxima versão
 
+- Multiplayer: a aba AMERICASM mostra os servidores do AmericasM, um multiplayer com programa próprio. Com ele instalado, o ENTRAR abre direto no servidor.
+
 ## v4.5.33 · 31/12/2026
 
 - Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º.

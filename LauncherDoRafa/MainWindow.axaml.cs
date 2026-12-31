@@ -510,6 +510,7 @@ public partial class MainWindow : Window
             // SERVIDORES e AJUDA também não fechavam com Esc (nem com o B do controle)
             else if (e.Key == Key.Escape && CrashOverlay.IsVisible) CrashOverlay.IsVisible = false; // o "depois de uma queda" (o clique fora já fechava)
             else if (e.Key == Key.Escape && ServersOverlay.IsVisible) ServersOverlay.IsVisible = false;
+            else if (e.Key == Key.Escape && AmericasMOverlay.IsVisible) AmericasMOverlay.IsVisible = false;
             else if (e.Key == Key.Escape && IaOverlay.IsVisible) IaOverlay.IsVisible = false;
             // Ranking, Histórico e Mural não fechavam com Esc (nem com o B do controle, que manda Esc)
             else if (e.Key == Key.Escape && RankingOverlay.IsVisible) RankingOverlay.IsVisible = false;
@@ -10548,6 +10549,12 @@ public partial class MainWindow : Window
                 Progress.IsVisible = false;
                 SetPrimary(T("JOGAR"), PlayIcon, null);
                 DemoNewYear(state);
+                break;
+            case "americasm" or "americasmfalta": // Multiplayer, aba AMERICASM
+                SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);
+                Progress.IsVisible = false;
+                SetPrimary(T("JOGAR"), PlayIcon, null);
+                DemoAmericasM(state);
                 break;
             case "natal" or "natalneve" or "natalfim":
                 SetStatus(T("Tudo certo! Você já está na versão mais recente."), Green);

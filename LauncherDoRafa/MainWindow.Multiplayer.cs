@@ -6,7 +6,7 @@ using Avalonia.Media;
 namespace LauncherDoRafa;
 
 /// <summary>
-/// Multiplayer: o CO-OP (a sala com os amigos, pelo link) e os SERVIDORES (os do sixm, abertos a todos) num item só do
+/// Multiplayer: os SERVIDORES (os do sixm, abertos a todos), o CO-OP (a sala com os amigos, pelo link) e o AMERICASM num item só do
 /// menu, com abas em cima, como a Comunidade. As páginas são as mesmas de antes; a aba só troca de uma para a outra.
 /// Sem o co-op (online desligado ou o PC sem suporte), a aba CO-OP some e o Multiplayer abre nos SERVIDORES.
 /// </summary>
@@ -19,7 +19,7 @@ public partial class MainWindow
 
     private void InitMultiplayer()
     {
-        foreach (var page in new[] { CoopOverlay, ServersOverlay })
+        foreach (var page in new[] { CoopOverlay, ServersOverlay, AmericasMOverlay })
         {
             var dock = page.Child as DockPanel ?? (page.Child as Panel)?.Children.OfType<DockPanel>().FirstOrDefault();
             if (dock is null) continue;
@@ -38,10 +38,11 @@ public partial class MainWindow
         if (page == CoopOverlay && !CoopAvailable) page = ServersOverlay;
         _multiplayerLast = page;
         if (page == CoopOverlay) OpenPage(CoopOverlay, OpenCoop);
+        else if (page == AmericasMOverlay) OpenPage(AmericasMOverlay, OpenAmericasM);
         else OpenPage(ServersOverlay, OpenServers);
     }
 
-    /// <summary>A faixa de abas (CO-OP | SERVIDORES) e a frase que diz a diferença entre as duas.</summary>
+    /// <summary>A faixa de abas (SERVIDORES | CO-OP | AMERICASM) e a frase que diz a diferença entre elas.</summary>
     private Control MultiplayerHeader(Border owner)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
@@ -69,10 +70,12 @@ public partial class MainWindow
         // o CO-OP em segundo (pedido do Rafa, 14/12): os servidores são a aba principal do Multiplayer
         var coop = Tab(new TextBlock { Text = T("Co-op").ToUpper(Tr.Culture) }, CoopOverlay);
         ToolTip.SetTip(coop, T("Jogar com amigos: crie uma sala e mande o link"));
+        ToolTip.SetTip(Tab(new TextBlock { Text = "AMERICASM" }, AmericasMOverlay), T("Os servidores do AmericasM, um multiplayer com programa próprio"));
 
         var note = new TextBlock
         {
             Text = owner == CoopOverlay ? T("Sala privada: só entra quem você chamar pelo link.")
+                 : owner == AmericasMOverlay ? T("Servidores abertos do AmericasM: qualquer um entra, menos nos que têm whitelist.")
                                         : T("Servidores abertos, estilo RP: qualquer um entra. Nos ports do larp."),
             FontSize = 11.5, Foreground = new SolidColorBrush(Color.Parse("#B8B2C6")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 0, 0),
         };

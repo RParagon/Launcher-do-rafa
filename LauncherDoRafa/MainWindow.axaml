@@ -3512,6 +3512,24 @@
         </DockPanel>
       </Border>
       <!-- ===================== AJUDA: o assistente de IA (MainWindow.Ia.cs). Só lê; as correções são botões ===================== -->
+      <!-- AMERICASM (MainWindow.AmericasM.cs): a aba do Multiplayer com os servidores do AmericasM; a arte é a dos SERVIDORES -->
+      <Border x:Name="AmericasMOverlay" IsVisible="False" Background="Transparent">
+        <DockPanel Margin="16,4,16,14">
+          <StackPanel DockPanel.Dock="Top" MaxWidth="480" HorizontalAlignment="Left" Margin="2,10,0,10">
+            <TextBlock Text="AMERICASM" FontFamily="avares://LauncherDoRafa/Assets/Fonts#Bebas Neue" FontSize="76" Foreground="White" Margin="-3,0,0,-10"/>
+            <TextBlock FontSize="13" Foreground="#D7D0E3" TextWrapping="Wrap"
+                       Text="Servidores de outros jogadores no AmericasM, um programa separado. O jogo e o port são os escolhidos lá, não os do launcher."/>
+          </StackPanel>
+          <Border Background="#D90E0A14" BorderBrush="#17FFFFFF" BorderThickness="1" CornerRadius="16" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <StackPanel x:Name="AmericasMTop" Spacing="8" Margin="20,14,20,8"/>
+              <ScrollViewer x:Name="AmericasMScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="AmericasMPanel" Spacing="8" Margin="20,4,20,16"/>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </DockPanel>
+      </Border>
       <!-- SERVIDORES (MainWindow.Servers.cs): os servidores do sixm, ou o "em breve" antes do lançamento -->
       <!-- SERVIDORES no mesmo jeito do CO-OP: a arte no fundo da janela, o título grande e a lista num cartão embaixo -->
       <Border x:Name="ServersOverlay" IsVisible="False" Background="Transparent">

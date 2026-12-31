@@ -153,6 +153,7 @@ try
     SprintSavesTests.Run(Check);
     await WebShootersTests.Run(Path.Combine(root, "webshooters"), Check);
     SixmTests.Run(Path.Combine(root, "sixm"), Check);
+    AmericasMTests.Run(Check);
     HvtModTests.Run(Path.Combine(root, "hvt"), Check);
     ReviveTests.Run(Path.Combine(root, "revive"), Check);
     ArtOrderTests.Run(Check);

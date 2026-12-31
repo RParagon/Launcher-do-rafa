@@ -12,7 +12,7 @@ namespace LauncherDoRafa;
 /// </summary>
 public partial class MainWindow
 {
-    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (RankingOverlay, NavMuralBtn), (HistoryOverlay, NavHistoryBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavServersBtn), (ReportsOverlay, NavMuralBtn), (MuralOverlay, NavMuralBtn), (IaOverlay, NavIaBtn), (ServersOverlay, NavServersBtn)];
+    private (Border Page, Button? Nav)[] Pages => [(SavesOverlay, NavSavesBtn), (ExtraModsOverlay, NavExtraModsBtn), (FoldersOverlay, NavFoldersBtn), (RankingOverlay, NavMuralBtn), (HistoryOverlay, NavHistoryBtn), (ModsOverlay, ModsBtn), (CoopOverlay, NavServersBtn), (ReportsOverlay, NavMuralBtn), (MuralOverlay, NavMuralBtn), (IaOverlay, NavIaBtn), (ServersOverlay, NavServersBtn), (AmericasMOverlay, NavServersBtn)];
 
     private void InitPages()
     {
@@ -135,7 +135,7 @@ public partial class MainWindow
         if (art is not null) { Backdrop.Source = art; BackdropBlur.Source = BlurSource(art); }
         else { Backdrop.Source = SceneArt.Source; BackdropBlur.Source = BlurSource(SceneArt.Source); }
         ScheduleTrim();
-        var coop = CoopOverlay.IsVisible; var gift = ModsOverlay.IsVisible; var servers = ServersOverlay.IsVisible;
+        var coop = CoopOverlay.IsVisible; var gift = ModsOverlay.IsVisible; var servers = ServersOverlay.IsVisible || AmericasMOverlay.IsVisible;
         PageShade.IsVisible = any;
         PageShadeSolid.IsVisible = !coop && !gift && !servers;
         PageShadeH.Background = coop ? CoopShadeH.Background : servers ? ServersShadeH.Background : gift ? GiftShadeH.Background : null;
@@ -172,7 +172,7 @@ public partial class MainWindow
             : page == HistoryOverlay ? T("HISTÓRICO")
             : page == FoldersOverlay ? T("CONFIGURAÇÕES")
             : page == IaOverlay ? T("AJUDA")
-            : page == ServersOverlay || page == CoopOverlay ? T("MULTIPLAYER")
+            : page == ServersOverlay || page == CoopOverlay || page == AmericasMOverlay ? T("MULTIPLAYER")
             : page is null && !SettingsOverlay.IsVisible && !BindingsOverlay.IsVisible && LibraryView.IsVisible ? T("BIBLIOTECA")
             : "";
         BarTitle.IsVisible = !PortTabs.IsVisible && BarTitle.Text.Length > 0;
