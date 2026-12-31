@@ -329,7 +329,7 @@ public static partial class ExtraMods
             null, ["leonida-fpv"]),
         new("fp-drivecam", "FP DriveCam", "reqlay", "reqlay", "fp-drivecam", "v",
             "Uma câmera de primeira pessoa nova dentro do carro, a DriveCam.", "", DriveCam, DriveCam, []),
-        new("spotify-radio", "ViceWave (Spotify Radio)", "Yannam-Builds", "Yannam-Builds", "spotify-radio-kerosene", "v",
+        new("spotify-radio", "ViceWave (Spotify Radio)", "Yannam-Builds", "Yannam-Builds", "ViceWave-VI", "v",
             "A música do seu PC toca no rádio do carro, com a capa e o nome da faixa na tela.", "",
             new(@"^ViceWave-.+-Kerosene-Workshop\.zip$", [new("SpotifyRadio.asi", Place.Mods), new("Kerosene/addons/", Place.Mods, "Kerosene/addons")], [(Place.Mods, "SpotifyRadio.asi")],
                 "No Kerosene: Addons > ViceWave > Enabled. Depois escolha a Vice Spotify na roda de rádios do carro."),

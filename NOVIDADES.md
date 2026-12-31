@@ -10,6 +10,7 @@ numa versão nova (e quando clicam no número da versão, lá em cima).
 ## Próxima versão
 
 - Virada para 2027: a contagem até a meia-noite e um agradecimento a todo mundo, toda vez que o launcher abre no dia 31, e o FELIZ 2027 até as 18h do dia 1º.
+- sixmoon 8, a pedido do srmoon: o launcher baixa o instalador oficial do GitHub dele e abre. Depois de instalado, o JOGAR abre a janela do sixmoon 8. O 7 continua em VERSÕES.
 - Mais seis mods com um clique: comprar e mobiliar casas (Vice Living), roupas e cabelos novos nas lojas (ExtendedShops), velocímetro com GPS (DriveHUD), policiais no minimapa, resgate de ambulância e Sair do jogo no menu de pausa. Os recém-chegados levam o selo NOVO.
 - O Local Achievements virou Local-Interactive, com mapa e lista dos 100%, e o launcher acompanhou a mudança de nome para ele continuar instalando e atualizando.
 - Voltaram a instalar e atualizar quatro mods que mudaram de formato: Protagonist Swap 3 (o menu agora é no Page Up), BetterSettings VI (agora usa o VISE), Spotify Radio (virou ViceWave) e LarpFPV.

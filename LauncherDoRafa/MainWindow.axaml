@@ -2002,6 +2002,11 @@
                       <TextBlock x:Name="VideosBtnText" Text="VÍDEOS" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                     </Button>
                     </Panel>
+                    <!-- o sixmoon 8: baixa e abre o instalador do srmoon -->
+                    <Button x:Name="Sixmoon8Btn" Classes="ghost herobtn" Margin="0,0,6,0" IsVisible="False"
+                            ToolTip.Tip="Baixa o instalador do GitHub do srmoon e abre. O sixmoon 7 continua instalado aqui">
+                      <TextBlock Text="BAIXAR O SIXMOON 8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Button>
                     <!-- o sixmoon 3: o JOGAR abre a janela dele (nuvem, conquistas, mods); este abre o jogo sem ela -->
                     <Button x:Name="PlayDirectBtn" Classes="ghost herobtn" Margin="0,0,6,0" IsVisible="False"
                             ToolTip.Tip="Abre o jogo sem a janela do sixmoon, com as configurações escolhidas nela">

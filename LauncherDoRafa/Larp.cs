@@ -1405,7 +1405,7 @@ public static class Larp
     public static readonly LarpPort IcePort = new() { Key = IceKey, Folder = "larp-iceboerg", Name = "larp iceboerg", Nvidia = false, Ice = true };
     public static readonly LarpPort DilihPort = new() { Key = DilihKey, Folder = "larp-dilih", Name = "larp DILIH", Nvidia = true, Dilih = true };
     public static readonly LarpPort VodkaPort = new() { Key = VodkaKey, Folder = "vodka", Name = "VODKA", Nvidia = true, Vodka = true };
-    public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 3", Nvidia = true, Sixmoon3 = true };
+    public static readonly LarpPort Sixmoon3Port = new() { Key = Sixmoon3Key, Folder = "sixmoon3", Name = "sixmoon 8", Nvidia = true, Sixmoon3 = true };
     // Nvidia = true só para as contas do shader heap (que conferem a placa): o Clancy roda em AMD, NVIDIA e Intel
     public static readonly LarpPort ClancyPort = new() { Key = ClancyKey, Folder = "clancy", Name = "Clancy", Nvidia = true, Clancy = true };
     public static readonly LarpPort SherexPort = new() { Key = SherexKey, Folder = "sherex-amd", Name = "Sherex AMD", Nvidia = false, Sherex = true };

@@ -375,6 +375,10 @@ public static partial class Tr
             ("Four mods that changed format install and update again: Protagonist Swap 3 (its menu is now on Page Up), BetterSettings VI (now uses VISE), Spotify Radio (now ViceWave) and LarpFPV.",
              "Vuelven a instalarse y actualizarse cuatro mods que cambiaron de formato: Protagonist Swap 3 (su menú ahora es Page Up), BetterSettings VI (ahora usa VISE), Spotify Radio (ahora ViceWave) y LarpFPV.",
              "Снова устанавливаются и обновляются четыре мода, сменившие формат: Protagonist Swap 3 (меню теперь на Page Up), BetterSettings VI (теперь использует VISE), Spotify Radio (теперь ViceWave) и LarpFPV."),
+        ["sixmoon 8, a pedido do srmoon: o launcher baixa o instalador oficial do GitHub dele e abre. Depois de instalado, o JOGAR abre a janela do sixmoon 8. O 7 continua em VERSÕES."] =
+            ("sixmoon 8, at srmoon's request: the launcher downloads the official installer from their GitHub and opens it. Once installed, PLAY opens sixmoon 8's window. 7 stays in VERSIONS.",
+             "sixmoon 8, a pedido de srmoon: el launcher descarga el instalador oficial de su GitHub y lo abre. Una vez instalado, JUGAR abre la ventana de sixmoon 8. El 7 sigue en VERSIONES.",
+             "sixmoon 8 по просьбе srmoon: лаунчер скачивает официальный установщик с GitHub автора и открывает его. После установки ИГРАТЬ открывает окно sixmoon 8. Версия 7 остаётся в ВЕРСИЯХ."),
     };
 
     private static readonly Dictionary<string, string> FaNews = new()
@@ -507,6 +511,8 @@ public static partial class Tr
             "صفحه‌کلید بدون بخش عددی: در بخش کلیدها و ماوس، در زبانه‌های موتور و هواپیما، یک کلیک خم شدن و خلبانی را روی I J K L می‌گذارد. این کلیدها را حالا تک‌تک هم می‌شود عوض کرد.",
         ["Voltaram a instalar e atualizar quatro mods que mudaram de formato: Protagonist Swap 3 (o menu agora é no Page Up), BetterSettings VI (agora usa o VISE), Spotify Radio (virou ViceWave) e LarpFPV."] =
             "چهار مودی که قالبشان عوض شده بود دوباره نصب و به‌روز می‌شوند: Protagonist Swap 3 (منوی آن حالا Page Up است)، BetterSettings VI (حالا از VISE استفاده می‌کند)، Spotify Radio (حالا ViceWave) و LarpFPV.",
+        ["sixmoon 8, a pedido do srmoon: o launcher baixa o instalador oficial do GitHub dele e abre. Depois de instalado, o JOGAR abre a janela do sixmoon 8. O 7 continua em VERSÕES."] =
+            "sixmoon 8 به درخواست srmoon: لانچر نصب‌کننده‌ی رسمی را از GitHub سازنده می‌گیرد و باز می‌کند. پس از نصب، دکمه‌ی بازی پنجره‌ی sixmoon 8 را باز می‌کند. نسخه‌ی 7 در نسخه‌ها می‌ماند.",
     };
 
     /// <summary>Uma linha do NOVIDADES.md no idioma do launcher; sem tradução, em português.</summary>

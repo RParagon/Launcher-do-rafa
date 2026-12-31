@@ -300,6 +300,10 @@ static class PortwatchTests
         check(M("heavy-weight").On(Larp.Key) && M("heavy-weight").On(Darner.Key) && !M("heavy-weight").On(Larp.VodkaKey) && M("meritline").On(Larp.VodkaKey) && !M("meritline").On(Darner.Key),
             "Heavy Weight goes where Kerosene goes; Meritline on the larp family");
 
+        // o sixmoon 8 na lista de aplicativos do Windows: só da 8 em diante e com o programa no lugar
+        var six = Path.Combine(game, "six8"); Directory.CreateDirectory(Path.Combine(six, "bin")); File.WriteAllText(Path.Combine(six, "bin", "sixmoon.exe"), "x");
+        check(Sixmoon8.Entry("sixmoon 8", "8.0.1", six) is { Version: "8.0.1" } && Sixmoon8.Entry("sixmoon 10", "10.0.0", six) is not null && Sixmoon8.Entry("sixmoon 7", "7.9.1", six) is null
+              && Sixmoon8.Entry("outro", "8.0.0", six) is null && Sixmoon8.Entry("sixmoon 8", null, six) is null && Sixmoon8.Entry("sixmoon 8", "8.0.0", six + "x") is null, "sixmoon 8: found in Windows' list, never 7");
         // a leva de 31/12: o formato de cada zip, pelo script de release do autor
         string AssetOf(string id) => M(id).Larp.Asset;
         bool Takes(string id, string asset) => System.Text.RegularExpressions.Regex.IsMatch(asset, AssetOf(id), System.Text.RegularExpressions.RegexOptions.IgnoreCase);

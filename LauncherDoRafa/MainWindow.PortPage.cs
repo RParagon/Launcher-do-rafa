@@ -66,8 +66,8 @@ public partial class MainWindow
             T("Outro fork do larp, do iceboerg00, feito para placas Radeon RX 6000, 7000 e 9000, com correções próprias para as quedas dessas placas. FSR e geração de quadros no menu F10. Com 12 GB de vídeo ou mais, Series X; com 8 a 10, Series S. O launcher instala do backup guardado aqui."), "#8AD8FF"),
         Larp.DilihKey => new(Larp.DilihKey, "larp DILIH", _cfg.LarpDilihOwner, _cfg.LarpDilihRepo, "GPL-3.0-or-later", ["NVIDIA", "DLSS", "Frame Gen", "HDR", T("NOVO")],
             T("O larp da CNF com o trabalho do DropItLikeItsHot e correções da comunidade: geração de quadros (DLSS FG nas RTX 40 e 50, FSR FG nas RTX 20 e 30 e nas GTX), HDR e controle. Feito para NVIDIA; nas AMD funciona só em parte. Pede 32 GB de RAM. O launcher instala do backup guardado aqui de cada versão estável dele."), "#FF5A36"),
-        Larp.Sixmoon3Key => new(Larp.Sixmoon3Key, "sixmoon 3", _cfg.Sixmoon3Owner, _cfg.Sixmoon3Repo, "GPL-3.0-or-later", ["NVIDIA", "AMD", "Intel", "10 GB+", "DLSS", "Frame Gen", T("BRASILEIRO")],
-            T("A terceira geração do sixmoon, do srmoon, refeita sobre o motor do larp: bem mais leve que o sixmoon 1 (o autor mediu de 34 para 51 a 55 fps e de 27 para 10 GB de RAM). Port brasileiro, para NVIDIA, AMD e Intel com 10 GB de vídeo ou mais (o launcher abre a versão da sua placa). O JOGAR abre a janela do sixmoon, onde ficam o coop online por código, os saves na nuvem, as conquistas e o ranking, a loja de mods, os cheats e as configurações; o JOGAR DIRETO abre o jogo sem ela. O launcher instala e atualiza do backup guardado aqui; o DLSS e o D3D12 o próprio sixmoon baixa da fonte."), "#C9B8FF"),
+        Larp.Sixmoon3Key => new(Larp.Sixmoon3Key, "sixmoon 8", Sixmoon8.Owner, Sixmoon8.Repo, null, ["NVIDIA", "AMD", "Intel", "10 GB+", "DLSS", "Frame Gen", T("BRASILEIRO")],
+            T("O port brasileiro do srmoon, agora com motor próprio, o Motor Sixmoon: ele prepara no seu PC uma versão do jogo feita para PC (no PC do autor, de 48 a 55 fps na 7.9 para 66 a 72 na 8). Para NVIDIA RTX, Radeon RX 6000 ou mais nova e Intel Arc, com 10 GB de vídeo ou mais. O launcher baixa o instalador oficial do GitHub do srmoon e abre; dali em diante o sixmoon se atualiza sozinho. Na janela dele ficam a nuvem, o ranking, as conquistas, a loja de mods, os cheats e as configurações. Ele pede internet uma vez a cada 24 horas. O sixmoon 7 e os mais antigos, livres (GPL-3.0), continuam em VERSÕES."), "#C9B8FF"),
         Larp.VodkaKey => new(Larp.VodkaKey, "VODKA", _cfg.VodkaOwner, _cfg.VodkaRepo, "GPL-3.0-or-later", ["NVIDIA RTX", "AMD " + T("EM TESTE"), "DLSS", "Frame Gen", "Ultrawide"],
             T("Fork do larp do skuza, feito para tirar mais quadros e segurar a memória de vídeo: DLSS, geração de quadros, ultrawide e o painel F9. Feito para NVIDIA RTX; nas Radeon (RX 6000 ou mais nova) roda em teste desde a v0.7.7, e é melhor começar com o FSR e a geração de quadros desligada. Sai versão nova quase todo dia. O launcher instala do backup guardado aqui, já com os runtimes (D3D12, DLSS, FSR, Streamline e SDL3)."), "#7FD4FF"),
         Larp.ClancyKey => new(Larp.ClancyKey, "Clancy", _cfg.ClancyOwner, _cfg.ClancyRepo, "GPL-3.0-or-later", ["AMD", "NVIDIA", "Intel Arc", "FSR 4", "DLSS", T("NOVO")],
@@ -244,7 +244,7 @@ public partial class MainWindow
         return PortColors[i % PortColors.Length];
     }
 
-    /// <summary>As iniciais do port: "Victory NVIDIA" → VN, "sixmoon 3" → S3, "larp" → LA.</summary>
+    /// <summary>As iniciais do port: "Victory NVIDIA" → VN, "sixmoon 8" → S3, "larp" → LA.</summary>
     internal static string PortInitials(string name)
     {
         var words = name.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);

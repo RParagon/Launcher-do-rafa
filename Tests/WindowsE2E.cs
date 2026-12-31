@@ -410,6 +410,16 @@ static class WindowsE2E
             }
             catch (Exception e) when (!ct.IsCancellationRequested) { Warn($"{mod.Id}: {e.Message}"); }
 
+        // o instalador do sixmoon 8 (não é aberto aqui: é um programa de terceiros)
+        if (await Sixmoon8.LatestSetupAsync(ct) is { } setup)
+        {
+            Console.WriteLine($"  sixmoon 8: {setup.Tag} · {setup.Asset.Name} · sha256 {(setup.Asset.Sha256 is { Length: 64 } ? "ok" : "FALTA")}");
+            Directory.CreateDirectory(game);
+            await GitHub.DownloadAsync(setup.Asset, Path.Combine(game, setup.Asset.Name), null, ct);
+            Console.WriteLine($"      {new FileInfo(Path.Combine(game, setup.Asset.Name)).Length} bytes conferidos");
+        }
+        else Warn("sixmoon 8: sem o sixmoon-setup.exe na release mais nova");
+
         var home = Path.Combine(game, Larp.Of(port).Folder);
         Directory.CreateDirectory(home);
         File.WriteAllBytes(Path.Combine(home, Larp.Of(port).ExeFile), []);
